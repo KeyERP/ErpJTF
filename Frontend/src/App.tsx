@@ -10,6 +10,19 @@ import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
 import Stockitem from './pages/master/stockitem';
+import Fleetregistration from './pages/master/fleetregistration';
+import Development from './pages/master/development';
+import Employee from './pages/master/employee';
+import Taxcreation from './pages/master/taxcreation';
+import Plantregistration from './pages/master/plantregistration';
+import Equipmentregistration from './pages/master/equipmentregistarion';
+import Warehouse from './pages/master/warehouse';
+import Locationbay from './pages/master/locationbay';
+import Locationrack from './pages/master/locationrack';
+import Locationrow from './pages/master/locationrow';
+import Locationshelf from './pages/master/locationshelf'; 
+import Section from './pages/master/section';
+
 
 
 
@@ -28,6 +41,18 @@ const App: React.FC = () => {
             <Route path="/master/users" element={<Users />} />
             <Route path="/master/supplier" element={<Supplier />} />
             <Route path="/master/customer" element={<Customer />} />
+            <Route path="/master/fleet-registration" element={<Fleetregistration />} />
+            <Route path="/master/development" element={<Development />} /> 
+            <Route path="/master/employee" element={<Employee />} />
+            <Route path="/master/tax-creation" element={<Taxcreation />} />
+            <Route path="/master/plant-registration" element={<Plantregistration />} />
+            <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
+            <Route path="/master/warehouse" element={<Warehouse />} />
+            <Route path="/master/location-bay" element={<Locationbay />} />
+            <Route path="/master/location-rack" element={<Locationrack />} />
+            <Route path="/master/location-row" element={<Locationrow />} />
+            <Route path="/master/location-shelf" element={<Locationshelf />} />
+            <Route path="/master/section" element={<Section />} />
 
 
           </Routes>
