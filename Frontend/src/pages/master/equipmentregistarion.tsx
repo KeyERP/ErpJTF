@@ -18,6 +18,23 @@ const columns = [
   { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
   { id: 'country', label: 'Country', type: 'string' as const },
   { id: 'status', label: 'Status', type: 'string' as const },
+
+  { id : 'id', label: 'ID', type: 'number' as const },
+  { id : 'equipment_code', label: 'Equipment Code', type: 'string' as const },
+  { id : 'equipment_name', label: 'Equipment Name', type: 'string' as const },
+  { id : 'equipment_description', label: 'Equipment Description', type: 'string' as const },
+
+
+
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
+  { id: 'created_at', label: 'Created At', type: 'string' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
+
+
 ];
 
 // Sample rows (replace with real data from API/state)

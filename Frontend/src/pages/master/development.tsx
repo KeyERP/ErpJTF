@@ -7,18 +7,25 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  { id: 'id', label: 'ID', type: 'number' as const },
+
+  { id: 'department_number', label: 'Department Number', type: 'string' as const },
+  { id: 'department_name', label: 'Department Name', type: 'string' as const },
+  { id: 'department_description', label: 'Department Description', type: 'string' as const },
+  { id: 'remark', label: 'Remark', type: 'string' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+  { id: 'department_status', label: 'Status', type: 'number' as const },
+
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
+
+  { id: 'created_at', label: 'Created At', type: 'string' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
+
 
 // Sample rows (replace with real data from API/state)
 const initialRows = [
