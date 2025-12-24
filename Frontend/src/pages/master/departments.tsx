@@ -6,6 +6,7 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
 // Define columns for the Customer table
+// comment by shivaphiriyan.A
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
 

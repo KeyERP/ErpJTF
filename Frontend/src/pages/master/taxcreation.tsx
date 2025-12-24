@@ -7,17 +7,33 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  { id: 'id', label: 'Tax ID', type: 'number' as const },
+
+  { id: 'tax_code', label: 'Tax Code', type: 'string' as const },
+
+  { id: 'tax_name', label: 'Tax Name', type: 'string' as const },
+
+  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const },
+
+  { id: 'tax_description', label: 'Description', type: 'string' as const },
+
+  { id: 'start_date', label: 'Start Date', type: 'date' as const },
+
+  { id: 'expire_date', label: 'Expire Date', type: 'date' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+  { id: 'tax_creation_status', label: 'Status', type: 'number' as const },
+
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
 // Sample rows (replace with real data from API/state)
