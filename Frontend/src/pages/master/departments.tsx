@@ -15,15 +15,11 @@ const columns = [
   { id: 'department_name', label: 'Department Name', type: 'string' as const },
   { id: 'department_description', label: 'Department Description', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
   { id: 'department_status', label: 'Status', type: 'number' as const },
-
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
-
   { id: 'created_at', label: 'Created At', type: 'string' as const },
   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
@@ -34,7 +30,7 @@ const initialRows = [
   {},
 ];
 
-const Customer: React.FC = () => {
+const Department: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -99,4 +95,4 @@ const Customer: React.FC = () => {
   );
 };
 
-export default Customer;
+export default Department;

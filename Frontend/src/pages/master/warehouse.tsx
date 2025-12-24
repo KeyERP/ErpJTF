@@ -4,7 +4,6 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
-
 // Define columns for the Warehouse table
 const columns = [
   { id: 'Id', label: 'ID', type: 'string' as const },
@@ -29,7 +28,7 @@ const initialRows = [
   {},
 ];
 
-const warehouse: React.FC = () => {
+const Warehouse: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -94,4 +93,4 @@ const warehouse: React.FC = () => {
   );
 };
 
-export default warehouse;
+export default Warehouse;

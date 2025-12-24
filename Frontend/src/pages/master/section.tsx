@@ -25,7 +25,7 @@ const initialRows = [
   {},
 ];
 
-const Customer: React.FC = () => {
+const Section : React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -90,4 +90,4 @@ const Customer: React.FC = () => {
   );
 };
 
-export default Customer;
+export default Section;

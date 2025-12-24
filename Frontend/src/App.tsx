@@ -11,7 +11,7 @@ import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
 import Stockitem from './pages/master/stockitem';
 import Fleetregistration from './pages/master/fleetregistration';
-import Development from './pages/master/development';
+import Department from './pages/master/departments';
 import Employee from './pages/master/employee';
 import Taxcreation from './pages/master/taxcreation';
 import Plantregistration from './pages/master/plantregistration';
@@ -42,7 +42,7 @@ const App: React.FC = () => {
             <Route path="/master/supplier" element={<Supplier />} />
             <Route path="/master/customer" element={<Customer />} />
             <Route path="/master/fleet-registration" element={<Fleetregistration />} />
-            <Route path="/master/development" element={<Development />} /> 
+            <Route path="/master/departments" element={<Department />} /> 
             <Route path="/master/employee" element={<Employee />} />
             <Route path="/master/tax-creation" element={<Taxcreation />} />
             <Route path="/master/plant-registration" element={<Plantregistration />} />
