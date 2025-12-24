@@ -16,10 +16,9 @@ export const columns = [
 
   { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
 
-  // ⚠️ Usually hidden in UI, kept here to match DB order
-  { id: 'password', label: 'Password', type: 'string' as const, hidden: true },
+  { id: 'password', label: 'Password', type: 'string' as const },
 
-  { id: 'remember_token', label: 'Remember Token', type: 'string' as const, hidden: true },
+  { id: 'remember_token', label: 'Remember Token', type: 'string' as const },
 
   { id: 'created_at', label: 'Created At', type: 'date' as const },
 

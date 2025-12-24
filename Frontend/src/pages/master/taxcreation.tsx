@@ -7,7 +7,7 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-   { id: 'id', label: 'Tax ID', type: 'number' as const },
+  { id: 'id', label: 'Tax ID', type: 'number' as const },
 
   { id: 'tax_code', label: 'Tax Code', type: 'string' as const },
 
@@ -25,12 +25,11 @@ const columns = [
 
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
 
-   { id: 'tax_creation_status', label: 'Status', type: 'number' as const },
+  { id: 'tax_creation_status', label: 'Status', type: 'number' as const },
 
-  // Soft delete fields (usually hidden in UI lists)
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const, hidden: true },
-  
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const, hidden: true },
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
 
   { id: 'created_at', label: 'Created At', type: 'date' as const },
 
