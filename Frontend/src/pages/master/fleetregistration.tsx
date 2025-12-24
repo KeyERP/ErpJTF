@@ -7,17 +7,45 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  
+  { id: 'id', label: 'ID', type: 'number' as const },
+
+  { id: 'fleet_number', label: 'Fleet Number', type: 'string' as const },
+  { id: 'fleet_name', label: 'Fleet Name', type: 'string' as const },
+  { id: 'fleet_registration_number', label: 'Fleet Registration Number', type: 'string' as const },
+  { id: 'fleet_model_manufacture', label: 'Model Manufacturer', type: 'string' as const },
+  { id: 'category_of_fleet', label: 'Fleet Category', type: 'string' as const },
+
+  { id: 'current_meter_reading', label: 'Current Meter Reading', type: 'number' as const },
+  { id: 'type_of_fuel_consumption', label: 'Fuel Type', type: 'string' as const },
+  { id: 'loading_capacity', label: 'Loading Capacity', type: 'number' as const },
+  { id: 'fleet_type', label: 'Fleet Type', type: 'string' as const },
+
+  { id: 'make', label: 'Make', type: 'string' as const },
+  { id: 'model', label: 'Model', type: 'string' as const },
+  { id: 'fleet_manufacture_year', label: 'Manufacture Year', type: 'number' as const },
+  { id: 'colour', label: 'Colour', type: 'string' as const },
+
+  { id: 'engine_capacity', label: 'Engine Capacity', type: 'string' as const },
+  { id: 'engine_number', label: 'Engine Number', type: 'string' as const },
+  { id: 'chassis_number', label: 'Chassis Number', type: 'string' as const },
+
+  { id: 'tax_period_from', label: 'Tax Period From', type: 'date' as const },
+  { id: 'tax_period_to', label: 'Tax Period To', type: 'date' as const },
+  { id: 'paid_amount', label: 'Paid Amount', type: 'number' as const },
+
+  { id: 'insured_company', label: 'Insured Company', type: 'string' as const },
+  { id: 'insurance_policy', label: 'Insurance Policy', type: 'string' as const },
+  { id: 'insurance_start_date', label: 'Insurance Start Date', type: 'date' as const },
+  { id: 'insurance_expire_date', label: 'Insurance Expire Date', type: 'date' as const },
+  { id: 'amount', label: 'Insurance Amount', type: 'number' as const },
+
+  { id: 'fleet_registration_status', label: 'Registration Status', type: 'string' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'string' as const },
+  { id: 'updated_by', label: 'Updated By', type: 'string' as const },
+  { id: 'deleted_by', label: 'Deleted By', type: 'string' as const },
+  { id: 'deleted', label: 'Deleted', type: 'boolean' as const },
 
 ];
 
