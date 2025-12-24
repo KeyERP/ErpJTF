@@ -4,7 +4,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
 import Dashboard from './pages/dashboard';
 import Sales from './pages/sales';
-import Customer from './pages/customer';
+import Customer from './pages/master/customer';
 import Inventory from './pages/inventory';
 import Reports from './pages/reports';
 import Users from './pages/master/users';

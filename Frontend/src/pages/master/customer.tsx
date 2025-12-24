@@ -1,23 +1,63 @@
-// src/pages/customer.tsx
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useTheme } from '../contexts/ThemeContext';
-import DataTable from '../components/subcomponents/tables/DataTable';
-import DynamicForm from '../components/subcomponents/forms/DynamicForm';
+import {useTheme} from '@/contexts/ThemeContext';
+import DataTable from '@/components/subcomponents/tables/DataTable';
+import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+ 
+  { id: 'id', label: 'ID', type: 'number' as const },
+
+  { id: 'customer_code', label: 'Customer Code', type: 'string' as const },
+
+  { id: 'customer_name', label: 'Customer Name', type: 'string' as const },
+
+  { id: 'customer_vat_number', label: 'VAT Number', type: 'string' as const },
+
+  { id: 'customer_svat_number', label: 'SVAT Number', type: 'string' as const },
+
+  { id: 'customer_address_line1', label: 'Address Line 1', type: 'string' as const },
+
+  { id: 'customer_address_line2', label: 'Address Line 2', type: 'string' as const },
+
+  { id: 'customer_type_of_customer', label: 'Customer Type', type: 'string' as const },
+
+  { id: 'customer_mobile_number', label: 'Mobile Number', type: 'string' as const },
+
+  { id: 'customer_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const },
+
+  { id: 'customer_email', label: 'Email', type: 'string' as const },
+
+  { id: 'customer_payment_terms', label: 'Payment Terms', type: 'string' as const },
+
+  { id: 'customer_credit_limit', label: 'Credit Limit', type: 'number' as const },
+
+  { id: 'customer_credit_period', label: 'Credit Period', type: 'string' as const },
+
+  { id: 'customer_contact_person_name', label: 'Contact Person Name', type: 'string' as const },
+
+  { id: 'customer_contact_person_mobile_number', label: 'Contact Person Mobile', type: 'string' as const },
+
+  { id: 'customer_contact_person_email', label: 'Contact Person Email', type: 'string' as const },
+
+  { id: 'customer_status', label: 'Status', type: 'boolean' as const },
+
+  { id: 'br_image', label: 'BR Image', type: 'string' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+  // Soft delete fields (usually hidden)
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const},
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
+  { id: 'initial_credit_limit', label: 'Initial Credit Limit', type: 'number' as const },
 ];
 
 // Sample rows (replace with real data from API/state)

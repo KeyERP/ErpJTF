@@ -7,17 +7,83 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  { id: 'id', label: 'ID', type: 'number' as const },
+
+  { id: 'plant_number', label: 'Plant Number', type: 'string' as const },
+
+  { id: 'plant_name', label: 'Plant Name', type: 'string' as const },
+
+  { id: 'plant_type', label: 'Plant Type', type: 'string' as const },
+
+  { id: 'plant_serial_number', label: 'Serial Number', type: 'string' as const },
+
+  { id: 'model_number', label: 'Model Number', type: 'string' as const },
+
+  { id: 'manufactor_number', label: 'Manufacturer Number', type: 'string' as const },
+
+  { id: 'capacity', label: 'Capacity', type: 'string' as const },
+
+  { id: 'maintenance_period', label: 'Maintenance Period', type: 'string' as const },
+
+  { id: 'technical_specification', label: 'Technical Specification', type: 'string' as const },
+
+  {
+    id: 'electricalandelectronic_specification',
+    label: 'Electrical & Electronic Specification',
+    type: 'string' as const,
+  },
+
+  { id: 'electronic_specification', label: 'Electronic Specification', type: 'string' as const },
+
+  {
+    id: 'manual_operation_specification',
+    label: 'Manual Operation Specification',
+    type: 'string' as const,
+  },
+
+  { id: 'maintaining_guide', label: 'Maintaining Guide', type: 'string' as const },
+
+  { id: 'operation_methods', label: 'Operation Methods', type: 'string' as const },
+
+  { id: 'analytical_manual', label: 'Analytical Manual', type: 'string' as const },
+
+  { id: 'vendors_instruction_manual', label: 'Vendor Instruction Manual', type: 'string' as const },
+
+  { id: 'safety_manual', label: 'Safety Manual', type: 'string' as const },
+
+  { id: 'purchase_date', label: 'Purchase Date', type: 'date' as const },
+
+  { id: 'po_number', label: 'PO Number', type: 'string' as const },
+
+  { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
+
+  { id: 'asset_code', label: 'Asset Code', type: 'string' as const },
+
+  { id: 'warehouse_code', label: 'Warehouse Code', type: 'number' as const },
+
+  { id: 'condition', label: 'Condition', type: 'string' as const },
+
+  { id: 'tag_number', label: 'Tag Number', type: 'string' as const },
+
+  { id: 'size', label: 'Size', type: 'number' as const },
+
+  { id: 'weight', label: 'Weight', type: 'number' as const },
+
+  { id: 'output', label: 'Output', type: 'string' as const },
+
+  { id: 'plant_registration_status', label: 'Status', type: 'number' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+  // Soft delete fields (hide in UI tables)
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const},
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
 // Sample rows (replace with real data from API/state)
