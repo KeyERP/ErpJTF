@@ -7,17 +7,26 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  { id: 'id', label: 'ID', type: 'number' as const },
+  { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
+  { id: 'bay_number', label: 'Bay Number', type: 'string' as const },
+  { id: 'row_number', label: 'Row Number', type: 'string' as const },
+  { id: 'rack_number', label: 'Rack Number', type: 'string' as const },
+  { id: 'shelf_number', label: 'Shelf Number', type: 'string' as const },
+  { id: 'shelf_description', label: 'Shelf Description', type: 'string' as const },
+  { id: 'shelf_height', label: 'Shelf Height', type: 'number' as const },
+  { id: 'shelf_width', label: 'Shelf Width', type: 'number' as const },
+  { id: 'shelf_length', label: 'Shelf Length', type: 'number' as const },
+  { id: 'shelf_floor_area', label: 'Shelf Floor Area', type: 'number' as const },
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+  { id: 'location_shelf_design_status', label: 'Status', type: 'number' as const },
+  // Soft delete fields (normally hidden)
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const, hidden: true },
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const, hidden: true },
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
 ];
 
 // Sample rows (replace with real data from API/state)
