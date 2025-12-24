@@ -5,7 +5,7 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
-// Define columns for the Customer table
+// Define columns for the table
 const columns = [
   { id: 'customerId', label: 'Customer ID', type: 'string' as const },
   { id: 'firstname', label: 'First Name', type: 'string' as const },
@@ -25,7 +25,7 @@ const initialRows = [
   {},
 ];
 
-const Customer: React.FC = () => {
+const Warehouse: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -90,4 +90,4 @@ const Customer: React.FC = () => {
   );
 };
 
-export default Customer;
+export default Warehouse;
