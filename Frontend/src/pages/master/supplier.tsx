@@ -8,17 +8,104 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Customer table
 const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+  
+  { id: 'id', label: 'ID', type: 'number' as const },
+
+  { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const },
+
+  { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const },
+
+  {
+    id: 'business_registration_number',
+    label: 'Business Registration Number',
+    type: 'string' as const,
+  },
+
+  {
+    id: 'business_registration_image',
+    label: 'Business Registration Image',
+    type: 'number' as const,
+  },
+
+  {
+    id: 'supplier_registration_type',
+    label: 'Registration Type',
+    type: 'number' as const,
+  },
+
+  { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const },
+
+  { id: 'supplier_product_type', label: 'Product Type', type: 'string' as const },
+
+  { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const },
+
+  { id: 'supplier_address_line2', label: 'Address Line 2', type: 'string' as const },
+
+  { id: 'supplier_web_address', label: 'Web Address', type: 'string' as const },
+
+  { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'string' as const },
+
+  { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const },
+
+  {
+    id: 'supplier_fixedphone_number',
+    label: 'Fixed Phone Number',
+    type: 'string' as const,
+  },
+
+  { id: 'supplier_email', label: 'Email', type: 'string' as const },
+
+  { id: 'supplier_type', label: 'Supplier Type', type: 'number' as const },
+
+  { id: 'supplier_status', label: 'Status', type: 'number' as const },
+
+  {
+    id: 'supplier_contact_person_name',
+    label: 'Contact Person Name',
+    type: 'string' as const,
+  },
+
+  {
+    id: 'supplier_contact_person_designation',
+    label: 'Contact Person Designation',
+    type: 'string' as const,
+  },
+
+  {
+    id: 'supplier_contact_person_mobile_number',
+    label: 'Contact Person Mobile',
+    type: 'string' as const,
+  },
+
+  {
+    id: 'supplier_contact_person_email',
+    label: 'Contact Person Email',
+    type: 'string' as const,
+  },
+
+  { id: 'supplier_bank_name', label: 'Bank Name', type: 'string' as const },
+
+  { id: 'supplier_bank_branch', label: 'Bank Branch', type: 'string' as const },
+
+  {
+    id: 'supplier_bank_account_number',
+    label: 'Bank Account Number',
+    type: 'string' as const,
+  },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+ 
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const},
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const},
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
+
 ];
 
 // Sample rows (replace with real data from API/state)

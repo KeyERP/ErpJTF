@@ -6,21 +6,35 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Warehouse table
 const columns = [
-  { id: 'Id', label: 'ID', type: 'string' as const },
+  { id: 'id', label: 'ID', type: 'number' as const },
+
   { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
+
   { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const },
+
   { id: 'description', label: 'Description', type: 'string' as const },
-  { id: 'warehouse_height', label: 'Warehouse Height', type: 'string' as const },
-  { id: 'warehouse_width', label: 'Warehouse Width', type: 'string' as const },
-  { id: 'warehouse_length', label: 'Warehouse Length', type: 'string' as const },
-  { id: 'warehouse_floor_area', label: 'Warehouse Floor Area', type: 'string' as const },
-  { id: 'created_by', label: 'Created By', type: 'string' as const },
-  { id: 'updates_by', label: 'Updated By', type: 'string' as const },
-  { id: 'warehouse_status', label: 'Warehouse Status', type: 'string' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'string' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const }, 
-  { id: 'created_at', label: 'Created At', type: 'string' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
+
+  { id: 'warehouse_height', label: 'Height', type: 'number' as const },
+
+  { id: 'warehouse_width', label: 'Width', type: 'number' as const },
+
+  { id: 'warehouse_length', label: 'Length', type: 'number' as const },
+
+  { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
+
+  { id: 'created_by', label: 'Created By', type: 'number' as const },
+
+  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+
+  { id: 'warehouse_status', label: 'Status', type: 'number' as const },
+
+  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
+  
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const},
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
 // Sample rows (replace with real data from API/state)
