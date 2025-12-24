@@ -7,18 +7,25 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
 // Define columns for the Customer table
-const columns = [
-  { id: 'customerId', label: 'Customer ID', type: 'string' as const },
-  { id: 'firstname', label: 'First Name', type: 'string' as const },
-  { id: 'lastname', label: 'Last Name', type: 'string' as const },
+export const columns = [
+  { id: 'id', label: 'User ID', type: 'number' as const },
+
+  { id: 'name', label: 'Name', type: 'string' as const },
+
   { id: 'email', label: 'Email', type: 'string' as const },
-  { id: 'phone', label: 'Phone', type: 'string' as const },
-  { id: 'address', label: 'Address', type: 'string' as const },
-  { id: 'city', label: 'City', type: 'string' as const },
-  { id: 'state', label: 'State', type: 'string' as const },
-  { id: 'zipcode', label: 'Zip Code', type: 'string' as const },
-  { id: 'country', label: 'Country', type: 'string' as const },
-  { id: 'status', label: 'Status', type: 'string' as const },
+
+  { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
+
+  // ⚠️ Usually hidden in UI, kept here to match DB order
+  { id: 'password', label: 'Password', type: 'string' as const, hidden: true },
+
+  { id: 'remember_token', label: 'Remember Token', type: 'string' as const, hidden: true },
+
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
+  { id: 'is_active', label: 'Status', type: 'boolean' as const },
 ];
 
 // Sample rows (replace with real data from API/state)
