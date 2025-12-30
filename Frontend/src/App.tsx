@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
@@ -27,6 +27,15 @@ import Section from './pages/master/section';
 
 
 const App: React.FC = () => {
+   useEffect(() => {
+    fetch("/api/health")
+      .then(res => res.json())
+      .then(data => console.log("Backend response:", data))
+      .catch(err => console.error("API error:", err));
+  }, []);
+
+
+
   return (
     <ThemeProvider>
       <Router>
