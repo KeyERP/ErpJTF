@@ -5,6 +5,7 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 // Define columns for the Warehouse table
+// Define columns for the Warehouse table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
 
