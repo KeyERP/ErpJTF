@@ -5,12 +5,25 @@ class BaseModel {
     this.entityName = entityName;
   }
 
-  findAll() {
-    return readAll(this.entityName);
+  // Fetch all rows (async)
+  async findAll() {
+    try {
+      const rows = await readAll(this.entityName);
+      return Array.isArray(rows) ? rows : []; // ensure it's always an array
+    } catch (err) {
+      console.error(`Error reading ${this.entityName}:`, err);
+      return [];
+    }
   }
 
-  saveAll(rows) {
-    writeAll(this.entityName, rows);
+  // Save all rows (async)
+  async saveAll(rows) {
+    try {
+      await writeAll(this.entityName, rows);
+    } catch (err) {
+      console.error(`Error writing ${this.entityName}:`, err);
+      throw err;
+    }
   }
 }
 

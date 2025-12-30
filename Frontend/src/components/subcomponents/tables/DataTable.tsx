@@ -1,5 +1,5 @@
 // src/components/subcomponents/tables/DataTable.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2 } from 'react-icons/fi';
 
@@ -21,20 +21,20 @@ interface DataTableProps {
   loading?: boolean;
   onRefresh?: () => void;
   onAdd?: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
+  onEdit?: (row: Row) => void;
+  onDelete?: (row: Row) => void;
   rowsPerPageOptions?: number[];
 }
 
 export default function DataTable({
   columns,
-  rows,
+  rows = [],
   loading = false,
   onRefresh,
   onAdd,
   onEdit,
   onDelete,
-  rowsPerPageOptions = [ 5, 10, 25],
+  rowsPerPageOptions = [5, 10, 25],
 }: DataTableProps) {
   const { theme } = useTheme();
 
@@ -56,42 +56,40 @@ export default function DataTable({
   };
 
   // Apply global search + column filters
-  const filteredRows = rows.filter((row) => {
-    // Global search
-    if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) {
-      return false;
-    }
+  const filteredRows = Array.isArray(rows)
+    ? rows.filter((row) => {
+        if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) return false;
 
-    // Column filters
-    return columns.every((col) => {
-      const filter = filters[col.id];
-      const value = row[col.id];
+        return columns.every((col) => {
+          const filter = filters[col.id];
+          const value = row[col.id];
 
-      switch (col.type) {
-        case 'number':
-          if (filter.min && value < Number(filter.min)) return false;
-          if (filter.max && value > Number(filter.max)) return false;
-          return true;
+          switch (col.type) {
+            case 'number':
+              if (filter.min && value < Number(filter.min)) return false;
+              if (filter.max && value > Number(filter.max)) return false;
+              return true;
 
-        case 'date':
-          const rowDate = new Date(value);
-          if (filter.from && rowDate < new Date(filter.from)) return false;
-          if (filter.to && rowDate > new Date(filter.to)) return false;
-          return true;
+            case 'date':
+              const rowDate = new Date(value);
+              if (filter.from && rowDate < new Date(filter.from)) return false;
+              if (filter.to && rowDate > new Date(filter.to)) return false;
+              return true;
 
-        case 'boolean':
-          if (filter.value === '') return true;
-          return String(value) === filter.value;
+            case 'boolean':
+              if (filter.value === '') return true;
+              return String(value) === filter.value;
 
-        case 'enum':
-          if (filter.value === '') return true;
-          return value === filter.value;
+            case 'enum':
+              if (filter.value === '') return true;
+              return value === filter.value;
 
-        default:
-          return String(value).toLowerCase().includes(filter.value.toLowerCase());
-      }
-    });
-  });
+            default:
+              return String(value).toLowerCase().includes(filter.value.toLowerCase());
+          }
+        });
+      })
+    : [];
 
   // Apply sorting
   const sortedRows = [...filteredRows].sort((a, b) => {
@@ -117,7 +115,6 @@ export default function DataTable({
     <div className={`${theme.cardBg} rounded-lg shadow-md p-4`}>
       {/* Top Controls */}
       <div className="flex justify-between items-center mb-4">
-        {/* Search + Filter */}
         <div className="flex gap-2 w-1/2">
           <input
             type="text"
@@ -136,55 +133,36 @@ export default function DataTable({
           </button>
         </div>
 
-        {/* CRUD + Refresh */}
         <div className="flex gap-2">
           {onRefresh && (
             <button
-              type='button'
+              type="button"
               onClick={onRefresh}
               className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
               title="Refresh"
             >
-              <FiRefreshCw />
-              Refresh
+              <FiRefreshCw /> Refresh
             </button>
           )}
           {onAdd && (
-            <button 
-            type='button' 
-            className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
-            aria-label="Add new record"
-            title="Add"
-            onClick={() => {
-              console.log("Add button clicked");
-              onAdd();
-            }}
-          
+            <button
+              type="button"
+              onClick={onAdd}
+              className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+              title="Add"
             >
-              <FiPlus aria-hidden="true" /> Add
-            </button>
-          )}
-          {onEdit && (
-            <button type='button' className="bg-blue-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1">
-              <FiEdit /> Edit
-            </button>
-          )}
-          {onDelete && (
-            <button type='button' className="bg-red-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1">
-              <FiTrash2 /> Delete
+              <FiPlus /> Add
             </button>
           )}
         </div>
       </div>
 
-      {/* Column Filters Panel */}
+      {/* Column Filters */}
       {showFilters && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
           {columns.map((col) => (
             <div key={col.id} className="flex flex-col">
               <label className="text-sm font-medium mb-1">{col.label}</label>
-
-              {/* String */}
               {col.type === 'string' && (
                 <input
                   type="text"
@@ -196,8 +174,6 @@ export default function DataTable({
                   className="border rounded p-2 text-sm"
                 />
               )}
-
-              {/* Number */}
               {col.type === 'number' && (
                 <div className="flex gap-1">
                   <input
@@ -220,12 +196,9 @@ export default function DataTable({
                   />
                 </div>
               )}
-
-              {/* Date */}
               {col.type === 'date' && (
                 <div className="flex gap-1">
                   <input
-                    aria-label={`Filter ${col.label}`}
                     type="date"
                     value={filters[col.id].from}
                     onChange={(e) =>
@@ -234,7 +207,6 @@ export default function DataTable({
                     className="border rounded p-2 text-sm w-1/2"
                   />
                   <input
-                    aria-label={`Filter ${col.label}`} 
                     type="date"
                     value={filters[col.id].to}
                     onChange={(e) =>
@@ -244,11 +216,8 @@ export default function DataTable({
                   />
                 </div>
               )}
-
-              {/* Boolean */}
               {col.type === 'boolean' && (
                 <select
-                  aria-label={`Filter ${col.label}`} 
                   value={filters[col.id].value}
                   onChange={(e) =>
                     setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
@@ -260,11 +229,8 @@ export default function DataTable({
                   <option value="false">False</option>
                 </select>
               )}
-
-              {/* Enum */}
               {col.type === 'enum' && (
                 <select
-                  aria-label={`Filter ${col.label}`}
                   value={filters[col.id].value}
                   onChange={(e) =>
                     setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
@@ -284,78 +250,86 @@ export default function DataTable({
         </div>
       )}
 
-     {/* Table */}
-<div className="overflow-x-auto h-[350px]">
-  <table className="min-w-full divide-y divide-gray-200 table-fixed">
+      {/* Table */}
+      <div className="overflow-x-auto h-[350px]">
+        <table className="min-w-full divide-y divide-gray-200 table-fixed">
+          <thead className={`${theme.navbarBg} ${theme.textLight}`}>
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.id}
+                  className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
+                    col.align === 'right' ? 'text-right' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-1">
+                    <span>{col.label}</span>
+                    <div className="flex flex-col leading-none text-[10px] cursor-pointer">
+                      <span onClick={() => handleSort(col.id, 'asc')} className="hover:text-yellow-300">
+                        ▲
+                      </span>
+                      <span onClick={() => handleSort(col.id, 'desc')} className="hover:text-yellow-300 -mt-1">
+                        ▼
+                      </span>
+                    </div>
+                  </div>
+                </th>
+              ))}
+              {(onEdit || onDelete) && <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Actions</th>}
+            </tr>
+          </thead>
 
-    <thead className={`${theme.navbarBg} ${theme.textLight}`}>
-      <tr>
-        {columns.map((col) => (
-          <th
-            key={col.id}
-            className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-              col.align === 'right' ? 'text-right' : ''
-            }`}
-          >
-            <div className="flex items-center gap-1">
-              <span>{col.label}</span>
-              <div className="flex flex-col leading-none text-[10px] cursor-pointer">
-                <span onClick={() => handleSort(col.id, 'asc')} className="hover:text-yellow-300">
-                  ▲
-                </span>
-                <span onClick={() => handleSort(col.id, 'desc')} className="hover:text-yellow-300 -mt-1">
-                  ▼
-                </span>
-              </div>
-            </div>
-          </th>
-        ))}
-      </tr>
-    </thead>
+          <tbody className="bg-white divide-y divide-gray-200 align-top">
+            {loading && (
+              <tr className="h-12">
+                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
+                  Loading...
+                </td>
+              </tr>
+            )}
 
-    <tbody className="bg-white divide-y divide-gray-200 align-top">
+            {!loading && paginatedRows.length === 0 && (
+              <tr className="h-12">
+                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
+                  The table is empty
+                </td>
+              </tr>
+            )}
 
-      {/* Loading */}
-      {loading && (
-        <tr className="h-12">
-          <td colSpan={columns.length} className="text-center py-10 text-gray-500">
-            Loading...
-          </td>
-        </tr>
-      )}
-
-      {/* No data */}
-      {!loading && paginatedRows.length === 0 && (
-        <tr className="h-12">
-          <td colSpan={columns.length} className="text-center py-10 text-gray-500">
-            The table is empty
-          </td>
-        </tr>
-      )}
-
-      {/* Data rows */}
-      {!loading &&
-        paginatedRows.length > 0 &&
-        paginatedRows.map((row, index) => (
-          <tr key={index} className="h-12 hover:bg-gray-50">
-            {columns.map((col) => (
-              <td
-                key={col.id}
-                className={`px-6 h-12 whitespace-nowrap ${
-                  col.align === 'right' ? 'text-right' : ''
-                }`}
-              >
-                {row[col.id]}
-              </td>
-            ))}
-          </tr>
-        ))}
-
-    </tbody>
-
-  </table>
-</div>
-
+            {!loading &&
+              paginatedRows.length > 0 &&
+              paginatedRows.map((row) => (
+                <tr key={row.id} className="h-12 hover:bg-gray-50">
+                  {columns.map((col) => (
+                    <td key={col.id} className={`px-6 h-12 whitespace-nowrap ${col.align === 'right' ? 'text-right' : ''}`}>
+                      {row[col.id]?.toString()}
+                    </td>
+                  ))}
+                  {(onEdit || onDelete) && (
+                    <td className="px-6 h-12 whitespace-nowrap flex gap-2">
+                      {onEdit && (
+                        <button
+                          onClick={() => onEdit(row)}
+                          className="bg-blue-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
+                        >
+                          <FiEdit /> Edit
+                        </button>
+                      )}
+                      {onDelete && (
+                        <button
+                          onClick={() => onDelete(row)}
+                          className="bg-red-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
+                        >
+                          <FiTrash2 /> Delete
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
 
       {/* Pagination */}
       <div className={`${theme.textSecondary} px-4 py-3 flex items-center justify-between sm:px-6 mt-4`}>
