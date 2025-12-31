@@ -1,0 +1,28 @@
+# ===============================
+# VIS ERP – Git Ignore Rules
+# ===============================
+
+# Node dependencies
+node_modules/
+Backend/node_modules/
+Frontend/node_modules/
+
+# Environment variables (VERY IMPORTANT)
+.env
+Backend/.env
+Frontend/.env
+
+# Build outputs
+dist/
+build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

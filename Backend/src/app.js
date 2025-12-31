@@ -1,6 +1,8 @@
 const express = require("express");
 const cors = require("cors");
-const db = require('../src/config/db');
+require("dotenv").config();
+
+const db = require("./config/db"); // ✅ correct path inside src/
 
 const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/errorHandler");
@@ -12,25 +14,56 @@ const app = express();
 app.use(
   cors({
     origin: "http://localhost:5173",
-    methods: ["GET", "POST", "PUT", "DELETE"]
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
   })
 );
 
 app.use(express.json());
 
+// ✅ Base health
 app.get("/", (req, res) => {
   res.json({ ok: true, message: "VIS ERP Backend is running ✅" });
 });
 
+// ✅ Frontend ↔ Backend health
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, message: "Frontend ↔ Backend connected ✅" });
 });
 
-db.query("SELECT 1")
-  .then(() => console.log("✅ XAMPP MySQL connected"))
-  .catch(err => console.error("❌ DB connection error:", err));
+// ✅ DB health (does not crash even if DB disabled/down)
+app.get("/api/db-health", async (req, res) => {
+  try {
+    if (!db) {
+      return res.json({ ok: true, db: "disabled", message: "DB_ENABLED=false (using JSON fallback)" });
+    }
+    await db.query("SELECT 1");
+    return res.json({ ok: true, db: "connected", message: "MySQL connected ✅" });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      db: "error",
+      message: err.sqlMessage || err.message,
+      code: err.code,
+    });
+  }
+});
 
-  
+// ✅ Startup DB check (safe, no crash loop)
+(async () => {
+  try {
+    if (!db) {
+      console.log("⚠️ DB disabled (DB_ENABLED=false). Using JSON fallback.");
+      return;
+    }
+    await db.query("SELECT 1");
+    console.log("✅ MySQL connected");
+  } catch (err) {
+    console.log("⚠️ MySQL not connected. Using JSON fallback:", err.sqlMessage || err.message);
+  }
+})();
+
+// Routes
 app.use("/api/master", masterRoutes);
 
 app.use(notFound);
