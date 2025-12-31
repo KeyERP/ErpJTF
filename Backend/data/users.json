@@ -1,24 +1,22 @@
 [
   {
-    "id": "23440a94-299a-4e4f-96f0-8b26c0297baa",
-    "name": "Shiva",
-    "email": "shiva@gmail.com",
-    "email_verified_at": "2025-12-30",
-    "password": "1234",
-    "remember_token": "123",
-    "is_active": "true",
-    "created_at": "2025-12-30T10:02:40.932Z",
-    "updated_at": "2025-12-30T10:02:40.932Z"
+    "id": 7,
+    "name": "Abi",
+    "email": "Abi@gmail.com",
+    "email_verified_at": "2025-12-29T18:30:00.000Z",
+    "is_active": true,
+    "created_at": "2025-12-30T05:54:56.000Z",
+    "updated_at": "2025-12-30T05:54:56.000Z"
   },
   {
-    "id": "866d5c70-042e-47e8-af9f-73fa225cad0b",
+    "id": "343523f9-763a-4dad-a65a-d319e699c90a",
     "name": "Shiva",
     "email": "shiva@gmail.com",
     "email_verified_at": "2025-12-30",
-    "password": "1234",
-    "remember_token": "123",
+    "password": "12345",
+    "remember_token": "12",
     "is_active": "true",
-    "created_at": "2025-12-30T10:05:17.631Z",
-    "updated_at": "2025-12-30T10:05:17.631Z"
+    "created_at": "2025-12-30T11:29:32.151Z",
+    "updated_at": "2025-12-30T11:29:32.151Z"
   }
 ]
