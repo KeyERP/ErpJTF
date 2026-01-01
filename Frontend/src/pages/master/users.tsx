@@ -1,9 +1,20 @@
 // src/pages/master/users.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
+
+// const columns = [
+//   { id: 'id', label: 'ID', type: 'number' as const },
+//   { id: 'name', label: 'Username', type: 'string' as const },
+//   { id: 'email', label: 'Email', type: 'string' as const },
+//   { id: 'full_name', label: 'Full Name', type: 'string' as const },
+//   { id: 'role', label: 'Role', type: 'string' as const },
+//   { id: 'is_active', label: 'Active', type: 'number' as const },
+//   { id: 'created_at', label: 'Created At', type: 'string' as const },
+//   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
+// ];
 
 export const columns = [
   { id: 'id', label: 'User ID', type: 'number' as const },
@@ -23,15 +34,14 @@ const Users: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
-  // Fetch users from backend
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/users'); // Use proxy in vite.config.ts
+      const res = await fetch('/api/master/users');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
-      // Assuming backend returns { ok: true, data: [...] }
-      setRows(data.data || []);
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
     } catch (err) {
       console.error('Failed to fetch users:', err);
       setRows([]);
@@ -44,9 +54,7 @@ const Users: React.FC = () => {
     fetchUsers();
   }, []);
 
-  // Handlers for CRUD
   const handleRefresh = () => fetchUsers();
-
   const handleAdd = () => setShowForm(true);
 
   const handleFormSubmit = async (newUser: any) => {
@@ -56,27 +64,41 @@ const Users: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newUser),
       });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const savedUser = await res.json();
-      // Append new user to the table
-      setRows((prev) => [...prev, savedUser]);
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json') ? await res.json() : await res.text();
+
+      if (!res.ok) {
+        const msg = typeof payload === 'string' ? payload : payload?.message || payload?.error || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      // support both shapes: created object directly or { data: created }
+      let created = null;
+      if (payload && typeof payload === 'object') created = payload.data ?? payload;
+      // fallback: if server returned no body but status 201, use submitted data
+      if (!created && res.status === 201) created = { ...newUser };
+
+      if (!created) throw new Error('Server did not return created user data');
+
+      setRows((prev) => [...prev, created]);
       setShowForm(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to add user:', err);
+      alert(err?.message || 'User create failed. Check backend console.');
     }
   };
 
-  const handleEdit = (user: any) => {
-    console.log('Edit user clicked', user);
-    // Optional: implement edit form
+  const handleEdit = (row: any) => {
+    console.log('Edit user', row);
   };
 
-  const handleDelete = async (user: any) => {
-    if (!window.confirm(`Are you sure you want to delete user ${user.name}?`)) return;
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete user ${row.username}?`)) return;
     try {
-      const res = await fetch(`/api/master/users/${user.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/master/users/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      setRows((prev) => prev.filter((r) => r.id !== user.id));
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch (err) {
       console.error('Failed to delete user:', err);
     }
@@ -97,19 +119,16 @@ const Users: React.FC = () => {
         loading={loading}
         onRefresh={handleRefresh}
         onAdd={handleAdd}
-        onEdit={(row) => handleEdit(row)}
-        onDelete={(row) => handleDelete(row)}
+        onEdit={(r) => handleEdit(r)}
+        onDelete={(r) => handleDelete(r)}
       />
 
       {showForm && (
-        <DynamicForm
-          columns={columns.filter((col) => col.id !== 'id' && col.id !== 'created_at' && col.id !== 'updated_at')}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />
+        <DynamicForm columns={columns} onClose={() => setShowForm(false)} onSubmit={handleFormSubmit} />
       )}
     </div>
   );
 };
 
 export default Users;
+

@@ -1,8 +1,8 @@
 const mysql = require("mysql2/promise");
 require("dotenv").config();
 
-// Read flag from .env
-const DB_ENABLED = String(process.env.DB_ENABLED ?? "true") === "true";
+// Enable/disable DB from env
+const DB_ENABLED = String(process.env.DB_ENABLED ?? "true").toLowerCase() === "true";
 
 let pool = null;
 
@@ -18,4 +18,15 @@ if (DB_ENABLED) {
   });
 }
 
-module.exports = pool;
+// ✅ Always export something with .query() so BaseModel doesn't crash
+module.exports =
+  pool ||
+  ({
+    query: async () => {
+      const err = new Error(
+        "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+      );
+      err.code = "DB_DISABLED";
+      throw err;
+    },
+  });

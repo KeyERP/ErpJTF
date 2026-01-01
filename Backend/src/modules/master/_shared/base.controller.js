@@ -5,8 +5,12 @@ function makeBaseController(model) {
         const rows = await model.findAll();
         res.json({ ok: true, data: rows });
       } catch (err) {
-        console.error(err);
-        res.status(500).json({ ok: false, message: "Internal server error" });
+        console.error("LIST ERROR:", err);
+        res.status(500).json({
+          ok: false,
+          message: err?.message || "Internal server error",
+          code: err?.code,
+        });
       }
     },
 
@@ -16,8 +20,12 @@ function makeBaseController(model) {
         if (!row) return res.status(404).json({ ok: false, message: "Not found" });
         res.json({ ok: true, data: row });
       } catch (err) {
-        console.error(err);
-        res.status(500).json({ ok: false, message: "Internal server error" });
+        console.error("GETBYID ERROR:", err);
+        res.status(500).json({
+          ok: false,
+          message: err?.message || "Internal server error",
+          code: err?.code,
+        });
       }
     },
 
@@ -27,24 +35,35 @@ function makeBaseController(model) {
           return res.status(400).json({ ok: false, message: "Body is required" });
         }
 
-        const result = await model.create(req.body);
-        const created = await model.findById(result.insertId);
-
+        const created = await model.create(req.body);
         res.status(201).json({ ok: true, data: created });
       } catch (err) {
-        console.error(err);
-        res.status(500).json({ ok: false, message: "Internal server error" });
+        console.error("CREATE ERROR:", err);
+        res.status(500).json({
+          ok: false,
+          message: err?.message || "Internal server error",
+          code: err?.code,
+        });
       }
     },
 
     async update(req, res) {
       try {
-        await model.update(req.params.id, req.body);
-        const updated = await model.findById(req.params.id);
+        if (!req.body || !Object.keys(req.body).length) {
+          return res.status(400).json({ ok: false, message: "Body is required" });
+        }
+
+        const updated = await model.update(req.params.id, req.body);
+        if (!updated) return res.status(404).json({ ok: false, message: "Not found" });
+
         res.json({ ok: true, data: updated });
       } catch (err) {
-        console.error(err);
-        res.status(500).json({ ok: false, message: "Internal server error" });
+        console.error("UPDATE ERROR:", err);
+        res.status(500).json({
+          ok: false,
+          message: err?.message || "Internal server error",
+          code: err?.code,
+        });
       }
     },
 
@@ -53,10 +72,14 @@ function makeBaseController(model) {
         await model.softDelete(req.params.id);
         res.json({ ok: true, message: "Deactivated" });
       } catch (err) {
-        console.error(err);
-        res.status(500).json({ ok: false, message: "Internal server error" });
+        console.error("REMOVE ERROR:", err);
+        res.status(500).json({
+          ok: false,
+          message: err?.message || "Internal server error",
+          code: err?.code,
+        });
       }
-    }
+    },
   };
 }
 
