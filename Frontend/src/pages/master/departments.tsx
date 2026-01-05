@@ -1,5 +1,4 @@
-// src/pages/master/department.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
@@ -31,21 +30,16 @@ const Department: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
-  // Fetch departments from backend
+  // =========================
+  // FETCH (same as Users)
+  // =========================
   const fetchDepartments = async () => {
     setLoading(true);
     try {
-      // Make sure your backend route exists:
-      // app.use("/api/master", masterRoutes)
-      // and inside masterRoutes -> departments.routes.js mounted at "/departments"
       const res = await fetch('/api/master/departments');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
       const data = await res.json();
-
-      // Your base.controller currently returns an array directly for list()
-      // but your users.tsx assumes { ok:true, data:[...] }.
-      // So we support BOTH shapes safely:
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
     } catch (err) {
@@ -60,11 +54,12 @@ const Department: React.FC = () => {
     fetchDepartments();
   }, []);
 
-  // Handlers
   const handleRefresh = () => fetchDepartments();
-
   const handleAdd = () => setShowForm(true);
 
+  // =========================
+  // CREATE (same as Users)
+  // =========================
   const handleFormSubmit = async (newDepartment: any) => {
     try {
       const res = await fetch('/api/master/departments', {
@@ -72,34 +67,59 @@ const Department: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newDepartment),
       });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
-      const saved = await res.json();
-      // POST in your base.controller returns the created row directly
-      setRows((prev) => [...prev, saved]);
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        const msg =
+          typeof payload === 'string'
+            ? payload
+            : payload?.message || payload?.error || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      // normalize created row
+      let created = null;
+      if (payload && typeof payload === 'object') {
+        created = payload.data ?? payload;
+      }
+
+      if (!created && res.status === 201) {
+        created = { ...newDepartment };
+      }
+
+      if (!created) {
+        throw new Error('Server did not return created department');
+      }
+
+      setRows((prev) => [...prev, created]);
       setShowForm(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to add department:', err);
+      alert(err?.message || 'Department creation failed. Check backend.');
     }
   };
 
-  const handleEdit = (department: any) => {
-    console.log('Edit department clicked', department);
-    // Optional: implement edit modal (PUT)
+  const handleEdit = (row: any) => {
+    console.log('Edit department', row);
   };
 
-  const handleDelete = async (department: any) => {
-    if (!window.confirm(`Are you sure you want to delete department ${department.department_name}?`)) return;
+  // =========================
+  // DELETE
+  // =========================
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete department ${row.department_name}?`)) return;
 
     try {
-      // Your base.controller DELETE is a "soft delete" (sets is_active false)
-      // For departments you have department_status / deleted_at etc.
-      // Still, your route currently calls remove, so this works.
-      const res = await fetch(`/api/master/departments/${department.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/master/departments/${row.id}`, {
+        method: 'DELETE',
+      });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
-      // Remove from UI list
-      setRows((prev) => prev.filter((r) => r.id !== department.id));
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch (err) {
       console.error('Failed to delete department:', err);
     }
@@ -120,17 +140,23 @@ const Department: React.FC = () => {
         loading={loading}
         onRefresh={handleRefresh}
         onAdd={handleAdd}
-        onEdit={(row) => handleEdit(row)}
-        onDelete={(row) => handleDelete(row)}
+        onEdit={(r) => handleEdit(r)}
+        onDelete={(r) => handleDelete(r)}
       />
 
       {showForm && (
         <DynamicForm
           columns={columns.filter(
             (col) =>
-              col.id !== 'id' &&
-              col.id !== 'created_at' &&
-              col.id !== 'updated_at'
+              ![
+                'id',
+                'created_at',
+                'updated_at',
+                'deleted_at',
+                'deleted_by',
+                'created_by',
+                'updated_by',
+              ].includes(col.id)
           )}
           onClose={() => setShowForm(false)}
           onSubmit={handleFormSubmit}

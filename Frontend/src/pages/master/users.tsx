@@ -5,16 +5,6 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
-// const columns = [
-//   { id: 'id', label: 'ID', type: 'number' as const },
-//   { id: 'name', label: 'Username', type: 'string' as const },
-//   { id: 'email', label: 'Email', type: 'string' as const },
-//   { id: 'full_name', label: 'Full Name', type: 'string' as const },
-//   { id: 'role', label: 'Role', type: 'string' as const },
-//   { id: 'is_active', label: 'Active', type: 'number' as const },
-//   { id: 'created_at', label: 'Created At', type: 'string' as const },
-//   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
-// ];
 
 export const columns = [
   { id: 'id', label: 'User ID', type: 'number' as const },
