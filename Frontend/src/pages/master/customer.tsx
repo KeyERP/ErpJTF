@@ -1,104 +1,116 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {useTheme} from '@/contexts/ThemeContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
-// Define columns for the Customer table
-const columns = [
- 
+export const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
 
   { id: 'customer_code', label: 'Customer Code', type: 'string' as const },
-
   { id: 'customer_name', label: 'Customer Name', type: 'string' as const },
-
   { id: 'customer_vat_number', label: 'VAT Number', type: 'string' as const },
-
   { id: 'customer_svat_number', label: 'SVAT Number', type: 'string' as const },
-
   { id: 'customer_address_line1', label: 'Address Line 1', type: 'string' as const },
-
   { id: 'customer_address_line2', label: 'Address Line 2', type: 'string' as const },
-
   { id: 'customer_type_of_customer', label: 'Customer Type', type: 'string' as const },
-
   { id: 'customer_mobile_number', label: 'Mobile Number', type: 'string' as const },
-
   { id: 'customer_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const },
-
   { id: 'customer_email', label: 'Email', type: 'string' as const },
-
   { id: 'customer_payment_terms', label: 'Payment Terms', type: 'string' as const },
-
   { id: 'customer_credit_limit', label: 'Credit Limit', type: 'number' as const },
-
   { id: 'customer_credit_period', label: 'Credit Period', type: 'string' as const },
 
-  { id: 'customer_contact_person_name', label: 'Contact Person Name', type: 'string' as const },
-
-  { id: 'customer_contact_person_mobile_number', label: 'Contact Person Mobile', type: 'string' as const },
-
-  { id: 'customer_contact_person_email', label: 'Contact Person Email', type: 'string' as const },
-
-  { id: 'customer_status', label: 'Status', type: 'boolean' as const },
-
-  { id: 'br_image', label: 'BR Image', type: 'string' as const },
+  { id: 'customer_status', label: 'Status', type: 'number' as const },
 
   { id: 'created_by', label: 'Created By', type: 'number' as const },
-
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
 
-  // Soft delete fields (usually hidden)
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const},
+  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
 
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-
-  { id: 'initial_credit_limit', label: 'Initial Credit Limit', type: 'number' as const },
+  { id: 'created_at', label: 'Created At', type: 'string' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
-
-const initialRows = [
-  {},
-];
-
 
 const Customer: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
+  // =========================
+  // FETCH
+  // =========================
+  const fetchCustomers = async () => {
     setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
+    try {
+      const res = await fetch('/api/master/customers');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch customers:', err);
+      setRows([]);
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
-  const handleAdd = () => {
-    setShowForm(true);
-    console.log('Add customer clicked');
-    // Open modal to add a new customer
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
+
+  const handleRefresh = () => fetchCustomers();
+  const handleAdd = () => setShowForm(true);
+
+  // =========================
+  // CREATE
+  // =========================
+  const handleFormSubmit = async (newCustomer: any) => {
+    try {
+      const res = await fetch('/api/master/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newCustomer),
+      });
+
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload?.message || `HTTP ${res.status}`);
+      }
+
+      const created = payload.data ?? payload;
+      setRows((prev) => [...prev, created]);
+      setShowForm(false);
+    } catch (err: any) {
+      console.error('Failed to add customer:', err);
+      alert(err?.message || 'Customer creation failed');
+    }
   };
 
-  const handleFormSubmit = (newRow: any) => {
-    setRows((prev) => [...prev, newRow]);
+  const handleEdit = (row: any) => {
+    console.log('Edit customer', row);
   };
 
+  // =========================
+  // DELETE
+  // =========================
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete customer ${row.customer_name}?`)) return;
 
-  const handleEdit = () => {
-    console.log('Edit customer clicked');
-    // Open modal to edit selected customer
-  };
+    try {
+      const res = await fetch(`/api/master/customers/${row.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    // Delete selected customer
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+    } catch (err) {
+      console.error('Failed to delete customer:', err);
+    }
   };
 
   return (
@@ -110,23 +122,34 @@ const Customer: React.FC = () => {
         </Link>
       </div>
 
-      
       <DataTable
         columns={columns}
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
         onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onEdit={(r) => handleEdit(r)}
+        onDelete={(r) => handleDelete(r)}
       />
 
       {showForm && (
         <DynamicForm
-          columns={columns}
+          columns={columns.filter(
+            (col) =>
+              ![
+                'id',
+                'created_at',
+                'updated_at',
+                'deleted_at',
+                'deleted_by',
+                'created_by',
+                'updated_by',
+              ].includes(col.id)
+          )}
           onClose={() => setShowForm(false)}
           onSubmit={handleFormSubmit}
-        />)}
+        />
+      )}
     </div>
   );
 };

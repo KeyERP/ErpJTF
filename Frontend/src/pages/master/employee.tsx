@@ -8,40 +8,52 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 // Define columns for the Employee table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
+
   { id: 'employee_reg_no', label: 'Employee Reg No', type: 'string' as const },
   { id: 'employee_epf_no', label: 'Employee EPF No', type: 'string' as const },
-  { id: 'emlpoyee_fullname', label: 'Employee Full Name', type: 'string' as const },
+  { id: 'employee_fullname', label: 'Employee Full Name', type: 'string' as const },
   { id: 'employee_name_with_initial', label: 'Employee Name With Initial', type: 'string' as const },
+
   { id: 'residential_address_line1', label: 'Residential Address Line 1', type: 'string' as const },
   { id: 'residential_address_line2', label: 'Residential Address Line 2', type: 'string' as const },
   { id: 'postal_address_line1', label: 'Postal Address Line 1', type: 'string' as const },
   { id: 'postal_address_line2', label: 'Postal Address Line 2', type: 'string' as const },
-  { id : 'date_of_birth', label: 'Date of Birth', type: 'date' as const },
-  { id : 'gender', label: 'Gender', type: 'string' as const },
-  { id : 'civil_status', label: 'Civil Status', type: 'string' as const },
-  { id : 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const },
-  { id : 'employyee_mobile_number', label: 'Employee Mobile No', type: 'string' as const },
-  { id : 'employee_residential_phone_number', label: 'Employee Home No', type: 'string' as const },
-  { id : 'employee_email' , label: 'Employee Email', type: 'string' as const },
-  { id : 'employee_type' , label: 'Employee Type', type: 'number' as const },
-  { id : 'section' , label: 'Section', type: 'number' as const },
-  { id : 'department' , label: 'Department', type: 'number' as const },
-  { id : 'join_date' , label: 'Join Date', type: 'date' as const },
-  { id : 'last_date' , label: 'Last Date', type: 'date' as const },
-  { id : 'designation' , label: 'Designation', type: 'string' as const },
-  { id : 'remark' , label: 'Remark', type: 'string' as const },
-  { id : 'remark' , label: 'Remark', type: 'string' as const },
-  { id : 'role' , label: 'Role', type: 'number' as const },
-  { id : 'responsibility' , label: 'Responsibility', type: 'string' as const },
-  { id : 'fleet_number' , label: 'Fleet Number', type: 'number' as const },
+
+  { id: 'date_of_birth', label: 'Date of Birth', type: 'date' as const },
+  { id: 'gender', label: 'Gender', type: 'string' as const },
+  { id: 'civil_status', label: 'Civil Status', type: 'string' as const },
+
+  { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const },
+  { id: 'employee_mobile_number', label: 'Employee Mobile No', type: 'string' as const },
+  { id: 'employee_residential_phone_number', label: 'Employee Home No', type: 'string' as const },
+  { id: 'employee_email', label: 'Employee Email', type: 'string' as const },
+
+  { id: 'employee_type_id', label: 'Employee Type', type: 'number' as const },
+  { id: 'section_id', label: 'Section', type: 'number' as const },
+  { id: 'department_id', label: 'Department', type: 'number' as const },
+
+  { id: 'join_date', label: 'Join Date', type: 'date' as const },
+  { id: 'last_date', label: 'Last Date', type: 'date' as const },
+
+  { id: 'designation', label: 'Designation', type: 'string' as const },
+  { id: 'remark', label: 'Remark', type: 'string' as const },
+
+  { id: 'role_id', label: 'Role', type: 'number' as const },
+  { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
+
+  { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
+
+  { id: 'employee_status', label: 'Status', type: 'number' as const },
+
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'employee_status', label: 'Status', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
-  { id: 'created_at', label: 'Created At', type: 'string' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
+
+  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
+  { id: 'created_at', label: 'Created At', type: 'date' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
+
 
 // Sample rows (replace with real data from API/state)
 const initialRows = [

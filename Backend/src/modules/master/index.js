@@ -12,10 +12,6 @@ router.use("/tax-creations", require("./taxCreation/taxCreation.routes"));
 router.use("/plant-registrations", require("./plantRegistration/plantRegistration.routes"));
 router.use("/equipment-registrations", require("./equipmentRegistration/equipmentRegistration.routes"));
 router.use("/warehouses", require("./warehouse/warehouse.routes"));
-router.use("/location-bay-designs", require("./locationBayDesign/locationBayDesign.routes"));
-router.use("/location-rack-designs", require("./locationRackDesign/locationRackDesign.routes"));
-router.use("/location-row-designs", require("./locationRowDesign/locationRowDesign.routes"));
-router.use("/location-shelf-designs", require("./locationShelfDesign/locationShelfDesign.routes"));
 router.use("/users", require("./users/users.routes"));
 
 module.exports = router;

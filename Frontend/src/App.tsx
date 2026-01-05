@@ -17,10 +17,6 @@ import Taxcreation from './pages/master/taxcreation';
 import Plantregistration from './pages/master/plantregistration';
 import Equipmentregistration from './pages/master/equipmentregistarion';
 import Warehouse from './pages/master/warehouse';
-import Locationbay from './pages/master/locationbay';
-import Locationrack from './pages/master/locationrack';
-import Locationrow from './pages/master/locationrow';
-import Locationshelf from './pages/master/locationshelf'; 
 import Section from './pages/master/section';
 
 
@@ -57,10 +53,6 @@ const App: React.FC = () => {
             <Route path="/master/plant-registration" element={<Plantregistration />} />
             <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
             <Route path="/master/warehouse" element={<Warehouse />} />
-            <Route path="/master/location-bay" element={<Locationbay />} />
-            <Route path="/master/location-rack" element={<Locationrack />} />
-            <Route path="/master/location-row" element={<Locationrow />} />
-            <Route path="/master/location-shelf" element={<Locationshelf />} />
             <Route path="/master/section" element={<Section />} />
 
 

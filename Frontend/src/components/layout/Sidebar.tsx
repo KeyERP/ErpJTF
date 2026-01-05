@@ -51,10 +51,6 @@ const Sidebar: React.FC = () => {
                 <li><Link to="/master/plant-registration" className="block py-1 px-3 rounded hover:bg-gray-700">Plant Registration</Link></li>
                 <li><Link to="/master/equipment-registration" className="block py-1 px-3 rounded hover:bg-gray-700">Equipment Registration</Link></li>
                 <li><Link to="/master/warehouse" className="block py-1 px-3 rounded hover:bg-gray-700">Warehouse</Link></li>
-                <li><Link to="/master/location-bay" className="block py-1 px-3 rounded hover:bg-gray-700">Location Bay Design</Link></li>
-                <li><Link to="/master/location-rack" className="block py-1 px-3 rounded hover:bg-gray-700">Location Rack Design</Link></li>
-                <li><Link to="/master/location-row" className="block py-1 px-3 rounded hover:bg-gray-700">Location Row Design</Link></li>
-                <li><Link to="/master/location-shelf" className="block py-1 px-3 rounded hover:bg-gray-700">Location Shelf Design</Link></li>
                 <li><Link to="/master/users" className="block py-1 px-3 rounded hover:bg-gray-700">Users</Link></li>
 
               </ul>
