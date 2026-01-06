@@ -4,7 +4,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
-export const columns = [
+const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
 
   { id: 'customer_code', label: 'Customer Code', type: 'string' as const },

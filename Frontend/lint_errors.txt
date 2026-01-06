@@ -1,0 +1,83 @@
+﻿
+> package.json@0.0.0 lint
+> eslint .
+
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\components\subcomponents\forms\DynamicForm.tsx
+  14:35  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  18:59  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  21:44  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\components\subcomponents\tables\DataTable.tsx
+  15:18  error  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  45:57  error  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  49:29  error  Unexpected any. Specify a different type      @typescript-eslint/no-explicit-any
+  74:13  error  Unexpected lexical declaration in case block  no-case-declarations
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\contexts\ThemeContext.tsx
+  94:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\inventory.tsx
+  135:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\customer.tsx
+    7:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   38:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   72:48  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   88:19  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   94:28  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  101:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\departments.tsx
+    7:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   29:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   63:50  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  100:19  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  106:28  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  113:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\employee.tsx
+  84:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\equipmentregistarion.tsx
+  55:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\fleetregistration.tsx
+  78:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\plantregistration.tsx
+  115:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\section.tsx
+  49:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\stockitem.tsx
+  50:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\supplier.tsx
+    7:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   46:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   80:48  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  116:19  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  122:28  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  129:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\taxcreation.tsx
+  65:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\users.tsx
+   9:14  error  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  23:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  50:44  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  76:19  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  82:28  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  86:36  error  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\master\warehouse.tsx
+  67:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\DELL\VIS_ERP_system\Frontend\src\pages\sales.tsx
+  153:37  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+Ô£û 42 problems (42 errors, 0 warnings)
+

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FiX } from "react-icons/fi";
 
 interface Column {
@@ -42,7 +42,7 @@ export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormP
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
-        
+
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
           <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Add New Entry</h2>

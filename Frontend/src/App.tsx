@@ -1,7 +1,9 @@
-import React, {useEffect} from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
+import Login from './pages/auth/Login';
+import Signup from './pages/auth/Signup';
 import Dashboard from './pages/dashboard';
 import Sales from './pages/sales';
 import Customer from './pages/master/customer';
@@ -23,7 +25,7 @@ import Section from './pages/master/section';
 
 
 const App: React.FC = () => {
-   useEffect(() => {
+  useEffect(() => {
     fetch("/api/health")
       .then(res => res.json())
       .then(data => console.log("Backend response:", data))
@@ -35,9 +37,14 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <Router>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
+        <Routes>
+          {/* Public Routes - No Layout */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+
+          {/* Protected Routes - With Layout */}
+          <Route element={<Layout><Outlet /></Layout>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/sales" element={<Sales />} />
             <Route path="/inventory" element={<Inventory />} />
@@ -47,17 +54,15 @@ const App: React.FC = () => {
             <Route path="/master/supplier" element={<Supplier />} />
             <Route path="/master/customer" element={<Customer />} />
             <Route path="/master/fleet-registration" element={<Fleetregistration />} />
-            <Route path="/master/departments" element={<Department />} /> 
+            <Route path="/master/departments" element={<Department />} />
             <Route path="/master/employee" element={<Employee />} />
             <Route path="/master/tax-creation" element={<Taxcreation />} />
             <Route path="/master/plant-registration" element={<Plantregistration />} />
             <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
             <Route path="/master/warehouse" element={<Warehouse />} />
             <Route path="/master/section" element={<Section />} />
-
-
-          </Routes>
-        </Layout>
+          </Route>
+        </Routes>
       </Router>
     </ThemeProvider>
   );

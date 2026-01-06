@@ -1,5 +1,5 @@
 // src/pages/reports.tsx
-import React from 'react';
+
 import { useTheme } from '../contexts/ThemeContext';
 
 export default function Reports() {

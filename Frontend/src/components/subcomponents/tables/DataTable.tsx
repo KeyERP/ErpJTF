@@ -1,5 +1,5 @@
 // src/components/subcomponents/tables/DataTable.tsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2 } from 'react-icons/fi';
 
@@ -39,7 +39,7 @@ export default function DataTable({
   const { theme } = useTheme();
 
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(rowsPerPageOptions[0]);
+  const [rowsPerPage] = useState(rowsPerPageOptions[0]);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<Record<string, any>>(
@@ -58,37 +58,38 @@ export default function DataTable({
   // Apply global search + column filters
   const filteredRows = Array.isArray(rows)
     ? rows.filter((row) => {
-        if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) return false;
+      if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) return false;
 
-        return columns.every((col) => {
-          const filter = filters[col.id];
-          const value = row[col.id];
+      return columns.every((col) => {
+        const filter = filters[col.id];
+        const value = row[col.id];
 
-          switch (col.type) {
-            case 'number':
-              if (filter.min && value < Number(filter.min)) return false;
-              if (filter.max && value > Number(filter.max)) return false;
-              return true;
+        switch (col.type) {
+          case 'number':
+            if (filter.min && value < Number(filter.min)) return false;
+            if (filter.max && value > Number(filter.max)) return false;
+            return true;
 
-            case 'date':
-              const rowDate = new Date(value);
-              if (filter.from && rowDate < new Date(filter.from)) return false;
-              if (filter.to && rowDate > new Date(filter.to)) return false;
-              return true;
-
-            case 'boolean':
-              if (filter.value === '') return true;
-              return String(value) === filter.value;
-
-            case 'enum':
-              if (filter.value === '') return true;
-              return value === filter.value;
-
-            default:
-              return String(value).toLowerCase().includes(filter.value.toLowerCase());
+          case 'date': {
+            const rowDate = new Date(value);
+            if (filter.from && rowDate < new Date(filter.from)) return false;
+            if (filter.to && rowDate > new Date(filter.to)) return false;
+            return true;
           }
-        });
-      })
+
+          case 'boolean':
+            if (filter.value === '') return true;
+            return String(value) === filter.value;
+
+          case 'enum':
+            if (filter.value === '') return true;
+            return value === filter.value;
+
+          default:
+            return String(value).toLowerCase().includes(filter.value.toLowerCase());
+        }
+      });
+    })
     : [];
 
   // Apply sorting
@@ -112,7 +113,7 @@ export default function DataTable({
   const paginatedRows = sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
-    <div className={`${theme.cardBg} rounded-lg shadow-md p-4`}>
+    <div className={`${theme.cardBg} rounded-lg shadow-md p-4 w-full max-w-full flex flex-col h-[calc(100vh-140px)]`}>
       {/* Top Controls */}
       <div className="flex justify-between items-center mb-4">
         <div className="flex gap-2 w-1/2">
@@ -250,17 +251,16 @@ export default function DataTable({
         </div>
       )}
 
-      {/* Table */}
-      <div className="overflow-x-auto h-[350px]">
-        <table className="min-w-full divide-y divide-gray-200 table-fixed">
-          <thead className={`${theme.navbarBg} ${theme.textLight}`}>
+      {/* Table - Optimized for scrolling */}
+      <div className="flex-1 overflow-auto border rounded-md">
+        <table className="min-w-full divide-y divide-gray-200 relative">
+          <thead className={`${theme.navbarBg} ${theme.textLight} sticky top-0 z-10`}>
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.id}
-                  className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${
-                    col.align === 'right' ? 'text-right' : ''
-                  }`}
+                  className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${col.align === 'right' ? 'text-right' : ''
+                    }`}
                 >
                   <div className="flex items-center gap-1">
                     <span>{col.label}</span>

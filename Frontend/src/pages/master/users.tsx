@@ -6,7 +6,7 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
-export const columns = [
+const columns = [
   { id: 'id', label: 'User ID', type: 'number' as const },
   { id: 'name', label: 'Name', type: 'string' as const },
   { id: 'email', label: 'Email', type: 'string' as const },

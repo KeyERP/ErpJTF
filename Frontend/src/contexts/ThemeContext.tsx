@@ -22,31 +22,18 @@ interface ThemeContextType {
   theme: Theme;
   currentTheme: string;
   switchTheme: (key: string) => void;
+  toggleTheme: () => void;
 }
 
 // 2️⃣ Properly typed themes
 const themes: Record<string, Theme> = {
-  theme_1: {
-    mainBg: "bg-gray-200",
-    cardBg: "bg-gray-50",
-    navbarBg: "bg-gray-900",
-    textPrimary: "text-gray-700",
+  theme_light: {
+    mainBg: "bg-gray-100",
+    cardBg: "bg-white",
+    navbarBg: "bg-white",
+    textPrimary: "text-gray-800",
     textSecondary: "text-gray-600",
     textLight: "text-gray-400",
-    chartColors: {
-      orange: "#d97706",
-      green: "#059669",
-      blue: "#1d4ed8",
-      red: "#dc2626",
-    },
-  },
-  theme_2: {
-    mainBg: "bg-blue-50",
-    cardBg: "bg-white",
-    navbarBg: "bg-blue-900",
-    textPrimary: "text-blue-800",
-    textSecondary: "text-blue-700",
-    textLight: "text-blue-400",
     chartColors: {
       orange: "#f59e0b",
       green: "#10b981",
@@ -54,13 +41,13 @@ const themes: Record<string, Theme> = {
       red: "#ef4444",
     },
   },
-  theme_3: {
-    mainBg: "bg-green-50",
-    cardBg: "bg-white",
-    navbarBg: "bg-green-900",
-    textPrimary: "text-green-800",
-    textSecondary: "text-green-700",
-    textLight: "text-green-400",
+  theme_dark_pro: {
+    mainBg: "bg-slate-900", // Dark Background
+    cardBg: "bg-white",      // White Cards (User Request)
+    navbarBg: "bg-slate-800",
+    textPrimary: "text-gray-800", // Dark text for white cards
+    textSecondary: "text-gray-600",
+    textLight: "text-gray-400",
     chartColors: {
       orange: "#f97316",
       green: "#059669",
@@ -75,22 +62,27 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 // 4️⃣ Provider with correct types
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentTheme, setCurrentTheme] = useState<keyof typeof themes>("theme_1");
+  const [currentTheme, setCurrentTheme] = useState<keyof typeof themes>("theme_light");
 
   const theme = themes[currentTheme];
 
-  const switchTheme = (themeKey: keyof typeof themes): void => {
+  const switchTheme = (themeKey: string) => {
     if (themes[themeKey]) setCurrentTheme(themeKey);
   };
 
+  const toggleTheme = () => {
+    setCurrentTheme((prev) => (prev === "theme_light" ? "theme_dark_pro" : "theme_light"));
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, currentTheme, switchTheme }}>
+    <ThemeContext.Provider value={{ theme, currentTheme, switchTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );
 };
 
 // 5️⃣ Hook with type-safe context
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = (): ThemeContextType => {
   const context = useContext(ThemeContext);
   if (!context)
