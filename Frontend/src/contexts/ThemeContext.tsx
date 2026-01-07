@@ -31,9 +31,9 @@ const themes: Record<string, Theme> = {
     mainBg: "bg-gray-100",
     cardBg: "bg-white",
     navbarBg: "bg-white",
-    textPrimary: "text-gray-800",
-    textSecondary: "text-gray-600",
-    textLight: "text-gray-400",
+    textPrimary: "text-gray-900", // Darker for visibility
+    textSecondary: "text-gray-700",
+    textLight: "text-gray-500",
     chartColors: {
       orange: "#f59e0b",
       green: "#10b981",

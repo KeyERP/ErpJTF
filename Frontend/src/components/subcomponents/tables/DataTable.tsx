@@ -42,12 +42,7 @@ export default function DataTable({
   const [rowsPerPage] = useState(rowsPerPageOptions[0]);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<Record<string, any>>(
-    columns.reduce((acc, col) => {
-      acc[col.id] = { value: '', min: '', max: '', from: '', to: '' };
-      return acc;
-    }, {} as Record<string, any>)
-  );
+  const [searchColumn, setSearchColumn] = useState<string | null>(null); // State for selected search column
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
   // Sorting handler
@@ -55,40 +50,34 @@ export default function DataTable({
     setSortConfig({ key: columnId, direction });
   };
 
-  // Apply global search + column filters
+  // Handle Column Selection
+  const handleColumnSelect = (columnId: string | null) => {
+    setSearchColumn(columnId);
+    setShowFilters(false); // Close dropdown after selection
+  };
+
+  // Get current search label
+  const searchLabel = searchColumn
+    ? columns.find(c => c.id === searchColumn)?.label
+    : 'all fields';
+
+  // Apply search
   const filteredRows = Array.isArray(rows)
     ? rows.filter((row) => {
-      if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) return false;
+      // If no search text, show all
+      if (!search) return true;
 
-      return columns.every((col) => {
-        const filter = filters[col.id];
-        const value = row[col.id];
+      const lowerSearch = search.toLowerCase();
 
-        switch (col.type) {
-          case 'number':
-            if (filter.min && value < Number(filter.min)) return false;
-            if (filter.max && value > Number(filter.max)) return false;
-            return true;
+      // If a specific column is selected, search only that column
+      if (searchColumn) {
+        return String(row[searchColumn] || '').toLowerCase().includes(lowerSearch);
+      }
 
-          case 'date': {
-            const rowDate = new Date(value);
-            if (filter.from && rowDate < new Date(filter.from)) return false;
-            if (filter.to && rowDate > new Date(filter.to)) return false;
-            return true;
-          }
-
-          case 'boolean':
-            if (filter.value === '') return true;
-            return String(value) === filter.value;
-
-          case 'enum':
-            if (filter.value === '') return true;
-            return value === filter.value;
-
-          default:
-            return String(value).toLowerCase().includes(filter.value.toLowerCase());
-        }
-      });
+      // Otherwise, search all columns
+      return Object.values(row).some(val =>
+        String(val || '').toLowerCase().includes(lowerSearch)
+      );
     })
     : [];
 
@@ -115,31 +104,54 @@ export default function DataTable({
   return (
     <div className={`${theme.cardBg} rounded-lg shadow-md p-4 w-full max-w-full flex flex-col h-[calc(100vh-140px)]`}>
       {/* Top Controls */}
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex justify-between items-center mb-4 relative z-20">
         <div className="flex gap-2 w-1/2">
           <input
             type="text"
-            placeholder="Search all fields..."
+            placeholder={`Search ${searchLabel}...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="border p-2 rounded w-full text-sm"
+            className="border p-2 rounded w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
           />
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
-            title="Column Filters"
-          >
-            <FiFilter />
-            Filters
-          </button>
+          <div className="relative">
+            <button
+              title="Select Search Column"
+              className="bg-green-500 text-white px-3 py-2 rounded text-sm flex items-center gap-2 hover:bg-green-600 transition"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <FiFilter /> Filter: {searchLabel}
+            </button>
+            {/* Column Selector Dropdown */}
+            {showFilters && (
+              <div className="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-2 flex flex-col gap-1 max-h-[300px] overflow-y-auto z-50">
+                <button
+                  onClick={() => handleColumnSelect(null)}
+                  className={`text-left px-3 py-2 rounded text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${!searchColumn ? 'font-bold bg-green-50 text-green-700 dark:bg-gray-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-300'}`}
+                >
+                  All Columns
+                </button>
+                <hr className="border-gray-200 dark:border-gray-600 my-1" />
+                {columns.map((col) => (
+                  <button
+                    key={col.id}
+                    onClick={() => handleColumnSelect(col.id)}
+                    className={`text-left px-3 py-2 rounded text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${searchColumn === col.id ? 'font-bold bg-green-50 text-green-700 dark:bg-gray-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-300'}`}
+                  >
+                    {col.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* Restore Refresh/Add Buttons */}
         <div className="flex gap-2">
           {onRefresh && (
             <button
               type="button"
               onClick={onRefresh}
-              className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+              className="bg-blue-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1 hover:bg-blue-600 transition"
               title="Refresh"
             >
               <FiRefreshCw /> Refresh
@@ -149,7 +161,7 @@ export default function DataTable({
             <button
               type="button"
               onClick={onAdd}
-              className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+              className="bg-blue-600 text-white px-3 py-1 rounded text-sm flex items-center gap-1 hover:bg-blue-700 transition"
               title="Add"
             >
               <FiPlus /> Add
@@ -157,99 +169,6 @@ export default function DataTable({
           )}
         </div>
       </div>
-
-      {/* Column Filters */}
-      {showFilters && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
-          {columns.map((col) => (
-            <div key={col.id} className="flex flex-col">
-              <label className="text-sm font-medium mb-1">{col.label}</label>
-              {col.type === 'string' && (
-                <input
-                  type="text"
-                  placeholder="Search"
-                  value={filters[col.id].value}
-                  onChange={(e) =>
-                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
-                  }
-                  className="border rounded p-2 text-sm"
-                />
-              )}
-              {col.type === 'number' && (
-                <div className="flex gap-1">
-                  <input
-                    type="number"
-                    placeholder="Min"
-                    value={filters[col.id].min}
-                    onChange={(e) =>
-                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], min: e.target.value } }))
-                    }
-                    className="border rounded p-2 text-sm w-1/2"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Max"
-                    value={filters[col.id].max}
-                    onChange={(e) =>
-                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], max: e.target.value } }))
-                    }
-                    className="border rounded p-2 text-sm w-1/2"
-                  />
-                </div>
-              )}
-              {col.type === 'date' && (
-                <div className="flex gap-1">
-                  <input
-                    type="date"
-                    value={filters[col.id].from}
-                    onChange={(e) =>
-                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], from: e.target.value } }))
-                    }
-                    className="border rounded p-2 text-sm w-1/2"
-                  />
-                  <input
-                    type="date"
-                    value={filters[col.id].to}
-                    onChange={(e) =>
-                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], to: e.target.value } }))
-                    }
-                    className="border rounded p-2 text-sm w-1/2"
-                  />
-                </div>
-              )}
-              {col.type === 'boolean' && (
-                <select
-                  value={filters[col.id].value}
-                  onChange={(e) =>
-                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
-                  }
-                  className="border rounded p-2 text-sm"
-                >
-                  <option value="">All</option>
-                  <option value="true">True</option>
-                  <option value="false">False</option>
-                </select>
-              )}
-              {col.type === 'enum' && (
-                <select
-                  value={filters[col.id].value}
-                  onChange={(e) =>
-                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
-                  }
-                  className="border rounded p-2 text-sm"
-                >
-                  <option value="">All</option>
-                  {col.enumValues?.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* Table - Optimized for scrolling */}
       <div className="flex-1 overflow-auto border rounded-md">
@@ -368,3 +287,4 @@ export default function DataTable({
     </div>
   );
 }
+

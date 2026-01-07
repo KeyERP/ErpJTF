@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
+import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
@@ -64,17 +66,27 @@ const Customer: React.FC = () => {
   }, []);
 
   const handleRefresh = () => fetchCustomers();
-  const handleAdd = () => setShowForm(true);
+  const [selectedRow, setSelectedRow] = useState<any>(null); // Track row being edited
 
-  // =========================
-  // CREATE
-  // =========================
-  const handleFormSubmit = async (newCustomer: any) => {
+  // ... (fetch)
+
+  const handleAdd = () => {
+    setSelectedRow(null); // Clear selection for Add
+    setShowForm(true);
+  };
+
+  const handleFormSubmit = async (formData: any) => {
     try {
-      const res = await fetch('/api/master/customers', {
-        method: 'POST',
+      const url = selectedRow
+        ? `/api/master/customers/${selectedRow.id}`
+        : '/api/master/customers';
+
+      const method = selectedRow ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCustomer),
+        body: JSON.stringify(formData),
       });
 
       const payload = await res.json();
@@ -82,17 +94,28 @@ const Customer: React.FC = () => {
         throw new Error(payload?.message || `HTTP ${res.status}`);
       }
 
-      const created = payload.data ?? payload;
-      setRows((prev) => [...prev, created]);
+      const saved = payload.data ?? payload;
+
+      if (selectedRow) {
+        // Update existing row locally
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+      } else {
+        // Add new row locally
+        setRows(prev => [...prev, saved]);
+      }
+
+      toast.success(selectedRow ? 'Customer updated successfully!' : 'Customer created successfully!');
       setShowForm(false);
+      setSelectedRow(null);
     } catch (err: any) {
-      console.error('Failed to add customer:', err);
-      alert(err?.message || 'Customer creation failed');
+      console.error('Failed to save customer:', err);
+      toast.error(err?.message || 'Operation failed');
     }
   };
 
   const handleEdit = (row: any) => {
-    console.log('Edit customer', row);
+    setSelectedRow(row);
+    setShowForm(true);
   };
 
   // =========================
@@ -108,17 +131,23 @@ const Customer: React.FC = () => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
       setRows((prev) => prev.filter((r) => r.id !== row.id));
-    } catch (err) {
+      toast.success('Customer deleted successfully!');
+    } catch (err: any) {
       console.error('Failed to delete customer:', err);
+      toast.error('Failed to delete customer.');
     }
   };
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-base font-medium">Customer Management</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} underline hover:underline`}>
-          Back to Dashboard
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Customer Management</h2>
+        <Link
+          to="/dashboard"
+          className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`}
+          title="Back to Dashboard"
+        >
+          <FiHome className="w-5 h-5" />
         </Link>
       </div>
 
@@ -146,8 +175,12 @@ const Customer: React.FC = () => {
                 'updated_by',
               ].includes(col.id)
           )}
-          onClose={() => setShowForm(false)}
+          onClose={() => {
+            setShowForm(false);
+            setSelectedRow(null);
+          }}
           onSubmit={handleFormSubmit}
+          initialData={selectedRow}
         />
       )}
     </div>

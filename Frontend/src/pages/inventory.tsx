@@ -2,16 +2,17 @@
 import React, { useState } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 import { Link } from 'react-router-dom';
+import { FiHome } from 'react-icons/fi';
 import DataTable from '../components/subcomponents/tables/DataTable';
 import DynamicForm from '../components/subcomponents/forms/DynamicForm';
 
 const columns = [
-  {id: 'inventoryId', label: 'Inventory ID', type: 'string' as const },
-  {id: 'itemName', label: 'Item Name', type: 'string' as const },
-  {id: 'itemDescription', label: 'Item Description', type: 'string' as const },
-  {id: 'quantity', label: 'Quantity', type: 'number' as const },
-  {id: 'location', label: 'Location', type: 'string' as const },
-  {id: 'status', label: 'Status', type: 'string' as const },
+  { id: 'inventoryId', label: 'Inventory ID', type: 'string' as const },
+  { id: 'itemName', label: 'Item Name', type: 'string' as const },
+  { id: 'itemDescription', label: 'Item Description', type: 'string' as const },
+  { id: 'quantity', label: 'Quantity', type: 'number' as const },
+  { id: 'location', label: 'Location', type: 'string' as const },
+  { id: 'status', label: 'Status', type: 'string' as const },
 ];
 
 const initialRows = [
@@ -114,7 +115,7 @@ const initialRows = [
 ];
 
 const Inventory: React.FC = () => {
-  const { theme} = useTheme();
+  const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -148,12 +149,16 @@ const Inventory: React.FC = () => {
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-base font-medium">Inventory Management</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} underline hover:underline`}>
-          Back to Dashboard
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Inventory Management</h2>
+        <Link
+          to="/dashboard"
+          className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`}
+          title="Back to Dashboard"
+        >
+          <FiHome className="w-5 h-5" />
         </Link>
       </div>
-      <DataTable 
+      <DataTable
         columns={columns}
         rows={rows}
         loading={loading}
@@ -164,11 +169,11 @@ const Inventory: React.FC = () => {
       />
 
       {showForm && (
-      <DynamicForm
-        columns={columns}
-        onClose={() => setShowForm(false)}
-        onSubmit={handleFormSubmit}
-      />)}
+        <DynamicForm
+          columns={columns}
+          onClose={() => setShowForm(false)}
+          onSubmit={handleFormSubmit}
+        />)}
 
     </div>
   );

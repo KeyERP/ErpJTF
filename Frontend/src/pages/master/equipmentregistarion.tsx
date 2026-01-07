@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
@@ -8,16 +9,16 @@ import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 // Define columns
 const columns = [
 
-  { id : 'id', label: 'ID', type: 'number' as const },
-  { id : 'equipment_code', label: 'Equipment Code', type: 'string' as const },
-  { id : 'stock_number', label: 'Stock Number', type: 'string' as const },
-  { id : 'equipment_name', label: 'Equipment Name', type: 'string' as const },
-  { id : 'po_number', label: 'PO Number', type: 'string' as const },
-  { id : 'grn_number', label: 'GRN Number', type: 'string' as const },
-  { id : 'equipment_description', label: 'Equipment Description', type: 'string' as const },
-  { id : 'equipment_type', label: 'Equipment Type', type: 'number' as const },
-  { id : 'power_source', label: 'Power Source', type: 'number' as const },
-  { id : 'equipment_registration_status', label: 'Equipment Registration Status', type: 'number' as const },
+  { id: 'id', label: 'ID', type: 'number' as const },
+  { id: 'equipment_code', label: 'Equipment Code', type: 'string' as const },
+  { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
+  { id: 'equipment_name', label: 'Equipment Name', type: 'string' as const },
+  { id: 'po_number', label: 'PO Number', type: 'string' as const },
+  { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
+  { id: 'equipment_description', label: 'Equipment Description', type: 'string' as const },
+  { id: 'equipment_type', label: 'Equipment Type', type: 'number' as const },
+  { id: 'power_source', label: 'Power Source', type: 'number' as const },
+  { id: 'equipment_registration_status', label: 'Equipment Registration Status', type: 'number' as const },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
@@ -70,10 +71,8 @@ const Equipment_Registration: React.FC = () => {
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-base font-medium">Equipment Registration</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} underline hover:underline`}>
-          Back to Dashboard
-        </Link>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Equipment Registration</h2>
+        <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
       </div>
 
       <DataTable
