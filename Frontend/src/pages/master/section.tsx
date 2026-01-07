@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
@@ -35,7 +36,7 @@ const initialRows = [
   {},
 ];
 
-const Section : React.FC = () => {
+const Section: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState(initialRows);
   const [loading, setLoading] = useState(false);
@@ -74,10 +75,8 @@ const Section : React.FC = () => {
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-base font-medium">Section</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} underline hover:underline`}>
-          Back to Dashboard
-        </Link>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Section</h2>
+        <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
       </div>
 
       <DataTable

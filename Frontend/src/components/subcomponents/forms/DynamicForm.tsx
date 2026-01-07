@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FiX } from "react-icons/fi";
 
 interface Column {
@@ -12,11 +12,20 @@ interface DynamicFormProps {
   columns: Column[];
   onClose: () => void;
   onSubmit: (data: Record<string, any>) => void;
+  initialData?: Record<string, any> | null;
 }
 
-export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormProps) {
-  const [formData, setFormData] = useState<Record<string, any>>({});
+export default function DynamicForm({ columns, onClose, onSubmit, initialData }: DynamicFormProps) {
+  const [formData, setFormData] = useState<Record<string, any>>(initialData || {});
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData);
+    } else {
+      setFormData({});
+    }
+  }, [initialData]);
 
   const handleChange = (id: string, value: any) => {
     setFormData({ ...formData, [id]: value });
@@ -45,7 +54,7 @@ export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormP
 
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Add New Entry</h2>
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">{initialData ? 'Edit Entry' : 'Add New Entry'}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -85,8 +94,8 @@ export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormP
                 <select
                   id={`${col.id}-${index}`}
                   name={col.id}
-                  value={formData[col.id] || ""}
-                  onChange={(e) => handleChange(col.id, e.target.value)}
+                  value={formData[col.id] === undefined ? "" : String(formData[col.id])}
+                  onChange={(e) => handleChange(col.id, e.target.value === 'true')}
                   className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   required
                   aria-label={col.label}
@@ -135,7 +144,7 @@ export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormP
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition"
             onClick={handleSubmit}
           >
-            Add
+            {initialData ? 'Update' : 'Add'}
           </button>
         </div>
       </div>

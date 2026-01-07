@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Toaster } from 'react-hot-toast';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
@@ -37,6 +38,7 @@ const App: React.FC = () => {
   return (
     <ThemeProvider>
       <Router>
+        <Toaster position="top-right" reverseOrder={false} />
         <Routes>
           {/* Public Routes - No Layout */}
           <Route path="/login" element={<Login />} />

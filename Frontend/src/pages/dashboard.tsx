@@ -1,9 +1,20 @@
 import React from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { motion } from 'framer-motion';
+import { useTheme } from '../contexts/ThemeContext';
+import ThemeToggle from '../components/layout/ThemeToggle';
 import {
-  BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
 } from 'recharts';
 import {
   FiTrendingUp, FiTrendingDown, FiDollarSign, FiUsers,
@@ -68,8 +79,6 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
 // --- Components ---
 
-// --- Components ---
-
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
   const { theme } = useTheme();
   return (
@@ -84,7 +93,8 @@ const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => 
 };
 
 const Dashboard: React.FC = () => {
-  const { currentTheme, theme, toggleTheme } = useTheme();
+  const { currentTheme, theme } = useTheme();
+
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -117,21 +127,13 @@ const Dashboard: React.FC = () => {
         <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>VIS ERP Dashboard</h1>
 
         <div className="flex items-center gap-4">
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full font-medium transition-all shadow-sm
-              ${isDark ? 'bg-gray-800 text-white border border-gray-700' : 'bg-white text-gray-800 border border-gray-200'}
-            `}
-          >
-            {isDark ? '🌙 Dark Pro' : '☀️ Light Mode'}
-          </button>
-
+          <ThemeToggle />
           <div className="px-4 py-2 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium">
             {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
         </div>
       </div>
+
 
       {/* 1. Invoice Summary Cards */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -190,7 +192,7 @@ const Dashboard: React.FC = () => {
                 <BarChart data={weeklySalesData}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} />
                   <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value}`} />
+                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value} `} />
                   <Tooltip
                     contentStyle={{ backgroundColor: currentTheme === 'theme_light' ? '#fff' : '#1f2937', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                   />
@@ -214,7 +216,7 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} />
                   <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value}`} />
+                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value} `} />
                   <Tooltip
                     contentStyle={{ backgroundColor: currentTheme === 'theme_light' ? '#fff' : '#1f2937', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                   />
@@ -269,7 +271,7 @@ const Dashboard: React.FC = () => {
                     dataKey="value"
                   >
                     {customerStatsData.map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      <Cell key={`cell - ${index} `} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
