@@ -1,128 +1,58 @@
-import React, { useState, useCallback } from "react";
+import { useState } from "react";
 import { FiX } from "react-icons/fi";
-import { useTheme } from '../../../contexts/ThemeContext'; // Adjust path
 
 interface Column {
   id: string;
   label: string;
   type?: "string" | "number" | "date" | "boolean" | "enum";
   enumValues?: string[];
-  required?: boolean;
-  validation?: {
-    minLength?: number;
-    maxLength?: number;
-    min?: number;
-    max?: number;
-    pattern?: RegExp;
-    email?: boolean;
-  };
 }
 
 interface DynamicFormProps {
   columns: Column[];
-  initialValues?: Record<string, any>; // Used as defaultValue only
   onClose: () => void;
-  onSubmit: (data: Record<string, any>) => void | Promise<void>;
-  title?: string;
+  onSubmit: (data: Record<string, any>) => void;
 }
 
-// Memoized component
-const DynamicFormComponent = React.memo(({ columns, initialValues = {}, onClose, onSubmit, title = "Form" }: DynamicFormProps) => {
-  const { theme } = useTheme();
+export default function DynamicForm({ columns, onClose, onSubmit }: DynamicFormProps) {
+  const [formData, setFormData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitError, setSubmitError] = useState<string>('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Build formData on submit (no state for inputs—use defaultValue)
-  const buildFormData = useCallback((): Record<string, any> => {
-    const data: Record<string, any> = {};
-    columns.forEach((col) => {
-      const input = document.getElementById(`${col.id}-input`) as HTMLInputElement | HTMLSelectElement;
-      data[col.id] = input?.value || '';
-    });
-    return data;
-  }, [columns]);
+  const handleChange = (id: string, value: any) => {
+    setFormData({ ...formData, [id]: value });
+  };
 
-  const validateField = useCallback((id: string, value: string): string => {
-    const col = columns.find(c => c.id === id);
-    if (!col?.required && !value) return '';
-
-    if (!value && col?.required) return `${col.label} is required`;
-
-    if ((col?.type === 'email' || col?.validation?.email) && value) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(value)) return 'Invalid email format';
-    }
-
-    if ((col?.type === 'number' || col?.validation?.min !== undefined || col?.validation?.max !== undefined) && value !== '') {
-      const numValue = Number(value);
-      if (isNaN(numValue)) return 'Must be a number';
-      if (col.validation?.min !== undefined && numValue < col.validation.min) return `Minimum ${col.validation.min}`;
-      if (col.validation?.max !== undefined && numValue > col.validation.max) return `Maximum ${col.validation.max}`;
-    }
-
-    if (col?.type === 'string' && value) {
-      if (col.validation?.minLength && value.length < col.validation.minLength) return `Minimum ${col.validation.minLength} characters`;
-      if (col.validation?.maxLength && value.length > col.validation.maxLength) return `Maximum ${col.validation.maxLength} characters`;
-      if (col.validation?.pattern && !col.validation.pattern.test(value)) return 'Invalid format';
-    }
-
-    if (col?.type === 'date' && value) {
-      const date = new Date(value);
-      if (isNaN(date.getTime())) return 'Invalid date';
-    }
-
-    return '';
-  }, [columns]);
-
-  const handleInputChange = useCallback((id: string, e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const value = e.target.value;
-    const error = validateField(id, value);
-    setErrors(prev => ({ ...prev, [id]: error }));
-    if (submitError && error) setSubmitError('');
-  }, [validateField, submitError]);
-
-  const validateAll = useCallback((): boolean => {
+  const validate = () => {
     const newErrors: Record<string, string> = {};
-    let hasErrors = false;
     columns.forEach((col) => {
-      const input = document.getElementById(`${col.id}-input`) as HTMLInputElement | HTMLSelectElement;
-      const value = input?.value || '';
-      const error = validateField(col.id, value);
-      if (error) {
-        newErrors[col.id] = error;
-        hasErrors = true;
+      if (!formData[col.id] || formData[col.id] === "") {
+        newErrors[col.id] = `${col.label} is required`;
       }
     });
     setErrors(newErrors);
-    return !hasErrors;
-  }, [columns, validateField]);
+    return Object.keys(newErrors).length === 0;
+  };
 
-  const handleSubmit = useCallback(async () => {
-    if (!validateAll()) {
-      setSubmitError('Please fix errors above');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setSubmitError('');
-    try {
-      const formData = buildFormData();
-      await onSubmit(formData);
-    } catch (err: any) {
-      setSubmitError(err.message || 'Submission failed');
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [buildFormData, onSubmit, validateAll]);
+  const handleSubmit = () => {
+    if (!validate()) return;
+    onSubmit(formData);
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div className={`${theme.modalBg} rounded-xl shadow-2xl w-full max-w-md overflow-hidden`}>
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+
         {/* Header */}
-        <div className={`flex justify-between items-center px-6 py-4 border-b ${theme.tableBorder} ${theme.controlBg}`}>
-          <h2 className={`${theme.textPrimary} text-xl font-semibold`}>{title}</h2>
-          <button onClick={onClose} className={`${theme.textSecondary} hover:${theme.textPrimary} transition`} aria-label="Close">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">Add New Entry</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            title="Close"
+            className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+          >
             <FiX size={24} />
           </button>
         </div>
@@ -131,63 +61,84 @@ const DynamicFormComponent = React.memo(({ columns, initialValues = {}, onClose,
         <div className="p-6 max-h-[500px] overflow-y-auto space-y-4">
           {columns.map((col, index) => (
             <div key={col.id} className="flex flex-col gap-1">
-              <label htmlFor={`${col.id}-input`} className={`${theme.textSecondary} text-sm font-medium`}>
-                {col.label} {col.required && <span className={theme.errorColor}>*</span>}
+              <label htmlFor={`${col.id}-${index}`} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {col.label}
               </label>
-              {col.type === 'boolean' || col.type === 'enum' ? (
+
+              {/* Text / Number / Date */}
+              {(!col.type || col.type === "string" || col.type === "number" || col.type === "date") && (
+                <input
+                  id={`${col.id}-${index}`}
+                  name={col.id}
+                  type={col.type === "number" ? "number" : col.type === "date" ? "date" : "text"}
+                  placeholder={`Enter ${col.label}`}
+                  value={formData[col.id] || ""}
+                  onChange={(e) => handleChange(col.id, e.target.value)}
+                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                  aria-label={col.label}
+                  required
+                />
+              )}
+
+              {/* Boolean */}
+              {col.type === "boolean" && (
                 <select
-                  id={`${col.id}-input`}
-                  defaultValue={initialValues[col.id] || ''}
-                  onChange={(e) => handleInputChange(col.id, e)}
-                  className={`form-select ${errors[col.id] ? 'error' : ''}`}
-                  required={col.required}
+                  id={`${col.id}-${index}`}
+                  name={col.id}
+                  value={formData[col.id] || ""}
+                  onChange={(e) => handleChange(col.id, e.target.value)}
+                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                  required
+                  aria-label={col.label}
                 >
                   <option value="">Select {col.label}</option>
-                  {(col.enumValues || (col.type === 'boolean' ? ['true', 'false'] : [])).map((v) => (
+                  <option value="true">True</option>
+                  <option value="false">False</option>
+                </select>
+              )}
+
+              {/* Enum */}
+              {col.type === "enum" && (
+                <select
+                  id={`${col.id}-${index}`}
+                  name={col.id}
+                  value={formData[col.id] || ""}
+                  onChange={(e) => handleChange(col.id, e.target.value)}
+                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                  required
+                  aria-label={col.label}
+                >
+                  <option value="">Select {col.label}</option>
+                  {col.enumValues?.map((v) => (
                     <option key={v} value={v}>{v}</option>
                   ))}
                 </select>
-              ) : (
-                <input
-                  id={`${col.id}-input`}
-                  type={col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text'}
-                  defaultValue={initialValues[col.id] || ''}
-                  onChange={(e) => handleInputChange(col.id, e)}
-                  placeholder={`Enter ${col.label}`}
-                  className={`form-input ${errors[col.id] ? 'error' : ''}`}
-                  required={col.required}
-                  min={col.validation?.min}
-                  max={col.validation?.max}
-                />
               )}
-              {errors[col.id] && <p className="error-message">{errors[col.id]}</p>}
+
+              {/* Error Message */}
+              {errors[col.id] && (
+                <p className="text-red-500 text-xs">{errors[col.id]}</p>
+              )}
             </div>
           ))}
-
-          {submitError && <p className={`${theme.errorColor} text-sm text-center py-2`}>{submitError}</p>}
         </div>
 
-        {/* Actions */}
-        <div className={`flex justify-end gap-3 px-6 py-4 border-t ${theme.tableBorder} ${theme.controlBg}`}>
+        {/* Action Buttons */}
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
           <button
+            className="px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
             onClick={onClose}
-            disabled={isSubmitting}
-            className={`${theme.buttonSecondary} px-4 py-2 rounded transition`}
           >
             Cancel
           </button>
           <button
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition"
             onClick={handleSubmit}
-            disabled={isSubmitting}
-            className={`${theme.buttonPrimary} px-4 py-2 rounded transition disabled:opacity-50`}
           >
-            {isSubmitting ? 'Saving...' : (Object.keys(initialValues).length > 0 ? 'Update' : 'Add')}
+            Add
           </button>
         </div>
       </div>
     </div>
   );
-});
-
-DynamicFormComponent.displayName = 'DynamicForm';
-export default DynamicFormComponent;
+}

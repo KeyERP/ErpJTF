@@ -1,5 +1,5 @@
 // src/components/layout/StatsCard.jsx
-import React from 'react';
+
 import { useTheme } from '../../contexts/ThemeContext';
 
 export default function StatsCard() {

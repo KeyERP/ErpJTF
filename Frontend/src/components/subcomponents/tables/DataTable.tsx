@@ -1,11 +1,8 @@
 // src/components/subcomponents/tables/DataTable.tsx
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2 } from 'react-icons/fi';
-import DynamicForm from '../forms/DynamicForm'; // Adjust path
-import './DataTable.css'; // Your CSS
 
-// Types (your original)
 interface Column {
   id: string;
   label: string;
@@ -16,46 +13,19 @@ interface Column {
 
 interface Row {
   [key: string]: any;
-  id?: string | number;
 }
 
 interface DataTableProps {
   columns: Column[];
   rows: Row[];
   loading?: boolean;
-  onRefresh?: () => Promise<void> | void;
+  onRefresh?: () => void;
   onAdd?: () => void;
   onEdit?: (row: Row) => void;
   onDelete?: (row: Row) => void;
   rowsPerPageOptions?: number[];
-  title?: string;
-  formColumnsFilter?: (col: Column) => boolean;
 }
 
-// Simple Error Boundary for DynamicForm
-class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
-  constructor(props: any) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Error in DynamicForm:', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return <div className="p-4 text-red-500 rounded">Error in form. Please refresh and try again.</div>;
-    }
-    return this.props.children;
-  }
-}
-
-// Component
 export default function DataTable({
   columns,
   rows = [],
@@ -65,247 +35,336 @@ export default function DataTable({
   onEdit,
   onDelete,
   rowsPerPageOptions = [5, 10, 25],
-  title = 'Data',
-  formColumnsFilter = () => true,
 }: DataTableProps) {
   const { theme } = useTheme();
 
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(rowsPerPageOptions[0]);
+  const [rowsPerPage] = useState(rowsPerPageOptions[0]);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<Record<string, any>>(() => // IIFE for initial value
+  const [filters, setFilters] = useState<Record<string, any>>(
     columns.reduce((acc, col) => {
       acc[col.id] = { value: '', min: '', max: '', from: '', to: '' };
       return acc;
     }, {} as Record<string, any>)
   );
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingRow, setEditingRow] = useState<Row | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
-  // Memoized handlers (stable)
-  const handleSort = useCallback((columnId: string, direction: 'asc' | 'desc') => {
+  // Sorting handler
+  const handleSort = (columnId: string, direction: 'asc' | 'desc') => {
     setSortConfig({ key: columnId, direction });
-  }, []);
+  };
 
-  const handleRefresh = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      if (onRefresh) await onRefresh();
-    } catch (error) {
-      console.error('Refresh failed', error);
-    } finally {
-      setTimeout(() => setIsLoading(false), 1500);
-    }
-  }, [onRefresh]);
-
-  const handleAdd = useCallback(() => {
-    setEditingRow(null);
-    setShowAddForm(true);
-    if (onAdd) onAdd();
-  }, [onAdd]);
-
-  const handleEdit = useCallback((row: Row) => {
-    setEditingRow(row);
-    setShowAddForm(true);
-    if (onEdit) onEdit(row);
-  }, [onEdit]);
-
-  const handleDelete = useCallback((row: Row) => {
-    if (window.confirm(`Delete ${title} ${row.id}?`)) {
-      if (onDelete) onDelete(row);
-    }
-  }, [onDelete, title]);
-
-  const handleFormSubmit = useCallback(async (formData: Record<string, any>) => {
-    setShowAddForm(false);
-    setEditingRow(null);
-  }, []); // Empty deps: no external state
-
-  const handleFormClose = useCallback(() => {
-    setShowAddForm(false);
-    setEditingRow(null);
-  }, []);
-
-  // Memoized data (stable)
-  const filteredRows = useMemo(() => {
-    if (!Array.isArray(rows)) return [];
-    return rows.filter((row) => {
+  // Apply global search + column filters
+  const filteredRows = Array.isArray(rows)
+    ? rows.filter((row) => {
       if (search && !Object.values(row).join(' ').toLowerCase().includes(search.toLowerCase())) return false;
+
       return columns.every((col) => {
         const filter = filters[col.id];
         const value = row[col.id];
+
         switch (col.type) {
           case 'number':
             if (filter.min && value < Number(filter.min)) return false;
             if (filter.max && value > Number(filter.max)) return false;
             return true;
-          // ... other cases
+
+          case 'date': {
+            const rowDate = new Date(value);
+            if (filter.from && rowDate < new Date(filter.from)) return false;
+            if (filter.to && rowDate > new Date(filter.to)) return false;
+            return true;
+          }
+
+          case 'boolean':
+            if (filter.value === '') return true;
+            return String(value) === filter.value;
+
+          case 'enum':
+            if (filter.value === '') return true;
+            return value === filter.value;
+
           default:
             return String(value).toLowerCase().includes(filter.value.toLowerCase());
         }
       });
-    });
-  }, [rows, search, filters, columns]);
+    })
+    : [];
 
-  const sortedRows = useMemo(() => {
-    if (!sortConfig) return filteredRows;
+  // Apply sorting
+  const sortedRows = [...filteredRows].sort((a, b) => {
+    if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
-    return [...filteredRows].sort((a, b) => {
-      const valueA = a[key];
-      const valueB = b[key];
-      if (typeof valueA === 'number' && typeof valueB === 'number') {
-        return direction === 'asc' ? valueA - valueB : valueB - valueA;
-      }
-      return direction === 'asc'
-        ? String(valueA).localeCompare(String(valueB))
-        : String(valueB).localeCompare(String(valueA));
-    });
-  }, [filteredRows, sortConfig]);
+    const valueA = a[key];
+    const valueB = b[key];
 
-  const totalPages = useMemo(() => Math.ceil(sortedRows.length / rowsPerPage), [sortedRows.length, rowsPerPage]);
-  const paginatedRows = useMemo(() => sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage), [sortedRows, page, rowsPerPage]);
+    if (typeof valueA === 'number' && typeof valueB === 'number') {
+      return direction === 'asc' ? valueA - valueB : valueB - valueA;
+    }
 
-  // Memoized form props (stable for DynamicForm)
-  const formColumns = useMemo(() => columns.filter(formColumnsFilter), [columns, formColumnsFilter]);
-  const initialValues = useMemo(() => editingRow || {}, [editingRow]);
-  const modalTitle = useMemo(() => editingRow ? `Edit ${title}` : `Add New ${title}`, [editingRow, title]); // Memoized title!
+    return direction === 'asc'
+      ? String(valueA).localeCompare(String(valueB))
+      : String(valueB).localeCompare(String(valueA));
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
+  const paginatedRows = sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
-    <div className={`${theme.cardBg} rounded-lg shadow-md p-4`}>
+    <div className={`${theme.cardBg} rounded-lg shadow-md p-4 w-full max-w-full flex flex-col h-[calc(100vh-140px)]`}>
       {/* Top Controls */}
-      <div className={`top-controls ${theme.controlBg}`}>
-        <div className="left-controls">
+      <div className="flex justify-between items-center mb-4">
+        <div className="flex gap-2 w-1/2">
           <input
             type="text"
-            placeholder={`Search ${title.toLowerCase()}...`}
+            placeholder="Search all fields..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="search-input"
+            className="border p-2 rounded w-full text-sm"
           />
-          <div className="filter-wrapper">
-            <button onClick={() => setShowFilters(!showFilters)} className="filter-button">
-              <FiFilter /> Filters
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+            title="Column Filters"
+          >
+            <FiFilter />
+            Filters
+          </button>
+        </div>
+
+        <div className="flex gap-2">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+              title="Refresh"
+            >
+              <FiRefreshCw /> Refresh
             </button>
-            {showFilters && (
-              <div className="filter-dropdown">
-                {columns.map((col) => (
-                  <input
-                    key={col.id}
-                    type="text"
-                    placeholder={`Filter ${col.label}`}
-                    value={filters[col.id].value}
-                    onChange={(e) => setFilters(prev => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))}
-                    className="filter-input"
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="right-controls">
-          <button onClick={handleRefresh} className="refresh-button" disabled={isLoading || loading}>
-            <FiRefreshCw /> {isLoading ? 'Loading...' : 'Refresh'}
-          </button>
-          <button onClick={handleAdd} className={`add-new-button ${theme.buttonPrimary}`}>
-            <FiPlus /> Add
-          </button>
+          )}
+          {onAdd && (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="bg-green-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1"
+              title="Add"
+            >
+              <FiPlus /> Add
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Table */}
-      <div className={`table-wrapper ${theme.tableBg}`}>
-        {loading || isLoading ? (
-          <div className="loading-message">Loading...</div>
-        ) : (
-          <table className="customer-table">
-            <thead>
-              <tr>
-                {columns.map((col) => (
-                  <th
-                    key={col.id}
-                    className={sortConfig?.key === col.id ? `sortable sorted-${sortConfig.direction}` : 'sortable'}
-                    onClick={() => handleSort(col.id, sortConfig?.direction === 'asc' ? 'desc' : 'asc')}
-                  >
-                    {col.label}
-                    {sortConfig?.key === col.id && (
-                      <span className="sort-indicator">
-                        {sortConfig.direction === 'asc' ? ' ↑' : ' ↓'}
-                      </span>
-                    )}
-                  </th>
-                ))}
-                {(onEdit || onDelete) && <th>Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedRows.length > 0 ? (
-                paginatedRows.map((row) => (
-                  <tr key={row.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    {columns.map((col) => (
-                      <td key={col.id} className={theme.tableBorder}>
-                        {row[col.id]?.toString() || ''}
-                      </td>
-                    ))}
-                    {(onEdit || onDelete) && (
-                      <td className="px-4">
-                        {onEdit && <button onClick={() => handleEdit(row)} className={`${theme.buttonPrimary} px-2 py-1 rounded text-xs mr-1`}><FiEdit /></button>}
-                        {onDelete && <button onClick={() => handleDelete(row)} className={`${theme.buttonSecondary} px-2 py-1 rounded text-xs`}><FiTrash2 /></button>}
-                      </td>
-                    )}
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="no-data">
-                    The table is empty
-                  </td>
-                </tr>
+      {/* Column Filters */}
+      {showFilters && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+          {columns.map((col) => (
+            <div key={col.id} className="flex flex-col">
+              <label className="text-sm font-medium mb-1">{col.label}</label>
+              {col.type === 'string' && (
+                <input
+                  type="text"
+                  placeholder="Search"
+                  value={filters[col.id].value}
+                  onChange={(e) =>
+                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
+                  }
+                  className="border rounded p-2 text-sm"
+                />
               )}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {/* Bottom Controls */}
-      <div className={`bottom-controls ${theme.controlBg}`}>
-        <div className="sorting-controls">
-          <label className={theme.textSecondary}>Sort by: </label>
-          <select value={sortConfig?.key || ''} onChange={(e) => handleSort(e.target.value, 'asc')} className={theme.cardBg}>
-            <option value="">None</option>
-            {columns.map((col) => <option key={col.id} value={col.id}>{col.label}</option>)}
-          </select>
-          <select value={sortConfig?.direction || 'asc'} onChange={(e) => setSortConfig(prev => ({ ...prev, direction: e.target.value as 'asc' | 'desc' }))} disabled={!sortConfig?.key} className={theme.cardBg}>
-            <option value="asc">Ascending</option>
-            <option value="desc">Descending</option>
-          </select>
-          <select value={rowsPerPage} onChange={(e) => { setRowsPerPage(Number(e.target.value)); setPage(0); }} className={theme.cardBg}>
-            {rowsPerPageOptions.map((opt) => <option key={opt} value={opt}>{opt} per page</option>)}
-          </select>
+              {col.type === 'number' && (
+                <div className="flex gap-1">
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    value={filters[col.id].min}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], min: e.target.value } }))
+                    }
+                    className="border rounded p-2 text-sm w-1/2"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    value={filters[col.id].max}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], max: e.target.value } }))
+                    }
+                    className="border rounded p-2 text-sm w-1/2"
+                  />
+                </div>
+              )}
+              {col.type === 'date' && (
+                <div className="flex gap-1">
+                  <input
+                    type="date"
+                    value={filters[col.id].from}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], from: e.target.value } }))
+                    }
+                    className="border rounded p-2 text-sm w-1/2"
+                  />
+                  <input
+                    type="date"
+                    value={filters[col.id].to}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], to: e.target.value } }))
+                    }
+                    className="border rounded p-2 text-sm w-1/2"
+                  />
+                </div>
+              )}
+              {col.type === 'boolean' && (
+                <select
+                  value={filters[col.id].value}
+                  onChange={(e) =>
+                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
+                  }
+                  className="border rounded p-2 text-sm"
+                >
+                  <option value="">All</option>
+                  <option value="true">True</option>
+                  <option value="false">False</option>
+                </select>
+              )}
+              {col.type === 'enum' && (
+                <select
+                  value={filters[col.id].value}
+                  onChange={(e) =>
+                    setFilters((prev) => ({ ...prev, [col.id]: { ...prev[col.id], value: e.target.value } }))
+                  }
+                  className="border rounded p-2 text-sm"
+                >
+                  <option value="">All</option>
+                  {col.enumValues?.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          ))}
         </div>
-        <div className="pagination-controls">
-          <button onClick={() => setPage(p => Math.max(p - 1, 0))} disabled={page === 0} className={theme.buttonSecondary}>Previous</button>
-          <span className={theme.textSecondary}>Page {page + 1} of {totalPages}</span>
-          <button onClick={() => setPage(p => Math.min(p + 1, totalPages - 1))} disabled={page >= totalPages - 1} className={theme.buttonSecondary}>Next</button>
-          <span className={theme.textLight}>Showing {paginatedRows.length} of {sortedRows.length} {title.toLowerCase()}</span>
-        </div>
-      </div>
-
-      {/* DynamicForm Modal - With key for remount + ErrorBoundary */}
-      {(showAddForm || editingRow) && (
-        <ErrorBoundary>
-          <DynamicForm
-            key={editingRow?.id || 'new-form'} // Key forces remount on add/edit switch
-            columns={formColumns}
-            initialValues={initialValues}
-            onClose={handleFormClose}
-            onSubmit={handleFormSubmit}
-            title={modalTitle} // Memoized
-          />
-        </ErrorBoundary>
       )}
+
+      {/* Table - Optimized for scrolling */}
+      <div className="flex-1 overflow-auto border rounded-md">
+        <table className="min-w-full divide-y divide-gray-200 relative">
+          <thead className={`${theme.navbarBg} ${theme.textLight} sticky top-0 z-10`}>
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.id}
+                  className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${col.align === 'right' ? 'text-right' : ''
+                    }`}
+                >
+                  <div className="flex items-center gap-1">
+                    <span>{col.label}</span>
+                    <div className="flex flex-col leading-none text-[10px] cursor-pointer">
+                      <span onClick={() => handleSort(col.id, 'asc')} className="hover:text-yellow-300">
+                        ▲
+                      </span>
+                      <span onClick={() => handleSort(col.id, 'desc')} className="hover:text-yellow-300 -mt-1">
+                        ▼
+                      </span>
+                    </div>
+                  </div>
+                </th>
+              ))}
+              {(onEdit || onDelete) && <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Actions</th>}
+            </tr>
+          </thead>
+
+          <tbody className="bg-white divide-y divide-gray-200 align-top">
+            {loading && (
+              <tr className="h-12">
+                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
+                  Loading...
+                </td>
+              </tr>
+            )}
+
+            {!loading && paginatedRows.length === 0 && (
+              <tr className="h-12">
+                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
+                  The table is empty
+                </td>
+              </tr>
+            )}
+
+            {!loading &&
+              paginatedRows.length > 0 &&
+              paginatedRows.map((row) => (
+                <tr key={row.id} className="h-12 hover:bg-gray-50">
+                  {columns.map((col) => (
+                    <td key={col.id} className={`px-6 h-12 whitespace-nowrap ${col.align === 'right' ? 'text-right' : ''}`}>
+                      {row[col.id]?.toString()}
+                    </td>
+                  ))}
+                  {(onEdit || onDelete) && (
+                    <td className="px-6 h-12 whitespace-nowrap flex gap-2">
+                      {onEdit && (
+                        <button
+                          onClick={() => onEdit(row)}
+                          className="bg-blue-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
+                        >
+                          <FiEdit /> Edit
+                        </button>
+                      )}
+                      {onDelete && (
+                        <button
+                          onClick={() => onDelete(row)}
+                          className="bg-red-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
+                        >
+                          <FiTrash2 /> Delete
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <div className={`${theme.textSecondary} px-4 py-3 flex items-center justify-between sm:px-6 mt-4`}>
+        <p className="text-sm">
+          Showing {paginatedRows.length > 0 ? page * rowsPerPage + 1 : 0}–{Math.min((page + 1) * rowsPerPage, sortedRows.length)} of{' '}
+          {sortedRows.length}
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setPage((p) => Math.max(p - 1, 0))}
+            disabled={page === 0}
+            className="px-3 py-1 text-white border rounded flex items-center gap-1"
+          >
+            ← Previous
+          </button>
+
+          {Array.from({ length: totalPages }, (_, i) => (
+            <button
+              key={i}
+              onClick={() => setPage(i)}
+              className={`px-3 py-1 text-white border rounded ${i === page ? 'bg-gray-300' : ''}`}
+            >
+              {i + 1}
+            </button>
+          ))}
+
+          <button
+            onClick={() => setPage((p) => Math.min(p + 1, totalPages - 1))}
+            disabled={page >= totalPages - 1}
+            className="px-3 py-1 text-white border rounded flex items-center gap-1"
+          >
+            Next →
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

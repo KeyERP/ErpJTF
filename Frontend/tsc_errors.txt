@@ -1,0 +1,8 @@
+﻿src/components/layout/Chart.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+src/components/layout/StatsCard.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
+src/components/subcomponents/forms/DynamicForm.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/components/subcomponents/tables/DataTable.tsx(2,8): error TS6133: 'React' is declared but its value is never read.
+src/components/subcomponents/tables/DataTable.tsx(42,23): error TS6133: 'setRowsPerPage' is declared but its value is never read.
+src/pages/dashboard.tsx(2,1): error TS6133: 'Link' is declared but its value is never read.
+src/pages/dashboard.tsx(110,45): error TS6133: 'entry' is declared but its value is never read.
+src/pages/reports.tsx(2,1): error TS6133: 'React' is declared but its value is never read.
