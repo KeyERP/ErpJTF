@@ -105,13 +105,13 @@ export default function DataTable({
     <div className={`${theme.cardBg} rounded-lg shadow-md p-4 w-full max-w-full flex flex-col h-[calc(100vh-140px)]`}>
       {/* Top Controls */}
       <div className="flex justify-between items-center mb-4 relative z-20">
-        <div className="flex gap-2 w-1/2">
+        <div className="flex gap-2 w-auto">
           <input
             type="text"
             placeholder={`Search ${searchLabel}...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="border p-2 rounded w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+            className="border p-2 rounded w-64 text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
           />
           <div className="relative">
             <button
@@ -119,7 +119,7 @@ export default function DataTable({
               className="bg-green-500 text-white px-3 py-2 rounded text-sm flex items-center gap-2 hover:bg-green-600 transition"
               onClick={() => setShowFilters(!showFilters)}
             >
-              <FiFilter /> Filter: {searchLabel}
+              <FiFilter /> Filter
             </button>
             {/* Column Selector Dropdown */}
             {showFilters && (
