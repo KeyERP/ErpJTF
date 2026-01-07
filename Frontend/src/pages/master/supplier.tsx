@@ -1,9 +1,10 @@
+// src/pages/master/supplier.tsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
@@ -46,22 +47,18 @@ const Supplier: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
-  // =========================
-  // FETCH (same pattern)
-  // =========================
   const fetchSuppliers = async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/master/suppliers');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
     } catch (err) {
       console.error('Failed to fetch suppliers:', err);
+      // Optional: toast.error('Failed to load suppliers');
       setRows([]);
     } finally {
       setLoading(false);
@@ -73,17 +70,18 @@ const Supplier: React.FC = () => {
   }, []);
 
   const handleRefresh = () => fetchSuppliers();
-  const handleAdd = () => setShowForm(true);
+  // CREATE & UPDATE
+  // =========================
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/suppliers/${formData.id}` : '/api/master/suppliers';
+    const method = isEdit ? 'PUT' : 'POST';
 
-  // =========================
-  // CREATE
-  // =========================
-  const handleFormSubmit = async (newSupplier: any) => {
     try {
-      const res = await fetch('/api/master/suppliers', {
-        method: 'POST',
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newSupplier),
+        body: JSON.stringify(formData),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -99,29 +97,31 @@ const Supplier: React.FC = () => {
         throw new Error(msg);
       }
 
-      let created = null;
+      let saved = null;
       if (payload && typeof payload === 'object') {
-        created = payload.data ?? payload;
+        saved = payload.data ?? payload;
       }
 
-      if (!created && res.status === 201) {
-        created = { ...newSupplier };
+      // fallback
+      if (!saved && res.status === 200) {
+        saved = { ...formData }; // Assume update success if no body
+      } else if (!saved && res.status === 201) {
+        saved = { ...formData };
       }
 
-      if (!created) {
-        throw new Error('Server did not return created supplier');
-      }
+      if (!saved) throw new Error('Server did not return saved supplier');
 
-      setRows((prev) => [...prev, created]);
-      setShowForm(false);
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Supplier updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Supplier created successfully!');
+      }
     } catch (err: any) {
-      console.error('Failed to add supplier:', err);
-      alert(err?.message || 'Supplier creation failed. Check backend.');
+      console.error('Failed to save supplier:', err);
+      toast.error(err?.message || 'Supplier save failed. Check backend.');
     }
-  };
-
-  const handleEdit = (row: any) => {
-    console.log('Edit supplier', row);
   };
 
   // =========================
@@ -137,8 +137,10 @@ const Supplier: React.FC = () => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
       setRows((prev) => prev.filter((r) => r.id !== row.id));
-    } catch (err) {
+      toast.success('Supplier deleted successfully!');
+    } catch (err: any) {
       console.error('Failed to delete supplier:', err);
+      toast.error(err.message || 'Failed to delete supplier');
     }
   };
 
@@ -154,29 +156,11 @@ const Supplier: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={(r) => handleEdit(r)}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
+        onSave={handleFormSubmit}
       />
-
-      {showForm && (
-        <DynamicForm
-          columns={columns.filter(
-            (col) =>
-              ![
-                'id',
-                'created_at',
-                'updated_at',
-                'deleted_at',
-                'deleted_by',
-                'created_by',
-                'updated_by',
-              ].includes(col.id)
-          )}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />
-      )}
     </div>
   );
 };

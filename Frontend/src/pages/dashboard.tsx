@@ -123,12 +123,17 @@ const Dashboard: React.FC = () => {
       initial="hidden"
       animate="visible"
     >
-      <div className="flex justify-between items-center">
-        <h1 className={`text-2xl font-bold ${theme.headingText}`}>VIS ERP Dashboard</h1>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
+            <span className="text-blue-600 dark:text-blue-400">VIS ERP</span> Dashboard
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Overview of your business performance</p>
+        </div>
 
-        <div className="flex items-center gap-4">
+        <div className={`flex items-center gap-4 p-2 rounded-2xl shadow-sm border transition-all duration-300 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
           <ThemeToggle />
-          <div className="px-4 py-2 bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium">
+          <div className={`h-12 px-6 flex items-center rounded-xl text-sm font-semibold border transition-colors ${isDark ? 'bg-blue-900/30 text-blue-300 border-blue-800' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
             {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
         </div>

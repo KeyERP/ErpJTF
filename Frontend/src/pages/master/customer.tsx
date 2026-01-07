@@ -121,6 +121,8 @@ const Customer: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={fetchCustomers}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onSave={handleFormSubmit}
         onDelete={handleDelete}
         title="Customer"

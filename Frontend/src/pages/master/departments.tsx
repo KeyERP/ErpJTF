@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
@@ -29,17 +29,12 @@ const Department: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
-  // =========================
-  // FETCH (same as Users)
-  // =========================
   const fetchDepartments = async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/master/departments');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
@@ -56,17 +51,18 @@ const Department: React.FC = () => {
   }, []);
 
   const handleRefresh = () => fetchDepartments();
-  const handleAdd = () => setShowForm(true);
+  // CREATE & UPDATE
+  // =========================
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/departments/${formData.id}` : '/api/master/departments';
+    const method = isEdit ? 'PUT' : 'POST';
 
-  // =========================
-  // CREATE (same as Users)
-  // =========================
-  const handleFormSubmit = async (newDepartment: any) => {
     try {
-      const res = await fetch('/api/master/departments', {
-        method: 'POST',
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newDepartment),
+        body: JSON.stringify(formData),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -82,30 +78,28 @@ const Department: React.FC = () => {
         throw new Error(msg);
       }
 
-      // normalize created row
-      let created = null;
+      // normalize saved row
+      let saved = null;
       if (payload && typeof payload === 'object') {
-        created = payload.data ?? payload;
+        saved = payload.data ?? payload;
+      }
+      if (!saved && res.status >= 200 && res.status < 300) {
+        saved = { ...formData };
       }
 
-      if (!created && res.status === 201) {
-        created = { ...newDepartment };
-      }
+      if (!saved) throw new Error('Server did not return saved department');
 
-      if (!created) {
-        throw new Error('Server did not return created department');
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Department updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Department created successfully!');
       }
-
-      setRows((prev) => [...prev, created]);
-      setShowForm(false);
     } catch (err: any) {
-      console.error('Failed to add department:', err);
-      alert(err?.message || 'Department creation failed. Check backend.');
+      console.error('Failed to save department:', err);
+      toast.error(err?.message || 'Department save failed. Check backend.');
     }
-  };
-
-  const handleEdit = (row: any) => {
-    console.log('Edit department', row);
   };
 
   // =========================
@@ -121,8 +115,10 @@ const Department: React.FC = () => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
 
       setRows((prev) => prev.filter((r) => r.id !== row.id));
-    } catch (err) {
+      toast.success('Department deleted successfully!');
+    } catch (err: any) {
       console.error('Failed to delete department:', err);
+      toast.error(err.message || 'Failed to delete department');
     }
   };
 
@@ -144,29 +140,11 @@ const Department: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={(r) => handleEdit(r)}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
+        onSave={handleFormSubmit}
       />
-
-      {showForm && (
-        <DynamicForm
-          columns={columns.filter(
-            (col) =>
-              ![
-                'id',
-                'created_at',
-                'updated_at',
-                'deleted_at',
-                'deleted_by',
-                'created_by',
-                'updated_by',
-              ].includes(col.id)
-          )}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />
-      )}
     </div>
   );
 };

@@ -152,12 +152,12 @@ export default function DataTable({
     : 'all fields';
 
   return (
-    <div className={`${theme.cardBg} rounded-2xl shadow-xl p-6 w-full flex flex-col h-[calc(100vh-140px)] border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
+    <div className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-2xl shadow-xl p-6 w-full flex flex-col h-[calc(100vh-140px)] border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
       {/* Header Controls */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 relative z-30">
         <div className="flex items-center gap-3 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
-            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <FiSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-white' : 'text-black'}`} />
             <input
               type="text"
               placeholder={`Search ${searchLabel}...`}
@@ -165,8 +165,8 @@ export default function DataTable({
               onChange={(e) => setSearch(e.target.value)}
               className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm transition-all outline-none
                 ${isDark
-                  ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500'
-                  : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500 shadow-sm'
+                  ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-400 focus:border-blue-500'
+                  : 'bg-gray-50 border-gray-200 text-black placeholder-gray-400 focus:border-blue-500 shadow-sm'
                 }`}
             />
           </div>
@@ -176,11 +176,11 @@ export default function DataTable({
               onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
                 ${isDark
-                  ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'
+                  ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700'
+                  : 'bg-blue-600 border-transparent text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20'
                 }`}
             >
-              <FiFilter className={searchColumn ? 'text-blue-500' : ''} />
+              <FiFilter className={searchColumn ? 'text-white' : ''} />
               <span className="hidden sm:inline">Filter</span>
             </button>
 
@@ -198,7 +198,7 @@ export default function DataTable({
                     className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors
                       ${!searchColumn
                         ? 'bg-blue-500/10 text-blue-500 font-bold'
-                        : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
+                        : isDark ? 'text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-50'}`}
                   >
                     All Columns
                   </button>
@@ -210,7 +210,7 @@ export default function DataTable({
                       className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors
                         ${searchColumn === col.id
                           ? 'bg-blue-500/10 text-blue-500 font-bold'
-                          : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
+                          : isDark ? 'text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-50'}`}
                     >
                       {col.label}
                     </button>
@@ -228,8 +228,8 @@ export default function DataTable({
               disabled={isRefreshing || loading}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
                 ${isDark
-                  ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 disabled:opacity-50'
-                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm disabled:opacity-50'
+                  ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700 disabled:opacity-50'
+                  : 'bg-blue-600 border-transparent text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 disabled:opacity-50'
                 }`}
             >
               <FiRefreshCw className={isRefreshing ? 'animate-spin' : ''} />
@@ -258,7 +258,7 @@ export default function DataTable({
                   key={col.id}
                   onClick={() => handleSort(col.id)}
                   className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer group
-                    ${isDark ? 'text-gray-500' : 'text-gray-400'}
+                    ${isDark ? 'text-white' : 'text-black'}
                     ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
                 >
                   <div className={`flex items-center gap-2 ${col.align === 'right' ? 'justify-end' : col.align === 'center' ? 'justify-center' : ''}`}>
@@ -270,7 +270,7 @@ export default function DataTable({
                 </th>
               ))}
               {(onEdit || onDelete) && (
-                <th className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-center ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                <th className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-center ${isDark ? 'text-white' : 'text-black'}`}>
                   Actions
                 </th>
               )}
@@ -295,7 +295,7 @@ export default function DataTable({
                   {columns.map((col) => (
                     <td
                       key={col.id}
-                      className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} 
+                      className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
                         ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                     >
                       {String(row[col.id] ?? '')}
@@ -307,7 +307,7 @@ export default function DataTable({
                         {onEdit && (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleEditClick(row); }}
-                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-gray-400 hover:text-blue-400 hover:bg-blue-400/10' : 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'}`}
+                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-blue-400 hover:bg-blue-400/10' : 'text-blue-600 bg-blue-50 hover:bg-blue-100'}`}
                             title="Edit"
                           >
                             <FiEdit className="w-4 h-4" />
@@ -316,7 +316,7 @@ export default function DataTable({
                         {onDelete && (
                           <button
                             onClick={(e) => { e.stopPropagation(); onDelete(row); }}
-                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-gray-400 hover:text-red-400 hover:bg-red-400/10' : 'text-gray-500 hover:text-red-600 hover:bg-red-50'}`}
+                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-red-400 hover:bg-red-400/10' : 'text-red-600 bg-red-50 hover:bg-red-100'}`}
                             title="Delete"
                           >
                             <FiTrash2 className="w-4 h-4" />
@@ -341,16 +341,16 @@ export default function DataTable({
       {/* Footer / Pagination */}
       <div className={`mt-6 pt-6 border-t flex flex-col sm:flex-row justify-between items-center gap-4 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
         <div className="flex items-center gap-3">
-          <span className={`text-xs font-semibold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Rows per page:</span>
+          <span className={`text-xs font-semibold ${isDark ? 'text-white' : 'text-black'}`}>Rows per page:</span>
           <select
             value={rowsPerPage}
             onChange={(e) => { setRowsPerPage(Number(e.target.value)); setPage(0); }}
             className={`text-xs font-bold px-2 py-1 rounded border outline-none transition-all
-              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 focus:border-blue-500' : 'bg-white border-gray-200 text-gray-700 focus:border-blue-500'}`}
+              ${isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-white border-gray-200 text-black focus:border-blue-500'}`}
           >
             {rowsPerPageOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
           </select>
-          <span className={`text-xs font-medium ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+          <span className={`text-xs font-medium ${isDark ? 'text-white' : 'text-black'}`}>
             Showing {sortedRows.length > 0 ? page * rowsPerPage + 1 : 0} - {Math.min((page + 1) * rowsPerPage, sortedRows.length)} of {sortedRows.length}
           </span>
         </div>
@@ -360,7 +360,7 @@ export default function DataTable({
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
             className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
-              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'}`}
+              ${isDark ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700' : 'bg-white border-gray-200 text-black hover:bg-gray-50 shadow-sm'}`}
           >
             <FiChevronLeft />
           </button>
@@ -372,7 +372,7 @@ export default function DataTable({
                 className={`w-8 h-8 min-w-[32px] rounded-lg text-xs font-bold transition-all
                   ${page === i
                     ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                    : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
+                    : isDark ? 'text-white hover:bg-gray-800' : 'text-black hover:bg-gray-50'}`}
               >
                 {i + 1}
               </button>
@@ -382,7 +382,7 @@ export default function DataTable({
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
             className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
-              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'}`}
+              ${isDark ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700' : 'bg-white border-gray-200 text-black hover:bg-gray-50 shadow-sm'}`}
           >
             <FiChevronRight />
           </button>

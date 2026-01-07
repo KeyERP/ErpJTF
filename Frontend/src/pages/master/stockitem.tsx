@@ -1,15 +1,14 @@
-// src/pages/customer.tsx
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
 // Define columns for the Customer table
 const columns = [
-  
+
   { id: 'id', label: 'ID', type: 'number' as const },
 
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
@@ -73,10 +72,8 @@ const initialRows = [
 
 const Stock_item: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState<any[]>(initialRows);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-
   // Handlers for CRUD and Refresh buttons
   const handleRefresh = () => {
     setLoading(true);
@@ -86,24 +83,22 @@ const Stock_item: React.FC = () => {
     }, 1000);
   };
 
-  const handleAdd = () => {
-    setShowForm(true);
-    console.log('Add customer clicked');
-    // Open modal to add a new customer
-  };
-
-  const handleFormSubmit = (newRow: any) => {
-    setRows((prev) => [...prev, newRow]);
-  };
-
-
-  const handleEdit = () => {
-    console.log('Edit customer clicked');
-    // Open modal to edit selected customer
+  const handleFormSubmit = (formData: any) => {
+    if (formData.id) {
+      // Edit
+      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
+      toast.success('Stock Item updated successfully!');
+    } else {
+      // Add
+      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
+      setRows((prev) => [...prev, { ...formData, id: newId }]);
+      toast.success('Stock Item saved successfully!');
+    }
   };
 
   const handleDelete = () => {
     console.log('Delete customer clicked');
+    toast.success('Stock Item deleted successfully!');
     // Delete selected customer
   };
 
@@ -119,17 +114,11 @@ const Stock_item: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onDelete={handleDelete}
+        onSave={handleFormSubmit}
       />
-
-      {showForm && (
-        <DynamicForm
-          columns={columns}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />)}
     </div>
   );
 };
