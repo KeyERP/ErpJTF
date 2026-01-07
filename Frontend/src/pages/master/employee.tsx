@@ -1,107 +1,120 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
-
 
 // Define columns for the Employee table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'employee_reg_no', label: 'Employee Reg No', type: 'string' as const },
   { id: 'employee_epf_no', label: 'Employee EPF No', type: 'string' as const },
   { id: 'employee_fullname', label: 'Employee Full Name', type: 'string' as const },
   { id: 'employee_name_with_initial', label: 'Employee Name With Initial', type: 'string' as const },
-
   { id: 'residential_address_line1', label: 'Residential Address Line 1', type: 'string' as const },
   { id: 'residential_address_line2', label: 'Residential Address Line 2', type: 'string' as const },
   { id: 'postal_address_line1', label: 'Postal Address Line 1', type: 'string' as const },
   { id: 'postal_address_line2', label: 'Postal Address Line 2', type: 'string' as const },
-
   { id: 'date_of_birth', label: 'Date of Birth', type: 'date' as const },
   { id: 'gender', label: 'Gender', type: 'string' as const },
   { id: 'civil_status', label: 'Civil Status', type: 'string' as const },
-
   { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const },
   { id: 'employee_mobile_number', label: 'Employee Mobile No', type: 'string' as const },
   { id: 'employee_residential_phone_number', label: 'Employee Home No', type: 'string' as const },
   { id: 'employee_email', label: 'Employee Email', type: 'string' as const },
-
   { id: 'employee_type_id', label: 'Employee Type', type: 'number' as const },
   { id: 'section_id', label: 'Section', type: 'number' as const },
   { id: 'department_id', label: 'Department', type: 'number' as const },
-
   { id: 'join_date', label: 'Join Date', type: 'date' as const },
   { id: 'last_date', label: 'Last Date', type: 'date' as const },
-
   { id: 'designation', label: 'Designation', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
-
   { id: 'role_id', label: 'Role', type: 'number' as const },
   { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
-
   { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
-
   { id: 'employee_status', label: 'Status', type: 'number' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
-
-// Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
-
 const Employee: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
+  const fetchEmployees = async () => {
     setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
+    try {
+      const res = await fetch('/api/master/employees');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
+    } catch (err: any) {
+      console.error('Failed to fetch employees:', err);
+      toast.error(err.message || 'Failed to load employees');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
-  const handleAdd = () => {
-    setShowForm(true);
-    console.log('Add customer clicked');
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
 
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/employees/${formData.id}` : '/api/master/employees';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const payload = await res.json();
+
+      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+
+      const saved = payload.data ?? payload;
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Employee updated successfully!');
+      } else {
+        setRows(prev => [...prev, saved]);
+        toast.success('Employee created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save employee:', err);
+      toast.error(err.message || 'Save failed');
+    }
   };
 
-  const handleFormSubmit = (newRow: any) => {
-    setRows((prev) => [...prev, newRow]);
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete employee "${row.employee_fullname}"?`)) return;
+    try {
+      const res = await fetch(`/api/master/employees/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Employee deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete employee:', err);
+      toast.error(err.message || 'Failed to delete employee');
+    }
   };
 
-
-  const handleEdit = () => {
-    console.log('Edit customer clicked');
-
-  };
-
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-
-  };
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className={`text-xl font-bold ${theme.headingText}`}>Employee</h2>
+        <h2 className={`text-xl font-bold ${theme.headingText}`}>Employee Management</h2>
         <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
       </div>
 
@@ -109,18 +122,13 @@ const Employee: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
+        onRefresh={fetchEmployees}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onDelete={handleDelete}
+        onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
-
-      {showForm && (
-        <DynamicForm
-          columns={columns}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />)}
     </div>
   );
 };

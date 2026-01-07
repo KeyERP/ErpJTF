@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -6,121 +6,121 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
 
-// Define columns for the Customer table
+// Define columns
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'plant_number', label: 'Plant Number', type: 'string' as const },
-
   { id: 'plant_name', label: 'Plant Name', type: 'string' as const },
-
   { id: 'plant_type', label: 'Plant Type', type: 'string' as const },
-
   { id: 'plant_serial_number', label: 'Serial Number', type: 'string' as const },
-
   { id: 'model_number', label: 'Model Number', type: 'string' as const },
-
   { id: 'manufactor_number', label: 'Manufacturer Number', type: 'string' as const },
-
   { id: 'capacity', label: 'Capacity', type: 'string' as const },
-
   { id: 'maintenance_period', label: 'Maintenance Period', type: 'string' as const },
-
   { id: 'technical_specification', label: 'Technical Specification', type: 'string' as const },
-
   {
     id: 'electricalandelectronic_specification',
     label: 'Electrical & Electronic Specification',
     type: 'string' as const,
   },
-
   { id: 'electronic_specification', label: 'Electronic Specification', type: 'string' as const },
-
   {
     id: 'manual_operation_specification',
     label: 'Manual Operation Specification',
     type: 'string' as const,
   },
-
   { id: 'maintaining_guide', label: 'Maintaining Guide', type: 'string' as const },
-
   { id: 'operation_methods', label: 'Operation Methods', type: 'string' as const },
-
   { id: 'analytical_manual', label: 'Analytical Manual', type: 'string' as const },
-
   { id: 'vendors_instruction_manual', label: 'Vendor Instruction Manual', type: 'string' as const },
-
   { id: 'safety_manual', label: 'Safety Manual', type: 'string' as const },
-
   { id: 'purchase_date', label: 'Purchase Date', type: 'date' as const },
-
   { id: 'po_number', label: 'PO Number', type: 'string' as const },
-
   { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
-
   { id: 'asset_code', label: 'Asset Code', type: 'string' as const },
-
   { id: 'warehouse_code', label: 'Warehouse Code', type: 'number' as const },
-
   { id: 'condition', label: 'Condition', type: 'string' as const },
-
   { id: 'tag_number', label: 'Tag Number', type: 'string' as const },
-
   { id: 'size', label: 'Size', type: 'number' as const },
-
   { id: 'weight', label: 'Weight', type: 'number' as const },
-
   { id: 'output', label: 'Output', type: 'string' as const },
-
   { id: 'plant_registration_status', label: 'Status', type: 'number' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
-
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
-  // Soft delete fields (hide in UI tables)
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-
   { id: 'created_at', label: 'Created At', type: 'date' as const },
-
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-];
-
-// Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
 ];
 
 const Plant_Registration: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Plant updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Plant saved successfully!');
+  const fetchPlants = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/plant-registrations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
+    } catch (err: any) {
+      console.error('Failed to fetch plants:', err);
+      toast.error(err.message || 'Failed to load plants');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Plant deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchPlants();
+  }, []);
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/plant-registrations/${formData.id}` : '/api/master/plant-registrations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const payload = await res.json();
+
+      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+
+      const saved = payload.data ?? payload;
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Plant updated successfully!');
+      } else {
+        setRows(prev => [...prev, saved]);
+        toast.success('Plant created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save plant:', err);
+      toast.error(err.message || 'Save failed');
+    }
   };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete plant "${row.plant_name}"?`)) return;
+    try {
+      const res = await fetch(`/api/master/plant-registrations/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Plant deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete plant:', err);
+      toast.error(err.message || 'Failed to delete plant');
+    }
+  };
+
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -133,11 +133,12 @@ const Plant_Registration: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={handleRefresh}
+        onRefresh={fetchPlants}
         onAdd={() => { }}
         onEdit={() => { }}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
     </div>
   );

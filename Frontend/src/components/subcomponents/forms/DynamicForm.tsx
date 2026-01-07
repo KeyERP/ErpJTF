@@ -67,7 +67,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
         </div>
 
         {/* Form Body */}
-        <div className="p-6 max-h-[500px] overflow-y-auto space-y-4">
+        <div className="p-6 max-h-[80vh] overflow-y-auto space-y-4">
           {columns.map((col, index) => (
             <div key={col.id} className="flex flex-col gap-1">
               <label htmlFor={`${col.id}-${index}`} className="text-sm font-medium text-gray-700 dark:text-gray-300">

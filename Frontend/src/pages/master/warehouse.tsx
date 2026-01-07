@@ -1,78 +1,98 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-// Define columns for the Warehouse table
+
 // Define columns for the Warehouse table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
-
   { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const },
-
   { id: 'description', label: 'Description', type: 'string' as const },
-
   { id: 'warehouse_height', label: 'Height', type: 'number' as const },
-
   { id: 'warehouse_width', label: 'Width', type: 'number' as const },
-
   { id: 'warehouse_length', label: 'Length', type: 'number' as const },
-
   { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
-
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
   { id: 'warehouse_status', label: 'Status', type: 'number' as const },
-
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-
   { id: 'created_at', label: 'Created At', type: 'date' as const },
-
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-];
-
-// Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
 ];
 
 const Warehouse: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Warehouse updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Warehouse saved successfully!');
+  const fetchWarehouses = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/warehouses');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
+    } catch (err: any) {
+      console.error('Failed to fetch warehouses:', err);
+      toast.error(err.message || 'Failed to load warehouses');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Warehouse deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchWarehouses();
+  }, []);
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/warehouses/${formData.id}` : '/api/master/warehouses';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const payload = await res.json();
+
+      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+
+      const saved = payload.data ?? payload;
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Warehouse updated successfully!');
+      } else {
+        setRows(prev => [...prev, saved]);
+        toast.success('Warehouse created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save warehouse:', err);
+      toast.error(err.message || 'Save failed');
+    }
   };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete warehouse "${row.warehouse_name}"?`)) return;
+    try {
+      const res = await fetch(`/api/master/warehouses/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Warehouse deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete warehouse:', err);
+      toast.error(err.message || 'Failed to delete warehouse');
+    }
+  };
+
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -85,11 +105,12 @@ const Warehouse: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={handleRefresh}
+        onRefresh={fetchWarehouses}
         onAdd={() => { }}
         onEdit={() => { }}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
     </div>
   );

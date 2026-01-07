@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -8,7 +8,6 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 // Define columns
 const columns = [
-
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'equipment_code', label: 'Equipment Code', type: 'string' as const },
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
@@ -27,40 +26,74 @@ const columns = [
   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
 
-// Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
-
 const Equipment_Registration: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Equipment updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Equipment saved successfully!');
+  const fetchEquipments = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/equipment-registrations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
+    } catch (err: any) {
+      console.error('Failed to fetch equipments:', err);
+      toast.error(err.message || 'Failed to load equipments');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Equipment deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchEquipments();
+  }, []);
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/equipment-registrations/${formData.id}` : '/api/master/equipment-registrations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const payload = await res.json();
+
+      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+
+      const saved = payload.data ?? payload;
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Equipment updated successfully!');
+      } else {
+        setRows(prev => [...prev, saved]);
+        toast.success('Equipment created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save equipment:', err);
+      toast.error(err.message || 'Save failed');
+    }
   };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete equipment "${row.equipment_name}"?`)) return;
+    try {
+      const res = await fetch(`/api/master/equipment-registrations/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Equipment deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete equipment:', err);
+      toast.error(err.message || 'Failed to delete equipment');
+    }
+  };
+
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -73,11 +106,12 @@ const Equipment_Registration: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={handleRefresh}
+        onRefresh={fetchEquipments}
         onAdd={() => { }}
         onEdit={() => { }}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
     </div>
   );

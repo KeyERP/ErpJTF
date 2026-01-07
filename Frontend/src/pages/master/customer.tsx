@@ -39,13 +39,11 @@ const Customer: React.FC = () => {
     try {
       const res = await fetch('/api/master/customers');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
-      const rowsArr = Array.isArray(data) ? data : (data.data || []);
-      setRows(rowsArr);
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
     } catch (err: any) {
       console.error('Failed to fetch customers:', err);
       toast.error(err.message || 'Failed to load customers');
-      setRows([]);
     } finally {
       setLoading(false);
     }
@@ -71,7 +69,6 @@ const Customer: React.FC = () => {
       if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
 
       const saved = payload.data ?? payload;
-
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Customer updated successfully!');
@@ -86,17 +83,15 @@ const Customer: React.FC = () => {
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete customer "${row.customer_name}" (ID: ${row.id})?`)) return;
+    if (!window.confirm(`Delete customer "${row.customer_name}"?`)) return;
     try {
       const res = await fetch(`/api/master/customers/${row.id}`, { method: 'DELETE' });
-      const payload = await res.json();
-      if (!res.ok) throw new Error(payload?.message || `HTTP error! status: ${res.status}`);
-
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
       toast.success('Customer deleted successfully!');
     } catch (err: any) {
       console.error('Failed to delete customer:', err);
-      toast.error(err.message || 'Failed to delete customer.');
+      toast.error(err.message || 'Failed to delete customer');
     }
   };
 
@@ -104,16 +99,10 @@ const Customer: React.FC = () => {
     !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
-    <div className={`min-h-screen p-6 ${theme.mainBg}`}>
+    <div className={`${theme.mainBg} min-h-screen p-6`}>
       <div className="flex justify-between items-center mb-6">
         <h2 className={`text-2xl font-bold ${theme.headingText}`}>Customer Management</h2>
-        <Link
-          to="/dashboard"
-          className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          title="Back to Dashboard"
-        >
-          <FiHome className={`w-6 h-6 ${theme.textSecondary}`} />
-        </Link>
+        <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard"><FiHome className="w-6 h-6" /></Link>
       </div>
 
       <DataTable
@@ -123,9 +112,8 @@ const Customer: React.FC = () => {
         onRefresh={fetchCustomers}
         onAdd={() => { }}
         onEdit={() => { }}
-        onSave={handleFormSubmit}
         onDelete={handleDelete}
-        title="Customer"
+        onSave={handleFormSubmit}
         formColumnsFilter={formFilter}
       />
     </div>

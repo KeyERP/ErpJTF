@@ -1,46 +1,34 @@
-// src/pages/master/supplier.tsx
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const },
   { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const },
   { id: 'business_registration_number', label: 'Business Registration Number', type: 'string' as const },
-  { id: 'business_registration_image', label: 'Business Registration Image', type: 'number' as const },
-  { id: 'supplier_registration_type', label: 'Registration Type', type: 'number' as const },
   { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const },
-  { id: 'supplier_product_type', label: 'Product Type', type: 'string' as const },
+  { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const },
   { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const },
   { id: 'supplier_address_line2', label: 'Address Line 2', type: 'string' as const },
-  { id: 'supplier_web_address', label: 'Web Address', type: 'string' as const },
+  { id: 'supplier_address_line3', label: 'Address Line 3', type: 'string' as const },
+  { id: 'supplier_contact_person', label: 'Contact Person', type: 'string' as const },
   { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'string' as const },
-  { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const },
-  { id: 'supplier_fixedphone_number', label: 'Fixed Phone Number', type: 'string' as const },
+  { id: 'supplier_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const },
   { id: 'supplier_email', label: 'Email', type: 'string' as const },
-  { id: 'supplier_type', label: 'Supplier Type', type: 'number' as const },
+  { id: 'supplier_payment_terms', label: 'Payment Terms', type: 'string' as const },
+  { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const },
+  { id: 'supplier_credit_period', label: 'Credit Period', type: 'string' as const },
   { id: 'supplier_status', label: 'Status', type: 'number' as const },
-
-  { id: 'supplier_contact_person_name', label: 'Contact Person Name', type: 'string' as const },
-  { id: 'supplier_contact_person_designation', label: 'Contact Person Designation', type: 'string' as const },
-  { id: 'supplier_contact_person_mobile_number', label: 'Contact Person Mobile', type: 'string' as const },
-  { id: 'supplier_contact_person_email', label: 'Contact Person Email', type: 'string' as const },
-
-  { id: 'supplier_bank_name', label: 'Bank Name', type: 'string' as const },
-  { id: 'supplier_bank_branch', label: 'Bank Branch', type: 'string' as const },
-  { id: 'supplier_bank_account_number', label: 'Bank Account Number', type: 'string' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
+  { id: 'created_at', label: 'Created At', type: 'string' as const },
+  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
 
 const Supplier: React.FC = () => {
@@ -53,13 +41,11 @@ const Supplier: React.FC = () => {
     try {
       const res = await fetch('/api/master/suppliers');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
-      const rowsArr = Array.isArray(data) ? data : (data.data || []);
-      setRows(rowsArr);
-    } catch (err) {
+      const payload = await res.json();
+      setRows(payload.data || payload || []);
+    } catch (err: any) {
       console.error('Failed to fetch suppliers:', err);
-      // Optional: toast.error('Failed to load suppliers');
-      setRows([]);
+      toast.error(err.message || 'Failed to load suppliers');
     } finally {
       setLoading(false);
     }
@@ -69,9 +55,6 @@ const Supplier: React.FC = () => {
     fetchSuppliers();
   }, []);
 
-  const handleRefresh = () => fetchSuppliers();
-  // CREATE & UPDATE
-  // =========================
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/suppliers/${formData.id}` : '/api/master/suppliers';
@@ -83,59 +66,29 @@ const Supplier: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
+      const payload = await res.json();
 
-      const contentType = res.headers.get('content-type') || '';
-      const payload = contentType.includes('application/json')
-        ? await res.json()
-        : await res.text();
+      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
 
-      if (!res.ok) {
-        const msg =
-          typeof payload === 'string'
-            ? payload
-            : payload?.message || payload?.error || `HTTP ${res.status}`;
-        throw new Error(msg);
-      }
-
-      let saved = null;
-      if (payload && typeof payload === 'object') {
-        saved = payload.data ?? payload;
-      }
-
-      // fallback
-      if (!saved && res.status === 200) {
-        saved = { ...formData }; // Assume update success if no body
-      } else if (!saved && res.status === 201) {
-        saved = { ...formData };
-      }
-
-      if (!saved) throw new Error('Server did not return saved supplier');
-
+      const saved = payload.data ?? payload;
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Supplier updated successfully!');
       } else {
-        setRows((prev) => [...prev, saved]);
+        setRows(prev => [...prev, saved]);
         toast.success('Supplier created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save supplier:', err);
-      toast.error(err?.message || 'Supplier save failed. Check backend.');
+      toast.error(err.message || 'Save failed');
     }
   };
 
-  // =========================
-  // DELETE
-  // =========================
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete supplier ${row.supplier_name}?`)) return;
-
+    if (!window.confirm(`Delete supplier "${row.supplier_name}"?`)) return;
     try {
-      const res = await fetch(`/api/master/suppliers/${row.id}`, {
-        method: 'DELETE',
-      });
+      const res = await fetch(`/api/master/suppliers/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
       setRows((prev) => prev.filter((r) => r.id !== row.id));
       toast.success('Supplier deleted successfully!');
     } catch (err: any) {
@@ -143,6 +96,9 @@ const Supplier: React.FC = () => {
       toast.error(err.message || 'Failed to delete supplier');
     }
   };
+
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -155,11 +111,12 @@ const Supplier: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={handleRefresh}
+        onRefresh={fetchSuppliers}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={(r) => handleDelete(r)}
+        onDelete={handleDelete}
         onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
     </div>
   );

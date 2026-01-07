@@ -100,6 +100,9 @@ const Users: React.FC = () => {
     }
   };
 
+  const formFilter = (col: any) =>
+    !['id', 'created_at', 'updated_at', 'email_verified_at', 'remember_token'].includes(col.id);
+
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
@@ -116,6 +119,7 @@ const Users: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={formFilter}
       />
     </div>
   );
