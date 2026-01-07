@@ -81,7 +81,7 @@ const Tax_creation: React.FC = () => {
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Tax Creation</h2>
+        <h2 className={`text-xl font-bold ${theme.headingText}`}>Tax Creation</h2>
         <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
       </div>
 

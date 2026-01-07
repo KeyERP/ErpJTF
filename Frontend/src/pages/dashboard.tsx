@@ -124,7 +124,7 @@ const Dashboard: React.FC = () => {
       animate="visible"
     >
       <div className="flex justify-between items-center">
-        <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>Dashboard Overview</h1>
+        <h1 className={`text-2xl font-bold ${theme.headingText}`}>VIS ERP Dashboard</h1>
 
         <div className="flex items-center gap-4">
           <ThemeToggle />
@@ -308,9 +308,9 @@ const Dashboard: React.FC = () => {
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {outstandingInvoices.map((inv, index) => (
                     <tr key={index} className="text-sm">
-                      <td className="py-3 font-medium text-gray-900 dark:text-white">{inv.id}</td>
+                      <td className="py-3 font-medium text-black dark:text-white">{inv.id}</td>
                       <td className="py-3 text-gray-500 dark:text-gray-400">{inv.client}</td>
-                      <td className="py-3 text-right font-medium text-gray-900 dark:text-white">{inv.amount}</td>
+                      <td className="py-3 text-right font-medium text-black dark:text-white">{inv.amount}</td>
                       <td className="py-3 text-right text-red-500">{inv.due}</td>
                       <td className="py-3 text-right">
                         <button className="text-blue-600 hover:text-blue-800 font-medium text-xs">Remind</button>

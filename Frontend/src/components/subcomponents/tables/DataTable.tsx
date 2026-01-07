@@ -1,8 +1,10 @@
-// src/components/subcomponents/tables/DataTable.tsx
-import { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2 } from 'react-icons/fi';
+import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import DynamicForm from '../forms/DynamicForm';
+import { motion, AnimatePresence } from 'framer-motion';
 
+// Types
 interface Column {
   id: string;
   label: string;
@@ -13,17 +15,35 @@ interface Column {
 
 interface Row {
   [key: string]: any;
+  id?: string | number;
 }
 
 interface DataTableProps {
   columns: Column[];
   rows: Row[];
   loading?: boolean;
-  onRefresh?: () => void;
+  onRefresh?: () => Promise<void> | void;
   onAdd?: () => void;
   onEdit?: (row: Row) => void;
   onDelete?: (row: Row) => void;
+  onSave?: (formData: any) => Promise<void> | void;
   rowsPerPageOptions?: number[];
+  title?: string;
+  formColumnsFilter?: (col: Column) => boolean;
+}
+
+// Simple Error Boundary for DynamicForm
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) { console.error('Error in DynamicForm:', error, errorInfo); }
+  render() {
+    if (this.state.hasError) return <div className="p-4 text-red-500 rounded text-sm italic">Error in form. Please refresh.</div>;
+    return this.props.children;
+  }
 }
 
 export default function DataTable({
@@ -34,257 +54,369 @@ export default function DataTable({
   onAdd,
   onEdit,
   onDelete,
+  onSave,
   rowsPerPageOptions = [5, 10, 25],
+  title = 'Data',
+  formColumnsFilter = () => true,
 }: DataTableProps) {
-  const { theme } = useTheme();
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
 
   const [page, setPage] = useState(0);
-  const [rowsPerPage] = useState(rowsPerPageOptions[0]);
+  const [rowsPerPage, setRowsPerPage] = useState(rowsPerPageOptions[0]);
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [searchColumn, setSearchColumn] = useState<string | null>(null); // State for selected search column
+  const [searchColumn, setSearchColumn] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingRow, setEditingRow] = useState<Row | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Sorting handler
-  const handleSort = (columnId: string, direction: 'asc' | 'desc') => {
+  // Handlers
+  const handleSort = (columnId: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === columnId && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
     setSortConfig({ key: columnId, direction });
   };
 
-  // Handle Column Selection
-  const handleColumnSelect = (columnId: string | null) => {
-    setSearchColumn(columnId);
-    setShowFilters(false); // Close dropdown after selection
+  const handleRefresh = async () => {
+    if (!onRefresh) return;
+    setIsRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
-  // Get current search label
+  const handleAddClick = () => {
+    setEditingRow(null);
+    setShowAddForm(true);
+    if (onAdd) onAdd();
+  };
+
+  const handleEditClick = (row: Row) => {
+    setEditingRow(row);
+    setShowAddForm(true);
+    if (onEdit) onEdit(row);
+  };
+
+  const handleFormClose = () => {
+    setShowAddForm(false);
+    setEditingRow(null);
+  };
+
+  const handleColumnSelect = (columnId: string | null) => {
+    setSearchColumn(columnId);
+    setShowFilters(false);
+  };
+
+  // Search Logic
+  const filteredRows = useMemo(() => {
+    if (!Array.isArray(rows)) return [];
+    if (!search) return rows;
+
+    const lowerSearch = search.toLowerCase();
+    return rows.filter((row) => {
+      if (searchColumn) {
+        return String(row[searchColumn] || '').toLowerCase().includes(lowerSearch);
+      }
+      return Object.values(row).some(val =>
+        String(val || '').toLowerCase().includes(lowerSearch)
+      );
+    });
+  }, [rows, search, searchColumn]);
+
+  // Sort Logic
+  const sortedRows = useMemo(() => {
+    if (!sortConfig) return filteredRows;
+    const { key, direction } = sortConfig;
+    return [...filteredRows].sort((a, b) => {
+      const valA = a[key];
+      const valB = b[key];
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return direction === 'asc' ? valA - valB : valB - valA;
+      }
+      return direction === 'asc'
+        ? String(valA).localeCompare(String(valB))
+        : String(valB).localeCompare(String(valA));
+    });
+  }, [filteredRows, sortConfig]);
+
+  const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
+  const paginatedRows = sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
   const searchLabel = searchColumn
     ? columns.find(c => c.id === searchColumn)?.label
     : 'all fields';
 
-  // Apply search
-  const filteredRows = Array.isArray(rows)
-    ? rows.filter((row) => {
-      // If no search text, show all
-      if (!search) return true;
-
-      const lowerSearch = search.toLowerCase();
-
-      // If a specific column is selected, search only that column
-      if (searchColumn) {
-        return String(row[searchColumn] || '').toLowerCase().includes(lowerSearch);
-      }
-
-      // Otherwise, search all columns
-      return Object.values(row).some(val =>
-        String(val || '').toLowerCase().includes(lowerSearch)
-      );
-    })
-    : [];
-
-  // Apply sorting
-  const sortedRows = [...filteredRows].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const valueA = a[key];
-    const valueB = b[key];
-
-    if (typeof valueA === 'number' && typeof valueB === 'number') {
-      return direction === 'asc' ? valueA - valueB : valueB - valueA;
-    }
-
-    return direction === 'asc'
-      ? String(valueA).localeCompare(String(valueB))
-      : String(valueB).localeCompare(String(valueA));
-  });
-
-  // Pagination
-  const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
-  const paginatedRows = sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-
   return (
-    <div className={`${theme.cardBg} rounded-lg shadow-md p-4 w-full max-w-full flex flex-col h-[calc(100vh-140px)]`}>
-      {/* Top Controls */}
-      <div className="flex justify-between items-center mb-4 relative z-20">
-        <div className="flex gap-2 w-1/2">
-          <input
-            type="text"
-            placeholder={`Search ${searchLabel}...`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="border p-2 rounded w-full text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-          />
+    <div className={`${theme.cardBg} rounded-2xl shadow-xl p-6 w-full flex flex-col h-[calc(100vh-140px)] border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
+      {/* Header Controls */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 relative z-30">
+        <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="relative flex-1 md:w-72">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder={`Search ${searchLabel}...`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm transition-all outline-none
+                ${isDark
+                  ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500'
+                  : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500 shadow-sm'
+                }`}
+            />
+          </div>
+
           <div className="relative">
             <button
-              title="Select Search Column"
-              className="bg-green-500 text-white px-3 py-2 rounded text-sm flex items-center gap-2 hover:bg-green-600 transition"
               onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
+                ${isDark
+                  ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'
+                }`}
             >
-              <FiFilter /> Filter: {searchLabel}
+              <FiFilter className={searchColumn ? 'text-blue-500' : ''} />
+              <span className="hidden sm:inline">{searchColumn ? columns.find(c => c.id === searchColumn)?.label : 'Columns'}</span>
             </button>
-            {/* Column Selector Dropdown */}
-            {showFilters && (
-              <div className="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-2 flex flex-col gap-1 max-h-[300px] overflow-y-auto z-50">
-                <button
-                  onClick={() => handleColumnSelect(null)}
-                  className={`text-left px-3 py-2 rounded text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${!searchColumn ? 'font-bold bg-green-50 text-green-700 dark:bg-gray-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-300'}`}
+
+            <AnimatePresence>
+              {showFilters && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 10 }}
+                  className={`absolute top-full left-0 mt-2 w-56 rounded-2xl border shadow-2xl p-2 z-50
+                    ${isDark ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'}`}
                 >
-                  All Columns
-                </button>
-                <hr className="border-gray-200 dark:border-gray-600 my-1" />
-                {columns.map((col) => (
                   <button
-                    key={col.id}
-                    onClick={() => handleColumnSelect(col.id)}
-                    className={`text-left px-3 py-2 rounded text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${searchColumn === col.id ? 'font-bold bg-green-50 text-green-700 dark:bg-gray-700 dark:text-green-400' : 'text-gray-700 dark:text-gray-300'}`}
+                    onClick={() => handleColumnSelect(null)}
+                    className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors
+                      ${!searchColumn
+                        ? 'bg-blue-500/10 text-blue-500 font-bold'
+                        : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
                   >
-                    {col.label}
+                    All Columns
                   </button>
-                ))}
-              </div>
-            )}
+                  <div className={`my-1 border-t ${isDark ? 'border-gray-800' : 'border-gray-100'}`} />
+                  {columns.map(col => (
+                    <button
+                      key={col.id}
+                      onClick={() => handleColumnSelect(col.id)}
+                      className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors
+                        ${searchColumn === col.id
+                          ? 'bg-blue-500/10 text-blue-500 font-bold'
+                          : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
+                    >
+                      {col.label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
-        {/* Restore Refresh/Add Buttons */}
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           {onRefresh && (
             <button
-              type="button"
-              onClick={onRefresh}
-              className="bg-blue-500 text-white px-3 py-1 rounded text-sm flex items-center gap-1 hover:bg-blue-600 transition"
-              title="Refresh"
+              onClick={handleRefresh}
+              disabled={isRefreshing || loading}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
+                ${isDark
+                  ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 disabled:opacity-50'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm disabled:opacity-50'
+                }`}
             >
-              <FiRefreshCw /> Refresh
+              <FiRefreshCw className={isRefreshing ? 'animate-spin' : ''} />
+              <span>Refresh</span>
             </button>
           )}
           {onAdd && (
             <button
-              type="button"
-              onClick={onAdd}
-              className="bg-blue-600 text-white px-3 py-1 rounded text-sm flex items-center gap-1 hover:bg-blue-700 transition"
-              title="Add"
+              onClick={handleAddClick}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-95"
             >
-              <FiPlus /> Add
+              <FiPlus />
+              <span>Add New</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Table - Optimized for scrolling */}
-      <div className="flex-1 overflow-auto border rounded-md">
-        <table className="min-w-full divide-y divide-gray-200 relative">
-          <thead className={`${theme.navbarBg} ${theme.textLight} sticky top-0 z-10`}>
+      {/* Table Section */}
+      <div className="flex-1 overflow-auto rounded-xl border border-transparent custom-scrollbar">
+        <table className="w-full text-left border-collapse min-w-[800px]">
+          <thead className={`sticky top-0 z-10 ${isDark ? 'bg-gray-900 shadow-sm shadow-gray-800' : 'bg-gray-50 shadow-sm shadow-gray-100'}`}>
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.id}
-                  className={`px-6 py-3 text-left text-xs font-medium uppercase tracking-wider ${col.align === 'right' ? 'text-right' : ''
-                    }`}
+                  onClick={() => handleSort(col.id)}
+                  className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider cursor-pointer group
+                    ${isDark ? 'text-gray-500' : 'text-gray-400'}
+                    ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'}`}
                 >
-                  <div className="flex items-center gap-1">
-                    <span>{col.label}</span>
-                    <div className="flex flex-col leading-none text-[10px] cursor-pointer">
-                      <span onClick={() => handleSort(col.id, 'asc')} className="hover:text-yellow-300">
-                        ▲
-                      </span>
-                      <span onClick={() => handleSort(col.id, 'desc')} className="hover:text-yellow-300 -mt-1">
-                        ▼
-                      </span>
-                    </div>
+                  <div className={`flex items-center gap-2 ${col.align === 'right' ? 'justify-end' : col.align === 'center' ? 'justify-center' : ''}`}>
+                    {col.label}
+                    <span className={`transition-opacity ${sortConfig?.key === col.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-40'}`}>
+                      {sortConfig?.direction === 'desc' ? '▼' : '▲'}
+                    </span>
                   </div>
                 </th>
               ))}
-              {(onEdit || onDelete) && <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Actions</th>}
+              {(onEdit || onDelete) && (
+                <th className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-center ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                  Actions
+                </th>
+              )}
             </tr>
           </thead>
-
-          <tbody className="bg-white divide-y divide-gray-200 align-top">
-            {loading && (
-              <tr className="h-12">
-                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
-                  Loading...
-                </td>
-              </tr>
-            )}
-
-            {!loading && paginatedRows.length === 0 && (
-              <tr className="h-12">
-                <td colSpan={columns.length + 1} className="text-center py-10 text-gray-500">
-                  The table is empty
-                </td>
-              </tr>
-            )}
-
-            {!loading &&
-              paginatedRows.length > 0 &&
-              paginatedRows.map((row) => (
-                <tr key={row.id} className="h-12 hover:bg-gray-50">
+          <tbody className={`divide-y ${isDark ? 'divide-gray-800' : 'divide-gray-100'}`}>
+            {loading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={i} className="animate-pulse">
+                  {columns.map((_, j) => (
+                    <td key={j} className="px-6 py-4"><div className={`h-4 rounded ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`} /></td>
+                  ))}
+                  <td className="px-6 py-4"><div className={`h-8 w-20 mx-auto rounded-lg ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`} /></td>
+                </tr>
+              ))
+            ) : paginatedRows.length > 0 ? (
+              paginatedRows.map((row, i) => (
+                <tr
+                  key={row.id || i}
+                  className={`group transition-colors ${isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30'}`}
+                >
                   {columns.map((col) => (
-                    <td key={col.id} className={`px-6 h-12 whitespace-nowrap ${col.align === 'right' ? 'text-right' : ''}`}>
-                      {row[col.id]?.toString()}
+                    <td
+                      key={col.id}
+                      className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'} 
+                        ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
+                    >
+                      {String(row[col.id] ?? '')}
                     </td>
                   ))}
                   {(onEdit || onDelete) && (
-                    <td className="px-6 h-12 whitespace-nowrap flex gap-2">
-                      {onEdit && (
-                        <button
-                          onClick={() => onEdit(row)}
-                          className="bg-blue-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
-                        >
-                          <FiEdit /> Edit
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          onClick={() => onDelete(row)}
-                          className="bg-red-500 text-white px-2 py-1 rounded text-xs flex items-center gap-1"
-                        >
-                          <FiTrash2 /> Delete
-                        </button>
-                      )}
+                    <td className="px-6 py-4">
+                      <div className="flex justify-center items-center gap-2">
+                        {onEdit && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleEditClick(row); }}
+                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-gray-400 hover:text-blue-400 hover:bg-blue-400/10' : 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'}`}
+                            title="Edit"
+                          >
+                            <FiEdit className="w-4 h-4" />
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onDelete(row); }}
+                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-gray-400 hover:text-red-400 hover:bg-red-400/10' : 'text-gray-500 hover:text-red-600 hover:bg-red-50'}`}
+                            title="Delete"
+                          >
+                            <FiTrash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
-              ))}
+              ))
+            ) : (
+              <tr>
+                <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="px-6 py-12 text-center text-gray-500 text-sm italic font-medium uppercase tracking-widest opacity-30">
+                  No data found
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className={`${theme.textSecondary} px-4 py-3 flex items-center justify-between sm:px-6 mt-4`}>
-        <p className="text-sm">
-          Showing {paginatedRows.length > 0 ? page * rowsPerPage + 1 : 0}–{Math.min((page + 1) * rowsPerPage, sortedRows.length)} of{' '}
-          {sortedRows.length}
-        </p>
+      {/* Footer / Pagination */}
+      <div className={`mt-6 pt-6 border-t flex flex-col sm:flex-row justify-between items-center gap-4 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
+        <div className="flex items-center gap-3">
+          <span className={`text-xs font-semibold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Rows per page:</span>
+          <select
+            value={rowsPerPage}
+            onChange={(e) => { setRowsPerPage(Number(e.target.value)); setPage(0); }}
+            className={`text-xs font-bold px-2 py-1 rounded border outline-none transition-all
+              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 focus:border-blue-500' : 'bg-white border-gray-200 text-gray-700 focus:border-blue-500'}`}
+          >
+            {rowsPerPageOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+          <span className={`text-xs font-medium ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+            Showing {sortedRows.length > 0 ? page * rowsPerPage + 1 : 0} - {Math.min((page + 1) * rowsPerPage, sortedRows.length)} of {sortedRows.length}
+          </span>
+        </div>
+
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setPage((p) => Math.max(p - 1, 0))}
+            onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className="px-3 py-1 text-white border rounded flex items-center gap-1"
+            className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
+              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'}`}
           >
-            ← Previous
+            <FiChevronLeft />
           </button>
-
-          {Array.from({ length: totalPages }, (_, i) => (
-            <button
-              key={i}
-              onClick={() => setPage(i)}
-              className={`px-3 py-1 text-white border rounded ${i === page ? 'bg-gray-300' : ''}`}
-            >
-              {i + 1}
-            </button>
-          ))}
-
+          <div className="flex items-center gap-1 overflow-x-auto max-w-[200px] sm:max-w-none">
+            {Array.from({ length: totalPages }).map((_, i) => (
+              <button
+                key={i}
+                onClick={() => setPage(i)}
+                className={`w-8 h-8 min-w-[32px] rounded-lg text-xs font-bold transition-all
+                  ${page === i
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                    : isDark ? 'text-gray-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'}`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
           <button
-            onClick={() => setPage((p) => Math.min(p + 1, totalPages - 1))}
+            onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className="px-3 py-1 text-white border rounded flex items-center gap-1"
+            className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
+              ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'}`}
           >
-            Next →
+            <FiChevronRight />
           </button>
         </div>
       </div>
+
+      {/* DynamicForm Modal */}
+      {(showAddForm || editingRow) && (
+        <ErrorBoundary>
+          <DynamicForm
+            key={editingRow?.id || 'new-form'}
+            columns={columns.filter(formColumnsFilter)}
+            initialValues={editingRow || {}}
+            onClose={handleFormClose}
+            onSubmit={async (data) => {
+              if (onSave) {
+                await onSave(data);
+              }
+              handleFormClose();
+            }}
+          />
+        </ErrorBoundary>
+      )}
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { 
+          background: ${isDark ? '#334155' : '#e2e8f0'}; 
+          border-radius: 10px; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: ${isDark ? '#475569' : '#cbd5e1'}; }
+      `}</style>
     </div>
   );
 }
-
