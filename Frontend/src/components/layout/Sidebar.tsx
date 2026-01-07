@@ -88,7 +88,7 @@ const Sidebar: React.FC = () => {
 
           {/* Master Group */}
           <div>
-            <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Operational</p>
+            <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-500'}`}>Operational</p>
             <ul className="space-y-1">
               <li>
                 <button
@@ -96,7 +96,7 @@ const Sidebar: React.FC = () => {
                   className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group bg-transparent
                     ${isDark
                       ? 'text-gray-100/90 hover:text-white hover:bg-white/10 active:bg-white/20'
-                      : 'text-gray-900/80 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200'
+                      : 'text-gray-800 hover:text-black hover:bg-gray-100 active:bg-gray-200'
                     }
                   `}
                 >
