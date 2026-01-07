@@ -1,10 +1,10 @@
 // src/pages/master/users.tsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
 
 
 const columns = [
@@ -23,7 +23,6 @@ const Users: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -46,14 +45,17 @@ const Users: React.FC = () => {
   }, []);
 
   const handleRefresh = () => fetchUsers();
-  const handleAdd = () => setShowForm(true);
 
-  const handleFormSubmit = async (newUser: any) => {
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/users/${formData.id}` : '/api/master/users';
+    const method = isEdit ? 'PUT' : 'POST';
+
     try {
-      const res = await fetch('/api/master/users', {
-        method: 'POST',
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newUser),
+        body: JSON.stringify(formData),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -65,23 +67,24 @@ const Users: React.FC = () => {
       }
 
       // support both shapes: created object directly or { data: created }
-      let created = null;
-      if (payload && typeof payload === 'object') created = payload.data ?? payload;
-      // fallback: if server returned no body but status 201, use submitted data
-      if (!created && res.status === 201) created = { ...newUser };
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      // fallback
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData };
 
-      if (!created) throw new Error('Server did not return created user data');
+      if (!saved) throw new Error('Server did not return saved user data');
 
-      setRows((prev) => [...prev, created]);
-      setShowForm(false);
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('User updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('User saved successfully!');
+      }
     } catch (err: any) {
-      console.error('Failed to add user:', err);
-      alert(err?.message || 'User create failed. Check backend console.');
+      console.error('Failed to save user:', err);
+      toast.error(err?.message || 'User save failed. Check backend console.');
     }
-  };
-
-  const handleEdit = (row: any) => {
-    console.log('Edit user', row);
   };
 
   const handleDelete = async (row: any) => {
@@ -90,15 +93,17 @@ const Users: React.FC = () => {
       const res = await fetch(`/api/master/users/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
-    } catch (err) {
+      toast.success('User deleted successfully!');
+    } catch (err: any) {
       console.error('Failed to delete user:', err);
+      toast.error(err.message || 'Failed to delete user');
     }
   };
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">User Management</h2>
+        <h2 className={`text-xl font-bold ${theme.headingText}`}>User Management</h2>
         <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
       </div>
 
@@ -107,14 +112,11 @@ const Users: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={(r) => handleEdit(r)}
+        onAdd={() => { }}
+        onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
+        onSave={handleFormSubmit}
       />
-
-      {showForm && (
-        <DynamicForm columns={columns} onClose={() => setShowForm(false)} onSubmit={handleFormSubmit} />
-      )}
     </div>
   );
 };
