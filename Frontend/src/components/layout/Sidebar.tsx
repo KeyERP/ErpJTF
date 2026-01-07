@@ -93,10 +93,10 @@ const Sidebar: React.FC = () => {
               <li>
                 <button
                   onClick={() => setIsMasterOpen(!isMasterOpen)}
-                  className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 active:scale-[0.98] group
+                  className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group
                     ${isDark
-                      ? 'text-gray-200 hover:text-white hover:bg-white/5 active:bg-white/10'
-                      : 'text-gray-800 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200'
+                      ? 'text-gray-400 hover:text-white hover:bg-gray-800/50 active:bg-gray-800'
+                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 active:bg-gray-200'
                     }
                   `}
                 >
