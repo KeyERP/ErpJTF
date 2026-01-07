@@ -30,7 +30,7 @@ const Reports: React.FC = () => {
           { title: 'Inventory Valuation', description: 'Current stock levels and asset valuation.', icon: FiBarChart2 },
           { title: 'Customer Activity', description: 'Detailed breakdown of customer transactions.', icon: FiBarChart2 },
         ].map((report, i) => (
-          <div key={i} className={`${theme.cardBg} p-6 rounded-2xl shadow-sm border ${theme.tableBorder} hover:shadow-md transition-shadow cursor-not-allowed opacity-70`}>
+          <div key={i} className={`${theme.cardBg} p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow cursor-not-allowed opacity-70`}>
             <div className={`w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4`}>
               <report.icon className="text-blue-500" />
             </div>

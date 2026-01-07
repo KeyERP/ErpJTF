@@ -56,7 +56,6 @@ export default function DataTable({
   onDelete,
   onSave,
   rowsPerPageOptions = [5, 10, 25],
-  title = 'Data',
   formColumnsFilter = () => true,
 }: DataTableProps) {
   const { theme, currentTheme } = useTheme();
@@ -396,7 +395,7 @@ export default function DataTable({
           <DynamicForm
             key={editingRow?.id || 'new-form'}
             columns={columns.filter(formColumnsFilter)}
-            initialValues={editingRow || {}}
+            initialData={editingRow || null}
             onClose={handleFormClose}
             onSubmit={async (data) => {
               if (onSave) {

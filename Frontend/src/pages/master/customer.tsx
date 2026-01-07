@@ -27,7 +27,7 @@ const columns = [
   { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
   { id: 'created_at', label: 'Created At', type: 'string' as const },
   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
-] as const;
+];
 
 const Customer: React.FC = () => {
   const { theme } = useTheme();
