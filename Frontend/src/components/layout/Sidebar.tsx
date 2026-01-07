@@ -12,7 +12,7 @@ const Sidebar: React.FC = () => {
     >
       {/* Header (Fixed) */}
       <div className="p-4 border-b border-gray-700 shrink-0">
-        <h2 className="text-xl font-bold">ERP System</h2>
+        <h2 className="text-xl font-bold">VIS ERP System</h2>
       </div>
 
       {/* Scrollable Navigation */}

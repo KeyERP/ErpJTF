@@ -114,7 +114,7 @@ const Dashboard: React.FC = () => {
       animate="visible"
     >
       <div className="flex justify-between items-center">
-        <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>Dashboard Overview</h1>
+        <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-800'}`}>VIS ERP Dashboard</h1>
 
         <div className="flex items-center gap-4">
           {/* Theme Toggle */}
