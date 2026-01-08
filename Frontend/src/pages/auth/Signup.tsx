@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, ArrowRight, UserPlus, CheckCircle } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, UserPlus, CheckCircle, Eye, EyeOff } from 'lucide-react';
 
 export default function Signup() {
     const navigate = useNavigate();
@@ -13,6 +13,8 @@ export default function Signup() {
     });
     const [error, setError] = useState('');
     const [focusedField, setFocusedField] = useState<string | null>(null);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -188,16 +190,22 @@ export default function Signup() {
                                 <input
                                     id="password"
                                     name="password"
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     autoComplete="new-password"
                                     required
                                     value={formData.password}
                                     onChange={handleChange}
                                     onFocus={() => setFocusedField('password')}
                                     onBlur={() => setFocusedField(null)}
-                                    className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+                                    className="block w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
                                     placeholder="Create a strong password"
                                 />
+                                <div
+                                    className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-400 hover:text-purple-500 transition-colors"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                >
+                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </div>
                             </div>
                             {/* Password strength indicator */}
                             {formData.password && (
@@ -234,21 +242,27 @@ export default function Signup() {
                                 <input
                                     id="confirm-password"
                                     name="confirmPassword"
-                                    type="password"
+                                    type={showConfirmPassword ? "text" : "password"}
                                     autoComplete="new-password"
                                     required
                                     value={formData.confirmPassword}
                                     onChange={handleChange}
                                     onFocus={() => setFocusedField('confirmPassword')}
                                     onBlur={() => setFocusedField(null)}
-                                    className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+                                    className="block w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
                                     placeholder="Confirm your password"
                                 />
-                                {formData.confirmPassword && formData.password === formData.confirmPassword && (
-                                    <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
-                                        <CheckCircle className="h-5 w-5 text-green-500" />
+                                <div className="absolute inset-y-0 right-0 pr-3 flex items-center gap-2">
+                                    {formData.confirmPassword && formData.password === formData.confirmPassword && (
+                                        <CheckCircle size={18} className="text-green-500" />
+                                    )}
+                                    <div
+                                        className="cursor-pointer text-gray-400 hover:text-purple-500 transition-colors"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                    >
+                                        {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                                     </div>
-                                )}
+                                </div>
                             </div>
                         </motion.div>
 
