@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -36,8 +36,9 @@ const Equipment_Registration: React.FC = () => {
     try {
       const res = await fetch('/api/master/equipment-registrations');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const payload = await res.json();
-      setRows(payload.data || payload || []);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
     } catch (err: any) {
       console.error('Failed to fetch equipments:', err);
       toast.error(err.message || 'Failed to load equipments');
@@ -50,37 +51,62 @@ const Equipment_Registration: React.FC = () => {
     fetchEquipments();
   }, []);
 
+  const handleRefresh = () => fetchEquipments();
+
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/equipment-registrations/${formData.id}` : '/api/master/equipment-registrations';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        equipment_code: formData.equipment_code,
+        stock_number: formData.stock_number,
+        equipment_name: formData.equipment_name,
+        po_number: formData.po_number,
+        grn_number: formData.grn_number,
+        equipment_description: formData.equipment_description,
+        equipment_type: formData.equipment_type,
+        power_source: formData.power_source,
+        equipment_registration_status: formData.equipment_registration_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
-      const payload = await res.json();
 
-      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
 
-      const saved = payload.data ?? payload;
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData };
+
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Equipment updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
-        toast.success('Equipment created successfully!');
+        setRows((prev) => [...prev, saved]);
+        toast.success('Equipment saved successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save equipment:', err);
-      toast.error(err.message || 'Save failed');
+      toast.error(err?.message || 'Equipment save failed.');
     }
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete equipment "${row.equipment_name}"?`)) return;
+    if (!window.confirm(`Delete equipment ${row.equipment_name || row.id}?`)) return;
+
     try {
       const res = await fetch(`/api/master/equipment-registrations/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -106,10 +132,10 @@ const Equipment_Registration: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={fetchEquipments}
+        onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
         formColumnsFilter={formFilter}
       />

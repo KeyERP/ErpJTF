@@ -59,10 +59,28 @@ const Customer: React.FC = () => {
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        customer_code: formData.customer_code,
+        customer_name: formData.customer_name,
+        customer_vat_number: formData.customer_vat_number,
+        customer_svat_number: formData.customer_svat_number,
+        customer_address_line1: formData.customer_address_line1,
+        customer_address_line2: formData.customer_address_line2,
+        customer_type_of_customer: formData.customer_type_of_customer,
+        customer_mobile_number: formData.customer_mobile_number,
+        customer_fixed_phone_number: formData.customer_fixed_phone_number,
+        customer_email: formData.customer_email,
+        customer_payment_terms: formData.customer_payment_terms,
+        customer_credit_limit: formData.customer_credit_limit,
+        customer_credit_period: formData.customer_credit_period,
+        customer_status: formData.customer_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
       const payload = await res.json();
 

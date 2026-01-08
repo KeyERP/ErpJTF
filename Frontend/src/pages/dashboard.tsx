@@ -94,6 +94,7 @@ const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => 
 
 const Dashboard: React.FC = () => {
   const { currentTheme, theme } = useTheme();
+  console.log('Dashboard rendered', { currentTheme });
 
 
   const containerVariants = {
@@ -193,7 +194,7 @@ const Dashboard: React.FC = () => {
         <motion.div variants={itemVariants}>
           <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
             <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart data={weeklySalesData}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} />
                   <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
@@ -211,7 +212,7 @@ const Dashboard: React.FC = () => {
         <motion.div variants={itemVariants}>
           <DashboardCard title="Monthly Sales Trend" icon={FiActivity}>
             <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <AreaChart data={monthlySalesData}>
                   <defs>
                     <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
@@ -264,7 +265,7 @@ const Dashboard: React.FC = () => {
         <motion.div variants={itemVariants}>
           <DashboardCard title="Customer Stats" icon={FiUsers}>
             <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <PieChart>
                   <Pie
                     data={customerStatsData}

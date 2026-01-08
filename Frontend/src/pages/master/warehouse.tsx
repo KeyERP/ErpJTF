@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -35,8 +35,9 @@ const Warehouse: React.FC = () => {
     try {
       const res = await fetch('/api/master/warehouses');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const payload = await res.json();
-      setRows(payload.data || payload || []);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
     } catch (err: any) {
       console.error('Failed to fetch warehouses:', err);
       toast.error(err.message || 'Failed to load warehouses');
@@ -49,37 +50,61 @@ const Warehouse: React.FC = () => {
     fetchWarehouses();
   }, []);
 
+  const handleRefresh = () => fetchWarehouses();
+
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/warehouses/${formData.id}` : '/api/master/warehouses';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        warehouse_code: formData.warehouse_code,
+        warehouse_name: formData.warehouse_name,
+        description: formData.description,
+        warehouse_height: formData.warehouse_height,
+        warehouse_width: formData.warehouse_width,
+        warehouse_length: formData.warehouse_length,
+        warehouse_floor_area: formData.warehouse_floor_area,
+        warehouse_status: formData.warehouse_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
-      const payload = await res.json();
 
-      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
 
-      const saved = payload.data ?? payload;
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Warehouse updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
+        setRows((prev) => [...prev, saved]);
         toast.success('Warehouse created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save warehouse:', err);
-      toast.error(err.message || 'Save failed');
+      toast.error(err?.message || 'Warehouse save failed.');
     }
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete warehouse "${row.warehouse_name}"?`)) return;
+    if (!window.confirm(`Delete warehouse ${row.warehouse_name || row.id}?`)) return;
+
     try {
       const res = await fetch(`/api/master/warehouses/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -105,10 +130,10 @@ const Warehouse: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={fetchWarehouses}
+        onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
         formColumnsFilter={formFilter}
       />

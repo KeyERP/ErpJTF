@@ -52,10 +52,18 @@ const Users: React.FC = () => {
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password, // Only if changing/creating
+        is_active: formData.is_active,
+        ...(isEdit && { updated_by: formData.updated_by }), // if backend supports it
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
 
       const contentType = res.headers.get('content-type') || '';

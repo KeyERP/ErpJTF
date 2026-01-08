@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
+
 
 // Define columns for the Employee table
 const columns = [
@@ -52,8 +53,9 @@ const Employee: React.FC = () => {
     try {
       const res = await fetch('/api/master/employees');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const payload = await res.json();
-      setRows(payload.data || payload || []);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
     } catch (err: any) {
       console.error('Failed to fetch employees:', err);
       toast.error(err.message || 'Failed to load employees');
@@ -66,37 +68,80 @@ const Employee: React.FC = () => {
     fetchEmployees();
   }, []);
 
+  const handleRefresh = () => fetchEmployees();
+
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/employees/${formData.id}` : '/api/master/employees';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      // Payload sanitization
+      const payloadData = {
+        employee_reg_no: formData.employee_reg_no,
+        epf_no: formData.employee_epf_no,
+        employee_name: formData.employee_fullname,
+        employee_name_with_initial: formData.employee_name_with_initial,
+        residential_address_line1: formData.residential_address_line1,
+        residential_address_line2: formData.residential_address_line2,
+        postal_address_line1: formData.postal_address_line1,
+        postal_address_line2: formData.postal_address_line2,
+        date_of_birth: formData.date_of_birth,
+        gender: formData.gender,
+        civil_status: formData.civil_status,
+        nic_no: formData.employee_nic_no,
+        mobile_number: formData.employee_mobile_number,
+        employee_residential_phone_number: formData.employee_residential_phone_number,
+        employee_email: formData.employee_email,
+        employee_type_id: formData.employee_type_id,
+        section_id: formData.section_id,
+        department_id: formData.department_id,
+        join_date: formData.join_date,
+        last_date: formData.last_date,
+        designation: formData.designation,
+        remark: formData.remark,
+        role_id: formData.role_id,
+        responsibility: formData.responsibility,
+        fleet_number: formData.fleet_number,
+        employee_status: formData.employee_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
-      const payload = await res.json();
 
-      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
 
-      const saved = payload.data ?? payload;
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Employee updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
+        setRows((prev) => [...prev, saved]);
         toast.success('Employee created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save employee:', err);
-      toast.error(err.message || 'Save failed');
+      toast.error(err?.message || 'Employee save failed.');
     }
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete employee "${row.employee_fullname}"?`)) return;
+    if (!window.confirm(`Delete employee ${row.employee_fullname || row.id}?`)) return;
+
     try {
       const res = await fetch(`/api/master/employees/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -122,10 +167,10 @@ const Employee: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={fetchEmployees}
+        onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
         formColumnsFilter={formFilter}
       />
@@ -134,3 +179,4 @@ const Employee: React.FC = () => {
 };
 
 export default Employee;
+

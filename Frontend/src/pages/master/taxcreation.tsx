@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -24,6 +24,9 @@ const columns = [
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
+// Sample rows (replace with real data from API/state)
+
+
 const Tax_creation: React.FC = () => {
   const { theme } = useTheme();
   const [rows, setRows] = useState<any[]>([]);
@@ -34,8 +37,9 @@ const Tax_creation: React.FC = () => {
     try {
       const res = await fetch('/api/master/tax-creations');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const payload = await res.json();
-      setRows(payload.data || payload || []);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
     } catch (err: any) {
       console.error('Failed to fetch taxes:', err);
       toast.error(err.message || 'Failed to load taxes');
@@ -48,37 +52,60 @@ const Tax_creation: React.FC = () => {
     fetchTaxes();
   }, []);
 
+  const handleRefresh = () => fetchTaxes();
+
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/tax-creations/${formData.id}` : '/api/master/tax-creations';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        tax_code: formData.tax_code,
+        tax_name: formData.tax_name,
+        tax_rate: formData.tax_rate,
+        tax_description: formData.tax_description,
+        start_date: formData.start_date,
+        expire_date: formData.expire_date,
+        tax_creation_status: formData.tax_creation_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
-      const payload = await res.json();
 
-      if (!res.ok) throw new Error(payload?.message || `HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
 
-      const saved = payload.data ?? payload;
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Tax updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
+        setRows((prev) => [...prev, saved]);
         toast.success('Tax created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save tax:', err);
-      toast.error(err.message || 'Save failed');
+      toast.error(err?.message || 'Tax save failed.');
     }
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete tax "${row.tax_name}"?`)) return;
+    if (!window.confirm(`Delete tax ${row.tax_name || row.id}?`)) return;
+
     try {
       const res = await fetch(`/api/master/tax-creations/${row.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -104,10 +131,10 @@ const Tax_creation: React.FC = () => {
         columns={columns}
         rows={rows}
         loading={loading}
-        onRefresh={fetchTaxes}
+        onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
         formColumnsFilter={formFilter}
       />
