@@ -111,18 +111,23 @@ class BaseModel {
   }
 
   async softDelete(id) {
-    // JSON Fallback
-    const rows = await this._readJson();
-    const index = rows.findIndex(r => String(r[this.pk]) === String(id));
+    try {
+      // Try DB first
+      await db.query(`UPDATE \`${this.table}\` SET is_active = 0, deleted_at = NOW() WHERE \`${this.pk}\` = ?`, [id]);
+      return true;
+    } catch (err) {
+      console.warn(`[BaseModel] Switching to JSON fallback for softDelete (${this.table})`);
+      // JSON Fallback
+      const rows = await this._readJson();
+      const index = rows.findIndex(r => String(r[this.pk]) === String(id));
 
-    if (index !== -1) {
-      // Check if we can soft delete (mimic DB behavior or just set is_active)
-      // For JSON, we can flexibly just add the field
-      rows[index].is_active = 0;
-      rows[index].deleted_at = new Date();
-      await this._writeJson(rows);
+      if (index !== -1) {
+        rows[index].is_active = 0;
+        rows[index].deleted_at = new Date();
+        await this._writeJson(rows);
+      }
+      return true;
     }
-    return true;
   }
   // ---------- helpers ----------
   _normalizeForDb(data) {

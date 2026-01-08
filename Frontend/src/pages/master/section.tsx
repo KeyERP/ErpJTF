@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-
-// Define columns for the Customer table
 const columns = [
-
   { id: 'id', label: 'ID', type: 'number' as const },
 
   { id: 'section_number', label: 'Section Number', type: 'string' as const },
@@ -36,13 +34,14 @@ const columns = [
 
 const Section: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchSections = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/sections');
+      const res = await authenticatedFetch('/api/master/sections');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
@@ -76,7 +75,7 @@ const Section: React.FC = () => {
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 
-      const res = await fetch(url, {
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadData),
@@ -109,24 +108,28 @@ const Section: React.FC = () => {
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete section ${row.section_name || row.id}?`)) return;
-
-    try {
-      const res = await fetch(`/api/master/sections/${row.id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      setRows((prev) => prev.filter((r) => r.id !== row.id));
-      toast.success('Section deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete section:', err);
-      toast.error(err.message || 'Failed to delete section');
-    }
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/sections/${row.id}`,
+        from: '/master/section'
+      }
+    });
   };
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className={`text-xl font-bold ${theme.headingText}`}>Section</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
+        <h2 className={`text-xl font-bold ${theme.headingText}`}>
+          Section Management
+        </h2>
+        <Link
+          to="/dashboard"
+          className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`}
+          title="Back to Dashboard"
+        >
+          <FiHome className="w-5 h-5" />
+        </Link>
       </div>
 
       <DataTable
@@ -138,6 +141,7 @@ const Section: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

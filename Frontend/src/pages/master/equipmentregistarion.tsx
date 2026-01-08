@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -32,13 +33,14 @@ const columns = [
 
 const Equipment_Registration: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchEquipments = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/equipment-registrations');
+      const res = await authenticatedFetch('/api/master/equipment-registrations');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
@@ -75,7 +77,7 @@ const Equipment_Registration: React.FC = () => {
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 
-      const res = await fetch(url, {
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadData),
@@ -108,17 +110,13 @@ const Equipment_Registration: React.FC = () => {
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete equipment ${row.equipment_name || row.id}?`)) return;
-
-    try {
-      const res = await fetch(`/api/master/equipment-registrations/${row.id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      setRows((prev) => prev.filter((r) => r.id !== row.id));
-      toast.success('Equipment deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete equipment:', err);
-      toast.error(err.message || 'Failed to delete equipment');
-    }
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/equipment-registrations/${row.id}`,
+        from: '/master/equipment-registration'
+      }
+    });
   };
 
   return (
@@ -137,6 +135,7 @@ const Equipment_Registration: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

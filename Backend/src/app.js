@@ -8,6 +8,7 @@ const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/errorHandler");
 
 const masterRoutes = require("./modules/master");
+const authRoutes = require("./modules/auth/auth.routes");
 
 const app = express();
 
@@ -64,6 +65,7 @@ app.get("/api/db-health", async (req, res) => {
 })();
 
 // Routes
+app.use("/api/auth", authRoutes);
 app.use("/api/master", masterRoutes);
 
 app.use(notFound);

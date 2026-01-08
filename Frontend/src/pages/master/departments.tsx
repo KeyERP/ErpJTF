@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -27,13 +28,14 @@ const columns = [
 
 const Department: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchDepartments = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/departments');
+      const res = await authenticatedFetch('/api/master/departments');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
@@ -68,7 +70,7 @@ const Department: React.FC = () => {
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 
-      const res = await fetch(url, {
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadData),
@@ -115,20 +117,13 @@ const Department: React.FC = () => {
   // DELETE
   // =========================
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete department ${row.department_name}?`)) return;
-
-    try {
-      const res = await fetch(`/api/master/departments/${row.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
-      setRows((prev) => prev.filter((r) => r.id !== row.id));
-      toast.success('Department deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete department:', err);
-      toast.error(err.message || 'Failed to delete department');
-    }
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/departments/${row.id}`,
+        from: '/master/departments'
+      }
+    });
   };
 
   return (
@@ -153,6 +148,7 @@ const Department: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

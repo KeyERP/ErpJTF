@@ -1,2 +1,4 @@
 const BaseModel = require("../_shared/base.model");
-module.exports = new BaseModel("section", { table: "sections" });
+module.exports = new BaseModel("section",
+    { table: "sections" }
+);

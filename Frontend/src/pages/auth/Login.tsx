@@ -1,28 +1,80 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, Shield, Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import toast from 'react-hot-toast';
 
 export default function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { login } = useAuth();
     const [formData, setFormData] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
     const [focusedField, setFocusedField] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+
+    // Check for delete intent
+    const deleteIntent = location.state?.intent === 'DELETE';
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
         setError('');
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!formData.email || !formData.password) {
             setError('Please fill in all fields');
             return;
         }
-        console.log('Logging in with:', formData);
-        navigate('/dashboard');
+
+        setIsLoading(true);
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || 'Login failed');
+            }
+
+            login(data.token, data.user);
+            toast.success('Welcome back!');
+
+            // Handle Delete Confirmation
+            if (deleteIntent && location.state?.url) {
+                if (data.user.role !== 'admin') {
+                    toast.error('Only Admins can perform this action.');
+                    navigate(location.state.from || '/dashboard');
+                    return;
+                }
+
+                const deleteRes = await fetch(location.state.url, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${data.token}` }
+                });
+
+                if (deleteRes.ok) {
+                    toast.success('Item deleted successfully!');
+                } else {
+                    toast.error('Failed to delete item.');
+                }
+                navigate(location.state.from || '/dashboard');
+            } else {
+                navigate('/dashboard');
+            }
+
+        } catch (err: any) {
+            setError(err.message);
+            toast.error(err.message);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -85,7 +137,7 @@ export default function Login() {
                             transition={{ delay: 0.3 }}
                             className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent"
                         >
-                            Welcome
+                            {deleteIntent ? 'Confirm Identity' : 'Welcome'}
                         </motion.h2>
                         <motion.p
                             initial={{ opacity: 0 }}
@@ -93,7 +145,7 @@ export default function Login() {
                             transition={{ delay: 0.4 }}
                             className="mt-2 text-sm text-gray-600 dark:text-gray-400"
                         >
-                            Sign in to access your VIS ERP
+                            {deleteIntent ? 'Please sign in as Admin to confirm deletion' : 'Sign in to access your VIS ERP'}
                         </motion.p>
                     </div>
 
@@ -193,9 +245,17 @@ export default function Login() {
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             type="submit"
-                            className="group relative w-full flex items-center justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-lg hover:shadow-xl transition-all duration-200"
+                            disabled={isLoading}
+                            className={`group relative w-full flex items-center justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed`}
                         >
-                            Sign in
+                            {isLoading ? (
+                                <>
+                                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                                    Signing in...
+                                </>
+                            ) : (
+                                'Sign in'
+                            )}
                         </motion.button>
                     </form>
                 </div>
