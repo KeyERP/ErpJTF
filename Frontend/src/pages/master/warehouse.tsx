@@ -6,42 +6,25 @@ import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-// Define columns for the Warehouse table
+
 // Define columns for the Warehouse table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
-
-  { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const },
-
+  { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const, required: true },
   { id: 'description', label: 'Description', type: 'string' as const },
-
   { id: 'warehouse_height', label: 'Height', type: 'number' as const },
-
   { id: 'warehouse_width', label: 'Width', type: 'number' as const },
-
   { id: 'warehouse_length', label: 'Length', type: 'number' as const },
-
   { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
-
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
-  { id: 'warehouse_status', label: 'Status', type: 'number' as const },
-
+  { id: 'warehouse_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-
   { id: 'created_at', label: 'Created At', type: 'date' as const },
-
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
-
-// Sample rows (replace with real data from API/state)
-
 
 const Warehouse: React.FC = () => {
   const { theme } = useTheme();
@@ -57,8 +40,9 @@ const Warehouse: React.FC = () => {
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch warehouses:', err);
+      toast.error(err.message || 'Failed to load warehouses');
     } finally {
       setLoading(false);
     }
@@ -112,7 +96,7 @@ const Warehouse: React.FC = () => {
         toast.success('Warehouse updated successfully!');
       } else {
         setRows((prev) => [...prev, saved]);
-        toast.success('Warehouse saved successfully!');
+        toast.success('Warehouse created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save warehouse:', err);

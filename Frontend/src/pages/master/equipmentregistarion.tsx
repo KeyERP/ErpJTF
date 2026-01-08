@@ -9,17 +9,16 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 // Define columns
 const columns = [
-
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'equipment_code', label: 'Equipment Code', type: 'string' as const },
-  { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
-  { id: 'equipment_name', label: 'Equipment Name', type: 'string' as const },
+  { id: 'stock_number', label: 'Stock Number', type: 'string' as const, required: true },
+  { id: 'equipment_name', label: 'Equipment Name', type: 'string' as const, required: true },
   { id: 'po_number', label: 'PO Number', type: 'string' as const },
   { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
   { id: 'equipment_description', label: 'Equipment Description', type: 'string' as const },
-  { id: 'equipment_type', label: 'Equipment Type', type: 'number' as const },
-  { id: 'power_source', label: 'Power Source', type: 'number' as const },
-  { id: 'equipment_registration_status', label: 'Equipment Registration Status', type: 'number' as const },
+  { id: 'equipment_type', label: 'Equipment Type', type: 'number' as const, required: true },
+  { id: 'power_source', label: 'Power Source', type: 'number' as const, required: true },
+  { id: 'equipment_registration_status', label: 'Equipment Registration Status', type: 'number' as const, required: true },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
@@ -27,9 +26,6 @@ const columns = [
   { id: 'created_at', label: 'Created At', type: 'string' as const },
   { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
-
-// Sample rows (replace with real data from API/state)
-
 
 const Equipment_Registration: React.FC = () => {
   const { theme } = useTheme();
@@ -45,8 +41,9 @@ const Equipment_Registration: React.FC = () => {
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch equipments:', err);
+      toast.error(err.message || 'Failed to load equipments');
     } finally {
       setLoading(false);
     }

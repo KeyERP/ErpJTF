@@ -8,11 +8,10 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
-  { id: 'description', label: 'Description', type: 'string' as const },
-  { id: 'unit', label: 'Unit', type: 'string' as const },
-  { id: 'cost_price', label: 'Cost Price', type: 'number' as const },
+  { id: 'description', label: 'Description', type: 'string' as const, required: true },
+  { id: 'unit', label: 'Unit', type: 'string' as const, required: true },
+  { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true },
   { id: 'barcode', label: 'Barcode', type: 'string' as const },
   { id: 'keyword', label: 'Keyword', type: 'string' as const },
   { id: 'group', label: 'Group', type: 'string' as const },
@@ -21,46 +20,35 @@ const columns = [
   { id: 'part_number', label: 'Part Number', type: 'string' as const },
   { id: 'model', label: 'Model', type: 'string' as const },
   { id: 'make', label: 'Make', type: 'string' as const },
-
   { id: 'minimum_qty', label: 'Minimum Quantity', type: 'number' as const },
   { id: 'maximum_qty', label: 'Maximum Quantity', type: 'number' as const },
   { id: 're_order_level', label: 'Re-order Level', type: 'number' as const },
-
   { id: 'substitute_stock_number', label: 'Substitute Stock Number', type: 'string' as const },
   { id: 'enduser', label: 'End User', type: 'number' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'verified_by', label: 'Verified By', type: 'number' as const },
   { id: 'approved_by', label: 'Approved By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
   { id: 'stock_item_grade', label: 'Item Grade', type: 'string' as const },
   { id: 'stock_item_chem_c', label: 'Chemical C', type: 'string' as const },
   { id: 'stock_item_chem_mn', label: 'Chemical Mn', type: 'string' as const },
   { id: 'stock_item_mech_ys', label: 'Mechanical YS', type: 'string' as const },
   { id: 'stock_item_mech_ts', label: 'Mechanical TS', type: 'string' as const },
   { id: 'stock_item_mech_el', label: 'Mechanical EL', type: 'string' as const },
-
   { id: 'stock_item_physical_weight', label: 'Physical Weight', type: 'number' as const },
   { id: 'stock_item_physical_width', label: 'Physical Width', type: 'string' as const },
   { id: 'stock_item_physical_thickness', label: 'Physical Thickness', type: 'string' as const },
-
   { id: 'stock_item_date_of_mfr', label: 'Manufacture Date', type: 'date' as const },
   { id: 'stock_item_date_of_expiry', label: 'Expiry Date', type: 'date' as const },
-
   { id: 'stock_item_special_ins', label: 'Special Instructions', type: 'string' as const },
   { id: 'stock_item_storage_method', label: 'Storage Method', type: 'string' as const },
   { id: 'stock_item_handling_method', label: 'Handling Method', type: 'string' as const },
-
   { id: 'stock_item_inspection_required', label: 'Inspection Required', type: 'boolean' as const },
-
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'stock_items_status', label: 'Status', type: 'boolean' as const },
-
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-
 ];
 
 // Sample rows (replace with real data from API/state)
@@ -80,9 +68,9 @@ const StockItem: React.FC = () => {
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch stock items:', err);
-      // Optional: toast.error('Failed to load stock items'); 
+      toast.error(err.message || 'Failed to load stock items');
     } finally {
       setLoading(false);
     }

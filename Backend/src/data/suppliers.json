@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "supplier_code": "aaa",
+    "supplier_name": "aaaaaaa",
+    "business_registration_number": "aaaa",
+    "supplier_vat_number": "aaaa",
+    "supplier_svat_number": "aaaa",
+    "supplier_address_line1": "aaaa",
+    "supplier_address_line2": "aaa",
+    "supplier_address_line3": "aaaa",
+    "supplier_contact_person": "aaa",
+    "supplier_mobile_number": "546561",
+    "supplier_fixed_phone_number": "+5+655+5+2+++41llmlkjnk",
+    "supplier_email": "jfjyfydtjdyt",
+    "supplier_payment_terms": "hgcutdtjg",
+    "supplier_credit_limit": "2",
+    "supplier_credit_period": "jgjyg",
+    "supplier_status": "3",
+    "created_at": "2026-01-07T11:00:33.259Z",
+    "updated_at": "2026-01-07T11:00:33.259Z",
+    "is_active": 1
+  }
+]
