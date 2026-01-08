@@ -44,11 +44,7 @@ const columns = [
   { id: 'stock_item_storage_method', label: 'Storage Method', type: 'string' as const },
   { id: 'stock_item_handling_method', label: 'Handling Method', type: 'string' as const },
   { id: 'stock_item_inspection_required', label: 'Inspection Required', type: 'boolean' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'stock_items_status', label: 'Status', type: 'boolean' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+  { id: 'stock_item_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
 // Sample rows (replace with real data from API/state)

@@ -46,12 +46,6 @@ const columns = [
   { id: 'weight', label: 'Weight', type: 'number' as const },
   { id: 'output', label: 'Output', type: 'string' as const },
   { id: 'plant_registration_status', label: 'Status', type: 'number' as const, required: true },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
 const Plant_Registration: React.FC = () => {

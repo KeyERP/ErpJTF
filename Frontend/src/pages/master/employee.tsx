@@ -35,13 +35,7 @@ const columns = [
   { id: 'role_id', label: 'Role', type: 'number' as const, required: true },
   { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
   { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
-  { id: 'employee_status', label: 'Status', type: 'number' as const, required: true },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+  { id: 'employee_status', label: 'Employee Status', type: 'number' as const, required: true },
 ];
 
 const Employee: React.FC = () => {

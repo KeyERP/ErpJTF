@@ -14,9 +14,6 @@ const columns = [
   { id: 'email', label: 'Email', type: 'string' as const },
   { id: 'role', label: 'Role', type: 'enum' as const, enumValues: ['admin', 'manager', 'user'] },
   { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
-  // { id: 'password', label: 'Password', type: 'string' as const }, // Don't show password
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
   { id: 'is_active', label: 'Status', type: 'boolean' as const },
 ];
 

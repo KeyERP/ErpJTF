@@ -24,12 +24,6 @@ const columns = [
   { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const },
   { id: 'supplier_credit_period', label: 'Credit Period', type: 'string' as const },
   { id: 'supplier_status', label: 'Status', type: 'number' as const, required: true },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'string' as const },
-  { id: 'created_at', label: 'Created At', type: 'string' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'string' as const },
 ];
 
 const Supplier: React.FC = () => {
@@ -122,9 +116,6 @@ const Supplier: React.FC = () => {
       }
     });
   };
-
-  const formFilter = (col: any) =>
-    !['id', 'supplier_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

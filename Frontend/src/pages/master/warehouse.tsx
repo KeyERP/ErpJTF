@@ -17,13 +17,7 @@ const columns = [
   { id: 'warehouse_width', label: 'Width', type: 'number' as const },
   { id: 'warehouse_length', label: 'Length', type: 'number' as const },
   { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'warehouse_status', label: 'Status', type: 'number' as const, required: true },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
 const Warehouse: React.FC = () => {

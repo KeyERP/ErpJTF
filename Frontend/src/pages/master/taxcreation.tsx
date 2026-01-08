@@ -16,13 +16,7 @@ const columns = [
   { id: 'tax_description', label: 'Description', type: 'string' as const },
   { id: 'start_date', label: 'Start Date', type: 'date' as const, required: true },
   { id: 'expire_date', label: 'Expire Date', type: 'date' as const },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'tax_creation_status', label: 'Status', type: 'number' as const, required: true },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+  { id: 'tax_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
 // Sample rows (replace with real data from API/state)

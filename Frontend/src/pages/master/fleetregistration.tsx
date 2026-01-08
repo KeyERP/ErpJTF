@@ -34,11 +34,7 @@ const columns = [
   { id: 'insurance_start_date', label: 'Insurance Start Date', type: 'date' as const },
   { id: 'insurance_expire_date', label: 'Insurance Expire Date', type: 'date' as const },
   { id: 'amount', label: 'Insurance Amount', type: 'number' as const },
-  { id: 'fleet_registration_status', label: 'Registration Status', type: 'string' as const, required: true },
-  { id: 'created_by', label: 'Created By', type: 'string' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'string' as const },
-  { id: 'deleted_by', label: 'Deleted By', type: 'string' as const },
-  { id: 'deleted', label: 'Deleted', type: 'boolean' as const },
+  { id: 'fleet_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
 
