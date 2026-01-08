@@ -58,7 +58,7 @@ export default function DataTable({
   rowsPerPageOptions = [5, 10, 25],
   formColumnsFilter = () => true,
 }: DataTableProps) {
-  const { theme, currentTheme } = useTheme();
+  const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
 
   const [page, setPage] = useState(0);
