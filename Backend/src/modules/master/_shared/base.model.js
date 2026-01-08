@@ -81,6 +81,7 @@ class BaseModel {
       const created = await this.findById(insertedId);
       return created || { [this.pk]: insertedId, ...payload };
     } catch (err) {
+      console.error(`[BaseModel] DB Error in create (${this.table}):`, err.message);
       console.warn(`[BaseModel] Switching to JSON fallback for create (${this.table})`);
       const rows = await this._readJson();
       const newId = rows.length > 0 ? Math.max(...rows.map(r => Number(r[this.pk]) || 0)) + 1 : 1;

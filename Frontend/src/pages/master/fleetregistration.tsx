@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -51,39 +51,116 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Fleet_Registration: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Fleet updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Fleet saved successfully!');
+  const fetchFleet = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/fleet-registrations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch fleet:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Fleet deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchFleet();
+  }, []);
+
+  const handleRefresh = () => fetchFleet();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/fleet-registrations/${formData.id}` : '/api/master/fleet-registrations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      // Payload sanitization
+      const payloadData = {
+        fleet_number: formData.fleet_number,
+        fleet_name: formData.fleet_name,
+        fleet_registration_number: formData.fleet_registration_number,
+        fleet_model_manufacture: formData.fleet_model_manufacture,
+        category_of_fleet: formData.category_of_fleet,
+        current_meter_reading: formData.current_meter_reading,
+        type_of_fuel_consumption: formData.type_of_fuel_consumption,
+        loading_capacity: formData.loading_capacity,
+        fleet_type: formData.fleet_type,
+        make: formData.make,
+        model: formData.model,
+        fleet_manufacture_year: formData.fleet_manufacture_year,
+        colour: formData.colour,
+        engine_capacity: formData.engine_capacity,
+        engine_number: formData.engine_number,
+        chassis_number: formData.chassis_number,
+        tax_period_from: formData.tax_period_from,
+        tax_period_to: formData.tax_period_to,
+        paid_amount: formData.paid_amount,
+        insured_company: formData.insured_company,
+        insurance_policy: formData.insurance_policy,
+        insurance_start_date: formData.insurance_start_date,
+        insurance_expire_date: formData.insurance_expire_date,
+        amount: formData.amount,
+        fleet_registration_status: formData.fleet_registration_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Fleet updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Fleet saved successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save fleet:', err);
+      toast.error(err?.message || 'Fleet save failed.');
+    }
   };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete fleet ${row.fleet_name || row.id}?`)) return;
+
+    try {
+      const res = await fetch(`/api/master/fleet-registrations/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Fleet deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete fleet:', err);
+      toast.error(err.message || 'Failed to delete fleet');
+    }
+  };
+
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -99,7 +176,7 @@ const Fleet_Registration: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
       />
     </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -40,38 +40,96 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Warehouse: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Warehouse updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Warehouse saved successfully!');
+  const fetchWarehouses = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/warehouses');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch warehouses:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Warehouse deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchWarehouses();
+  }, []);
+
+  const handleRefresh = () => fetchWarehouses();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/warehouses/${formData.id}` : '/api/master/warehouses';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const payloadData = {
+        warehouse_code: formData.warehouse_code,
+        warehouse_name: formData.warehouse_name,
+        description: formData.description,
+        warehouse_height: formData.warehouse_height,
+        warehouse_width: formData.warehouse_width,
+        warehouse_length: formData.warehouse_length,
+        warehouse_floor_area: formData.warehouse_floor_area,
+        warehouse_status: formData.warehouse_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Warehouse updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Warehouse saved successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save warehouse:', err);
+      toast.error(err?.message || 'Warehouse save failed.');
+    }
+  };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete warehouse ${row.warehouse_name || row.id}?`)) return;
+
+    try {
+      const res = await fetch(`/api/master/warehouses/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Warehouse deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete warehouse:', err);
+      toast.error(err.message || 'Failed to delete warehouse');
+    }
   };
 
   return (
@@ -88,7 +146,7 @@ const Warehouse: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
       />
     </div>

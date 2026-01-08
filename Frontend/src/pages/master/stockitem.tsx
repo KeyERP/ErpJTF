@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -66,40 +66,134 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Stock_item: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      // Edit
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Stock Item updated successfully!');
-    } else {
-      // Add
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Stock Item saved successfully!');
+  const fetchStockItems = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/stock-items');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch stock items:', err);
+      // Optional: toast.error('Failed to load stock items'); 
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Stock Item deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchStockItems();
+  }, []);
+
+  const handleRefresh = () => fetchStockItems();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/stock-items/${formData.id}` : '/api/master/stock-items';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      // Sanitizing payload to only include relevant fields
+      const payloadData = {
+        stock_number: formData.stock_number,
+        description: formData.description,
+        unit: formData.unit,
+        cost_price: formData.cost_price,
+        barcode: formData.barcode,
+        keyword: formData.keyword,
+        group: formData.group,
+        class: formData.class,
+        serial_number: formData.serial_number,
+        part_number: formData.part_number,
+        model: formData.model,
+        make: formData.make,
+        minimum_qty: formData.minimum_qty,
+        maximum_qty: formData.maximum_qty,
+        re_order_level: formData.re_order_level,
+        substitute_stock_number: formData.substitute_stock_number,
+        enduser: formData.enduser,
+        stock_item_grade: formData.stock_item_grade,
+        stock_item_chem_c: formData.stock_item_chem_c,
+        stock_item_chem_mn: formData.stock_item_chem_mn,
+        stock_item_mech_ys: formData.stock_item_mech_ys,
+        stock_item_mech_ts: formData.stock_item_mech_ts,
+        stock_item_mech_el: formData.stock_item_mech_el,
+        stock_item_physical_weight: formData.stock_item_physical_weight,
+        stock_item_physical_width: formData.stock_item_physical_width,
+        stock_item_physical_thickness: formData.stock_item_physical_thickness,
+        stock_item_date_of_mfr: formData.stock_item_date_of_mfr,
+        stock_item_date_of_expiry: formData.stock_item_date_of_expiry,
+        stock_item_special_ins: formData.stock_item_special_ins,
+        stock_item_storage_method: formData.stock_item_storage_method,
+        stock_item_handling_method: formData.stock_item_handling_method,
+        stock_item_inspection_required: formData.stock_item_inspection_required,
+        stock_items_status: formData.stock_items_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        const msg = typeof payload === 'string' ? payload : payload?.message || payload?.error || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      // Check for saved data or fallback
+      let saved = null;
+      if (payload && typeof payload === 'object') {
+        saved = payload.data ?? payload;
+      }
+      if (!saved && res.status >= 200 && res.status < 300) {
+        saved = { ...formData };
+      }
+
+      if (!saved) throw new Error('Server did not return saved stock item');
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Stock Item updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Stock Item created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save stock item:', err);
+      toast.error(err?.message || 'Stock Item save failed. Check backend.');
+    }
+  };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete stock item ${row.stock_number || row.id}?`)) return;
+
+    try {
+      const res = await fetch(`/api/master/stock-items/${row.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Stock Item deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete stock item:', err);
+      toast.error(err.message || 'Failed to delete stock item');
+    }
   };
 
   return (
@@ -116,7 +210,7 @@ const Stock_item: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
       />
     </div>

@@ -78,10 +78,37 @@ const Supplier: React.FC = () => {
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        supplier_code: formData.supplier_code,
+        supplier_name: formData.supplier_name,
+        business_registration_number: formData.business_registration_number,
+        business_registration_image: formData.business_registration_image,
+        supplier_registration_type: formData.supplier_registration_type,
+        supplier_vat_number: formData.supplier_vat_number,
+        supplier_product_type: formData.supplier_product_type,
+        supplier_address_line1: formData.supplier_address_line1,
+        supplier_address_line2: formData.supplier_address_line2,
+        supplier_web_address: formData.supplier_web_address,
+        supplier_mobile_number: formData.supplier_mobile_number,
+        supplier_svat_number: formData.supplier_svat_number,
+        supplier_fixedphone_number: formData.supplier_fixedphone_number,
+        supplier_email: formData.supplier_email,
+        supplier_type: formData.supplier_type,
+        supplier_status: formData.supplier_status,
+        supplier_contact_person_name: formData.supplier_contact_person_name,
+        supplier_contact_person_designation: formData.supplier_contact_person_designation,
+        supplier_contact_person_mobile_number: formData.supplier_contact_person_mobile_number,
+        supplier_contact_person_email: formData.supplier_contact_person_email,
+        supplier_bank_name: formData.supplier_bank_name,
+        supplier_bank_branch: formData.supplier_bank_branch,
+        supplier_bank_account_number: formData.supplier_bank_account_number,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
 
       const contentType = res.headers.get('content-type') || '';

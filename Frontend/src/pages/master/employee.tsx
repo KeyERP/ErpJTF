@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-import DynamicForm from '@/components/subcomponents/forms/DynamicForm';
+
 
 
 // Define columns for the Employee table
@@ -58,44 +58,115 @@ const columns = [
 
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Employee: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
 
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
+  const fetchEmployees = async () => {
     setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
+    try {
+      const res = await fetch('/api/master/employees');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch employees:', err);
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
-  const handleAdd = () => {
-    setShowForm(true);
-    console.log('Add customer clicked');
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
 
+  const handleRefresh = () => fetchEmployees();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/employees/${formData.id}` : '/api/master/employees';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      // Payload sanitization
+      const payloadData = {
+        employee_reg_no: formData.employee_reg_no,
+        epf_no: formData.employee_epf_no,
+        employee_name: formData.employee_fullname,
+        employee_name_with_initial: formData.employee_name_with_initial,
+        residential_address_line1: formData.residential_address_line1,
+        residential_address_line2: formData.residential_address_line2,
+        postal_address_line1: formData.postal_address_line1,
+        postal_address_line2: formData.postal_address_line2,
+        date_of_birth: formData.date_of_birth,
+        gender: formData.gender,
+        civil_status: formData.civil_status,
+        nic_no: formData.employee_nic_no,
+        mobile_number: formData.employee_mobile_number,
+        employee_residential_phone_number: formData.employee_residential_phone_number,
+        employee_email: formData.employee_email,
+        employee_type_id: formData.employee_type_id,
+        section_id: formData.section_id,
+        department_id: formData.department_id,
+        join_date: formData.join_date,
+        last_date: formData.last_date,
+        designation: formData.designation,
+        remark: formData.remark,
+        role_id: formData.role_id,
+        responsibility: formData.responsibility,
+        fleet_number: formData.fleet_number,
+        employee_status: formData.employee_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Employee updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Employee created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save employee:', err);
+      toast.error(err?.message || 'Employee save failed.');
+    }
   };
 
-  const handleFormSubmit = (newRow: any) => {
-    setRows((prev) => [...prev, newRow]);
-  };
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete employee ${row.employee_fullname || row.id}?`)) return;
 
-
-  const handleEdit = () => {
-    console.log('Edit customer clicked');
-
-  };
-
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-
+    try {
+      const res = await fetch(`/api/master/employees/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Employee deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete employee:', err);
+      toast.error(err.message || 'Failed to delete employee');
+    }
   };
 
   return (
@@ -110,17 +181,11 @@ const Employee: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
+        onAdd={() => { }}
+        onEdit={() => { }}
+        onDelete={(r) => handleDelete(r)}
+        onSave={handleFormSubmit}
       />
-
-      {showForm && (
-        <DynamicForm
-          columns={columns}
-          onClose={() => setShowForm(false)}
-          onSubmit={handleFormSubmit}
-        />)}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -28,38 +28,97 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Equipment_Registration: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Equipment updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Equipment saved successfully!');
+  const fetchEquipments = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/equipment-registrations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch equipments:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Equipment deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchEquipments();
+  }, []);
+
+  const handleRefresh = () => fetchEquipments();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/equipment-registrations/${formData.id}` : '/api/master/equipment-registrations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const payloadData = {
+        equipment_code: formData.equipment_code,
+        stock_number: formData.stock_number,
+        equipment_name: formData.equipment_name,
+        po_number: formData.po_number,
+        grn_number: formData.grn_number,
+        equipment_description: formData.equipment_description,
+        equipment_type: formData.equipment_type,
+        power_source: formData.power_source,
+        equipment_registration_status: formData.equipment_registration_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData };
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Equipment updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Equipment saved successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save equipment:', err);
+      toast.error(err?.message || 'Equipment save failed.');
+    }
+  };
+
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete equipment ${row.equipment_name || row.id}?`)) return;
+
+    try {
+      const res = await fetch(`/api/master/equipment-registrations/${row.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      toast.success('Equipment deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete equipment:', err);
+      toast.error(err.message || 'Failed to delete equipment');
+    }
   };
 
   return (
@@ -76,7 +135,7 @@ const Equipment_Registration: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
       />
     </div>

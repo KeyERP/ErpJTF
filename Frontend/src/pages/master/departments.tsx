@@ -59,10 +59,19 @@ const Department: React.FC = () => {
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
+      const payloadData = {
+        department_number: formData.department_number,
+        department_name: formData.department_name,
+        department_description: formData.department_description,
+        remark: formData.remark,
+        department_status: formData.department_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
 
       const contentType = res.headers.get('content-type') || '';
