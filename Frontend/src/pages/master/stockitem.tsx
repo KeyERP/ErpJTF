@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-
-// Define columns for the Customer table
 const columns = [
-
   { id: 'id', label: 'ID', type: 'number' as const },
 
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
@@ -62,51 +59,119 @@ const columns = [
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-
 ];
 
-// Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
-
-const Stock_item: React.FC = () => {
+const StockItem: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      // Edit
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Stock Item updated successfully!');
-    } else {
-      // Add
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Stock Item saved successfully!');
+  // =========================
+  // FETCH
+  // =========================
+  const fetchStockItems = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/master/stock-items');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch stock items:', err);
+      toast.error('Failed to load stock items');
+      setRows([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Stock Item deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchStockItems();
+  }, []);
+
+  const handleRefresh = () => fetchStockItems();
+
+  // =========================
+  // CREATE & UPDATE
+  // =========================
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit
+      ? `/api/master/stock-items/${formData.id}`
+      : '/api/master/stock-items';
+
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        const msg =
+          typeof payload === 'string'
+            ? payload
+            : payload?.message || payload?.error || `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+
+      const saved = payload?.data ?? payload;
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Stock item updated successfully!');
+      } else {
+        setRows(prev => [...prev, saved]);
+        toast.success('Stock item created successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save stock item:', err);
+      toast.error(err?.message || 'Stock item save failed');
+    }
+  };
+
+  // =========================
+  // DELETE
+  // =========================
+  const handleDelete = async (row: any) => {
+    if (!window.confirm(`Delete stock item ${row.stock_number}?`)) return;
+
+    try {
+      const res = await fetch(`/api/master/stock-items/${row.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+
+      setRows(prev => prev.filter(r => r.id !== row.id));
+      toast.success('Stock item deleted successfully!');
+    } catch (err: any) {
+      console.error('Failed to delete stock item:', err);
+      toast.error(err?.message || 'Failed to delete stock item');
+    }
   };
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className={`text-xl font-bold ${theme.headingText}`}>Stock Management</h2>
-        <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
+        <h2 className={`text-xl font-bold ${theme.headingText}`}>
+          Stock Management
+        </h2>
+        <Link
+          to="/dashboard"
+          className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`}
+          title="Back to Dashboard"
+        >
+          <FiHome className="w-5 h-5" />
+        </Link>
       </div>
 
       <DataTable
@@ -114,8 +179,8 @@ const Stock_item: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={() => { }}
-        onEdit={() => { }}
+        onAdd={() => {}}
+        onEdit={() => {}}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
       />
@@ -123,4 +188,4 @@ const Stock_item: React.FC = () => {
   );
 };
 
-export default Stock_item;
+export default StockItem;
