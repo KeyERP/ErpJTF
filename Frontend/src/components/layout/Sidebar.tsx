@@ -198,10 +198,10 @@ const Sidebar: React.FC = () => {
       <div className={`p-4 mt-auto border-t shrink-0 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
         <div className={`flex items-center gap-3 p-2 rounded-xl transition-all ${isDark ? 'bg-gray-800/40 hover:bg-gray-800/60' : 'bg-gray-50 hover:bg-gray-100'}`}>
           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shrink-0">
-            JD
+            A
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className={`text-xs font-bold truncate ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>John Doe</p>
+            <p className={`text-xs font-bold truncate ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>Admin</p>
             <p className="text-[10px] text-gray-500 truncate">Administrator</p>
           </div>
           <button

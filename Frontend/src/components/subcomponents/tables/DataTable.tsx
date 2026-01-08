@@ -341,51 +341,50 @@ export default function DataTable({
       {/* Footer / Pagination */}
       <div className={`mt-6 pt-6 border-t flex flex-col sm:flex-row justify-between items-center gap-4 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
         <div className="flex items-center gap-3">
-          <span className={`text-xs font-semibold ${isDark ? 'text-white' : 'text-black'}`}>Rows per page:</span>
+          <span className={`text-xs font-semibold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Rows per page:</span>
           <select
             value={rowsPerPage}
             onChange={(e) => { setRowsPerPage(Number(e.target.value)); setPage(0); }}
-            className={`text-xs font-bold px-2 py-1 rounded border outline-none transition-all
-              ${isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-white border-gray-200 text-black focus:border-blue-500'}`}
+            className={`text-xs font-bold px-3 py-2 rounded-lg border outline-none transition-all shadow-sm
+              ${isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20' : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'}`}
           >
             {rowsPerPageOptions.map(opt => <option key={opt} value={opt}>{opt}</option>)}
           </select>
-          <span className={`text-xs font-medium ${isDark ? 'text-white' : 'text-black'}`}>
+          <span className={`text-xs font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
             Showing {sortedRows.length > 0 ? page * rowsPerPage + 1 : 0} - {Math.min((page + 1) * rowsPerPage, sortedRows.length)} of {sortedRows.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex items-center gap-3">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setPage(p => Math.max(0, p - 1))}
             disabled={page === 0}
-            className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
-              ${isDark ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700' : 'bg-white border-gray-200 text-black hover:bg-gray-50 shadow-sm'}`}
+            className={`px-3 py-2 rounded-lg font-medium text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center
+              ${isDark
+                ? 'bg-gray-700 text-white hover:bg-blue-600 border border-gray-600 hover:border-blue-600'
+                : 'bg-white text-gray-700 hover:bg-blue-600 hover:text-white border border-gray-300 hover:border-blue-600 shadow-sm'}`}
           >
-            <FiChevronLeft />
-          </button>
-          <div className="flex items-center gap-1 overflow-x-auto max-w-[200px] sm:max-w-none">
-            {Array.from({ length: totalPages }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setPage(i)}
-                className={`w-8 h-8 min-w-[32px] rounded-lg text-xs font-bold transition-all
-                  ${page === i
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                    : isDark ? 'text-white hover:bg-gray-800' : 'text-black hover:bg-gray-50'}`}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <button
+            <FiChevronLeft className="w-5 h-5" />
+          </motion.button>
+
+          <span className={`px-4 py-2 text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+            Page {page + 1} of {totalPages || 1}
+          </span>
+
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
-            className={`p-2 rounded-lg border transition-all disabled:opacity-30 disabled:cursor-not-allowed
-              ${isDark ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700' : 'bg-white border-gray-200 text-black hover:bg-gray-50 shadow-sm'}`}
+            className={`px-3 py-2 rounded-lg font-medium text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center
+              ${isDark
+                ? 'bg-gray-700 text-white hover:bg-blue-600 border border-gray-600 hover:border-blue-600'
+                : 'bg-white text-gray-700 hover:bg-blue-600 hover:text-white border border-gray-300 hover:border-blue-600 shadow-sm'}`}
           >
-            <FiChevronRight />
-          </button>
+            <FiChevronRight className="w-5 h-5" />
+          </motion.button>
         </div>
       </div>
 
