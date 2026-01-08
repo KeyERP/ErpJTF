@@ -10,7 +10,7 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
-  { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const },
+  { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const, required: true },
   { id: 'description', label: 'Description', type: 'string' as const },
   { id: 'warehouse_height', label: 'Height', type: 'number' as const },
   { id: 'warehouse_width', label: 'Width', type: 'number' as const },
@@ -18,7 +18,7 @@ const columns = [
   { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'warehouse_status', label: 'Status', type: 'number' as const },
+  { id: 'warehouse_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
@@ -117,7 +117,7 @@ const Warehouse: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'warehouse_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

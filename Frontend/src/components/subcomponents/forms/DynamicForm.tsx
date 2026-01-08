@@ -4,8 +4,11 @@ import { FiX } from "react-icons/fi";
 interface Column {
   id: string;
   label: string;
-  type?: "string" | "number" | "date" | "boolean" | "enum";
+  type?: "string" | "number" | "date" | "boolean" | "enum" | "email";
   enumValues?: string[];
+  required?: boolean;
+  min?: number;
+  max?: number;
 }
 
 interface DynamicFormProps {
@@ -29,13 +32,48 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
 
   const handleChange = (id: string, value: any) => {
     setFormData({ ...formData, [id]: value });
+    // Clear error for this field when user starts typing
+    if (errors[id]) {
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
   };
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
     columns.forEach((col) => {
-      if (!formData[col.id] || formData[col.id] === "") {
+      const value = formData[col.id];
+
+      // Required Check
+      if (col.required && (value === undefined || value === null || value === "")) {
         newErrors[col.id] = `${col.label} is required`;
+        return;
+      }
+
+      // Email Validation
+      if (col.type === "email" && value !== undefined && value !== "") {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(value)) {
+          newErrors[col.id] = `${col.label} must be a valid email address (missing @ or domain)`;
+        }
+      }
+
+      // Numeric Validations
+      if (col.type === "number" && value !== undefined && value !== "") {
+        const num = Number(value);
+        if (isNaN(num)) {
+          newErrors[col.id] = `${col.label} must be a number (integer)`;
+        } else {
+          if (col.min !== undefined && num < col.min) {
+            newErrors[col.id] = `${col.label} must be at least ${col.min}`;
+          }
+          if (col.max !== undefined && num > col.max) {
+            newErrors[col.id] = `${col.label} must be at most ${col.max}`;
+          }
+        }
       }
     });
     setErrors(newErrors);
@@ -71,21 +109,24 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
           {columns.map((col, index) => (
             <div key={col.id} className="flex flex-col gap-1">
               <label htmlFor={`${col.id}-${index}`} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                {col.label}
+                {col.label} {col.required && <span className="text-red-500">*</span>}
               </label>
 
               {/* Text / Number / Date */}
-              {(!col.type || col.type === "string" || col.type === "number" || col.type === "date") && (
+              {(!col.type || col.type === "string" || col.type === "number" || col.type === "date" || col.type === "email") && (
                 <input
                   id={`${col.id}-${index}`}
                   name={col.id}
-                  type={col.type === "number" ? "number" : col.type === "date" ? "date" : "text"}
+                  type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
                   placeholder={`Enter ${col.label}`}
                   value={formData[col.id] || ""}
                   onChange={(e) => handleChange(col.id, e.target.value)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 transition-all
+                    ${errors[col.id]
+                      ? "border-red-500 focus:ring-red-200"
+                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    }`}
                   aria-label={col.label}
-                  required
                 />
               )}
 
@@ -96,8 +137,11 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                   name={col.id}
                   value={formData[col.id] === undefined ? "" : String(formData[col.id])}
                   onChange={(e) => handleChange(col.id, e.target.value === 'true')}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
-                  required
+                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                    ${errors[col.id]
+                      ? "border-red-500 focus:ring-red-200"
+                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    }`}
                   aria-label={col.label}
                 >
                   <option value="">Select {col.label}</option>
@@ -113,8 +157,11 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                   name={col.id}
                   value={formData[col.id] || ""}
                   onChange={(e) => handleChange(col.id, e.target.value)}
-                  className="border border-gray-300 dark:border-gray-600 rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
-                  required
+                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                    ${errors[col.id]
+                      ? "border-red-500 focus:ring-red-200"
+                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                    }`}
                   aria-label={col.label}
                 >
                   <option value="">Select {col.label}</option>
@@ -126,7 +173,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
 
               {/* Error Message */}
               {errors[col.id] && (
-                <p className="text-red-500 text-xs">{errors[col.id]}</p>
+                <p className="text-red-500 text-[11px] mt-0.5 ml-1 font-medium animate-in fade-in slide-in-from-top-1">{errors[col.id]}</p>
               )}
             </div>
           ))}
@@ -151,3 +198,4 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
     </div>
   );
 }
+

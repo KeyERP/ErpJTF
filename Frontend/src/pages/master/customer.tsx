@@ -8,19 +8,19 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'customer_code', label: 'Customer Code', type: 'string' as const },
-  { id: 'customer_name', label: 'Customer Name', type: 'string' as const },
+  { id: 'customer_name', label: 'Customer Name', type: 'string' as const, required: true },
   { id: 'customer_vat_number', label: 'VAT Number', type: 'string' as const },
   { id: 'customer_svat_number', label: 'SVAT Number', type: 'string' as const },
-  { id: 'customer_address_line1', label: 'Address Line 1', type: 'string' as const },
+  { id: 'customer_address_line1', label: 'Address Line 1', type: 'string' as const, required: true },
   { id: 'customer_address_line2', label: 'Address Line 2', type: 'string' as const },
-  { id: 'customer_type_of_customer', label: 'Customer Type', type: 'string' as const },
-  { id: 'customer_mobile_number', label: 'Mobile Number', type: 'string' as const },
-  { id: 'customer_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const },
-  { id: 'customer_email', label: 'Email', type: 'string' as const },
+  { id: 'customer_type_of_customer', label: 'Customer Type', type: 'string' as const, required: true },
+  { id: 'customer_mobile_number', label: 'Mobile Number', type: 'number' as const, required: true },
+  { id: 'customer_fixed_phone_number', label: 'Fixed Phone Number', type: 'number' as const },
+  { id: 'customer_email', label: 'Email', type: 'email' as const },
   { id: 'customer_payment_terms', label: 'Payment Terms', type: 'string' as const },
   { id: 'customer_credit_limit', label: 'Credit Limit', type: 'number' as const },
   { id: 'customer_credit_period', label: 'Credit Period', type: 'string' as const },
-  { id: 'customer_status', label: 'Status', type: 'number' as const },
+  { id: 'customer_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
@@ -114,7 +114,7 @@ const Customer: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'customer_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.mainBg} min-h-screen p-6`}>

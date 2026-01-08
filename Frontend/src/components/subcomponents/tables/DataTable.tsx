@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface Column {
   id: string;
   label: string;
-  type?: 'string' | 'number' | 'date' | 'boolean' | 'enum';
+  type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email';
   enumValues?: string[];
   align?: 'left' | 'right' | 'center';
 }

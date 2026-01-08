@@ -10,14 +10,14 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'Tax ID', type: 'number' as const },
   { id: 'tax_code', label: 'Tax Code', type: 'string' as const },
-  { id: 'tax_name', label: 'Tax Name', type: 'string' as const },
-  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const },
+  { id: 'tax_name', label: 'Tax Name', type: 'string' as const, required: true },
+  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const, required: true },
   { id: 'tax_description', label: 'Description', type: 'string' as const },
-  { id: 'start_date', label: 'Start Date', type: 'date' as const },
+  { id: 'start_date', label: 'Start Date', type: 'date' as const, required: true },
   { id: 'expire_date', label: 'Expire Date', type: 'date' as const },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'tax_creation_status', label: 'Status', type: 'number' as const },
+  { id: 'tax_creation_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
@@ -118,7 +118,7 @@ const Tax_creation: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'tax_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

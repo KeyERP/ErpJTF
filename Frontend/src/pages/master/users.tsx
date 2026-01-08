@@ -9,8 +9,8 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'User ID', type: 'number' as const },
-  { id: 'name', label: 'Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
+  { id: 'name', label: 'Name', type: 'string' as const, required: true },
+  { id: 'email', label: 'Email', type: 'email' as const, required: true },
   { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
   { id: 'password', label: 'Password', type: 'string' as const },
   { id: 'remember_token', label: 'Remember Token', type: 'string' as const },

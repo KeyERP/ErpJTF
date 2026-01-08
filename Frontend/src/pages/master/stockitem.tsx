@@ -10,9 +10,9 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
-  { id: 'description', label: 'Description', type: 'string' as const },
-  { id: 'unit', label: 'Unit', type: 'string' as const },
-  { id: 'cost_price', label: 'Cost Price', type: 'number' as const },
+  { id: 'description', label: 'Description', type: 'string' as const, required: true },
+  { id: 'unit', label: 'Unit', type: 'string' as const, required: true },
+  { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true },
   { id: 'barcode', label: 'Barcode', type: 'string' as const },
   { id: 'keyword', label: 'Keyword', type: 'string' as const },
   { id: 'group', label: 'Group', type: 'string' as const },
@@ -181,7 +181,7 @@ const Stock_item: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'verified_by', 'approved_by'].includes(col.id);
+    !['id', 'stock_number', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'verified_by', 'approved_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

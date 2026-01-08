@@ -8,7 +8,7 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'department_number', label: 'Department Number', type: 'string' as const },
-  { id: 'department_name', label: 'Department Name', type: 'string' as const },
+  { id: 'department_name', label: 'Department Name', type: 'string' as const, required: true },
   { id: 'department_description', label: 'Department Description', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
@@ -96,7 +96,7 @@ const Department: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'department_number', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

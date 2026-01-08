@@ -8,21 +8,21 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const },
-  { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const },
-  { id: 'business_registration_number', label: 'Business Registration Number', type: 'string' as const },
+  { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const, required: true },
+  { id: 'business_registration_number', label: 'Business Registration Number', type: 'string' as const, required: true },
   { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const },
   { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const },
-  { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const },
+  { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const, required: true },
   { id: 'supplier_address_line2', label: 'Address Line 2', type: 'string' as const },
   { id: 'supplier_address_line3', label: 'Address Line 3', type: 'string' as const },
-  { id: 'supplier_contact_person', label: 'Contact Person', type: 'string' as const },
-  { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'string' as const },
-  { id: 'supplier_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const },
-  { id: 'supplier_email', label: 'Email', type: 'string' as const },
+  { id: 'supplier_contact_person', label: 'Contact Person', type: 'string' as const, required: true },
+  { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'number' as const, required: true },
+  { id: 'supplier_fixed_phone_number', label: 'Fixed Phone Number', type: 'number' as const },
+  { id: 'supplier_email', label: 'Email', type: 'email' as const },
   { id: 'supplier_payment_terms', label: 'Payment Terms', type: 'string' as const },
   { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const },
   { id: 'supplier_credit_period', label: 'Credit Period', type: 'string' as const },
-  { id: 'supplier_status', label: 'Status', type: 'number' as const },
+  { id: 'supplier_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
@@ -125,7 +125,7 @@ const Supplier: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'supplier_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

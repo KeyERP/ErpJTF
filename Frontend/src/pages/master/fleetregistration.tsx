@@ -10,14 +10,14 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'fleet_number', label: 'Fleet Number', type: 'string' as const },
-  { id: 'fleet_name', label: 'Fleet Name', type: 'string' as const },
-  { id: 'fleet_registration_number', label: 'Fleet Registration Number', type: 'string' as const },
+  { id: 'fleet_name', label: 'Fleet Name', type: 'string' as const, required: true },
+  { id: 'fleet_registration_number', label: 'Fleet Registration Number', type: 'string' as const, required: true },
   { id: 'fleet_model_manufacture', label: 'Model Manufacturer', type: 'string' as const },
-  { id: 'category_of_fleet', label: 'Fleet Category', type: 'string' as const },
+  { id: 'category_of_fleet', label: 'Fleet Category', type: 'string' as const, required: true },
   { id: 'current_meter_reading', label: 'Current Meter Reading', type: 'number' as const },
-  { id: 'type_of_fuel_consumption', label: 'Fuel Type', type: 'string' as const },
+  { id: 'type_of_fuel_consumption', label: 'Fuel Type', type: 'string' as const, required: true },
   { id: 'loading_capacity', label: 'Loading Capacity', type: 'number' as const },
-  { id: 'fleet_type', label: 'Fleet Type', type: 'string' as const },
+  { id: 'fleet_type', label: 'Fleet Type', type: 'string' as const, required: true },
   { id: 'make', label: 'Make', type: 'string' as const },
   { id: 'model', label: 'Model', type: 'string' as const },
   { id: 'fleet_manufacture_year', label: 'Manufacture Year', type: 'number' as const },
@@ -33,7 +33,7 @@ const columns = [
   { id: 'insurance_start_date', label: 'Insurance Start Date', type: 'date' as const },
   { id: 'insurance_expire_date', label: 'Insurance Expire Date', type: 'date' as const },
   { id: 'amount', label: 'Insurance Amount', type: 'number' as const },
-  { id: 'fleet_registration_status', label: 'Registration Status', type: 'string' as const },
+  { id: 'fleet_registration_status', label: 'Registration Status', type: 'string' as const, required: true },
   { id: 'created_by', label: 'Created By', type: 'string' as const },
   { id: 'updated_by', label: 'Updated By', type: 'string' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'string' as const },
@@ -151,7 +151,7 @@ const Fleet_Registration: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'deleted'].includes(col.id);
+    !['id', 'fleet_number', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'deleted'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>

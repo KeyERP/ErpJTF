@@ -10,8 +10,8 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'plant_number', label: 'Plant Number', type: 'string' as const },
-  { id: 'plant_name', label: 'Plant Name', type: 'string' as const },
-  { id: 'plant_type', label: 'Plant Type', type: 'string' as const },
+  { id: 'plant_name', label: 'Plant Name', type: 'string' as const, required: true },
+  { id: 'plant_type', label: 'Plant Type', type: 'string' as const, required: true },
   { id: 'plant_serial_number', label: 'Serial Number', type: 'string' as const },
   { id: 'model_number', label: 'Model Number', type: 'string' as const },
   { id: 'manufactor_number', label: 'Manufacturer Number', type: 'string' as const },
@@ -38,13 +38,13 @@ const columns = [
   { id: 'po_number', label: 'PO Number', type: 'string' as const },
   { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
   { id: 'asset_code', label: 'Asset Code', type: 'string' as const },
-  { id: 'warehouse_code', label: 'Warehouse Code', type: 'number' as const },
+  { id: 'warehouse_code', label: 'Warehouse Code', type: 'number' as const, required: true },
   { id: 'condition', label: 'Condition', type: 'string' as const },
   { id: 'tag_number', label: 'Tag Number', type: 'string' as const },
   { id: 'size', label: 'Size', type: 'number' as const },
   { id: 'weight', label: 'Weight', type: 'number' as const },
   { id: 'output', label: 'Output', type: 'string' as const },
-  { id: 'plant_registration_status', label: 'Status', type: 'number' as const },
+  { id: 'plant_registration_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
@@ -165,7 +165,7 @@ const Plant_Registration: React.FC = () => {
   };
 
   const formFilter = (col: any) =>
-    !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
+    !['id', 'plant_number', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id);
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
