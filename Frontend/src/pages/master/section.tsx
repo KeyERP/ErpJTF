@@ -8,29 +8,19 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-
   { id: 'section_number', label: 'Section Number', type: 'string' as const },
-  { id: 'department_number', label: 'Department Number', type: 'string' as const },
-  { id: 'section_name', label: 'Section Name', type: 'string' as const },
+  { id: 'department_number', label: 'Department Number', type: 'string' as const, required: true },
+  { id: 'section_name', label: 'Section Name', type: 'string' as const, required: true },
   { id: 'section_description', label: 'Section Description', type: 'string' as const },
-
   { id: 'remark', label: 'Remark', type: 'string' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
-  { id: 'section_status', label: 'Status', type: 'boolean' as const },
-
+  { id: 'section_status', label: 'Status', type: 'boolean' as const, required: true },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
-
 ];
-
-// Sample rows (replace with real data from API/state)
-
 
 const Section: React.FC = () => {
   const { theme } = useTheme();
@@ -46,8 +36,9 @@ const Section: React.FC = () => {
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch sections:', err);
+      toast.error(err.message || 'Failed to load sections');
     } finally {
       setLoading(false);
     }

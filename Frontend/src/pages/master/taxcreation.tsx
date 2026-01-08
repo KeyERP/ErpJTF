@@ -7,34 +7,21 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
 
-// Define columns for the Customer table
+// Define columns
 const columns = [
   { id: 'id', label: 'Tax ID', type: 'number' as const },
-
   { id: 'tax_code', label: 'Tax Code', type: 'string' as const },
-
-  { id: 'tax_name', label: 'Tax Name', type: 'string' as const },
-
-  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const },
-
+  { id: 'tax_name', label: 'Tax Name', type: 'string' as const, required: true },
+  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const, required: true },
   { id: 'tax_description', label: 'Description', type: 'string' as const },
-
-  { id: 'start_date', label: 'Start Date', type: 'date' as const },
-
+  { id: 'start_date', label: 'Start Date', type: 'date' as const, required: true },
   { id: 'expire_date', label: 'Expire Date', type: 'date' as const },
-
   { id: 'created_by', label: 'Created By', type: 'number' as const },
-
   { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-
-  { id: 'tax_creation_status', label: 'Status', type: 'number' as const },
-
+  { id: 'tax_creation_status', label: 'Status', type: 'number' as const, required: true },
   { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-
   { id: 'created_at', label: 'Created At', type: 'date' as const },
-
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
 ];
 
@@ -55,8 +42,9 @@ const Tax_creation: React.FC = () => {
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to fetch taxes:', err);
+      toast.error(err.message || 'Failed to load taxes');
     } finally {
       setLoading(false);
     }
@@ -109,7 +97,7 @@ const Tax_creation: React.FC = () => {
         toast.success('Tax updated successfully!');
       } else {
         setRows((prev) => [...prev, saved]);
-        toast.success('Tax saved successfully!');
+        toast.success('Tax created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save tax:', err);

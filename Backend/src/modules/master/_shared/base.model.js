@@ -5,6 +5,7 @@ class BaseModel {
     this.table = options.table || entityName;
     this.pk = options.pk || "id"; // default primary key name
     this.safeOmit = options.safeOmit || [];
+    this.autoGen = options.autoGen || null; // { field, prefix, padding }
   }
 
   // ---------- JSON Fallback Helpers ----------
@@ -74,6 +75,12 @@ class BaseModel {
 
   async create(data) {
     const payload = this._normalizeForDb(data);
+
+    // Auto-generate field if configured
+    if (this.autoGen && !payload[this.autoGen.field]) {
+      payload[this.autoGen.field] = await this._generateNextCode();
+    }
+
     try {
       const [result] = await db.query(`INSERT INTO \`${this.table}\` SET ?`, payload);
       const insertedId = result?.insertId;
@@ -84,6 +91,20 @@ class BaseModel {
       console.error(`[BaseModel] DB Error in create (${this.table}):`, err.message);
       console.warn(`[BaseModel] Switching to JSON fallback for create (${this.table})`);
       const rows = await this._readJson();
+
+      // Ensure auto-gen for JSON fallback too
+      if (this.autoGen && !payload[this.autoGen.field]) {
+        const lastRecord = rows.length > 0 ? rows[rows.length - 1] : null;
+        let nextVal = 1;
+        if (lastRecord && lastRecord[this.autoGen.field]) {
+          const match = String(lastRecord[this.autoGen.field]).match(/\d+$/);
+          if (match) nextVal = parseInt(match[0], 10) + 1;
+        }
+        const prefix = this.autoGen.prefix || "";
+        const padding = this.autoGen.padding || 0;
+        payload[this.autoGen.field] = `${prefix}${String(nextVal).padStart(padding, "0")}`;
+      }
+
       const newId = rows.length > 0 ? Math.max(...rows.map(r => Number(r[this.pk]) || 0)) + 1 : 1;
       const newRecord = { [this.pk]: newId, ...payload, created_at: new Date(), updated_at: new Date(), is_active: 1 };
 
@@ -91,6 +112,32 @@ class BaseModel {
       await this._writeJson(rows);
 
       return this._omitFields(newRecord);
+    }
+  }
+
+  async _generateNextCode() {
+    if (!this.autoGen) return null;
+    const { field, prefix = "", padding = 0 } = this.autoGen;
+
+    try {
+      // Find the highest existing value for the auto-gen field
+      const [rows] = await db.query(
+        `SELECT \`${field}\` FROM \`${this.table}\` ORDER BY \`${this.pk}\` DESC LIMIT 1`
+      );
+
+      let nextVal = 1;
+      if (rows.length > 0 && rows[0][field]) {
+        const currentVal = String(rows[0][field]);
+        const match = currentVal.match(/\d+$/);
+        if (match) {
+          nextVal = parseInt(match[0], 10) + 1;
+        }
+      }
+
+      return `${prefix}${String(nextVal).padStart(padding, "0")}`;
+    } catch (err) {
+      console.warn(`[BaseModel] Error generating next code for ${field}:`, err.message);
+      return `${prefix}${String(1).padStart(padding, "0")}`;
     }
   }
 
