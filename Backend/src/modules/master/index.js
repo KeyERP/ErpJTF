@@ -1,6 +1,13 @@
 const express = require("express");
 const router = express.Router();
 
+const verifyToken = require("../../middlewares/auth.middleware");
+const { enforceGlobalRules } = require("../../middlewares/rbac.middleware");
+
+// Protect all master routes
+router.use(verifyToken);
+router.use(enforceGlobalRules);
+
 router.use("/stock-items", require("./stockItem/stockItem.routes"));
 router.use("/customers", require("./customer/customer.routes"));
 router.use("/suppliers", require("./supplier/supplier.routes"));

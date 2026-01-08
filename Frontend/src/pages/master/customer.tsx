@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
@@ -31,13 +32,14 @@ const columns = [
 
 const Customer: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchCustomers = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/customers');
+      const res = await authenticatedFetch('/api/master/customers');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
@@ -61,10 +63,28 @@ const Customer: React.FC = () => {
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
-      const res = await fetch(url, {
+      const payloadData = {
+        customer_code: formData.customer_code,
+        customer_name: formData.customer_name,
+        customer_vat_number: formData.customer_vat_number,
+        customer_svat_number: formData.customer_svat_number,
+        customer_address_line1: formData.customer_address_line1,
+        customer_address_line2: formData.customer_address_line2,
+        customer_type_of_customer: formData.customer_type_of_customer,
+        customer_mobile_number: formData.customer_mobile_number,
+        customer_fixed_phone_number: formData.customer_fixed_phone_number,
+        customer_email: formData.customer_email,
+        customer_payment_terms: formData.customer_payment_terms,
+        customer_credit_limit: formData.customer_credit_limit,
+        customer_credit_period: formData.customer_credit_period,
+        customer_status: formData.customer_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
       const payload = await res.json();
 
@@ -86,18 +106,14 @@ const Customer: React.FC = () => {
   };
 
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete customer "${row.customer_name}" (ID: ${row.id})?`)) return;
-    try {
-      const res = await fetch(`/api/master/customers/${row.id}`, { method: 'DELETE' });
-      const payload = await res.json();
-      if (!res.ok) throw new Error(payload?.message || `HTTP error! status: ${res.status}`);
-
-      setRows((prev) => prev.filter((r) => r.id !== row.id));
-      toast.success('Customer deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete customer:', err);
-      toast.error(err.message || 'Failed to delete customer.');
-    }
+    // Re-auth required for deletion
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/customers/${row.id}`,
+        from: '/master/customer'
+      }
+    });
   };
 
   const formFilter = (col: any) =>

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -38,38 +39,92 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Tax_creation: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Tax updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Tax saved successfully!');
+  const fetchTaxes = async () => {
+    setLoading(true);
+    try {
+      const res = await authenticatedFetch('/api/master/tax-creations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch taxes:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Tax deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchTaxes();
+  }, []);
+
+  const handleRefresh = () => fetchTaxes();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/tax-creations/${formData.id}` : '/api/master/tax-creations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const payloadData = {
+        tax_code: formData.tax_code,
+        tax_name: formData.tax_name,
+        tax_rate: formData.tax_rate,
+        tax_description: formData.tax_description,
+        start_date: formData.start_date,
+        expire_date: formData.expire_date,
+        tax_creation_status: formData.tax_creation_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await authenticatedFetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Tax updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Tax saved successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save tax:', err);
+      toast.error(err?.message || 'Tax save failed.');
+    }
+  };
+
+  const handleDelete = async (row: any) => {
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/tax-creations/${row.id}`,
+        from: '/master/tax-creation'
+      }
+    });
   };
 
   return (
@@ -86,8 +141,9 @@ const Tax_creation: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

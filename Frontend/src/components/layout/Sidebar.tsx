@@ -57,12 +57,24 @@ const Sidebar: React.FC = () => {
       {/* Brand Header */}
       <div className="p-6 mb-2 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <span className="text-white font-black text-xl">Sri</span>
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center">
+
+            <img
+              src="/IT_logo.png"
+              alt="IT Logo"
+              className="w-12 h-12 object-contain"
+            />
           </div>
-          <h2 className={`text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-gray-900'}`}>VIS ERP</h2>
+
+          <h2
+            className={`text-xl font-bold tracking-tight ${isDark ? "text-white" : "text-gray-900"
+              }`}
+          >
+            VIS ERP
+          </h2>
         </div>
       </div>
+
 
       {/* Navigation Container */}
       <nav className="flex-1 px-4 py-2 overflow-y-auto custom-scrollbar">

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -88,39 +89,115 @@ const columns = [
 ];
 
 // Sample rows (replace with real data from API/state)
-const initialRows = [
-  {},
-];
+
 
 const Plant_Registration: React.FC = () => {
   const { theme } = useTheme();
-  const [rows, setRows] = useState<any[]>(initialRows);
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  // Handlers for CRUD and Refresh buttons
-  const handleRefresh = () => {
-    setLoading(true);
-    setTimeout(() => {
-      setRows([...rows]); // For now, just reset rows
-      setLoading(false);
-    }, 1000);
-  };
 
-  const handleFormSubmit = (formData: any) => {
-    if (formData.id) {
-      setRows((prev) => prev.map(r => r.id === formData.id ? formData : r));
-      toast.success('Plant updated successfully!');
-    } else {
-      const newId = rows.length > 0 ? Math.max(...rows.map((r: any) => r.id || 0)) + 1 : 1;
-      setRows((prev) => [...prev, { ...formData, id: newId }]);
-      toast.success('Plant saved successfully!');
+  const fetchPlants = async () => {
+    setLoading(true);
+    try {
+      const res = await authenticatedFetch('/api/master/plant-registrations');
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      const rowsArr = Array.isArray(data) ? data : (data.data || []);
+      setRows(rowsArr);
+    } catch (err) {
+      console.error('Failed to fetch plants:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = () => {
-    console.log('Delete customer clicked');
-    toast.success('Plant deleted successfully!');
-    // Delete selected customer
+  useEffect(() => {
+    fetchPlants();
+  }, []);
+
+  const handleRefresh = () => fetchPlants();
+
+  const handleFormSubmit = async (formData: any) => {
+    const isEdit = !!formData.id;
+    const url = isEdit ? `/api/master/plant-registrations/${formData.id}` : '/api/master/plant-registrations';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    try {
+      const payloadData = {
+        plant_number: formData.plant_number,
+        plant_name: formData.plant_name,
+        plant_type: formData.plant_type,
+        plant_serial_number: formData.plant_serial_number,
+        model_number: formData.model_number,
+        manufactor_number: formData.manufactor_number,
+        capacity: formData.capacity,
+        maintenance_period: formData.maintenance_period,
+        technical_specification: formData.technical_specification,
+        electricalandelectronic_specification: formData.electricalandelectronic_specification,
+        electronic_specification: formData.electronic_specification,
+        manual_operation_specification: formData.manual_operation_specification,
+        maintaining_guide: formData.maintaining_guide,
+        operation_methods: formData.operation_methods,
+        analytical_manual: formData.analytical_manual,
+        vendors_instruction_manual: formData.vendors_instruction_manual,
+        safety_manual: formData.safety_manual,
+        purchase_date: formData.purchase_date,
+        po_number: formData.po_number,
+        grn_number: formData.grn_number,
+        asset_code: formData.asset_code,
+        warehouse_code: formData.warehouse_code,
+        condition: formData.condition,
+        tag_number: formData.tag_number,
+        size: formData.size,
+        weight: formData.weight,
+        output: formData.output,
+        plant_registration_status: formData.plant_registration_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await authenticatedFetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payloadData),
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json')
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData }; // Fallback
+
+      if (isEdit) {
+        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
+        toast.success('Plant updated successfully!');
+      } else {
+        setRows((prev) => [...prev, saved]);
+        toast.success('Plant saved successfully!');
+      }
+    } catch (err: any) {
+      console.error('Failed to save plant:', err);
+      toast.error(err?.message || 'Plant save failed.');
+    }
   };
+
+  const handleDelete = async (row: any) => {
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/plant-registrations/${row.id}`,
+        from: '/master/plant-registration'
+      }
+    });
+  };
+
 
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
@@ -136,8 +213,9 @@ const Plant_Registration: React.FC = () => {
         onRefresh={handleRefresh}
         onAdd={() => { }}
         onEdit={() => { }}
-        onDelete={handleDelete}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

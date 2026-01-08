@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -59,29 +60,29 @@ const columns = [
   { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
 ];
+
+// Sample rows (replace with real data from API/state)
+
 
 const StockItem: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // =========================
-  // FETCH
-  // =========================
   const fetchStockItems = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/stock-items');
+      const res = await authenticatedFetch('/api/master/stock-items');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
     } catch (err) {
       console.error('Failed to fetch stock items:', err);
-      toast.error('Failed to load stock items');
-      setRows([]);
+      // Optional: toast.error('Failed to load stock items'); 
     } finally {
       setLoading(false);
     }
@@ -93,22 +94,54 @@ const StockItem: React.FC = () => {
 
   const handleRefresh = () => fetchStockItems();
 
-  // =========================
-  // CREATE & UPDATE
-  // =========================
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
-    const url = isEdit
-      ? `/api/master/stock-items/${formData.id}`
-      : '/api/master/stock-items';
-
+    const url = isEdit ? `/api/master/stock-items/${formData.id}` : '/api/master/stock-items';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
-      const res = await fetch(url, {
+      // Sanitizing payload to only include relevant fields
+      const payloadData = {
+        stock_number: formData.stock_number,
+        description: formData.description,
+        unit: formData.unit,
+        cost_price: formData.cost_price,
+        barcode: formData.barcode,
+        keyword: formData.keyword,
+        group: formData.group,
+        class: formData.class,
+        serial_number: formData.serial_number,
+        part_number: formData.part_number,
+        model: formData.model,
+        make: formData.make,
+        minimum_qty: formData.minimum_qty,
+        maximum_qty: formData.maximum_qty,
+        re_order_level: formData.re_order_level,
+        substitute_stock_number: formData.substitute_stock_number,
+        enduser: formData.enduser,
+        stock_item_grade: formData.stock_item_grade,
+        stock_item_chem_c: formData.stock_item_chem_c,
+        stock_item_chem_mn: formData.stock_item_chem_mn,
+        stock_item_mech_ys: formData.stock_item_mech_ys,
+        stock_item_mech_ts: formData.stock_item_mech_ts,
+        stock_item_mech_el: formData.stock_item_mech_el,
+        stock_item_physical_weight: formData.stock_item_physical_weight,
+        stock_item_physical_width: formData.stock_item_physical_width,
+        stock_item_physical_thickness: formData.stock_item_physical_thickness,
+        stock_item_date_of_mfr: formData.stock_item_date_of_mfr,
+        stock_item_date_of_expiry: formData.stock_item_date_of_expiry,
+        stock_item_special_ins: formData.stock_item_special_ins,
+        stock_item_storage_method: formData.stock_item_storage_method,
+        stock_item_handling_method: formData.stock_item_handling_method,
+        stock_item_inspection_required: formData.stock_item_inspection_required,
+        stock_items_status: formData.stock_items_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -117,46 +150,42 @@ const StockItem: React.FC = () => {
         : await res.text();
 
       if (!res.ok) {
-        const msg =
-          typeof payload === 'string'
-            ? payload
-            : payload?.message || payload?.error || `HTTP ${res.status}`;
+        const msg = typeof payload === 'string' ? payload : payload?.message || payload?.error || `HTTP ${res.status}`;
         throw new Error(msg);
       }
 
-      const saved = payload?.data ?? payload;
+      // Check for saved data or fallback
+      let saved = null;
+      if (payload && typeof payload === 'object') {
+        saved = payload.data ?? payload;
+      }
+      if (!saved && res.status >= 200 && res.status < 300) {
+        saved = { ...formData };
+      }
+
+      if (!saved) throw new Error('Server did not return saved stock item');
 
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
-        toast.success('Stock item updated successfully!');
+        toast.success('Stock Item updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
-        toast.success('Stock item created successfully!');
+        setRows((prev) => [...prev, saved]);
+        toast.success('Stock Item created successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save stock item:', err);
-      toast.error(err?.message || 'Stock item save failed');
+      toast.error(err?.message || 'Stock Item save failed. Check backend.');
     }
   };
 
-  // =========================
-  // DELETE
-  // =========================
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete stock item ${row.stock_number}?`)) return;
-
-    try {
-      const res = await fetch(`/api/master/stock-items/${row.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
-      setRows(prev => prev.filter(r => r.id !== row.id));
-      toast.success('Stock item deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete stock item:', err);
-      toast.error(err?.message || 'Failed to delete stock item');
-    }
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/stock-items/${row.id}`,
+        from: '/master/stock-item'
+      }
+    });
   };
 
   return (
@@ -179,10 +208,11 @@ const StockItem: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={() => {}}
-        onEdit={() => {}}
-        onDelete={handleDelete}
+        onAdd={() => { }}
+        onEdit={() => { }}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

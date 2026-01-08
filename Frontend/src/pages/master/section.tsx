@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -25,29 +26,28 @@ const columns = [
 
   { id: 'created_at', label: 'Created At', type: 'date' as const },
   { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+
 ];
+
+// Sample rows (replace with real data from API/state)
+
 
 const Section: React.FC = () => {
   const { theme } = useTheme();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // =========================
-  // FETCH
-  // =========================
   const fetchSections = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/master/sections');
+      const res = await authenticatedFetch('/api/master/sections');
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
       const data = await res.json();
       const rowsArr = Array.isArray(data) ? data : (data.data || []);
       setRows(rowsArr);
     } catch (err) {
       console.error('Failed to fetch sections:', err);
-      toast.error('Failed to load sections');
-      setRows([]);
     } finally {
       setLoading(false);
     }
@@ -59,22 +59,26 @@ const Section: React.FC = () => {
 
   const handleRefresh = () => fetchSections();
 
-  // =========================
-  // CREATE & UPDATE
-  // =========================
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
-    const url = isEdit
-      ? `/api/master/sections/${formData.id}`
-      : '/api/master/sections';
-
+    const url = isEdit ? `/api/master/sections/${formData.id}` : '/api/master/sections';
     const method = isEdit ? 'PUT' : 'POST';
 
     try {
-      const res = await fetch(url, {
+      const payloadData = {
+        section_number: formData.section_number,
+        department_number: formData.department_number,
+        section_name: formData.section_name,
+        section_description: formData.section_description,
+        remark: formData.remark,
+        section_status: formData.section_status,
+        ...(isEdit && { updated_by: formData.updated_by }),
+      };
+
+      const res = await authenticatedFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadData),
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -83,46 +87,34 @@ const Section: React.FC = () => {
         : await res.text();
 
       if (!res.ok) {
-        const msg =
-          typeof payload === 'string'
-            ? payload
-            : payload?.message || payload?.error || `HTTP ${res.status}`;
-        throw new Error(msg);
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
       }
 
-      const saved = payload?.data ?? payload;
+      let saved = null;
+      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
+      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData };
 
       if (isEdit) {
         setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
         toast.success('Section updated successfully!');
       } else {
-        setRows(prev => [...prev, saved]);
-        toast.success('Section created successfully!');
+        setRows((prev) => [...prev, saved]);
+        toast.success('Section saved successfully!');
       }
     } catch (err: any) {
       console.error('Failed to save section:', err);
-      toast.error(err?.message || 'Section save failed');
+      toast.error(err?.message || 'Section save failed.');
     }
   };
 
-  // =========================
-  // DELETE
-  // =========================
   const handleDelete = async (row: any) => {
-    if (!window.confirm(`Delete section ${row.section_name}?`)) return;
-
-    try {
-      const res = await fetch(`/api/master/sections/${row.id}`, {
-        method: 'DELETE',
-      });
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-
-      setRows(prev => prev.filter(r => r.id !== row.id));
-      toast.success('Section deleted successfully!');
-    } catch (err: any) {
-      console.error('Failed to delete section:', err);
-      toast.error(err?.message || 'Failed to delete section');
-    }
+    navigate('/login', {
+      state: {
+        intent: 'DELETE',
+        url: `/api/master/sections/${row.id}`,
+        from: '/master/section'
+      }
+    });
   };
 
   return (
@@ -145,10 +137,11 @@ const Section: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={() => {}}
-        onEdit={() => {}}
-        onDelete={handleDelete}
+        onAdd={() => { }}
+        onEdit={() => { }}
+        onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );
