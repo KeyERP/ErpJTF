@@ -189,10 +189,10 @@ export default function DataTable({
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
                 ${isDark
                   ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700'
-                  : 'bg-slate-900 border-transparent text-white hover:bg-slate-800 shadow-lg shadow-slate-200'
+                  : 'bg-slate-600 border-transparent text-white hover:bg-slate-800 shadow-lg shadow-slate-200'
                 }`}
             >
-              <FiFilter className={searchColumn ? 'text-blue-400' : 'text-white'} />
+              <FiFilter className={searchColumn ? 'text-blue-500 font-bold' : 'text-white'} />
               <span className="hidden sm:inline">Filter</span>
             </button>
 
