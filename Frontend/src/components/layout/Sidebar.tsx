@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate, Link } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiGrid,
@@ -25,6 +26,7 @@ import {
 
 const Sidebar: React.FC = () => {
   const { theme, currentTheme } = useTheme();
+  const { user, logout: contextLogout } = useAuth();
   const navigate = useNavigate();
   const [isMasterOpen, setIsMasterOpen] = useState(false);
   const isDark = currentTheme === 'theme_dark_pro';
@@ -47,8 +49,7 @@ const Sidebar: React.FC = () => {
   );
 
   const handleLogout = () => {
-    // Add any logout logic here (clearing tokens, etc.)
-    console.log("Logging out...");
+    contextLogout();
     navigate('/login');
   };
 
@@ -56,9 +57,8 @@ const Sidebar: React.FC = () => {
     <aside className={`w-64 h-screen ${theme.navbarBg} flex flex-col fixed shadow-xl border-r ${isDark ? 'border-gray-800' : 'border-gray-200'} z-50`}>
       {/* Brand Header */}
       <div className="p-6 mb-2 shrink-0">
-        <div className="flex items-center gap-3">
+        <Link to="/dashboard" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center">
-
             <img
               src="/IT_logo.png"
               alt="IT Logo"
@@ -72,7 +72,7 @@ const Sidebar: React.FC = () => {
           >
             VIS ERP
           </h2>
-        </div>
+        </Link>
       </div>
 
 
@@ -210,11 +210,15 @@ const Sidebar: React.FC = () => {
       <div className={`p-4 mt-auto border-t shrink-0 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
         <div className={`flex items-center gap-3 p-2 rounded-xl transition-all ${isDark ? 'bg-gray-800/40 hover:bg-gray-800/60' : 'bg-gray-50 hover:bg-gray-100'}`}>
           <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shrink-0">
-            A
+            {(user?.name?.[0] || user?.email?.[0] || 'U').toUpperCase()}
           </div>
           <div className="flex-1 overflow-hidden">
-            <p className={`text-xs font-bold truncate ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>Admin</p>
-            <p className="text-[10px] text-gray-500 truncate">Administrator</p>
+            <p className={`text-xs font-bold truncate ${isDark ? 'text-gray-200' : 'text-gray-900'}`}>
+              {user?.name || user?.email?.split('@')[0] || 'Guest User'}
+            </p>
+            <p className="text-[10px] text-gray-500 truncate">
+              {user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Member'}
+            </p>
           </div>
           <button
             onClick={handleLogout}
