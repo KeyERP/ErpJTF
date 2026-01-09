@@ -13,13 +13,7 @@ const columns = [
   { id: 'section_name', label: 'Section Name', type: 'string' as const, required: true },
   { id: 'section_description', label: 'Section Description', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
-  { id: 'created_by', label: 'Created By', type: 'number' as const },
-  { id: 'updated_by', label: 'Updated By', type: 'number' as const },
-  { id: 'section_status', label: 'Status', type: 'boolean' as const, required: true },
-  { id: 'deleted_by', label: 'Deleted By', type: 'number' as const },
-  { id: 'deleted_at', label: 'Deleted At', type: 'date' as const },
-  { id: 'created_at', label: 'Created At', type: 'date' as const },
-  { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+  { id: 'section_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
 const Section: React.FC = () => {

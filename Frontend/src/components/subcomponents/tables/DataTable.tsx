@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import DynamicForm from '../forms/DynamicForm';
@@ -70,6 +70,18 @@ export default function DataTable({
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingRow, setEditingRow] = useState<Row | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  // Click outside listener
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
+        setShowFilters(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Handlers
   const handleSort = (columnId: string) => {
@@ -171,16 +183,16 @@ export default function DataTable({
             />
           </div>
 
-          <div className="relative">
+          <div className="relative" ref={filterRef}>
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
                 ${isDark
                   ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700'
-                  : 'bg-blue-600 border-transparent text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20'
+                  : 'bg-slate-900 border-transparent text-white hover:bg-slate-800 shadow-lg shadow-slate-200'
                 }`}
             >
-              <FiFilter className={searchColumn ? 'text-white' : ''} />
+              <FiFilter className={searchColumn ? 'text-blue-400' : 'text-white'} />
               <span className="hidden sm:inline">Filter</span>
             </button>
 
@@ -198,7 +210,7 @@ export default function DataTable({
                     className={`w-full text-left px-4 py-2 rounded-xl text-sm transition-colors
                       ${!searchColumn
                         ? 'bg-blue-500/10 text-blue-500 font-bold'
-                        : isDark ? 'text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-50'}`}
+                        : isDark ? 'text-white hover:bg-gray-800' : 'text-gray-700 hover:bg-gray-100'}`}
                   >
                     All Columns
                   </button>

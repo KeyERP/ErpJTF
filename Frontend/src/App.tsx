@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { ThemeProvider } from './contexts/ThemeContext';
 import Layout from './components/layout/Layout';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
@@ -28,7 +27,7 @@ const RequireAuth = () => {
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };
 
-const RequireAdmin = ({ children }: { children: JSX.Element }) => {
+const RequireAdmin = ({ children }: { children: React.ReactElement }) => {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
 };
@@ -47,42 +46,40 @@ const App: React.FC = () => {
 
 
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <Router>
-          <Toaster position="top-right" reverseOrder={false} />
-          <Routes>
-            {/* Public Routes - No Layout */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/" element={<Navigate to="/login" replace />} />
+    <AuthProvider>
+      <Router>
+        <Toaster position="top-right" reverseOrder={false} />
+        <Routes>
+          {/* Public Routes - No Layout */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
 
-            {/* Protected Routes - With Layout */}
-            <Route element={<RequireAuth />}>
-              <Route element={<Layout><Outlet /></Layout>}>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/sales" element={<Sales />} />
-                <Route path="/inventory" element={<Inventory />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/master/stock-item" element={<Stockitem />} />
-                {/* Admin Only for Users */}
-                <Route path="/master/users" element={<RequireAdmin><Users /></RequireAdmin>} />
-                <Route path="/master/supplier" element={<Supplier />} />
-                <Route path="/master/customer" element={<Customer />} />
-                <Route path="/master/fleet-registration" element={<Fleetregistration />} />
-                <Route path="/master/departments" element={<Department />} />
-                <Route path="/master/employee" element={<Employee />} />
-                <Route path="/master/tax-creation" element={<Taxcreation />} />
-                <Route path="/master/plant-registration" element={<Plantregistration />} />
-                <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
-                <Route path="/master/warehouse" element={<Warehouse />} />
-                <Route path="/master/section" element={<Section />} />
-              </Route>
+          {/* Protected Routes - With Layout */}
+          <Route element={<RequireAuth />}>
+            <Route element={<Layout><Outlet /></Layout>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/sales" element={<Sales />} />
+              <Route path="/inventory" element={<Inventory />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/master/stock-item" element={<Stockitem />} />
+              {/* Admin Only for Users */}
+              <Route path="/master/users" element={<RequireAdmin><Users /></RequireAdmin>} />
+              <Route path="/master/supplier" element={<Supplier />} />
+              <Route path="/master/customer" element={<Customer />} />
+              <Route path="/master/fleet-registration" element={<Fleetregistration />} />
+              <Route path="/master/departments" element={<Department />} />
+              <Route path="/master/employee" element={<Employee />} />
+              <Route path="/master/tax-creation" element={<Taxcreation />} />
+              <Route path="/master/plant-registration" element={<Plantregistration />} />
+              <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
+              <Route path="/master/warehouse" element={<Warehouse />} />
+              <Route path="/master/section" element={<Section />} />
             </Route>
-          </Routes>
-        </Router>
-      </AuthProvider>
-    </ThemeProvider>
+          </Route>
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 };
 
