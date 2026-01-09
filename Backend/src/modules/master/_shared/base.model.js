@@ -45,7 +45,7 @@ class BaseModel {
 
   async findAll() {
     try {
-      const [rows] = await db.query(`SELECT * FROM \`${this.table}\``);
+      const [rows] = await db.query(`SELECT * FROM \`${this.table}\` WHERE deleted_at IS NULL`);
       return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
     } catch (err) {
       console.warn(`[BaseModel] DB Error in findAll (${this.table}):`, err.message);
@@ -61,7 +61,7 @@ class BaseModel {
   async findById(id) {
     try {
       const [rows] = await db.query(
-        `SELECT * FROM \`${this.table}\` WHERE \`${this.pk}\` = ? LIMIT 1`,
+        `SELECT * FROM \`${this.table}\` WHERE \`${this.pk}\` = ? AND deleted_at IS NULL LIMIT 1`,
         [id]
       );
       return rows[0] ? this._omitFields(this._normalizeFromDb(rows[0])) : null;

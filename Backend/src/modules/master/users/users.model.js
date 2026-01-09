@@ -13,7 +13,7 @@ class UsersModel extends BaseModel {
   async findByEmail(email) {
     try {
       const [rows] = await db.query(
-        `SELECT * FROM \`${this.table}\` WHERE email = ? LIMIT 1`,
+        `SELECT * FROM \`${this.table}\` WHERE email = ? AND deleted_at IS NULL LIMIT 1`,
         [email]
       );
       // Return raw row including password for auth check
