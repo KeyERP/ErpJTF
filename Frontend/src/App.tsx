@@ -4,6 +4,10 @@ import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-
 import Layout from './components/layout/Layout';
 import Login from './pages/auth/Login';
 import Signup from './pages/auth/Signup';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import VerifyOTP from './pages/auth/VerifyOTP';
+import ResetPassword from './pages/auth/ResetPassword';
+
 import Dashboard from './pages/dashboard';
 import Sales from './pages/sales';
 import Customer from './pages/master/customer';
@@ -53,6 +57,10 @@ const App: React.FC = () => {
           {/* Public Routes - No Layout */}
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/verify-otp" element={<VerifyOTP />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+
           <Route path="/" element={<Navigate to="/login" replace />} />
 
           {/* Protected Routes - With Layout */}

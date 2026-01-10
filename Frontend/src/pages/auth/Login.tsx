@@ -228,13 +228,14 @@ export default function Login() {
 
                         {/* Forgot password */}
                         <div className="flex items-center justify-end">
-                            <motion.a
+                            <motion.button
                                 whileHover={{ x: 2 }}
-                                href="#"
+                                type="button"
+                                onClick={() => navigate('/forgot-password')}
                                 className="text-sm font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
                             >
                                 Forgot password?
-                            </motion.a>
+                            </motion.button>
                         </div>
 
                         {/* Submit button */}
