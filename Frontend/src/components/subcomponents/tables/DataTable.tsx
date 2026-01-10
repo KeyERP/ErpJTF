@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight, FiPrinter } from 'react-icons/fi';
 import DynamicForm from '../forms/DynamicForm';
 import { motion, AnimatePresence } from 'framer-motion';
+import PDFExportModal from './PDFExportModal';
 
 // Types
 interface Column {
@@ -71,6 +72,7 @@ export default function DataTable({
   const [editingRow, setEditingRow] = useState<Row | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // Click outside listener
   useEffect(() => {
@@ -257,6 +259,18 @@ export default function DataTable({
               <span>Add New</span>
             </button>
           )}
+
+          <button
+            onClick={() => setIsExportModalOpen(true)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all
+                  ${isDark
+                ? 'bg-green-600 border-green-700 text-white hover:bg-green-700 shadow-lg shadow-green-500/20'
+                : 'bg-green-600 border-transparent text-white hover:bg-green-700 shadow-lg shadow-green-500/20'
+              }`}
+          >
+            <FiPrinter />
+            <span className="hidden sm:inline">Print PDF</span>
+          </button>
         </div>
       </div>
 
@@ -417,6 +431,14 @@ export default function DataTable({
           />
         </ErrorBoundary>
       )}
+
+      <PDFExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        columns={columns.map(c => ({ field: c.id, headerName: c.label }))}
+        data={filteredRows}
+      />
+
 
       <style>{`
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }

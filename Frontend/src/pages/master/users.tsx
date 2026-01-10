@@ -15,6 +15,8 @@ const columns = [
   { id: 'role', label: 'Role', type: 'enum' as const, enumValues: ['admin', 'manager', 'user'] },
   { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
   { id: 'is_active', label: 'Status', type: 'boolean' as const },
+  { id: 'created_by_name', label: 'Created By', type: 'string' as const },
+  { id: 'updated_by_name', label: 'Updated By', type: 'string' as const },
 ];
 
 const Users: React.FC = () => {

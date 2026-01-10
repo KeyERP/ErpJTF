@@ -45,25 +45,42 @@ class BaseModel {
 
   async findAll() {
     try {
-      const [rows] = await db.query(`SELECT * FROM \`${this.table}\` WHERE deleted_at IS NULL`);
+      const query = `
+        SELECT t.*, 
+               creator.name as created_by_name, 
+               updater.name as updated_by_name, 
+               deleter.name as deleted_by_name
+        FROM \`${this.table}\` t
+        LEFT JOIN users creator ON t.created_by = creator.id
+        LEFT JOIN users updater ON t.updated_by = updater.id
+        LEFT JOIN users deleter ON t.deleted_by = deleter.id
+        WHERE t.deleted_at IS NULL
+      `;
+      const [rows] = await db.query(query);
       return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
     } catch (err) {
       console.warn(`[BaseModel] DB Error in findAll (${this.table}):`, err.message);
       console.warn(`[BaseModel] Switching to JSON fallback for ${this.table}`);
       const rows = await this._readJson();
-      // Filter out soft-deleted items if applicable
-      // assuming is_active = 0 means deleted for some, or deleted_at is not null
-      // For now, return all or simple filter
       return rows.filter(r => r.is_active !== 0 && r.is_active !== false).map(r => this._omitFields(r));
     }
   }
 
   async findById(id) {
     try {
-      const [rows] = await db.query(
-        `SELECT * FROM \`${this.table}\` WHERE \`${this.pk}\` = ? AND deleted_at IS NULL LIMIT 1`,
-        [id]
-      );
+      const query = `
+        SELECT t.*, 
+               creator.name as created_by_name, 
+               updater.name as updated_by_name, 
+               deleter.name as deleted_by_name
+        FROM \`${this.table}\` t
+        LEFT JOIN users creator ON t.created_by = creator.id
+        LEFT JOIN users updater ON t.updated_by = updater.id
+        LEFT JOIN users deleter ON t.deleted_by = deleter.id
+        WHERE t.\`${this.pk}\` = ? AND t.deleted_at IS NULL
+        LIMIT 1
+      `;
+      const [rows] = await db.query(query, [id]);
       return rows[0] ? this._omitFields(this._normalizeFromDb(rows[0])) : null;
     } catch (err) {
       console.warn(`[BaseModel] DB Error in findById (${this.table}):`, err.message);
@@ -157,10 +174,20 @@ class BaseModel {
     }
   }
 
-  async softDelete(id) {
+  async softDelete(id, userId = null) {
     try {
       // Try DB first
-      await db.query(`UPDATE \`${this.table}\` SET is_active = 0, deleted_at = NOW() WHERE \`${this.pk}\` = ?`, [id]);
+      const updates = [`is_active = 0`, `deleted_at = NOW()`];
+      const params = [];
+
+      if (userId) {
+        updates.push(`deleted_by = ?`);
+        params.push(userId);
+      }
+
+      params.push(id);
+
+      await db.query(`UPDATE \`${this.table}\` SET ${updates.join(', ')} WHERE \`${this.pk}\` = ?`, params);
       return true;
     } catch (err) {
       console.warn(`[BaseModel] Switching to JSON fallback for softDelete (${this.table})`);
@@ -171,6 +198,7 @@ class BaseModel {
       if (index !== -1) {
         rows[index].is_active = 0;
         rows[index].deleted_at = new Date();
+        if (userId) rows[index].deleted_by = userId;
         await this._writeJson(rows);
       }
       return true;

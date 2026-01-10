@@ -35,6 +35,12 @@ function makeBaseController(model) {
           return res.status(400).json({ ok: false, message: "Body is required" });
         }
 
+        // Add Audit info
+        if (req.user && req.user.id) {
+          req.body.created_by = req.user.id;
+          req.body.updated_by = req.user.id;
+        }
+
         const created = await model.create(req.body);
         res.status(201).json({ ok: true, data: created });
       } catch (err) {
@@ -53,6 +59,11 @@ function makeBaseController(model) {
           return res.status(400).json({ ok: false, message: "Body is required" });
         }
 
+        // Add Audit info
+        if (req.user && req.user.id) {
+          req.body.updated_by = req.user.id;
+        }
+
         const updated = await model.update(req.params.id, req.body);
         if (!updated) return res.status(404).json({ ok: false, message: "Not found" });
 
@@ -69,7 +80,9 @@ function makeBaseController(model) {
 
     async remove(req, res) {
       try {
-        await model.softDelete(req.params.id);
+        // Pass user id for soft delete audit
+        const userId = req.user ? req.user.id : null;
+        await model.softDelete(req.params.id, userId);
         res.json({ ok: true, message: "Deactivated" });
       } catch (err) {
         console.error("REMOVE ERROR:", err);
