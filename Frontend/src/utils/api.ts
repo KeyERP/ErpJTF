@@ -1,6 +1,4 @@
 
-const API_BASE = '/api'; // Using proxy in vite.config or absolute path if needed. Assuming relative path works with Vite proxy.
-
 export const authenticatedFetch = async (url: string, options: RequestInit = {}) => {
     const token = localStorage.getItem('token');
 

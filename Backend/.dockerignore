@@ -1,0 +1,7 @@
+**
+!package.json
+!package-lock.json
+!src
+!server.js
+!.env
+!.env.example
