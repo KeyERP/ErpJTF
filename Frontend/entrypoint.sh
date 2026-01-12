@@ -1,7 +1,7 @@
 #!/bin/sh
 echo "Starting Nginx on port ${PORT:-8080}..."
-# Replace port
-sed -i "s/listen 8080;/listen ${PORT:-8080};/" /etc/nginx/conf.d/default.conf
+# Replace port (searches for 'listen 80;' in nginx.conf)
+sed -i "s/listen 80;/listen ${PORT:-8080};/" /etc/nginx/conf.d/default.conf
 # Replace backend URL if provided
 if [ -n "$BACKEND_URL" ]; then
   echo "Overriding Backend URL to: $BACKEND_URL"
