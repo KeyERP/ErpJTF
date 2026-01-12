@@ -19,5 +19,5 @@ COPY --from=build /app/Frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/Frontend/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 80
+EXPOSE 8080
 ENTRYPOINT ["/entrypoint.sh"]
