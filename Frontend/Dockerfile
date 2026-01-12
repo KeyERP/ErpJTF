@@ -1,6 +1,10 @@
+# Note: For this Dockerfile to work on Railway, 
+# you MUST set the 'Root Directory' to /Frontend in Railway Settings.
+
 FROM node:18-alpine AS build
 WORKDIR /app
 
+# Ensure we are copying the correct package files
 COPY package.json package-lock.json ./
 RUN npm ci
 

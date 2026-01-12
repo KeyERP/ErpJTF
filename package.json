@@ -2,7 +2,6 @@
   "name": "vis-erp-root",
   "version": "1.0.0",
   "scripts": {
-    "start": "cd Backend && npm start",
     "backend": "cd Backend && npm start",
     "frontend": "cd Frontend && npm run dev"
   },
