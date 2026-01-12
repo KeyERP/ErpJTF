@@ -15,5 +15,9 @@ FROM nginx:alpine
 COPY --from=build /app/Frontend/dist /usr/share/nginx/html
 COPY --from=build /app/Frontend/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Add entrypoint script to handle Railway's $PORT
+COPY --from=build /app/Frontend/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/entrypoint.sh"]
