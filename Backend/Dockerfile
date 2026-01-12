@@ -1,5 +1,5 @@
 # Use official Node.js LTS
-FROM node:18
+FROM node:18-alpine
 
 # Set working directory
 WORKDIR /app
@@ -15,4 +15,4 @@ COPY . .
 EXPOSE 8000
 
 # Start backend
-CMD ["node", "server.js"]
+CMD ["npm", "start"]
