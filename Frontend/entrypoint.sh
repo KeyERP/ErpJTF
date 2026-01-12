@@ -6,6 +6,11 @@ sed -i "s/listen 80;/listen ${PORT:-8080};/" /etc/nginx/conf.d/default.conf
 if [ -n "$BACKEND_URL" ]; then
   echo "Overriding Backend URL to: $BACKEND_URL"
   sed -i "s|set \$backend_service.*|set \$backend_service \"$BACKEND_URL\";|" /etc/nginx/conf.d/default.conf
+  
+  # Extract hostname for SSL SNI
+  BACKEND_HOST=$(echo "$BACKEND_URL" | sed -e 's|^[^/]*//||' -e 's|/.*$||')
+  echo "Setting proxy_ssl_name to: $BACKEND_HOST"
+  sed -i "s|proxy_ssl_name.*|proxy_ssl_name $BACKEND_HOST;|" /etc/nginx/conf.d/default.conf
 fi
 echo "Nginx config (partial):"
 head -n 25 /etc/nginx/conf.d/default.conf
