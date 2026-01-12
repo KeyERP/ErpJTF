@@ -1,18 +1,13 @@
-# Use official Node.js LTS
 FROM node:18-alpine
-
-# Set working directory
 WORKDIR /app
 
-# Copy and install dependencies
-COPY package*.json ./
+# Copy only backend files using paths from root context
+COPY Backend/package*.json ./Backend/
+WORKDIR /app/Backend
 RUN npm install
 
-# Copy all backend source code
-COPY . .
+# Copy everything else from Backend
+COPY Backend/ .
 
-# Expose backend port
 EXPOSE 8000
-
-# Start backend
 CMD ["npm", "start"]
