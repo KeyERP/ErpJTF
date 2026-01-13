@@ -16,6 +16,7 @@ interface Theme {
   textSecondary: string;
   textLight: string;
   headingText: string;
+  borderColor: string;
   chartColors: ChartColors;
 }
 
@@ -36,6 +37,7 @@ const themes: Record<string, Theme> = {
     textSecondary: "text-gray-700",
     textLight: "text-gray-500",
     headingText: "text-black",
+    borderColor: "border-gray-200",
     chartColors: {
       orange: "#f59e0b",
       green: "#10b981",
@@ -51,6 +53,7 @@ const themes: Record<string, Theme> = {
     textSecondary: "text-gray-600",
     textLight: "text-gray-400",
     headingText: "text-white",
+    borderColor: "border-gray-700",
     chartColors: {
       orange: "#f97316",
       green: "#059669",

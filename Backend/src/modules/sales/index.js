@@ -1,0 +1,16 @@
+const express = require("express");
+const router = express.Router();
+
+const billTypesRoutes = require("./bill_types/bill_types.routes");
+const customerPaymentsRoutes = require("./customer_payments/customer_payments.routes");
+const creditNotesRoutes = require("./credit_notes/credit_notes.routes");
+const creditLimitsRoutes = require("./credit_limits/credit_limits.routes");
+const invoiceRoutes = require("./invoice/invoice.routes");
+
+router.use("/bill-types", billTypesRoutes);
+router.use("/customer-payments", customerPaymentsRoutes);
+router.use("/credit-notes", creditNotesRoutes);
+router.use("/credit-limits", creditLimitsRoutes);
+router.use("/invoices", invoiceRoutes);
+
+module.exports = router;

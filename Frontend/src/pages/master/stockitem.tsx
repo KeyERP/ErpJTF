@@ -10,7 +10,7 @@ const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'stock_number', label: 'Stock Number', type: 'string' as const },
   { id: 'description', label: 'Description', type: 'string' as const, required: true },
-  { id: 'unit', label: 'Unit', type: 'string' as const, required: true },
+  { id: 'unit', label: 'Unit', type: 'enum' as const, enumValues: ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "Ml", "Each", "Set"], required: true },
   { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true },
   { id: 'barcode', label: 'Barcode', type: 'string' as const },
   { id: 'keyword', label: 'Keyword', type: 'string' as const },

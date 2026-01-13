@@ -5,11 +5,12 @@ function makeBaseController(model) {
         const rows = await model.findAll();
         res.json({ ok: true, data: rows });
       } catch (err) {
-        console.error("LIST ERROR:", err);
+        console.error("LIST ERROR DETAILS:", err);
         res.status(500).json({
           ok: false,
           message: err?.message || "Internal server error",
           code: err?.code,
+          stack: err?.stack // Temporarily include stack for debugging
         });
       }
     },

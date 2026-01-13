@@ -1,0 +1,90 @@
+import React, { useEffect, useState } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { FiHome } from 'react-icons/fi';
+import { useTheme } from '@/contexts/ThemeContext';
+import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
+
+const columns = [
+    { id: 'id', label: 'ID', type: 'number' as const },
+    { id: 'invoice_number', label: 'Invoice No', type: 'string' as const },
+    { id: 'customer_id', label: 'Customer ID', type: 'string' as const }, // Display ID for now, ideally Name via join in backend or logic here
+    { id: 'invoice_date', label: 'Date', type: 'date' as const },
+    { id: 'grand_total', label: 'Total', type: 'number' as const },
+    { id: 'status', label: 'Status', type: 'number' as const }, // 1=Paid, etc.
+    { id: 'created_by', label: 'Created By', type: 'number' as const },
+    { id: 'created_at', label: 'Created At', type: 'date' as const },
+];
+
+const InvoiceList: React.FC = () => {
+    const { theme } = useTheme();
+    const navigate = useNavigate();
+    const [rows, setRows] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const res = await authenticatedFetch('/api/sales/invoices');
+            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+            const payload = await res.json();
+            setRows(payload.data || payload || []);
+        } catch (err: any) {
+            console.error('Failed to fetch invoices:', err);
+            toast.error(err.message || 'Failed to load invoices');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const handleCreate = () => {
+        navigate('/sales/invoices/create');
+    };
+
+    const handleEdit = (row: any) => {
+        navigate(`/sales/invoices/create?id=${row.id}`);
+    };
+
+    const handleDelete = async (row: any) => {
+        if (!window.confirm("Are you sure you want to delete this invoice?")) return;
+        try {
+            const res = await authenticatedFetch(`/api/sales/invoices/${row.id}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error("Failed to delete");
+            setRows(prev => prev.filter(r => r.id !== row.id));
+            toast.success("Deleted successfully");
+        } catch (err: any) {
+            toast.error(err.message);
+        }
+    };
+
+    return (
+        <div className={`min-h-screen p-6 ${theme.mainBg}`}>
+            <div className="flex justify-between items-center mb-6">
+                <h2 className={`text-2xl font-bold ${theme.headingText}`}>Invoices</h2>
+                <div className="flex gap-2">
+                    <Link to="/dashboard" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Back to Dashboard">
+                        <FiHome className={`w-6 h-6 ${theme.textSecondary}`} />
+                    </Link>
+                </div>
+            </div>
+
+            <SalesDataTable
+                columns={columns}
+                rows={rows}
+                loading={loading}
+                onRefresh={fetchData}
+                onAdd={handleCreate}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+            // onSave is omitted because we use separate page for creating
+            />
+        </div>
+    );
+};
+
+export default InvoiceList;
