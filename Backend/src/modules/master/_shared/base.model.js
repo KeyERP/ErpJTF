@@ -94,7 +94,7 @@ class BaseModel {
     const payload = this._normalizeForDb(data);
 
     // Auto-generate field if configured
-    if (this.autoGen && !payload[this.autoGen.field]) {
+    if (this.autoGen && (!payload[this.autoGen.field] || payload[this.autoGen.field] === 'AUTO-GENERATED')) {
       payload[this.autoGen.field] = await this._generateNextCode();
     }
 

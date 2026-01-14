@@ -37,7 +37,7 @@ const InvoiceController = {
                 success: true,
                 message: "Invoice created successfully",
                 id: invoiceId,
-                invoice_number: result.invoice_number
+                invoice_number: result.invoice_number || invoiceData.invoice_number
             });
 
         } catch (err) {

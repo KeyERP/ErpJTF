@@ -38,7 +38,7 @@ const InvoiceCreate: React.FC = () => {
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
         invoice_date: new Date().toISOString().split('T')[0],
-        invoice_number: 'AUTO-GENERATED', // Backend handles this
+        invoice_number: '', // Backend handles this
         ref_number: '',
         po_number: '',
         payment_terms: '',
