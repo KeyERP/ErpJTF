@@ -296,6 +296,30 @@ const InvoiceCreate: React.FC = () => {
 
         // Output
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
+
+        // TRIGGER EMAIL
+        if (editId) {
+            const toastId = toast.loading("Sending invoice email with attachment...");
+            try {
+                // Get PDF as Data URI (Base64)
+                const pdfBase64 = doc.output('datauristring');
+
+                const mailRes = await authenticatedFetch(`/api/sales/invoices/${editId}/email`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pdfBase64 })
+                });
+
+                if (mailRes.ok) {
+                    toast.success("Email sent successfully", { id: toastId });
+                } else {
+                    toast.error("Failed to send email", { id: toastId });
+                }
+            } catch (error) {
+                console.error("Email API Error:", error);
+                toast.error("Error sending email", { id: toastId });
+            }
+        }
     };
 
     return (

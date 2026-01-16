@@ -4,6 +4,7 @@ const controller = require("./invoice.controller");
 
 router.get("/", controller.list);
 router.get("/:id", controller.getById);
+router.post("/:id/email", controller.sendEmailTrigger);
 router.post("/", controller.create);
 router.put("/:id", controller.update);
 router.delete("/:id", controller.remove);
