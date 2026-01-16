@@ -10,6 +10,12 @@ import ResetPassword from './pages/auth/ResetPassword';
 
 import Dashboard from './pages/dashboard';
 import Sales from './pages/sales';
+import BillTypes from './pages/sales/BillTypes';
+import CustomerPayments from './pages/sales/CustomerPayments';
+import CreditNotes from './pages/sales/CreditNotes';
+import CreditLimits from './pages/sales/CreditLimits';
+import InvoiceList from './pages/sales/InvoiceList';
+import InvoiceCreate from './pages/sales/InvoiceCreate';
 import Customer from './pages/master/customer';
 import Inventory from './pages/inventory';
 import Reports from './pages/reports';
@@ -68,6 +74,12 @@ const App: React.FC = () => {
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/sales" element={<Sales />} />
+              <Route path="/sales/bill-types" element={<BillTypes />} />
+              <Route path="/sales/customer-payments" element={<CustomerPayments />} />
+              <Route path="/sales/credit-notes" element={<CreditNotes />} />
+              <Route path="/sales/credit-limits" element={<CreditLimits />} />
+              <Route path="/sales/invoices" element={<InvoiceList />} />
+              <Route path="/sales/invoices/create" element={<InvoiceCreate />} />
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />

@@ -94,7 +94,7 @@ class BaseModel {
     const payload = this._normalizeForDb(data);
 
     // Auto-generate field if configured
-    if (this.autoGen && !payload[this.autoGen.field]) {
+    if (this.autoGen && (!payload[this.autoGen.field] || payload[this.autoGen.field] === 'AUTO-GENERATED')) {
       payload[this.autoGen.field] = await this._generateNextCode();
     }
 
@@ -106,29 +106,8 @@ class BaseModel {
       return created || { [this.pk]: insertedId, ...payload };
     } catch (err) {
       console.error(`[BaseModel] DB Error in create (${this.table}):`, err.message);
-      console.warn(`[BaseModel] Switching to JSON fallback for create (${this.table})`);
-      const rows = await this._readJson();
-
-      // Ensure auto-gen for JSON fallback too
-      if (this.autoGen && !payload[this.autoGen.field]) {
-        const lastRecord = rows.length > 0 ? rows[rows.length - 1] : null;
-        let nextVal = 1;
-        if (lastRecord && lastRecord[this.autoGen.field]) {
-          const match = String(lastRecord[this.autoGen.field]).match(/\d+$/);
-          if (match) nextVal = parseInt(match[0], 10) + 1;
-        }
-        const prefix = this.autoGen.prefix || "";
-        const padding = this.autoGen.padding || 0;
-        payload[this.autoGen.field] = `${prefix}${String(nextVal).padStart(padding, "0")}`;
-      }
-
-      const newId = rows.length > 0 ? Math.max(...rows.map(r => Number(r[this.pk]) || 0)) + 1 : 1;
-      const newRecord = { [this.pk]: newId, ...payload, created_at: new Date(), updated_at: new Date(), is_active: 1 };
-
-      rows.push(newRecord);
-      await this._writeJson(rows);
-
-      return this._omitFields(newRecord);
+      // RE-THROW ERROR TO FAIL LOUDLY instead of silent JSON fallback
+      throw err;
     }
   }
 
@@ -164,13 +143,8 @@ class BaseModel {
       await db.query(`UPDATE \`${this.table}\` SET ? WHERE \`${this.pk}\` = ?`, [payload, id]);
       return this.findById(id);
     } catch (err) {
-      console.warn(`[BaseModel] Switching to JSON fallback for update (${this.table})`);
-      const rows = await this._readJson();
-      const index = rows.findIndex(r => String(r[this.pk]) === String(id));
-      if (index === -1) return null;
-      rows[index] = { ...rows[index], ...payload, updated_at: new Date() };
-      await this._writeJson(rows);
-      return this._omitFields(rows[index]);
+      console.error(`[BaseModel] DB Error in update (${this.table}):`, err.message);
+      throw err;
     }
   }
 
@@ -190,18 +164,8 @@ class BaseModel {
       await db.query(`UPDATE \`${this.table}\` SET ${updates.join(', ')} WHERE \`${this.pk}\` = ?`, params);
       return true;
     } catch (err) {
-      console.warn(`[BaseModel] Switching to JSON fallback for softDelete (${this.table})`);
-      // JSON Fallback
-      const rows = await this._readJson();
-      const index = rows.findIndex(r => String(r[this.pk]) === String(id));
-
-      if (index !== -1) {
-        rows[index].is_active = 0;
-        rows[index].deleted_at = new Date();
-        if (userId) rows[index].deleted_by = userId;
-        await this._writeJson(rows);
-      }
-      return true;
+      console.error(`[BaseModel] DB Error in softDelete (${this.table}):`, err.message);
+      throw err;
     }
   }
   // ---------- helpers ----------
