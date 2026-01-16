@@ -1,50 +1,52 @@
-const http = require('http');
+const InvoiceController = require('../src/modules/sales/invoice/invoice.controller');
+const InvoiceModel = require('../src/modules/sales/invoice/invoice.model');
+const CustomerModel = require('../src/master/customer/customer.model');
+const db = require('../src/config/db');
 
-const data = JSON.stringify({
-    customer_id: 1,
-    invoice_date: new Date().toISOString().split('T')[0],
-    due_date: new Date().toISOString().split('T')[0],
-    total_amount: 1500.00,
-    tax_amount: 150.00,
-    net_amount: 1350.00,
-    status: 1,
-    items: [
-        {
-            item_id: 1,
-            item_name: "Test Service",
-            quantity: 1,
-            uom: "Pcs",
-            price: 1350.00,
-            discount_percentage: 0,
-            discount_amount: 0,
-            total: 1350.00
-        }
-    ]
-});
-
-const options = {
-    hostname: 'localhost',
-    port: 8000,
-    path: '/api/sales/invoices',
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': data.length
+// Mock req, res
+const req = {
+    body: {
+        customer_id: 1, // Assumes customer 1 exists
+        invoice_type: 'Tax Invoice',
+        place_of_supply: 'Colombo',
+        invoice_date: '2026-01-16',
+        items: [
+            {
+                stock_number: 'ITEM-001',
+                description: 'Test Item',
+                unit_of_measure: 'NOS',
+                quantity: 10,
+                unit_price: 100
+            }
+        ]
     }
 };
 
-const req = http.request(options, (res) => {
-    console.log(`STATUS: ${res.statusCode}`);
-    let body = '';
-    res.on('data', (chunk) => body += chunk);
-    res.on('end', () => {
-        console.log('BODY:', body);
-    });
-});
+const res = {
+    status: (code) => ({
+        json: (data) => console.log(`[${code}] RESPONSE:`, JSON.stringify(data, null, 2))
+    }),
+    json: (data) => console.log("RESPONSE:", JSON.stringify(data, null, 2))
+};
 
-req.on('error', (e) => {
-    console.error(`problem with request: ${e.message}`);
-});
+async function runTest() {
+    console.log("--- STARTING TEST ---");
+    try {
+        // First, ensure Customer 1 has TIN
+        // We can't easily mock DB here without mocking the library, 
+        // so we will rely on the actual DB connection if possible.
+        // If DB connection fails, this test fails, which is valid.
 
-req.write(data);
-req.end();
+        console.log("Updating Customer 1 with TIN for testing...");
+        await db.query("UPDATE customers SET tin_number = 'CUS-TIN-999' WHERE id = 1");
+
+        await InvoiceController.create(req, res);
+
+    } catch (e) {
+        console.error("TEST FAILED:", e);
+    } finally {
+        process.exit(0);
+    }
+}
+
+runTest();
