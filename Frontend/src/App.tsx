@@ -16,6 +16,7 @@ import CreditNotes from './pages/sales/CreditNotes';
 import CreditLimits from './pages/sales/CreditLimits';
 import InvoiceList from './pages/sales/InvoiceList';
 import InvoiceCreate from './pages/sales/InvoiceCreate';
+import DeliveryOrder from './pages/sales/DeliveryOrder';
 import Customer from './pages/master/customer';
 import Inventory from './pages/inventory';
 import Reports from './pages/reports';
@@ -80,6 +81,7 @@ const App: React.FC = () => {
               <Route path="/sales/credit-limits" element={<CreditLimits />} />
               <Route path="/sales/invoices" element={<InvoiceList />} />
               <Route path="/sales/invoices/create" element={<InvoiceCreate />} />
+              <Route path="/sales/delivery-orders" element={<DeliveryOrder />} />
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
