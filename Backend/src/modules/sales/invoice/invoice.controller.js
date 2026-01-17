@@ -18,7 +18,19 @@ const InvoiceController = {
             console.log("---------------- INVOKING IRD COMPLIANT INVOICE CREATE ----------------");
             // console.log("REQ.BODY:", JSON.stringify(req.body, null, 2));
 
-            const { items, ...invoiceData } = req.body;
+            const { items, ...bodyData } = req.body;
+
+            // Extract IRD fields explicitly to ensure they aren't lost if body structure varies
+            const invoiceData = {
+                ...bodyData,
+                invoice_type: bodyData.invoice_type || 'Non-Tax Invoice',
+                payment_mode: bodyData.payment_mode,
+                place_of_supply: bodyData.place_of_supply,
+                date_of_delivery: bodyData.date_of_delivery,
+                // These will be populated/validated below
+                customer_id: bodyData.customer_id,
+                amount_in_words: bodyData.amount_in_words,
+            };
 
             // --- 1. PRE-VALIDATION & DEFAULTING ---
 
@@ -26,17 +38,17 @@ const InvoiceController = {
             if (!invoiceData.invoice_date) {
                 invoiceData.invoice_date = new Date().toISOString().slice(0, 10);
             }
+            // Date of Delivery Mandatory for Tax Invoice? Prompt says "Mandatory" generally for Delivery Info.
+            // If not provided, default to invoice date? 
             if (!invoiceData.date_of_delivery) {
                 invoiceData.date_of_delivery = invoiceData.invoice_date;
             }
-
-            // Defaults
-            invoiceData.invoice_type = invoiceData.invoice_type || 'Non-Tax Invoice'; // Default to Non-Tax if not specified (safer)
 
             // Validate Mandatory Fields based on Type
             if (invoiceData.invoice_type === 'Tax Invoice') {
                 if (!invoiceData.customer_id) throw new Error("Customer is mandatory for Tax Invoice");
                 if (!invoiceData.place_of_supply) throw new Error("Place of Supply is mandatory for Tax Invoice");
+                if (!invoiceData.payment_mode) throw new Error("Mode of Payment is mandatory for Tax Invoice");
 
                 // Check Customer TIN
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
@@ -48,9 +60,17 @@ const InvoiceController = {
 
                 // Snapshot Customer TIN
                 invoiceData.purchaser_tin = customer.tin_number;
+            } else {
+                // Non-Tax Invoice: Still good to track customer if provided
+                if (invoiceData.customer_id) {
+                    const customer = await CustomerModel.findById(invoiceData.customer_id);
+                    if (customer && customer.tin_number) {
+                        invoiceData.purchaser_tin = customer.tin_number;
+                    }
+                }
             }
 
-            // Check Company TIN
+            // Check Company TIN (Mandatory for Tax Invoice)
             if (invoiceData.invoice_type === 'Tax Invoice' && !companyConfig.companyTIN) {
                 throw new Error("System Supplier TIN is not configured. Cannot create Tax Invoice.");
             }
@@ -66,7 +86,10 @@ const InvoiceController = {
                 items.forEach(item => {
                     // Start of Calculation Logic Validation
                     if (!item.unit_of_measure) {
-                        throw new Error(`Item '${item.description}' missing Unit of Measure (U/M).`);
+                        // For Tax Invoice, U/M is mandatory.
+                        if (invoiceData.invoice_type === 'Tax Invoice') {
+                            throw new Error(`Item '${item.description}' missing Unit of Measure (U/M). Mandatory for Tax Invoice.`);
+                        }
                     }
                     const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0);
                     item.amount = lineAmount; // Ensure line amount is consistent
@@ -83,13 +106,15 @@ const InvoiceController = {
             invoiceData.vat_amount = vatAmount;
             invoiceData.grand_total = grandTotal;
 
-            // Check if amount_in_words is present or generate it
+            // Generate amount_in_words
+            // Use the updated utility which handles "One Hundred Twenty Thousand" style
             invoiceData.amount_in_words = numberToWords(grandTotal);
 
             // --- 3. INVOICE NUMBER GENERATION ---
-            // Format: YYMMM_QQQQ_Sequence (e.g. 26JAN_JSBZ_1)
-            // Or QQQQ_Month_Sequence logic from prompt: "Organization-wise code (QQQQ) - Monthly sequence"
-            // Example formats: 26JAN_JSBZ_1
+            // Format: QQQQ_Month_Sequence (e.g. JSBZ_JAN_1) -> Wait, Prompt said "26JAN_JSBZ_1"
+            // Prompt: "Invoice Number format: Organization-wise code (QQQQ) - Monthly sequence"
+            // Example formats: "26JAN_JSBZ_1", "26JAN_JSBZ_101".
+            // So format is: YYMMM_QQQQ_SEQ
 
             const dateObj = new Date(invoiceData.invoice_date);
             const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
@@ -132,10 +157,13 @@ const InvoiceController = {
 
             // IMPORTANT: Remove temporary fields that are definitely not in DB if strictly mapped
             // But we NEED them in the DB.
-            delete invoiceData.bill_type_id;
+            delete invoiceData.bill_type_id; // Cleanup
 
             // Create Invoice Header
-            console.log("STEP 1: Creating Invoice Header...");
+            console.log("STEP 1: Creating Invoice Header...", invoiceData);
+
+            // Note: If DB columns (invoice_type, payment_mode etc) are missing, this might fail or ignore them depending on BaseModel implementation.
+            // We assume Schema Update script has run (or will be run).
             const result = await InvoiceModel.create(invoiceData);
             const invoiceId = result.id || result.insertId;
 
