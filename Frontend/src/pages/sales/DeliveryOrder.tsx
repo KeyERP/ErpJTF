@@ -1,0 +1,303 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { authenticatedFetch } from '../../utils/api';
+import { useTheme } from '@/contexts/ThemeContext';
+import toast from 'react-hot-toast';
+import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+interface DOItem {
+    id?: number;
+    item_id: number | '';
+    item_name: string;
+    quantity: number;
+    uom: string;
+}
+
+const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "Ml", "Each", "Set"];
+
+const DeliveryOrder: React.FC = () => {
+    const { theme, currentTheme } = useTheme();
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const editId = searchParams.get('id');
+    const isDark = currentTheme === 'theme_dark_pro';
+
+    const [loading, setLoading] = useState(false);
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [stockItems, setStockItems] = useState<any[]>([]);
+
+    const [formData, setFormData] = useState({
+        customer_id: '' as string | number,
+        do_date: new Date().toISOString().split('T')[0],
+        do_number: '',
+        ref_number: '',
+        remarks: '',
+        status: 1
+    });
+
+    const [items, setItems] = useState<DOItem[]>([
+        { item_id: '', item_name: '', quantity: 1, uom: '' }
+    ]);
+
+    useEffect(() => {
+        const fetchMasters = async () => {
+            try {
+                const [custRes, stockRes] = await Promise.all([
+                    authenticatedFetch('/api/master/customers'),
+                    authenticatedFetch('/api/master/stock-items')
+                ]);
+
+                if (custRes.ok) {
+                    const data = await custRes.json();
+                    setCustomers(Array.isArray(data) ? data : data.data || []);
+                }
+                if (stockRes.ok) {
+                    const data = await stockRes.json();
+                    setStockItems(Array.isArray(data) ? data : data.data || []);
+                }
+            } catch (err) {
+                toast.error("Failed to load master data");
+            }
+        };
+        fetchMasters();
+    }, []);
+
+    const handleItemChange = (index: number, field: keyof DOItem, value: any) => {
+        const newItems = [...items];
+        const item = { ...newItems[index] };
+
+        if (field === 'item_id') {
+            const stockItem = stockItems.find(s => s.id == value);
+            if (stockItem) {
+                item.item_id = stockItem.id;
+                item.item_name = stockItem.description || stockItem.stock_number;
+                item.uom = stockItem.unit || '';
+            }
+        } else {
+            (item as any)[field] = value;
+        }
+
+        newItems[index] = item;
+        setItems(newItems);
+    };
+
+    const addItem = () => {
+        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '' }]);
+    };
+
+    const removeItem = (index: number) => {
+        if (items.length > 1) {
+            setItems(items.filter((_, i) => i !== index));
+        }
+    };
+
+    const handleSave = async () => {
+        if (!formData.customer_id) {
+            toast.error("Please select a customer");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const payload = {
+                ...formData,
+                items: items.filter(i => i.item_id)
+            };
+
+            const url = editId ? `/api/sales/delivery-orders/${editId}` : '/api/sales/delivery-orders';
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await authenticatedFetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const resData = await res.json();
+            if (!res.ok) throw new Error(resData.message || "Failed to save");
+
+            toast.success("Delivery Order Saved Successfully");
+
+            if (!editId && resData.id) {
+                navigate(`/sales/delivery-orders?id=${resData.id}`);
+                setFormData(prev => ({ ...prev, do_number: resData.do_number || 'SAVED' }));
+            }
+
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handlePrint = () => {
+        const doc = new jsPDF('p', 'mm', 'a4');
+
+        doc.setFontSize(20);
+        doc.text("DELIVERY ORDER", 105, 15, { align: 'center' });
+
+        doc.setFontSize(10);
+        const cust = customers.find(c => c.id == formData.customer_id);
+        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, 30);
+        doc.text(`Date: ${formData.do_date}`, 14, 35);
+        doc.text(`DO #: ${formData.do_number}`, 14, 40);
+        doc.text(`Ref #: ${formData.ref_number}`, 14, 45);
+
+        const tableColumn = ["#", "Item Description", "Qty", "Unit"];
+        const tableRows = items.filter(i => i.item_id).map((item, idx) => [
+            idx + 1,
+            item.item_name,
+            item.quantity,
+            item.uom
+        ]);
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: 55,
+            theme: 'grid',
+            styles: { fontSize: 9 },
+        });
+
+        const finalY = (doc as any).lastAutoTable.finalY || 60;
+        doc.text(`Remarks: ${formData.remarks || '-'}`, 14, finalY + 10);
+
+        doc.text("Received By", 14, finalY + 40);
+        doc.line(14, finalY + 42, 60, finalY + 42);
+
+        doc.text("Authorized Signatory", 140, finalY + 40);
+        doc.line(140, finalY + 42, 190, finalY + 42);
+
+        doc.save(`DO_${formData.do_number || 'new'}.pdf`);
+    };
+
+    return (
+        <div className={`min-h-screen p-6 ${theme.mainBg}`}>
+            <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center gap-4">
+                    <button onClick={() => navigate('/sales')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
+                        <FiArrowLeft size={24} className={isDark ? 'text-white' : 'text-gray-900'} />
+                    </button>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>Delivery Order</h1>
+                </div>
+                <div className="flex gap-2">
+                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+                        <FiSave /> {loading ? 'Saving...' : 'Save DO'}
+                    </button>
+                    <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                        <FiPrinter /> Print DO
+                    </button>
+                </div>
+            </div>
+
+            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
+                    <select
+                        value={String(formData.customer_id)}
+                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value="">Select Customer</option>
+                        {customers.map(c => (
+                            <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>
+                        ))}
+                    </select>
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>DO Date</label>
+                    <input
+                        type="date"
+                        value={formData.do_date}
+                        onChange={e => setFormData({ ...formData, do_date: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    />
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Ref Number</label>
+                    <input
+                        type="text"
+                        value={formData.ref_number}
+                        onChange={e => setFormData({ ...formData, ref_number: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        placeholder="LPO / Ref #"
+                    />
+                </div>
+                <div className="md:col-span-3">
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
+                    <textarea
+                        value={formData.remarks}
+                        onChange={e => setFormData({ ...formData, remarks: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        rows={2}
+                    />
+                </div>
+            </div>
+
+            <div className={`p-6 rounded-xl shadow-md overflow-x-auto border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+                <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Delivery Items</h3>
+                <table className="w-full text-left border-collapse">
+                    <thead>
+                        <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
+                            <th className="py-2 min-w-[300px]">Item</th>
+                            <th className="py-2 w-32">Qty</th>
+                            <th className="py-2 w-32">Unit</th>
+                            <th className="py-2 w-10"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((item, index) => (
+                            <tr key={index} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+                                <td className="py-2">
+                                    <select
+                                        value={item.item_id}
+                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Select Item</option>
+                                        {stockItems.map(s => (
+                                            <option key={s.id} value={s.id}>{s.description} ({s.stock_number})</option>
+                                        ))}
+                                    </select>
+                                </td>
+                                <td className="py-2">
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={item.quantity}
+                                        onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    />
+                                </td>
+                                <td className="py-2">
+                                    <select
+                                        value={item.uom}
+                                        onChange={(e) => handleItemChange(index, 'uom', e.target.value)}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Units</option>
+                                        {MEASURING_UNITS.map(u => (
+                                            <option key={u} value={u}>{u}</option>
+                                        ))}
+                                    </select>
+                                </td>
+                                <td className="py-2 text-center">
+                                    <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
+                                        <FiTrash2 />
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
+                    <FiPlus /> Add Item
+                </button>
+            </div>
+        </div>
+    );
+};
+
+export default DeliveryOrder;
