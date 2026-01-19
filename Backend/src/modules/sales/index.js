@@ -7,6 +7,7 @@ const creditNotesRoutes = require("./credit_notes/credit_notes.routes");
 const creditLimitsRoutes = require("./credit_limits/credit_limits.routes");
 const invoiceRoutes = require("./invoice/invoice.routes");
 const deliveryOrderRoutes = require("./delivery_order/delivery_order.routes");
+const materialReturnRoutes = require("./material_return/material_return.routes");
 
 router.use("/bill-types", billTypesRoutes);
 router.use("/customer-payments", customerPaymentsRoutes);
@@ -14,5 +15,6 @@ router.use("/credit-notes", creditNotesRoutes);
 router.use("/credit-limits", creditLimitsRoutes);
 router.use("/invoices", invoiceRoutes);
 router.use("/delivery-orders", deliveryOrderRoutes);
+router.use("/material-returns", materialReturnRoutes);
 
 module.exports = router;

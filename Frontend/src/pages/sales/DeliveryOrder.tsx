@@ -13,6 +13,8 @@ interface DOItem {
     item_name: string;
     quantity: number;
     uom: string;
+    invoice_item_id?: number; // linked invoice line
+    pending_qty?: number;     // for UI validation
 }
 
 const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "Ml", "Each", "Set"];
@@ -30,6 +32,8 @@ const DeliveryOrder: React.FC = () => {
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
+        warehouse_id: '' as string | number,
+        invoice_id: '' as string | number,
         do_date: new Date().toISOString().split('T')[0],
         do_number: '',
         ref_number: '',
@@ -41,12 +45,15 @@ const DeliveryOrder: React.FC = () => {
         { item_id: '', item_name: '', quantity: 1, uom: '' }
     ]);
 
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes] = await Promise.all([
+                const [custRes, stockRes, whRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
-                    authenticatedFetch('/api/master/stock-items')
+                    authenticatedFetch('/api/master/stock-items'),
+                    authenticatedFetch('/api/master/warehouses')
                 ]);
 
                 if (custRes.ok) {
@@ -57,12 +64,52 @@ const DeliveryOrder: React.FC = () => {
                     const data = await stockRes.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
                 }
+                if (whRes.ok) {
+                    const data = await whRes.json();
+                    setWarehouses(Array.isArray(data) ? data : data.data || []);
+                }
             } catch (err) {
                 toast.error("Failed to load master data");
             }
         };
         fetchMasters();
     }, []);
+
+    // Load from Invoice if provided
+    useEffect(() => {
+        const invoiceId = searchParams.get('invoice_id');
+        if (invoiceId) {
+            const fetchInvoiceData = async () => {
+                try {
+                    const res = await authenticatedFetch(`/api/sales/invoices/pending/${invoiceId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        setFormData(prev => ({
+                            ...prev,
+                            customer_id: data.customer_id,
+                            invoice_id: data.id,
+                            ref_number: `INV: ${data.invoice_number}`
+                        }));
+
+                        // Map items
+                        const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                            item_id: it.item_id,
+                            item_name: it.item_name,
+                            quantity: it.pending_qty,
+                            uom: it.uom,
+                            invoice_item_id: it.id,
+                            pending_qty: it.pending_qty
+                        }));
+                        setItems(pendingItems);
+                        toast.success("Loaded pending items from Invoice");
+                    }
+                } catch (err) {
+                    console.error("Error loading invoice:", err);
+                }
+            };
+            fetchInvoiceData();
+        }
+    }, [searchParams]);
 
     const handleItemChange = (index: number, field: keyof DOItem, value: any) => {
         const newItems = [...items];
@@ -216,14 +263,18 @@ const DeliveryOrder: React.FC = () => {
                     />
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Ref Number</label>
-                    <input
-                        type="text"
-                        value={formData.ref_number}
-                        onChange={e => setFormData({ ...formData, ref_number: e.target.value })}
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Dispatch From Warehouse</label>
+                    <select
+                        value={String(formData.warehouse_id)}
+                        onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        placeholder="LPO / Ref #"
-                    />
+                        required
+                    >
+                        <option value="">Select Warehouse</option>
+                        {warehouses.map(w => (
+                            <option key={w.id} value={w.id}>{w.warehouse_name} ({w.warehouse_code})</option>
+                        ))}
+                    </select>
                 </div>
                 <div className="md:col-span-3">
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
@@ -232,6 +283,7 @@ const DeliveryOrder: React.FC = () => {
                         onChange={e => setFormData({ ...formData, remarks: e.target.value })}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                         rows={2}
+                        placeholder={formData.invoice_id ? "Issuing against Invoice..." : ""}
                     />
                 </div>
             </div>
@@ -266,10 +318,14 @@ const DeliveryOrder: React.FC = () => {
                                     <input
                                         type="number"
                                         min="1"
+                                        max={item.pending_qty}
                                         value={item.quantity}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     />
+                                    {item.pending_qty !== undefined && (
+                                        <span className="text-xs text-blue-500 font-medium ml-1">Pending: {item.pending_qty}</span>
+                                    )}
                                 </td>
                                 <td className="py-2">
                                     <select

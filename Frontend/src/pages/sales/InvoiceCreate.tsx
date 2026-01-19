@@ -177,14 +177,15 @@ const InvoiceCreate: React.FC = () => {
             const resData = await res.json();
             if (!res.ok) throw new Error(resData.message || "Failed to save");
 
-            toast.success("Invoice Saved Successfully");
+            toast.success("Invoice Saved Successfully. Redirecting to Delivery Order...");
 
             // If created, update local ID for print/QR
             if (!editId && resData.id) {
-                // Check if we stay or navigate
-                // Navigate to same page with ID to enable print?
-                navigate(`/sales/invoices/create?id=${resData.id}`);
-                // Or update form data with generated number
+                // Mandatory fulfillment: Redirect to DO creation for this invoice
+                setTimeout(() => {
+                    navigate(`/sales/delivery-orders?invoice_id=${resData.id}`);
+                }, 1500);
+
                 setFormData(prev => ({ ...prev, invoice_number: resData.invoice_number || 'SAVED' }));
             }
 
