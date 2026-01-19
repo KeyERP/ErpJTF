@@ -85,14 +85,14 @@ const InvoiceController = {
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
                     // Start of Calculation Logic Validation
-                    if (!item.unit_of_measure) {
+                    if (!item.uom) {
                         // For Tax Invoice, U/M is mandatory.
                         if (invoiceData.invoice_type === 'Tax Invoice') {
-                            throw new Error(`Item '${item.description}' missing Unit of Measure (U/M). Mandatory for Tax Invoice.`);
+                            throw new Error(`Item '${item.item_name || 'Unknown'}' missing Unit of Measure (U/M). Mandatory for Tax Invoice.`);
                         }
                     }
-                    const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0);
-                    item.amount = lineAmount; // Ensure line amount is consistent
+                    const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
+                    item.total = lineAmount; // Match DB field 'total'
                     totalValueSupply += lineAmount;
                 });
             }
@@ -102,7 +102,7 @@ const InvoiceController = {
             const grandTotal = totalValueSupply + vatAmount;
 
             // Assign Calculated Values
-            invoiceData.total_amount = totalValueSupply; // Excl VAT
+            invoiceData.sub_total = totalValueSupply; // Excl VAT
             invoiceData.vat_amount = vatAmount;
             invoiceData.grand_total = grandTotal;
 
@@ -228,6 +228,34 @@ const InvoiceController = {
                 ok: false,
                 message: err?.message || "Internal server error",
                 code: err?.code,
+            });
+        }
+    },
+
+    getPendingItems: async (req, res) => {
+        try {
+            const { id } = req.params;
+
+            // 1. Get Invoice Header
+            const [invoices] = await db.query("SELECT * FROM invoice WHERE id = ?", [id]);
+            if (invoices.length === 0) {
+                return res.status(404).json({ message: "Invoice not found" });
+            }
+            const invoice = invoices[0];
+
+            // 2. Get Items where delivered_qty < quantity
+            const [items] = await db.query(
+                "SELECT *, (quantity - delivered_qty) as pending_qty FROM invoice_items WHERE invoice_id = ? AND (quantity - delivered_qty) > 0",
+                [id]
+            );
+
+            res.json({ ...invoice, items });
+
+        } catch (err) {
+            console.error("GET PENDING ITEMS ERROR:", err);
+            res.status(500).json({
+                ok: false,
+                message: err?.message || "Internal server error",
             });
         }
     },

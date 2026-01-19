@@ -1,0 +1,20 @@
+# Ignore everything
+**
+
+# Allow Docker + package files
+!Dockerfile
+!package.json
+!package-lock.json
+
+# Allow app entry + env
+!server.js
+!.env
+!.env.example
+
+# Allow source folder
+!src/
+!src/**
+
+# (Optional) allow data folder if your code needs it at runtime
+!data/
+!data/**
