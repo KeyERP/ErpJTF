@@ -4,12 +4,13 @@ import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLef
 import SalesDynamicForm from './SalesDynamicForm';
 import { motion, AnimatePresence } from 'framer-motion';
 import PDFExportModal from '../tables/PDFExportModal';
+import DocumentViewerModal from '../../DocumentViewerModal';
 
 // Types
 interface Column {
     id: string;
     label: string;
-    type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email';
+    type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email' | 'document';
     enumValues?: string[];
     align?: 'left' | 'right' | 'center';
 }
@@ -31,6 +32,8 @@ interface SalesDataTableProps {
     rowsPerPageOptions?: number[];
     title?: string;
     formColumnsFilter?: (col: Column) => boolean;
+    renderRowActions?: (row: Row) => React.ReactNode;
+    defaultDocType?: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note';
 }
 
 // Simple Error Boundary for DynamicForm
@@ -58,6 +61,8 @@ export default function SalesDataTable({
     onSave,
     rowsPerPageOptions = [5, 10, 25],
     formColumnsFilter = () => true,
+    renderRowActions,
+    defaultDocType,
 }: SalesDataTableProps) {
     const { currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -73,6 +78,8 @@ export default function SalesDataTable({
     const [isRefreshing, setIsRefreshing] = useState(false);
     const filterRef = useRef<HTMLDivElement>(null);
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+    const [viewerOpen, setViewerOpen] = useState(false);
+    const [viewerDoc, setViewerDoc] = useState<{ type: any; id: any } | null>(null);
 
     // Click outside listener
     useEffect(() => {
@@ -129,6 +136,20 @@ export default function SalesDataTable({
     const handleColumnSelect = (columnId: string | null) => {
         setSearchColumn(columnId);
         setShowFilters(false);
+    };
+
+    const handleDocClick = (id: any, label: string) => {
+        let docType: any = defaultDocType || 'Invoice';
+        // Refine based on label only if default is missing or generic
+        if (!defaultDocType || defaultDocType === 'Invoice') {
+            if (label.toLowerCase().includes('delivery')) docType = 'Delivery Order';
+            else if (label.toLowerCase().includes('balance')) docType = 'Balance Order';
+            else if (label.toLowerCase().includes('return')) docType = 'Material Return';
+            else if (label.toLowerCase().includes('credit')) docType = 'Credit Note';
+        }
+
+        setViewerDoc({ type: docType, id });
+        setViewerOpen(true);
     };
 
     // Search Logic
@@ -300,7 +321,7 @@ export default function SalesDataTable({
                                     </div>
                                 </th>
                             ))}
-                            {(onEdit || onDelete) && (
+                            {(onEdit || onDelete || renderRowActions) && (
                                 <th className={`px-6 py-4 text-[11px] font-bold uppercase tracking-wider text-center ${isDark ? 'text-white' : 'text-black'}`}>
                                     Actions
                                 </th>
@@ -327,14 +348,24 @@ export default function SalesDataTable({
                                         <td
                                             key={col.id}
                                             className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
-                        ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
+                                            ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                                         >
-                                            {String(row[col.id] ?? '')}
+                                            {col.type === 'document' ? (
+                                                <button
+                                                    onClick={() => handleDocClick(row.id, col.label)}
+                                                    className="text-blue-500 hover:text-blue-700 hover:underline cursor-pointer"
+                                                >
+                                                    {String(row[col.id] ?? '')}
+                                                </button>
+                                            ) : (
+                                                String(row[col.id] ?? '')
+                                            )}
                                         </td>
                                     ))}
-                                    {(onEdit || onDelete) && (
+                                    {(onEdit || onDelete || renderRowActions) && (
                                         <td className="px-6 py-4">
                                             <div className="flex justify-center items-center gap-2">
+                                                {renderRowActions && renderRowActions(row)}
                                                 {onEdit && (
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); handleEditClick(row); }}
@@ -443,6 +474,15 @@ export default function SalesDataTable({
                 columns={columns.map(c => ({ field: c.id, headerName: c.label }))}
                 data={filteredRows}
             />
+
+            {viewerOpen && viewerDoc && (
+                <DocumentViewerModal
+                    isOpen={viewerOpen}
+                    onClose={() => setViewerOpen(false)}
+                    docType={viewerDoc.type}
+                    docId={viewerDoc.id}
+                />
+            )}
 
 
             <style>{`

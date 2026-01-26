@@ -1,0 +1,178 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { authenticatedFetch } from '../../utils/api';
+import { useTheme } from '@/contexts/ThemeContext';
+import toast from 'react-hot-toast';
+import { FiSave, FiPrinter, FiArrowLeft, FiTrash2 } from 'react-icons/fi';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import DocumentViewerModal from '@/components/DocumentViewerModal';
+
+interface ReturnItem {
+    id?: number;
+    item_id: number | '';
+    item_name: string;
+    quantity: number;
+    uom: string;
+    reason?: string;
+}
+
+const MaterialReturn: React.FC = () => {
+    const { theme, currentTheme } = useTheme();
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const isDark = currentTheme === 'theme_dark_pro';
+
+    const [loading, setLoading] = useState(false);
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [savedId, setSavedId] = useState<number | string | null>(null);
+    const [viewerOpen, setViewerOpen] = useState(false);
+
+    const [formData, setFormData] = useState({
+        customer_id: '' as string | number,
+        invoice_id: '' as string | number,
+        do_id: '' as string | number,
+        return_date: new Date().toISOString().split('T')[0],
+        return_number: '',
+        remarks: ''
+    });
+
+    const [items, setItems] = useState<ReturnItem[]>([]);
+
+    useEffect(() => {
+        authenticatedFetch('/api/master/customers').then(res => res.json()).then(data => {
+            setCustomers(Array.isArray(data) ? data : data.data || []);
+        });
+    }, []);
+
+    // Load from Invoice/DO if provided
+    useEffect(() => {
+        const invoiceId = searchParams.get('invoice_id');
+        if (invoiceId) {
+            authenticatedFetch(`/api/sales/invoices/${invoiceId}`).then(res => res.json()).then(data => {
+                setFormData(prev => ({
+                    ...prev,
+                    customer_id: data.customer_id,
+                    invoice_id: data.id,
+                }));
+                // Map invoice items to return items (initially 0 quantity)
+                const mapped = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: 0,
+                    uom: it.uom,
+                    reason: 'Defective / Excess'
+                }));
+                setItems(mapped);
+                toast.success("Loaded items from Invoice #" + data.invoice_number);
+            });
+        }
+    }, [searchParams]);
+
+    const handleSave = async () => {
+        if (!formData.customer_id) {
+            toast.error("Customer is required");
+            return;
+        }
+        const returnItems = items.filter(it => it.quantity > 0);
+        if (returnItems.length === 0) {
+            toast.error("Please add at least one item with quantity > 0");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await authenticatedFetch('/api/sales/material-returns', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...formData, items: returnItems })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to save");
+
+            toast.success("Material Return Saved!");
+            setSavedId(data.id);
+            setViewerOpen(true);
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className={`min-h-screen p-6 ${theme.mainBg}`}>
+            <div className="flex justify-between items-center mb-6">
+                <div className="flex items-center gap-4">
+                    <button onClick={() => navigate('/sales/material-returns')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
+                        <FiArrowLeft size={24} className={isDark ? 'text-white' : 'text-gray-900'} />
+                    </button>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>Material Return</h1>
+                </div>
+                <div className="flex gap-2">
+                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700">
+                        <FiSave /> {loading ? 'Saving...' : 'Save Return'}
+                    </button>
+                </div>
+            </div>
+
+            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Customer</label>
+                    <select value={String(formData.customer_id)} disabled className="w-full p-2 border rounded-lg bg-gray-100 dark:bg-gray-800">
+                        <option value="">Select Customer</option>
+                        {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Return Date</label>
+                    <input type="date" value={formData.return_date} onChange={e => setFormData({ ...formData, return_date: e.target.value })} className="w-full p-2 border rounded-lg dark:bg-gray-800" />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Remarks</label>
+                    <input type="text" value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} className="w-full p-2 border rounded-lg dark:bg-gray-800" placeholder="Reason for return..." />
+                </div>
+            </div>
+
+            <div className={`p-6 rounded-xl shadow-md overflow-x-auto border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+                <h3 className="text-lg font-semibold mb-4">Return Items</h3>
+                <table className="w-full text-left border-collapse">
+                    <thead>
+                        <tr className="border-b text-sm">
+                            <th className="py-2">Item</th>
+                            <th className="py-2 w-32">Return Qty</th>
+                            <th className="py-2">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((it, idx) => (
+                            <tr key={idx} className="border-b">
+                                <td className={`py-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{it.item_name}</td>
+                                <td className="py-2">
+                                    <input type="number" min="0" value={it.quantity} onChange={e => {
+                                        const newItems = [...items];
+                                        newItems[idx].quantity = Number(e.target.value);
+                                        setItems(newItems);
+                                    }} className={`w-24 p-1 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                                <td className="py-2">
+                                    <input type="text" value={it.reason} onChange={e => {
+                                        const newItems = [...items];
+                                        newItems[idx].reason = e.target.value;
+                                        setItems(newItems);
+                                    }} className={`w-full p-1 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {viewerOpen && savedId && (
+                <DocumentViewerModal isOpen={viewerOpen} onClose={() => { setViewerOpen(false); navigate('/sales/material-returns'); }} docType="Material Return" docId={savedId} />
+            )}
+        </div>
+    );
+};
+
+export default MaterialReturn;

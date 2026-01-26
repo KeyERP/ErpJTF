@@ -17,6 +17,11 @@ import CreditLimits from './pages/sales/CreditLimits';
 import InvoiceList from './pages/sales/InvoiceList';
 import InvoiceCreate from './pages/sales/InvoiceCreate';
 import DeliveryOrder from './pages/sales/DeliveryOrder';
+import DeliveryOrderList from './pages/sales/DeliveryOrderList';
+import BalanceOrderList from './pages/sales/BalanceOrderList';
+import MaterialReturn from './pages/sales/MaterialReturn';
+import MaterialReturnList from './pages/sales/MaterialReturnList';
+import SpecialDiscountList from './pages/sales/SpecialDiscountList';
 import Customer from './pages/master/customer';
 import Inventory from './pages/inventory';
 import Reports from './pages/reports';
@@ -81,7 +86,13 @@ const App: React.FC = () => {
               <Route path="/sales/credit-limits" element={<CreditLimits />} />
               <Route path="/sales/invoices" element={<InvoiceList />} />
               <Route path="/sales/invoices/create" element={<InvoiceCreate />} />
+              <Route path="/sales/delivery-orders/list" element={<DeliveryOrderList />} />
+              <Route path="/sales/delivery-orders/create" element={<DeliveryOrder />} />
               <Route path="/sales/delivery-orders" element={<DeliveryOrder />} />
+              <Route path="/sales/balance-orders" element={<BalanceOrderList />} />
+              <Route path="/sales/material-returns/create" element={<MaterialReturn />} />
+              <Route path="/sales/material-returns" element={<MaterialReturnList />} />
+              <Route path="/sales/special-discounts" element={<SpecialDiscountList />} />
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />

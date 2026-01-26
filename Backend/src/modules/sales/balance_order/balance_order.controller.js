@@ -1,0 +1,74 @@
+const { makeBaseController } = require("../../master/_shared/base.controller");
+const BalanceOrderModel = require("./balance_order.model");
+const BalanceOrderItemsModel = require("./balance_order_items.model");
+const db = require("../../../config/db");
+
+const baseController = makeBaseController(BalanceOrderModel);
+
+const BalanceOrderController = {
+    ...baseController,
+
+    create: async (req, res) => {
+        const connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            const { items, ...boData } = req.body;
+
+            // 1. Create BO Header
+            if (!boData.bo_date) boData.bo_date = new Date().toISOString().slice(0, 10);
+
+            const result = await BalanceOrderModel.create(boData);
+            const boId = result.id || result.insertId;
+
+            if (!boId) throw new Error("Failed to create balance order header");
+
+            // 2. Create Items
+            if (items && Array.isArray(items)) {
+                for (const item of items) {
+                    await BalanceOrderItemsModel.create({
+                        ...item,
+                        balance_order_id: boId
+                    });
+                }
+            }
+
+            await connection.commit();
+            res.status(201).json({
+                success: true,
+                message: "Balance Order created successfully",
+                id: boId,
+                bo_number: result.bo_number || boData.bo_number
+            });
+
+        } catch (err) {
+            await connection.rollback();
+            console.error("CREATE BALANCE ORDER ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        } finally {
+            connection.release();
+        }
+    },
+
+    getById: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const [orders] = await db.query("SELECT * FROM balance_orders WHERE id = ?", [id]);
+            if (orders.length === 0) {
+                return res.status(404).json({ message: "Balance Order not found" });
+            }
+            const order = orders[0];
+            const [items] = await db.query(`
+                SELECT b.*, s.description as item_name 
+                FROM balance_order_items b
+                LEFT JOIN stock_items s ON b.item_id = s.id
+                WHERE b.balance_order_id = ?
+            `, [id]);
+            res.json({ ...order, items });
+        } catch (err) {
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    }
+};
+
+module.exports = BalanceOrderController;

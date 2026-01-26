@@ -5,7 +5,7 @@ import { useTheme } from "../../../contexts/ThemeContext";
 interface Column {
     id: string;
     label: string;
-    type?: "string" | "number" | "date" | "boolean" | "enum" | "email";
+    type?: "string" | "number" | "date" | "boolean" | "enum" | "email" | "document";
     enumValues?: string[];
     required?: boolean;
     min?: number;

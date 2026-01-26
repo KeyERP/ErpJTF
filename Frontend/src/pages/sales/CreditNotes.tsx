@@ -8,7 +8,7 @@ import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
 const columns = [
     { id: 'id', label: 'ID', type: 'number' as const },
-    { id: 'credit_note_no', label: 'Credit Note No', type: 'string' as const },
+    { id: 'credit_note_no', label: 'Credit Note No', type: 'document' as const },
     { id: 'credit_note_date', label: 'Credit Note Date', type: 'date' as const },
     { id: 'invoice_no', label: 'Invoice No', type: 'string' as const },
     { id: 'customer_code', label: 'Customer Code', type: 'string' as const },

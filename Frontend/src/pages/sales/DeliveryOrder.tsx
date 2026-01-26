@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 interface DOItem {
     id?: number;
@@ -29,6 +30,10 @@ const DeliveryOrder: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [viewerOpen, setViewerOpen] = useState(false);
+    const [savedDoId, setSavedDoId] = useState<number | string | null>(null);
+    const [invoices, setInvoices] = useState<any[]>([]);
+    const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
@@ -50,10 +55,11 @@ const DeliveryOrder: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, whRes] = await Promise.all([
+                const [custRes, stockRes, whRes, invRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
                     authenticatedFetch('/api/master/stock-items'),
-                    authenticatedFetch('/api/master/warehouses')
+                    authenticatedFetch('/api/master/warehouses'),
+                    authenticatedFetch('/api/sales/invoices')
                 ]);
 
                 if (custRes.ok) {
@@ -68,6 +74,10 @@ const DeliveryOrder: React.FC = () => {
                     const data = await whRes.json();
                     setWarehouses(Array.isArray(data) ? data : data.data || []);
                 }
+                if (invRes.ok) {
+                    const data = await invRes.json();
+                    setInvoices(Array.isArray(data) ? data : data.data || []);
+                }
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -76,40 +86,52 @@ const DeliveryOrder: React.FC = () => {
     }, []);
 
     // Load from Invoice if provided
+    // Load from Invoice if provided or selected
+    const loadInvoiceData = async (invoiceId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/invoices/pending/${invoiceId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    customer_id: data.customer_id,
+                    invoice_id: data.id,
+                    ref_number: `INV: ${data.invoice_number}`
+                }));
+
+                // Map items
+                const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: it.pending_qty,
+                    uom: it.uom,
+                    invoice_item_id: it.id,
+                    pending_qty: it.pending_qty
+                }));
+                setItems(pendingItems);
+                toast.success("Loaded pending items from Invoice");
+            }
+        } catch (err) {
+            console.error("Error loading invoice:", err);
+            toast.error("Failed to load invoice items");
+        }
+    };
+
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');
         if (invoiceId) {
-            const fetchInvoiceData = async () => {
-                try {
-                    const res = await authenticatedFetch(`/api/sales/invoices/pending/${invoiceId}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        setFormData(prev => ({
-                            ...prev,
-                            customer_id: data.customer_id,
-                            invoice_id: data.id,
-                            ref_number: `INV: ${data.invoice_number}`
-                        }));
-
-                        // Map items
-                        const pendingItems: DOItem[] = data.items.map((it: any) => ({
-                            item_id: it.item_id,
-                            item_name: it.item_name,
-                            quantity: it.pending_qty,
-                            uom: it.uom,
-                            invoice_item_id: it.id,
-                            pending_qty: it.pending_qty
-                        }));
-                        setItems(pendingItems);
-                        toast.success("Loaded pending items from Invoice");
-                    }
-                } catch (err) {
-                    console.error("Error loading invoice:", err);
-                }
-            };
-            fetchInvoiceData();
+            loadInvoiceData(invoiceId);
         }
     }, [searchParams]);
+
+    const handleInvoiceSelect = (id: string) => {
+        if (!id) {
+            setFormData({ ...formData, invoice_id: '', customer_id: '' });
+            setItems([{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
+            return;
+        }
+        loadInvoiceData(id);
+    };
 
     const handleItemChange = (index: number, field: keyof DOItem, value: any) => {
         const newItems = [...items];
@@ -168,7 +190,12 @@ const DeliveryOrder: React.FC = () => {
             toast.success("Delivery Order Saved Successfully");
 
             if (!editId && resData.id) {
-                navigate(`/sales/delivery-orders?id=${resData.id}`);
+                setSavedDoId(resData.id);
+                // If BO was created, set it to print
+                if (resData.bo_id) {
+                    setBoToPrint({ id: resData.bo_id, number: resData.bo_number });
+                }
+                setViewerOpen(true);
                 setFormData(prev => ({ ...prev, do_number: resData.do_number || 'SAVED' }));
             }
 
@@ -241,15 +268,28 @@ const DeliveryOrder: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Reference (Required)</label>
+                    <select
+                        value={String(formData.invoice_id)}
+                        onChange={e => handleInvoiceSelect(e.target.value)}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900 border-blue-400 font-bold'}`}
+                    >
+                        <option value="">Select Root Invoice</option>
+                        {invoices.map(inv => (
+                            <option key={inv.id} value={inv.id}>{inv.invoice_number} ({new Date(inv.invoice_date).toLocaleDateString()})</option>
+                        ))}
+                    </select>
+                </div>
+                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id)}
-                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        disabled
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-900 border-gray-800 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`}
                     >
-                        <option value="">Select Customer</option>
+                        <option value="">Auto-populated</option>
                         {customers.map(c => (
-                            <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>
+                            <option key={c.id} value={c.id}>{c.customer_name}</option>
                         ))}
                     </select>
                 </div>
@@ -305,8 +345,9 @@ const DeliveryOrder: React.FC = () => {
                                 <td className="py-2">
                                     <select
                                         value={item.item_id}
+                                        disabled={!!formData.invoice_id}
                                         onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70 grayscale' : ''}`}
                                     >
                                         <option value="">Select Item</option>
                                         {stockItems.map(s => (
@@ -340,18 +381,51 @@ const DeliveryOrder: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2 text-center">
-                                    <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
-                                        <FiTrash2 />
-                                    </button>
+                                    {!formData.invoice_id && (
+                                        <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
+                                            <FiTrash2 />
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
-                <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
-                    <FiPlus /> Add Item
-                </button>
+                {!formData.invoice_id && (
+                    <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
+                        <FiPlus /> Add Item
+                    </button>
+                )}
             </div>
+            {viewerOpen && (
+                <DocumentViewerModal
+                    isOpen={viewerOpen}
+                    onClose={() => {
+                        setViewerOpen(false);
+                        // After closing DO viewer, if there is a BO to print, open it!
+                        if (boToPrint) {
+                            // Give a small delay or use another state to trigger
+                            toast.success("Opening Balance Order for printing...");
+                        } else {
+                            navigate('/sales/delivery-orders/list');
+                        }
+                    }}
+                    docType="Delivery Order"
+                    docId={savedDoId!}
+                />
+            )}
+
+            {boToPrint && (
+                <DocumentViewerModal
+                    isOpen={!!boToPrint}
+                    onClose={() => {
+                        setBoToPrint(null);
+                        navigate('/sales/delivery-orders/list');
+                    }}
+                    docType="Balance Order"
+                    docId={boToPrint.id}
+                />
+            )}
         </div>
     );
 };

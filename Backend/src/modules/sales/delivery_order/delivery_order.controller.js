@@ -48,6 +48,10 @@ const DeliveryOrderController = {
             }
 
             // 3. Update Invoice Header Status if linked
+            let totalPending = 0;
+            let boId = null;
+            let boNumber = null;
+
             if (doData.invoice_id) {
                 // Check if all items for this invoice are fulfilled
                 const [remaining] = await connection.query(
@@ -55,7 +59,7 @@ const DeliveryOrderController = {
                     [doData.invoice_id]
                 );
 
-                const totalPending = remaining[0].total_pending || 0;
+                totalPending = remaining[0].total_pending || 0;
                 let newStatus = 'Partial';
                 if (totalPending <= 0) {
                     newStatus = 'Fulfilled';
@@ -65,6 +69,45 @@ const DeliveryOrderController = {
                     "UPDATE invoice SET delivery_status = ? WHERE id = ?",
                     [newStatus, doData.invoice_id]
                 );
+
+                // --- AUTO-GENERATE BALANCE ORDER FOR REMAINING ---
+                if (totalPending > 0) {
+                    const [pendingRows] = await connection.query(
+                        "SELECT item_id, item_name, (quantity - delivered_qty) as pending_qty, uom FROM invoice_items WHERE invoice_id = ? AND (quantity - delivered_qty) > 0",
+                        [doData.invoice_id]
+                    );
+
+                    if (pendingRows.length > 0) {
+                        // Check if BO already exists for this invoice
+                        const [existingBO] = await connection.query("SELECT id, bo_number FROM balance_orders WHERE invoice_id = ? AND status != 'Closed'", [doData.invoice_id]);
+
+                        if (existingBO.length > 0) {
+                            boId = existingBO[0].id;
+                            boNumber = existingBO[0].bo_number;
+                            // Update existing BO Items (delete and re-insert is simplest for auto-gen)
+                            await connection.query("DELETE FROM balance_order_items WHERE balance_order_id = ?", [boId]);
+                        } else {
+                            // Create New BO Header
+                            boNumber = `BO_${doData.invoice_id}_${Date.now().toString().slice(-4)}`;
+                            const [boResult] = await connection.query(
+                                "INSERT INTO balance_orders (invoice_id, bo_number, bo_date, status, created_by) VALUES (?, ?, ?, 'Pending', ?)",
+                                [doData.invoice_id, boNumber, new Date().toISOString().slice(0, 10), req.user?.id || null]
+                            );
+                            boId = boResult.insertId;
+                        }
+
+                        // Insert BO Items
+                        for (const p of pendingRows) {
+                            await connection.query(
+                                "INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom) VALUES (?, ?, ?, ?, ?)",
+                                [boId, p.item_id, p.item_name, p.pending_qty, p.uom]
+                            );
+                        }
+                    }
+                } else {
+                    // Close any existing BO if all fulfilled
+                    await connection.query("UPDATE balance_orders SET status = 'Closed' WHERE invoice_id = ?", [doData.invoice_id]);
+                }
             }
 
             await connection.commit();
@@ -72,7 +115,10 @@ const DeliveryOrderController = {
                 success: true,
                 message: "Delivery Order created and stock issued successfully",
                 id: doId,
-                do_number: result.do_number || doData.do_number
+                do_number: result.do_number || doData.do_number,
+                total_pending: totalPending,
+                bo_id: boId || null,
+                bo_number: boNumber || null
             });
 
         } catch (err) {
@@ -98,8 +144,13 @@ const DeliveryOrderController = {
             }
             const order = orders[0];
 
-            // Fetch items
-            const [items] = await db.query("SELECT * FROM delivery_order_items WHERE delivery_order_id = ?", [id]);
+            // Fetch items with names
+            const [items] = await db.query(`
+                SELECT d.*, s.description as item_name 
+                FROM delivery_order_items_detail d
+                LEFT JOIN stock_items s ON d.item_id = s.id
+                WHERE d.delivery_order_id = ?
+            `, [id]);
 
             res.json({ ...order, items });
 

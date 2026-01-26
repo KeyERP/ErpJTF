@@ -6,6 +6,8 @@ class BaseModel {
     this.pk = options.pk || "id"; // default primary key name
     this.safeOmit = options.safeOmit || [];
     this.autoGen = options.autoGen || null; // { field, prefix, padding }
+    this.withAudit = options.withAudit !== undefined ? options.withAudit : true;
+    this.withSoftDelete = options.withSoftDelete !== undefined ? options.withSoftDelete : true;
   }
 
   // ---------- JSON Fallback Helpers ----------
@@ -45,17 +47,32 @@ class BaseModel {
 
   async findAll() {
     try {
-      const query = `
-        SELECT t.*, 
-               creator.name as created_by_name, 
-               updater.name as updated_by_name, 
-               deleter.name as deleted_by_name
+      const selectFields = [`t.*`];
+      const joins = [];
+
+      if (this.withAudit) {
+        selectFields.push(
+          `creator.name as created_by_name`,
+          `updater.name as updated_by_name`,
+          `deleter.name as deleted_by_name`
+        );
+        joins.push(
+          `LEFT JOIN users creator ON t.created_by = creator.id`,
+          `LEFT JOIN users updater ON t.updated_by = updater.id`,
+          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
+        );
+      }
+
+      let query = `
+        SELECT ${selectFields.join(", ")}
         FROM \`${this.table}\` t
-        LEFT JOIN users creator ON t.created_by = creator.id
-        LEFT JOIN users updater ON t.updated_by = updater.id
-        LEFT JOIN users deleter ON t.deleted_by = deleter.id
-        WHERE t.deleted_at IS NULL
+        ${joins.join("\n")}
       `;
+
+      if (this.withSoftDelete) {
+        query += ` WHERE t.deleted_at IS NULL`;
+      }
+
       const [rows] = await db.query(query);
       return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
     } catch (err) {
@@ -68,18 +85,35 @@ class BaseModel {
 
   async findById(id) {
     try {
-      const query = `
-        SELECT t.*, 
-               creator.name as created_by_name, 
-               updater.name as updated_by_name, 
-               deleter.name as deleted_by_name
+      const selectFields = [`t.*`];
+      const joins = [];
+
+      if (this.withAudit) {
+        selectFields.push(
+          `creator.name as created_by_name`,
+          `updater.name as updated_by_name`,
+          `deleter.name as deleted_by_name`
+        );
+        joins.push(
+          `LEFT JOIN users creator ON t.created_by = creator.id`,
+          `LEFT JOIN users updater ON t.updated_by = updater.id`,
+          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
+        );
+      }
+
+      let query = `
+        SELECT ${selectFields.join(", ")}
         FROM \`${this.table}\` t
-        LEFT JOIN users creator ON t.created_by = creator.id
-        LEFT JOIN users updater ON t.updated_by = updater.id
-        LEFT JOIN users deleter ON t.deleted_by = deleter.id
-        WHERE t.\`${this.pk}\` = ? AND t.deleted_at IS NULL
-        LIMIT 1
+        ${joins.join("\n")}
+        WHERE t.\`${this.pk}\` = ?
       `;
+
+      if (this.withSoftDelete) {
+        query += ` AND t.deleted_at IS NULL`;
+      }
+
+      query += ` LIMIT 1`;
+
       const [rows] = await db.query(query, [id]);
       return rows[0] ? this._omitFields(this._normalizeFromDb(rows[0])) : null;
     } catch (err) {
@@ -171,7 +205,8 @@ class BaseModel {
   // ---------- helpers ----------
   _normalizeForDb(data) {
     const cleaned = {};
-    for (const [k, v] of Object.entries(data || {})) {
+    const toClean = this._omitFields(data || {});
+    for (const [k, v] of Object.entries(toClean)) {
       if (v !== undefined) cleaned[k] = v;
     }
     return cleaned;

@@ -61,6 +61,26 @@ const MaterialReturnController = {
         } finally {
             connection.release();
         }
+    },
+
+    getById: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const [returns] = await db.query("SELECT * FROM material_returns WHERE id = ?", [id]);
+            if (returns.length === 0) {
+                return res.status(404).json({ message: "Material Return not found" });
+            }
+            const ret = returns[0];
+            const [items] = await db.query(`
+                SELECT m.*, s.description as item_name 
+                FROM material_return_items m
+                LEFT JOIN stock_items s ON m.item_id = s.id
+                WHERE m.return_id = ?
+            `, [id]);
+            res.json({ ...ret, items });
+        } catch (err) {
+            res.status(500).json({ ok: false, message: err.message });
+        }
     }
 };
 

@@ -24,7 +24,9 @@ import {
   FiTruck as FiFleet,
   FiDollarSign,
   FiCreditCard,
-  FiList
+  FiList,
+  FiPercent,
+  FiRefreshCcw
 } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
@@ -33,6 +35,7 @@ const Sidebar: React.FC = () => {
   const navigate = useNavigate();
   const [isMasterOpen, setIsMasterOpen] = useState(false);
   const [isSalesOpen, setIsSalesOpen] = useState(false);
+  const [isSupplyOpen, setIsSupplyOpen] = useState(false);
   const isDark = currentTheme === 'theme_dark_pro';
 
   const navItemClasses = (isActive: boolean) => `
@@ -191,17 +194,66 @@ const Sidebar: React.FC = () => {
                         { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard },
                         { to: "/sales/credit-limits", label: "Credit Limits", icon: FiList },
                         { to: "/sales/bill-types", label: "Bill Types", icon: FiSettings },
+                        { to: "/sales/special-discounts", label: "Special Discounts", icon: FiPercent },
                       ].map((item) => (
                         <li key={item.to}>
                           <NavLink
                             to={item.to}
                             className={({ isActive }) => `
-                              flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
-                              ${isActive
+                               flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                               ${isActive
                                 ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
                                 : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                               }
-                            `}
+                             `}
+                          >
+                            <item.icon className="text-xs" />
+                            {item.label}
+                          </NavLink>
+                        </li>
+                      ))}
+                    </motion.ul>
+                  )}
+                </AnimatePresence>
+              </li>
+
+              <li>
+                <button
+                  onClick={() => setIsSupplyOpen(!isSupplyOpen)}
+                  className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                     bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                   `}
+                >
+                  <div className="flex items-center gap-3">
+                    <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
+                    <span className="font-semibold text-sm">Supply</span>
+                  </div>
+                  <FiChevronRight className={`transition-transform duration-300 ${isSupplyOpen ? 'rotate-90' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                  {isSupplyOpen && (
+                    <motion.ul
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="ml-6 mt-1 space-y-1 overflow-hidden"
+                    >
+                      {[
+                        { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiTruck },
+                        { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList },
+                        { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw },
+                      ].map((item) => (
+                        <li key={item.to}>
+                          <NavLink
+                            to={item.to}
+                            className={({ isActive }) => `
+                               flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                               ${isActive
+                                ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                              }
+                             `}
                           >
                             <item.icon className="text-xs" />
                             {item.label}

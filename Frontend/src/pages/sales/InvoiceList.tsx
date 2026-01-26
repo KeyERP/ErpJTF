@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiHome } from 'react-icons/fi';
+import { FiHome, FiTruck, FiRefreshCcw } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
 const columns = [
     { id: 'id', label: 'ID', type: 'number' as const },
-    { id: 'invoice_number', label: 'Invoice No', type: 'string' as const },
+    { id: 'invoice_number', label: 'Invoice No', type: 'document' as const },
     { id: 'customer_id', label: 'Customer ID', type: 'string' as const }, // Display ID for now, ideally Name via join in backend or logic here
     { id: 'invoice_date', label: 'Date', type: 'date' as const },
     { id: 'grand_total', label: 'Total', type: 'number' as const },
@@ -81,7 +81,25 @@ const InvoiceList: React.FC = () => {
                 onAdd={handleCreate}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-            // onSave is omitted because we use separate page for creating
+                defaultDocType="Invoice"
+                renderRowActions={(row) => (
+                    <div className="flex gap-2">
+                        <button
+                            onClick={(e) => { e.stopPropagation(); navigate(`/sales/delivery-orders/create?invoice_id=${row.id}`); }}
+                            className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all"
+                            title="Create Delivery Order"
+                        >
+                            <FiTruck className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={(e) => { e.stopPropagation(); navigate(`/sales/material-returns/create?invoice_id=${row.id}`); }}
+                            className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all"
+                            title="Create Material Return"
+                        >
+                            <FiRefreshCcw className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
             />
         </div>
     );

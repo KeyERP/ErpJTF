@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FiHome, FiFileText, FiCreditCard, FiDollarSign, FiSettings, FiList, FiPlusSquare } from 'react-icons/fi';
+import { FiHome, FiFileText, FiCreditCard, FiDollarSign, FiSettings, FiList, FiPlusSquare, FiRefreshCw } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 
 const Sales: React.FC = () => {
@@ -9,6 +9,9 @@ const Sales: React.FC = () => {
     const modules = [
         { name: 'Invoices', path: '/sales/invoices', icon: <FiFileText />, color: 'bg-blue-500' },
         { name: 'Create Invoice', path: '/sales/invoices/create', icon: <FiPlusSquare />, color: 'bg-blue-600' },
+        { name: 'Delivery Orders', path: '/sales/delivery-orders/list', icon: <FiList />, color: 'bg-green-600' },
+        { name: 'Balance Orders', path: '/sales/balance-orders', icon: <FiList />, color: 'bg-yellow-600' },
+        { name: 'Material Returns', path: '/sales/material-returns', icon: <FiRefreshCw />, color: 'bg-red-500' },
         { name: 'Customer Payments', path: '/sales/customer-payments', icon: <FiDollarSign />, color: 'bg-green-500' },
         { name: 'Credit Notes', path: '/sales/credit-notes', icon: <FiCreditCard />, color: 'bg-orange-500' },
         { name: 'Credit Limit Logs', path: '/sales/credit-limits', icon: <FiList />, color: 'bg-indigo-500' },

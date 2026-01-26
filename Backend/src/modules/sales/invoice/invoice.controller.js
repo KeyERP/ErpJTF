@@ -130,9 +130,10 @@ const InvoiceController = {
             // If the DB doesn't have them, this WILL FAIL.
             // I will implement a safe insert or assume the User will run the SQL script I will provide.
 
-            // IMPORTANT: Remove temporary fields that are definitely not in DB if strictly mapped
-            // But we NEED them in the DB.
+            // IMPORTANT: Remove temporary fields that are definitely not in DB
             delete invoiceData.bill_type_id;
+            delete invoiceData.special_discount;
+            delete invoiceData.special_discount_reason;
 
             // Create Invoice Header
             console.log("STEP 1: Creating Invoice Header...");
@@ -192,7 +193,10 @@ const InvoiceController = {
             // Fetch items
             const [items] = await db.query("SELECT * FROM invoice_items WHERE invoice_id = ?", [id]);
 
-            res.json({ ...invoice, items });
+            res.json({
+                ...invoice,
+                items
+            });
 
         } catch (err) {
             console.error("GET INVOICE ERROR:", err);
@@ -352,9 +356,9 @@ const InvoiceController = {
 
                         <!-- Totals -->
                         <div style="text-align: right;">
-                            <p style="margin: 5px 0;">Total Value: ${(invoiceData.grand_total - invoiceData.vat_amount).toFixed(2)}</p>
-                            ${isTaxInvoice ? `<p style="margin: 5px 0;">VAT (18%): ${invoiceData.vat_amount.toFixed(2)}</p>` : ''}
-                            <h3 style="margin: 10px 0 5px 0;">Total: ${invoiceData.grand_total.toFixed(2)}</h3>
+                            <p style="margin: 5px 0;">Total Value: ${(Number(invoiceData.grand_total || 0) - Number(invoiceData.vat_amount || 0)).toFixed(2)}</p>
+                            ${isTaxInvoice ? `<p style="margin: 5px 0;">VAT (18%): ${Number(invoiceData.vat_amount || 0).toFixed(2)}</p>` : ''}
+                            <h3 style="margin: 10px 0 5px 0;">Total: ${Number(invoiceData.grand_total || 0).toFixed(2)}</h3>
                             <p style="margin: 0; font-style: italic; font-size: 0.9em; color: #555;">${invoiceData.amount_in_words || ''}</p>
                         </div>
 
