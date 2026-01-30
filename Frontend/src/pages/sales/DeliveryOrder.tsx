@@ -7,6 +7,7 @@ import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 interface DOItem {
     id?: number;
@@ -206,18 +207,23 @@ const DeliveryOrder: React.FC = () => {
         }
     };
 
-    const handlePrint = () => {
+    const handlePrint = async () => {
         const doc = new jsPDF('p', 'mm', 'a4');
+        const cust = customers.find(c => c.id == formData.customer_id);
 
-        doc.setFontSize(20);
-        doc.text("DELIVERY ORDER", 105, 15, { align: 'center' });
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: 'Delivery Order',
+            docNumber: formData.do_number || 'Provisional',
+            date: formData.do_date,
+            customerName: cust?.customer_name
+        });
 
         doc.setFontSize(10);
-        const cust = customers.find(c => c.id == formData.customer_id);
-        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, 30);
-        doc.text(`Date: ${formData.do_date}`, 14, 35);
-        doc.text(`DO #: ${formData.do_number}`, 14, 40);
-        doc.text(`Ref #: ${formData.ref_number}`, 14, 45);
+        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
+        doc.text(`Date: ${formData.do_date}`, 14, startY + 5);
+        doc.text(`DO #: ${formData.do_number}`, 14, startY + 10);
+        doc.text(`Ref #: ${formData.ref_number}`, 14, startY + 15);
 
         const tableColumn = ["#", "Item Description", "Qty", "Unit"];
         const tableRows = items.filter(i => i.item_id).map((item, idx) => [
@@ -230,12 +236,13 @@ const DeliveryOrder: React.FC = () => {
         autoTable(doc, {
             head: [tableColumn],
             body: tableRows,
-            startY: 55,
+            startY: startY + 25,
             theme: 'grid',
             styles: { fontSize: 9 },
+            headStyles: { fillColor: [33, 150, 243] }
         });
 
-        const finalY = (doc as any).lastAutoTable.finalY || 60;
+        const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);
         doc.text(`Remarks: ${formData.remarks || '-'}`, 14, finalY + 10);
 
         doc.text("Received By", 14, finalY + 40);

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
+import { addStandardHeader } from '../utils/pdfHeader';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -55,22 +56,25 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         if (!data) return null;
         const doc = new jsPDF('p', 'mm', 'a4');
 
-        // Header
-        doc.setFontSize(20);
-        doc.text("VIS ERP SYSTEM", 14, 20);
-        doc.setFontSize(10);
-        doc.text(`${docType} Details`, 14, 30);
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: docType,
+            docNumber: data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A',
+            date: data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || 'N/A',
+            customerName: data.customer_id || 'Valued Customer',
+            grandTotal: data.grand_total ? Number(data.grand_total).toFixed(2) : undefined
+        });
 
-        // Basic Info
+        // Basic Info Table
         const info = [
-            [`${docType} No:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A'],
+            [`ID:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A'],
             [`Date:`, data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || 'N/A'],
             [`Customer:`, data.customer_id || 'N/A']
         ];
 
         autoTable(doc, {
             body: info,
-            startY: 40,
+            startY: startY,
             theme: 'plain',
             styles: { fontSize: 9 }
         });
@@ -90,12 +94,15 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 head: [tableColumn],
                 body: tableRows,
                 startY: (doc as any).lastAutoTable.finalY + 10,
-                theme: 'grid'
+                theme: 'grid',
+                headStyles: { fillColor: [33, 150, 243] } // Match brand color
             });
         }
 
         if (data.grand_total) {
             const finalY = (doc as any).lastAutoTable.finalY + 10;
+            doc.setFontSize(14);
+            doc.setFont("helvetica", "bold");
             doc.text(`Grand Total: ${Number(data.grand_total).toFixed(2)}`, 14, finalY);
         }
 

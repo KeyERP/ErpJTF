@@ -14,6 +14,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useTheme } from '@mui/material/styles';
 import { tokens } from '../../../theme';
+import { addStandardHeader } from '../../../utils/pdfHeader';
 
 interface PDFExportModalProps {
     isOpen: boolean;
@@ -46,40 +47,20 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         const orientation = selectedColumns.length > 4 ? 'landscape' : 'portrait';
         const doc = new jsPDF({ orientation });
 
-        // 1. Load Logo
-        const logoUrl = '/IT_logo.png';
-        try {
-            const img = new Image();
-            img.src = logoUrl;
-            await new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = reject;
-            });
-
-            // Add Logo
-            doc.addImage(img, 'PNG', 14, 10, 20, 20); // Adjust position/size as needed
-        } catch (e) {
-            console.error("Failed to load logo", e);
-            // Fallback or continue without logo
-        }
-
-        // 2. Header Text: VIS ERP SYSTEM
-        doc.setFontSize(18);
-        doc.setTextColor(40, 40, 40);
-        doc.text("VIS ERP SYSTEM", 40, 22);
-
-        // 3. Date & Time
         const now = new Date();
         const dateStr = now.toLocaleDateString();
         const timeStr = now.toLocaleTimeString();
-        doc.setFontSize(10);
-        doc.setTextColor(100, 100, 100);
 
-        // Adjust right-aligned text position based on orientation
-        const pageWidth = doc.internal.pageSize.getWidth();
-        doc.text(`Printed on: ${dateStr} ${timeStr}`, pageWidth - 14, 22, { align: 'right' });
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: 'Data Export',
+            docNumber: `EXP-${now.getTime()}`,
+            date: `${dateStr} ${timeStr}`,
+            customerName: 'Internal System Export',
+            itemsCount: data.length
+        });
 
-        // 4. Table Generation
+        // Table Generation
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
         const tableHeaders = tableColumns.map(col => col.headerName);
         const tableData = data.map(row => tableColumns.map(col => row[col.field]));
@@ -87,10 +68,10 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         autoTable(doc, {
             head: [tableHeaders],
             body: tableData,
-            startY: 35,
+            startY: startY,
             theme: 'grid',
             headStyles: {
-                fillColor: [60, 60, 60], // Dark gray header
+                fillColor: [33, 150, 243], // Match brand color
                 textColor: [255, 255, 255],
                 fontSize: 10,
                 fontStyle: 'bold'
@@ -104,8 +85,8 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             }
         });
 
-        // 5. Save/Open
-        doc.save('export_data.pdf');
+        // Save/Open
+        doc.save(`export_${now.getTime()}.pdf`);
         onClose();
     };
 
