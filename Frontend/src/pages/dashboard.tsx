@@ -82,7 +82,7 @@ const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
   const { theme } = useTheme();
   return (
-    <div className={`${theme.cardBg} p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 ${className}`}>
+    <div className={`${theme.cardBg} p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-300 border ${theme.borderColor} ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <h3 className={`text-lg font-semibold ${theme.textPrimary}`}>{title}</h3>
         {Icon && <Icon className="text-xl text-blue-500" />}
@@ -129,12 +129,12 @@ const Dashboard: React.FC = () => {
           <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
             <span className="text-blue-600 dark:text-blue-400">VIS ERP</span> Dashboard
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Overview of your business performance</p>
+          <p className={`text-sm ${theme.textSecondary} mt-1`}>Overview of your business performance</p>
         </div>
 
-        <div className={`flex items-center gap-4 p-2 rounded-2xl shadow-sm border transition-all duration-300 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
+        <div className={`hidden md:flex items-center gap-4 p-1.5 rounded-2xl border transition-all duration-300 ${theme.cardBg} ${theme.borderColor}`}>
           <ThemeToggle />
-          <div className={`h-12 px-6 flex items-center rounded-xl text-sm font-semibold border transition-colors ${isDark ? 'bg-blue-900/30 text-blue-300 border-blue-800' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
+          <div className={`h-10 px-4 flex items-center rounded-xl text-sm font-semibold border transition-colors ${isDark ? 'bg-slate-800/50 text-blue-300 border-slate-700' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
             {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </div>
         </div>
@@ -241,8 +241,8 @@ const Dashboard: React.FC = () => {
             <ul className="space-y-4">
               {fastMovingItems.map((item, index) => (
                 <li key={index} className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600 dark:text-gray-300 font-medium">{item.name}</span>
-                  <span className="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-1 rounded-full text-xs font-bold">{item.units} units</span>
+                  <span className={`${theme.textPrimary} font-medium`}>{item.name}</span>
+                  <span className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded-lg text-xs font-semibold">{item.units} units</span>
                 </li>
               ))}
             </ul>
@@ -254,8 +254,8 @@ const Dashboard: React.FC = () => {
             <ul className="space-y-4">
               {slowMovingItems.map((item, index) => (
                 <li key={index} className="flex justify-between items-center text-sm">
-                  <span className="text-gray-600 dark:text-gray-300 font-medium">{item.name}</span>
-                  <span className="bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-2 py-1 rounded-full text-xs font-bold">{item.units} units</span>
+                  <span className={`${theme.textPrimary} font-medium`}>{item.name}</span>
+                  <span className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-2 py-1 rounded-lg text-xs font-semibold">{item.units} units</span>
                 </li>
               ))}
             </ul>
@@ -303,23 +303,23 @@ const Dashboard: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-gray-700 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    <th className="pb-3">Invoice ID</th>
+                  <tr className={`border-b ${theme.borderColor} text-left text-xs font-semibold uppercase tracking-wider ${theme.textSecondary}`}>
+                    <th className="pb-3 pl-2">Invoice ID</th>
                     <th className="pb-3">Client</th>
                     <th className="pb-3 text-right">Amount</th>
                     <th className="pb-3 text-right">Due Date</th>
-                    <th className="pb-3 text-right">Action</th>
+                    <th className="pb-3 text-right pr-2">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
                   {outstandingInvoices.map((inv, index) => (
-                    <tr key={index} className="text-sm">
-                      <td className="py-3 font-medium text-black dark:text-white">{inv.id}</td>
-                      <td className="py-3 text-gray-500 dark:text-gray-400">{inv.client}</td>
-                      <td className="py-3 text-right font-medium text-black dark:text-white">{inv.amount}</td>
-                      <td className="py-3 text-right text-red-500">{inv.due}</td>
-                      <td className="py-3 text-right">
-                        <button className="text-blue-600 hover:text-blue-800 font-medium text-xs">Remind</button>
+                    <tr key={index} className="text-sm group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className={`py-3 pl-2 font-medium ${theme.textPrimary}`}>{inv.id}</td>
+                      <td className={`py-3 font-medium ${theme.textPrimary}`}>{inv.client}</td>
+                      <td className={`py-3 text-right font-medium ${theme.textPrimary}`}>{inv.amount}</td>
+                      <td className="py-3 text-right text-red-500 font-medium">{inv.due}</td>
+                      <td className="py-3 text-right pr-2">
+                        <button className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-semibold text-xs transition-colors">Remind</button>
                       </td>
                     </tr>
                   ))}
@@ -335,12 +335,12 @@ const Dashboard: React.FC = () => {
               {dailyActivities.map((activity, index) => (
                 <div key={index} className="flex gap-4">
                   <div className="flex flex-col items-center">
-                    <div className="w-2 h-2 rounded-full bg-blue-500 ring-4 ring-blue-50 dark:ring-blue-900/30"></div>
-                    {index !== dailyActivities.length - 1 && <div className="w-0.5 h-full bg-gray-100 dark:bg-gray-700 mt-2"></div>}
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-4 ring-blue-50 dark:ring-blue-900/20"></div>
+                    {index !== dailyActivities.length - 1 && <div className={`w-0.5 h-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'} mt-2`}></div>}
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">{activity.time}</p>
-                    <p className="text-sm font-medium text-gray-800 dark:text-gray-200 mt-0.5">{activity.action}</p>
+                    <p className={`text-xs ${theme.textSecondary}`}>{activity.time}</p>
+                    <p className={`text-sm font-medium ${theme.textPrimary} mt-0.5`}>{activity.action}</p>
                   </div>
                 </div>
               ))}
