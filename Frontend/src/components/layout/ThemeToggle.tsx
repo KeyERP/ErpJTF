@@ -1,6 +1,6 @@
 // src/components/layout/ThemeToggle.tsx
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
 import { FiSun, FiMoon } from 'react-icons/fi';
 
@@ -9,52 +9,31 @@ const ThemeToggle: React.FC = () => {
     const isDark = currentTheme === 'theme_dark_pro';
 
     return (
-        <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+        <div
+            className={`relative w-16 h-8 rounded-full cursor-pointer p-1 transition-colors duration-500 ease-in-out ${isDark ? 'bg-slate-700 ring-1 ring-slate-600' : 'bg-slate-200 ring-1 ring-slate-300'
+                }`}
             onClick={toggleTheme}
-            className={`relative p-3 rounded-xl flex items-center justify-center transition-all duration-500 overflow-hidden
-        ${isDark
-                    ? 'bg-gray-800/80 text-blue-400 border border-gray-700/50 shadow-[0_0_20px_rgba(59,130,246,0.15)]'
-                    : 'bg-white/80 text-amber-500 border border-gray-200/50 shadow-[0_4px_12px_rgba(0,0,0,0.08)]'
-                } backdrop-blur-md group`}
-            aria-label="Toggle theme"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            role="button"
+            aria-label="Toggle Theme"
         >
-            <div className="relative w-6 h-6 flex items-center justify-center z-10">
-                <AnimatePresence mode="wait">
-                    {isDark ? (
-                        <motion.div
-                            key="moon"
-                            initial={{ opacity: 0, rotate: -90, scale: 0.5 }}
-                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                            exit={{ opacity: 0, rotate: 90, scale: 0.5 }}
-                            transition={{ duration: 0.3, ease: "anticipate" }}
-                        >
-                            <FiMoon className="w-5 h-5" />
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="sun"
-                            initial={{ opacity: 0, rotate: -90, scale: 0.5 }}
-                            animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                            exit={{ opacity: 0, rotate: 90, scale: 0.5 }}
-                            transition={{ duration: 0.3, ease: "anticipate" }}
-                        >
-                            <FiSun className="w-5 h-5" />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+            {/* Track Icons */}
+            <div className="absolute inset-0 flex justify-between items-center px-2 text-xs">
+                <FiSun className={`z-10 transition-colors duration-300 ${isDark ? 'text-slate-500' : 'text-amber-500'}`} />
+                <FiMoon className={`z-10 transition-colors duration-300 ${isDark ? 'text-blue-400' : 'text-slate-400'}`} />
             </div>
 
-            {/* Subtle background glow effect */}
-            <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none
-        ${isDark
-                    ? 'bg-gradient-to-br from-blue-500/10 to-purple-500/10'
-                    : 'bg-gradient-to-br from-amber-500/10 to-orange-500/10'
-                }
-      `} />
-        </motion.button>
+            {/* Sliding Thumb */}
+            <motion.div
+                layout
+                className="w-6 h-6 bg-white rounded-full shadow-md z-20 relative flex items-center justify-center"
+                initial={false}
+                animate={{ x: isDark ? 32 : 0 }}
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+            >
+                {/* Thumb Icon (Optional, maybe just a clean dot or distinct color ring) */}
+                <div className={`w-2 h-2 rounded-full transition-colors duration-300 ${isDark ? 'bg-blue-500' : 'bg-amber-500'}`} />
+            </motion.div>
+        </div>
     );
 };
 

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Invoice</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 0.5in;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: #000;
+            line-height: 1.4;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px; /* Approx A4 print width */
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .subtitle {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .details-grid {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 15px;
+        }
+        .details-left, .details-right {
+            width: 48%;
+        }
+        .section-title {
+            font-weight: bold;
+            text-decoration: underline;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .row {
+            display: flex;
+            margin-bottom: 2px;
+        }
+        .label {
+            width: 120px;
+            font-weight: bold;
+        }
+        .value {
+            flex: 1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            text-align: center;
+        }
+        .money {
+            text-align: right;
+        }
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+        }
+        .totals-table {
+            width: 40%;
+            border: none;
+        }
+        .totals-table td {
+            border: none;
+            padding: 4px 8px;
+        }
+        .totals-table .total-label {
+            text-align: right;
+            font-weight: bold;
+        }
+        .totals-table .total-value {
+            text-align: right;
+            border-bottom: 1px solid #ccc;
+        }
+        .final-total {
+            border-top: 1px solid #000;
+            border-bottom: 3px double #000;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .footer {
+            margin-top: 40px;
+            border-top: 1px solid #000;
+            padding-top: 10px;
+            font-size: 10px;
+            text-align: center;
+        }
+        .words {
+            font-style: italic;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        .payment-mode {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        /* Checkbox stub */
+        .checkbox:before {
+            content: "☐";
+            font-size: 14px;
+            margin-right: 5px;
+        }
+        .checkbox.checked:before {
+            content: "☑";
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="title">{{TITLE}}</div> <!-- TAX INVOICE or NON-TAX INVOICE -->
+            <div class="subtitle">Original / Duplicate</div>
+        </div>
+
+        <!-- Supplier & Purchaser Details -->
+        <div class="details-grid">
+            <div class="details-left">
+                <div class="section-title">SUPPLIER</div>
+                <div style="font-weight: bold; font-size: 14px;">{{SUPPLIER_NAME}}</div>
+                <div>{{SUPPLIER_ADDRESS}}</div>
+                <div class="row"><span class="label">Tel:</span> <span class="value">{{SUPPLIER_TEL}}</span></div>
+                <div class="row"><span class="label">VAT TIN:</span> <span class="value" style="font-weight: bold;">{{SUPPLIER_TIN}}</span></div>
+            </div>
+            <div class="details-right">
+                <div class="section-title">CUSTOMER</div>
+                <div style="font-weight: bold; font-size: 14px;">{{CUSTOMER_NAME}}</div>
+                <div>{{CUSTOMER_ADDRESS}}</div>
+                <div class="row"><span class="label">Tel:</span> <span class="value">{{CUSTOMER_TEL}}</span></div>
+                <div class="row"><span class="label">VAT TIN:</span> <span class="value" style="font-weight: bold;">{{CUSTOMER_TIN}}</span></div>
+            </div>
+        </div>
+
+        <!-- Invoice Meta Data -->
+        <div class="details-grid" style="border-bottom: none;">
+            <div class="details-left">
+                <div class="row"><span class="label">Invoice No:</span> <span class="value" style="font-weight: bold; font-size: 14px;">{{INVOICE_NUMBER}}</span></div>
+                <div class="row"><span class="label">Date:</span> <span class="value">{{INVOICE_DATE}}</span></div>
+            </div>
+            <div class="details-right">
+                <div class="row"><span class="label">Place of Supply:</span> <span class="value">{{PLACE_OF_SUPPLY}}</span></div>
+                <div class="row"><span class="label">Date of Delivery:</span> <span class="value">{{DATE_OF_DELIVERY}}</span></div>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>Description of Goods / Services</th>
+                    <th style="width: 60px;">U/M</th>
+                    <th style="width: 80px;">Qty</th>
+                    <th style="width: 100px;">Unit Price</th>
+                    <th style="width: 120px;">Amount (Excl. VAT)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Loop Items Here -->
+                {{ITEMS_ROWS}}
+                <!-- Example Row:
+                <tr>
+                    <td style="text-align: center;">1</td>
+                    <td>Widget A</td>
+                    <td style="text-align: center;">Nos</td>
+                    <td style="text-align: right;">10</td>
+                    <td class="money">500.00</td>
+                    <td class="money">5,000.00</td>
+                </tr>
+                -->
+            </tbody>
+        </table>
+
+        <!-- Totals -->
+        <div class="totals-section">
+            <table class="totals-table">
+                <tr>
+                    <td class="total-label">Total Value of Supply:</td>
+                    <td class="total-value">{{TOTAL_VALUE}}</td>
+                </tr>
+                <tr>
+                    <td class="total-label">VAT (18%):</td>
+                    <td class="total-value">{{VAT_AMOUNT}}</td>
+                </tr>
+                <tr style="height: 10px;"></tr>
+                <tr>
+                    <td class="total-label final-total">Total Amount (Incl. VAT):</td>
+                    <td class="total-value final-total">{{GRAND_TOTAL}}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Amount In Words -->
+        <div class="words">
+            Amount In Words: {{AMOUNT_IN_WORDS}}
+        </div>
+
+        <!-- Payment Mode -->
+        <div class="payment-mode">
+            <strong>Mode of Payment:</strong>
+            <span class="checkbox {{CHECKED_CASH}}"></span> Cash &nbsp;&nbsp;
+            <span class="checkbox {{CHECKED_BANK}}"></span> Bank Transfer &nbsp;&nbsp;
+            <span class="checkbox {{CHECKED_CARD}}"></span> Card &nbsp;&nbsp;
+            <span class="checkbox {{CHECKED_CHEQUE}}"></span> Cheque
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            Generated by VIS ERP System<br>
+            This is a computer generated invoice.
+        </div>
+    </div>
+</body>
+</html>
