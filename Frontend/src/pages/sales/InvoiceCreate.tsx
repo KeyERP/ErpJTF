@@ -6,8 +6,8 @@ import toast from 'react-hot-toast';
 import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import QRCode from 'qrcode';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 interface InvoiceItem {
     id?: number; // local temp id or db id
@@ -177,57 +177,22 @@ const InvoiceCreate: React.FC = () => {
     };
 
     const handlePrint = async () => {
-        const docSize = items.length <= 5 ? 'a5' : 'a4';
-        const doc = new jsPDF(items.length > 20 ? 'p' : 'l', 'mm', docSize);
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const cust = customers.find(c => c.id == formData.customer_id);
 
-        try {
-            const logoImg = new Image();
-            logoImg.src = '/IT_logo.png';
-            await new Promise((resolve) => {
-                logoImg.onload = resolve;
-                logoImg.onerror = resolve;
-            });
-            doc.addImage(logoImg, 'PNG', 14, 5, 20, 20);
-        } catch (e) {
-            console.error("Logo Error", e);
-        }
-
-        doc.setFontSize(20);
-        doc.text("VIS ERP SYSTEM", 40, 20);
-
-        try {
-            const cust = customers.find(c => c.id == formData.customer_id);
-            let qrText = `INVOICE: ${formData.invoice_number}\n`;
-            qrText += `DATE: ${formData.invoice_date}\n`;
-            qrText += `CUSTOMER: ${cust?.customer_name || 'N/A'}\n\n`;
-            qrText += `--- ITEMS ---\n`;
-
-            items.forEach((item, idx) => {
-                if (item.item_id) {
-                    qrText += `${idx + 1}. ${item.item_name}\n`;
-                    qrText += `   Qty: ${item.quantity} ${item.uom} @ ${item.price.toFixed(2)}\n`;
-                    qrText += `   Total: ${item.total.toFixed(2)}\n`;
-                }
-            });
-
-            qrText += `\n--- SUMMARY ---\n`;
-            qrText += `Subtotal: ${subTotal.toFixed(2)}\n`;
-            qrText += `Discount: ${globalDiscount.toFixed(2)}\n`;
-            qrText += `VAT (18%): ${vatAmount.toFixed(2)}\n`;
-            qrText += `GRAND TOTAL: ${grandTotal.toFixed(2)}`;
-
-            const qrDataUrl = await QRCode.toDataURL(qrText, { width: 300, margin: 1 });
-            const pageWidth = doc.internal.pageSize.width;
-            doc.addImage(qrDataUrl, 'PNG', pageWidth - 35, 5, 30, 30);
-        } catch (e) {
-            console.error("QR Error", e);
-        }
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: 'Invoice',
+            docNumber: formData.invoice_number || 'Provisional',
+            date: formData.invoice_date,
+            customerName: cust?.customer_name,
+            grandTotal: grandTotal.toFixed(2)
+        });
 
         doc.setFontSize(10);
-        const cust = customers.find(c => c.id == formData.customer_id);
-        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, 30);
-        doc.text(`Date: ${formData.invoice_date}`, 14, 35);
-        doc.text(`Invoice #:${formData.invoice_number}`, 14, 40);
+        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
+        doc.text(`Date: ${formData.invoice_date}`, 14, startY + 5);
+        doc.text(`Invoice #:${formData.invoice_number || 'NEW'}`, 14, startY + 10);
 
         const tableColumn = ["Item", "Qty", "Unit", "Price", "Disc %", "Total"];
         const tableRows = items.filter(i => i.item_id).map(item => [
@@ -242,17 +207,19 @@ const InvoiceCreate: React.FC = () => {
         autoTable(doc, {
             head: [tableColumn],
             body: tableRows,
-            startY: 50,
+            startY: startY + 20,
             theme: 'grid',
             styles: { fontSize: 8 },
+            headStyles: { fillColor: [33, 150, 243] }
         });
 
-        const finalY = (doc as any).lastAutoTable.finalY || 50;
+        const finalY = (doc as any).lastAutoTable.finalY || (startY + 20);
         doc.text(`Subtotal: ${subTotal.toFixed(2)}`, 14, finalY + 10);
         doc.text(`Discount: ${globalDiscount.toFixed(2)}`, 14, finalY + 15);
         doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, 14, finalY + 20);
         doc.setFontSize(12);
-        doc.setTextColor(0, 0, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(33, 150, 243);
         doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, finalY + 30);
         doc.setTextColor(0, 0, 0);
 
