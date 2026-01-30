@@ -1,6 +1,6 @@
 // src/components/layout/ThemeToggle.tsx
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../contexts/ThemeContext';
 import { FiSun, FiMoon } from 'react-icons/fi';
 
@@ -16,22 +16,40 @@ const ThemeToggle: React.FC = () => {
             role="button"
             aria-label="Toggle Theme"
         >
-            {/* Track Icons */}
-            <div className="absolute inset-0 flex justify-between items-center px-2 text-xs">
-                <FiSun className={`z-10 transition-colors duration-300 ${isDark ? 'text-slate-500' : 'text-amber-500'}`} />
-                <FiMoon className={`z-10 transition-colors duration-300 ${isDark ? 'text-blue-400' : 'text-slate-400'}`} />
-            </div>
-
-            {/* Sliding Thumb */}
+            {/* Sliding Thumb with Icon Inside */}
             <motion.div
                 layout
-                className="w-6 h-6 bg-white rounded-full shadow-md z-20 relative flex items-center justify-center"
+                className="h-6 w-6 bg-white rounded-full shadow-md z-20 relative flex items-center justify-center overflow-hidden"
                 initial={false}
-                animate={{ x: isDark ? 32 : 0 }}
+                animate={{
+                    x: isDark ? 32 : 0,
+                    rotate: isDark ? 360 : 0
+                }}
                 transition={{ type: "spring", stiffness: 500, damping: 30 }}
             >
-                {/* Thumb Icon (Optional, maybe just a clean dot or distinct color ring) */}
-                <div className={`w-2 h-2 rounded-full transition-colors duration-300 ${isDark ? 'bg-blue-500' : 'bg-amber-500'}`} />
+                <AnimatePresence mode="wait" initial={false}>
+                    {isDark ? (
+                        <motion.div
+                            key="moon"
+                            initial={{ scale: 0, opacity: 0, rotate: 90 }}
+                            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                            exit={{ scale: 0, opacity: 0, rotate: -90 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <FiMoon className="text-blue-500 text-xs" />
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="sun"
+                            initial={{ scale: 0, opacity: 0, rotate: -90 }}
+                            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                            exit={{ scale: 0, opacity: 0, rotate: 90 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <FiSun className="text-amber-500 text-xs" />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </motion.div>
         </div>
     );
