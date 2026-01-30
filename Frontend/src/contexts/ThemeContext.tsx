@@ -30,14 +30,14 @@ interface ThemeContextType {
 // 2️⃣ Properly typed themes
 const themes: Record<string, Theme> = {
   theme_light: {
-    mainBg: "bg-gray-100",
+    mainBg: "bg-gray-50",
     cardBg: "bg-white",
     navbarBg: "bg-white",
-    textPrimary: "text-gray-900", // Darker for visibility
-    textSecondary: "text-gray-700",
-    textLight: "text-gray-500",
-    headingText: "text-black",
-    borderColor: "border-gray-200",
+    textPrimary: "text-slate-900", // Darker for visibility
+    textSecondary: "text-slate-600",
+    textLight: "text-slate-500",
+    headingText: "text-slate-900",
+    borderColor: "border-slate-200",
     chartColors: {
       orange: "#f59e0b",
       green: "#10b981",
@@ -46,19 +46,19 @@ const themes: Record<string, Theme> = {
     },
   },
   theme_dark_pro: {
-    mainBg: "bg-slate-900", // Dark Background
-    cardBg: "bg-white",      // White Cards (User Request)
-    navbarBg: "bg-slate-800",
-    textPrimary: "text-gray-800", // Dark text for white cards
-    textSecondary: "text-gray-600",
-    textLight: "text-gray-400",
+    mainBg: "bg-slate-950", // Deep dark background
+    cardBg: "bg-slate-900",      // Dark cards
+    navbarBg: "bg-slate-900",
+    textPrimary: "text-white", // Light text for dark cards
+    textSecondary: "text-slate-400",
+    textLight: "text-slate-500",
     headingText: "text-white",
-    borderColor: "border-gray-700",
+    borderColor: "border-slate-800",
     chartColors: {
-      orange: "#f97316",
-      green: "#059669",
-      blue: "#06b6d4",
-      red: "#dc2626",
+      orange: "#fb923c",
+      green: "#34d399",
+      blue: "#38bdf8",
+      red: "#f87171",
     },
   },
 };
