@@ -14,6 +14,31 @@ const InvoiceController = {
     ...baseController,
 
     // Override create to handle master-detail insertion and IRD Compliance
+    list: async (req, res) => {
+        try {
+            // Join with customers to get name
+            const query = `
+                SELECT i.*, 
+                       c.customer_name 
+                FROM invoice i
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE i.deleted_at IS NULL
+                ORDER BY i.id DESC
+            `;
+            const [rows] = await db.query(query);
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET INVOICES ERROR:", err);
+            // Fallback for missing 'customers' table or other join issues
+            try {
+                const [rows] = await db.query("SELECT * FROM invoice WHERE deleted_at IS NULL ORDER BY id DESC");
+                res.json({ ok: true, data: rows });
+            } catch (fallbackErr) {
+                res.status(500).json({ ok: false, message: fallbackErr.message });
+            }
+        }
+    },
+
     create: async (req, res) => {
         try {
             console.log("---------------- INVOKING IRD COMPLIANT INVOICE CREATE ----------------");

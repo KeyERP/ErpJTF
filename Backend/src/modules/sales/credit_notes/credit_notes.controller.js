@@ -8,6 +8,16 @@ const baseController = makeBaseController(CreditNotesModel);
 const CreditNotesController = {
     ...baseController,
 
+    list: async (req, res) => {
+        try {
+            const [rows] = await db.query("SELECT * FROM credit_notes WHERE deleted_at IS NULL ORDER BY id DESC");
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET CREDIT NOTES LIST ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
     create: async (req, res) => {
         try {
             const data = req.body;
