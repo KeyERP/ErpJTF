@@ -1,6 +1,12 @@
 {
   "tables": [
     {
+      "Tables_in_vis_erp_db": "balance_order_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "balance_orders"
+    },
+    {
       "Tables_in_vis_erp_db": "bill_types"
     },
     {
@@ -16,7 +22,19 @@
       "Tables_in_vis_erp_db": "customers"
     },
     {
+      "Tables_in_vis_erp_db": "delivery_order_items_detail"
+    },
+    {
+      "Tables_in_vis_erp_db": "delivery_orders"
+    },
+    {
       "Tables_in_vis_erp_db": "departments"
+    },
+    {
+      "Tables_in_vis_erp_db": "dispatch_note_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "dispatch_notes"
     },
     {
       "Tables_in_vis_erp_db": "employees"
@@ -31,7 +49,16 @@
       "Tables_in_vis_erp_db": "invoice"
     },
     {
+      "Tables_in_vis_erp_db": "invoice_applied_taxes"
+    },
+    {
       "Tables_in_vis_erp_db": "invoice_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "material_return_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "material_returns"
     },
     {
       "Tables_in_vis_erp_db": "password_resets"
@@ -43,7 +70,13 @@
       "Tables_in_vis_erp_db": "sections"
     },
     {
+      "Tables_in_vis_erp_db": "special_discounts"
+    },
+    {
       "Tables_in_vis_erp_db": "stock_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_ledger"
     },
     {
       "Tables_in_vis_erp_db": "suppliers"
@@ -196,6 +229,14 @@
       "Extra": ""
     },
     {
+      "Field": "discount_percentage",
+      "Type": "decimal(5,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    },
+    {
       "Field": "discount",
       "Type": "decimal(15,2)",
       "Null": "YES",
@@ -282,6 +323,94 @@
       "Key": "",
       "Default": null,
       "Extra": ""
+    },
+    {
+      "Field": "invoice_type",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "Non-Tax Invoice",
+      "Extra": ""
+    },
+    {
+      "Field": "place_of_supply",
+      "Type": "varchar(100)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "date_of_delivery",
+      "Type": "date",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "supplier_tin",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "purchaser_tin",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "mode_of_payment",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "amount_in_words",
+      "Type": "varchar(512)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "delivery_status",
+      "Type": "enum('Open','Partial','Fulfilled')",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": "Open",
+      "Extra": ""
+    },
+    {
+      "Field": "include_vat",
+      "Type": "tinyint(1)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "1",
+      "Extra": ""
+    },
+    {
+      "Field": "do_id",
+      "Type": "bigint(20) unsigned",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "dispatch_note_id",
+      "Type": "bigint(20) unsigned",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": null,
+      "Extra": ""
     }
   ],
   "invoice_items": [
@@ -312,7 +441,7 @@
     {
       "Field": "item_name",
       "Type": "varchar(255)",
-      "Null": "YES",
+      "Null": "NO",
       "Key": "",
       "Default": null,
       "Extra": ""
@@ -338,7 +467,7 @@
       "Type": "decimal(15,2)",
       "Null": "YES",
       "Key": "",
-      "Default": null,
+      "Default": "0.00",
       "Extra": ""
     },
     {
@@ -395,6 +524,22 @@
       "Null": "YES",
       "Key": "",
       "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "delivered_qty",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    },
+    {
+      "Field": "returned_qty",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
       "Extra": ""
     }
   ]

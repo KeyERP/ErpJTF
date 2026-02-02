@@ -75,8 +75,8 @@ const Employee: React.FC = () => {
       // Payload sanitization
       const payloadData = {
         employee_reg_no: formData.employee_reg_no,
-        epf_no: formData.employee_epf_no,
-        employee_name: formData.employee_fullname,
+        employee_epf_no: formData.employee_epf_no,
+        employee_fullname: formData.employee_fullname,
         employee_name_with_initial: formData.employee_name_with_initial,
         residential_address_line1: formData.residential_address_line1,
         residential_address_line2: formData.residential_address_line2,
@@ -85,8 +85,8 @@ const Employee: React.FC = () => {
         date_of_birth: formData.date_of_birth,
         gender: formData.gender,
         civil_status: formData.civil_status,
-        nic_no: formData.employee_nic_no,
-        mobile_number: formData.employee_mobile_number,
+        employee_nic_no: formData.employee_nic_no,
+        employee_mobile_number: formData.employee_mobile_number,
         employee_residential_phone_number: formData.employee_residential_phone_number,
         employee_email: formData.employee_email,
         employee_type_id: formData.employee_type_id,
