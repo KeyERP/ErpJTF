@@ -5,4 +5,5 @@ module.exports = new BaseModel("invoice", {
     safeOmit: [],
     // autoGen removed: Implementing custom IRD compliant invoice numbering (QQQQ_Month_Sequence) in controller
     // autoGen: { field: "invoice_number", prefix: "INV-", padding: 6 }
+    withAudit: false
 });

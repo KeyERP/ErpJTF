@@ -8,6 +8,16 @@ const baseController = makeBaseController(MaterialReturnModel);
 const MaterialReturnController = {
     ...baseController,
 
+    list: async (req, res) => {
+        try {
+            const [rows] = await db.query("SELECT * FROM material_returns WHERE deleted_at IS NULL ORDER BY id DESC");
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET RETURNS LIST ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
     create: async (req, res) => {
         const connection = await db.getConnection();
         await connection.beginTransaction();

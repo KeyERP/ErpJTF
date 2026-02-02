@@ -9,6 +9,16 @@ const DeliveryOrderController = {
     ...baseController,
 
     // Override create to handle master-detail, fulfillment tracking, and stock ledger
+    list: async (req, res) => {
+        try {
+            const [rows] = await db.query("SELECT * FROM delivery_orders WHERE deleted_at IS NULL ORDER BY id DESC");
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET DO LIST ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
     create: async (req, res) => {
         const connection = await db.getConnection();
         await connection.beginTransaction();
