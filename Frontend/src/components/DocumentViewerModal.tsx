@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
+import { addStandardHeader } from '../utils/pdfHeader';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -55,22 +56,25 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         if (!data) return null;
         const doc = new jsPDF('p', 'mm', 'a4');
 
-        // Header
-        doc.setFontSize(20);
-        doc.text("VIS ERP SYSTEM", 14, 20);
-        doc.setFontSize(10);
-        doc.text(`${docType} Details`, 14, 30);
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: docType,
+            docNumber: data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A',
+            date: data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || 'N/A',
+            customerName: data.customer_id || 'Valued Customer',
+            grandTotal: data.grand_total ? Number(data.grand_total).toFixed(2) : undefined
+        });
 
-        // Basic Info
+        // Basic Info Table
         const info = [
-            [`${docType} No:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A'],
+            [`ID:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || 'N/A'],
             [`Date:`, data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || 'N/A'],
             [`Customer:`, data.customer_id || 'N/A']
         ];
 
         autoTable(doc, {
             body: info,
-            startY: 40,
+            startY: startY,
             theme: 'plain',
             styles: { fontSize: 9 }
         });
@@ -90,14 +94,45 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 head: [tableColumn],
                 body: tableRows,
                 startY: (doc as any).lastAutoTable.finalY + 10,
-                theme: 'grid'
+                theme: 'grid',
+                headStyles: { fillColor: [33, 150, 243] } // Match brand color
             });
         }
 
-        if (data.grand_total) {
-            const finalY = (doc as any).lastAutoTable.finalY + 10;
-            doc.text(`Grand Total: ${Number(data.grand_total).toFixed(2)}`, 14, finalY);
+        const finalY = (doc as any).lastAutoTable.finalY + 10;
+        let currentY = finalY;
+
+        // Breakdown
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+
+        const taxableAmt = (Number(data.sub_total) || 0) - (Number(data.discount) || 0);
+
+        doc.text(`Subtotal: ${Number(data.sub_total || 0).toFixed(2)}`, 14, currentY);
+        currentY += 5;
+
+        if (data.discount) {
+            doc.text(`Discount: ${Number(data.discount).toFixed(2)}`, 14, currentY);
+            currentY += 5;
         }
+
+        if (data.include_vat !== 0) {
+            doc.text(`VAT (18%): ${Number(data.vat_amount || 0).toFixed(2)}`, 14, currentY);
+            currentY += 5;
+        }
+
+        if (data.applied_taxes && data.applied_taxes.length > 0) {
+            data.applied_taxes.forEach((tax: any) => {
+                doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${Number(tax.tax_amount).toFixed(2)}`, 14, currentY);
+                currentY += 5;
+            });
+        }
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(33, 150, 243);
+        doc.text(`Grand Total: ${Number(data.grand_total).toFixed(2)}`, 14, currentY + 5);
+        doc.setTextColor(0, 0, 0);
 
         if (shouldSave) {
             doc.save(`${docType}_${docId}.pdf`);
@@ -220,19 +255,31 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                             {/* Totals */}
                             {(data.grand_total || data.sub_total) && (
                                 <div className="flex justify-end pt-4">
-                                    <div className="w-64 space-y-2">
+                                    <div className="w-72 space-y-2">
                                         {data.sub_total && (
                                             <div className="flex justify-between text-sm">
                                                 <span>Subtotal:</span>
-                                                <span>{Number(data.sub_total).toFixed(2)}</span>
+                                                <span className="font-medium">{Number(data.sub_total).toFixed(2)}</span>
                                             </div>
                                         )}
-                                        {data.vat_amount && (
+                                        {data.discount > 0 && (
+                                            <div className="flex justify-between text-sm text-red-500">
+                                                <span>Discount:</span>
+                                                <span>-{Number(data.discount).toFixed(2)}</span>
+                                            </div>
+                                        )}
+                                        {data.include_vat !== 0 && (
                                             <div className="flex justify-between text-sm">
                                                 <span>VAT (18%):</span>
-                                                <span>{Number(data.vat_amount).toFixed(2)}</span>
+                                                <span className="font-medium">{Number(data.vat_amount || 0).toFixed(2)}</span>
                                             </div>
                                         )}
+                                        {data.applied_taxes?.map((tax: any, idx: number) => (
+                                            <div key={idx} className="flex justify-between text-sm">
+                                                <span>{tax.tax_name} ({tax.tax_rate}%):</span>
+                                                <span className="font-medium">{Number(tax.tax_amount).toFixed(2)}</span>
+                                            </div>
+                                        ))}
                                         {data.grand_total && (
                                             <div className="flex justify-between text-xl font-black text-blue-600 border-t pt-2">
                                                 <span>GRAND TOTAL</span>

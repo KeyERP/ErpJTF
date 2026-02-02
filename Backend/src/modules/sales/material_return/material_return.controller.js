@@ -56,13 +56,43 @@ const MaterialReturnController = {
                 }
             }
 
+            // 3. Automatically Create Credit Note (Reverse Logistics)
+            // Note: Total amount calculation might be needed if not provided in returnData
+            const creditNoteData = {
+                customer_id: returnData.customer_id,
+                linked_invoice_id: returnData.invoice_id || null,
+                return_id: returnId,
+                amount: returnData.total_amount || 0, // Assuming frontend sends this
+                reason: returnData.remarks || "Material Return",
+                status: 'Open',
+                created_by: req.user?.id || null,
+                credit_note_date: new Date().toISOString().slice(0, 10)
+            };
+
+            const [cnResult] = await connection.query(
+                "INSERT INTO credit_notes (customer_id, linked_invoice_id, return_id, credit_note_no, amount, reason, status, created_by, credit_note_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    creditNoteData.customer_id,
+                    creditNoteData.linked_invoice_id,
+                    creditNoteData.return_id,
+                    `CN-RET-${returnId}-${Date.now().toString().slice(-4)}`,
+                    creditNoteData.amount,
+                    creditNoteData.reason,
+                    creditNoteData.status,
+                    creditNoteData.created_by,
+                    creditNoteData.credit_note_date
+                ]
+            );
+
             await connection.commit();
             res.status(201).json({
                 success: true,
-                message: "Material Return processed and stock updated successfully",
+                message: "Material Return processed, stock updated, and Credit Note issued successfully",
                 id: returnId,
-                return_number: result.return_number || returnData.return_number
+                return_number: result.return_number || returnData.return_number,
+                credit_note_id: cnResult.insertId
             });
+
 
         } catch (err) {
             await connection.rollback();

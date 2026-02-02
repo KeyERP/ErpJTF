@@ -1,6 +1,7 @@
 const { makeBaseController } = require("../../master/_shared/base.controller");
 const InvoiceModel = require("./invoice.model");
 const InvoiceItemsModel = require("./invoice_items.model");
+const InvoiceAppliedTaxesModel = require("./invoice_applied_taxes.model");
 const CustomerModel = require("../../master/customer/customer.model");
 const MailService = require("../../../utils/mail.service");
 const db = require("../../../config/db");
@@ -109,30 +110,36 @@ const InvoiceController = {
 
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
-                    // Start of Calculation Logic Validation
-                    if (!item.uom) {
-                        // For Tax Invoice, U/M is mandatory.
-                        if (invoiceData.invoice_type === 'Tax Invoice') {
-                            throw new Error(`Item '${item.item_name || 'Unknown'}' missing Unit of Measure (U/M). Mandatory for Tax Invoice.`);
-                        }
-                    }
                     const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
                     item.total = lineAmount; // Match DB field 'total'
                     totalValueSupply += lineAmount;
                 });
             }
 
+            // VAT Logic
+            const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
             const vatRate = 0.18; // 18%
-            const vatAmount = totalValueSupply * vatRate;
-            const grandTotal = totalValueSupply + vatAmount;
+            const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
+
+            // Dynamic Taxes Logic
+            let totalTaxesAmount = 0;
+            const appliedTaxes = bodyData.applied_taxes || []; // Expecting array of {id, tax_name, tax_rate}
+
+            appliedTaxes.forEach(tax => {
+                const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
+                tax.calculated_amount = taxAmount;
+                totalTaxesAmount += taxAmount;
+            });
+
+            const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
 
             // Assign Calculated Values
             invoiceData.sub_total = totalValueSupply; // Excl VAT
             invoiceData.vat_amount = vatAmount;
+            invoiceData.include_vat = includeVat ? 1 : 0;
             invoiceData.grand_total = grandTotal;
 
             // Generate amount_in_words
-            // Use the updated utility which handles "One Hundred Twenty Thousand" style
             invoiceData.amount_in_words = numberToWords(grandTotal);
 
             // --- 3. INVOICE NUMBER GENERATION ---
@@ -171,56 +178,108 @@ const InvoiceController = {
 
             console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
 
-            // --- 4. DATABASE INSERTION ---
+            // --- 4. DATABASE INSERTION (With Transaction) ---
+            const connection = await db.getConnection();
+            await connection.beginTransaction();
 
-            // Clean up payload fields that might not exist in Invoice table if we didn't run migration
-            // Ideally we should run migration. But assuming we might fallback or need to be safe:
-            // For now, we will TRY to insert. If it fails due to unknown column, we might need to fallback or warn.
-            // But 'invoiceData' contains fields like 'invoice_type', 'supplier_tin'. 
-            // If the DB doesn't have them, this WILL FAIL.
-            // I will implement a safe insert or assume the User will run the SQL script I will provide.
+            try {
+                // Remove temporary fields
+                delete invoiceData.bill_type_id;
+                delete invoiceData.special_discount;
+                delete invoiceData.special_discount_reason;
 
-            // IMPORTANT: Remove temporary fields that are definitely not in DB
-            delete invoiceData.bill_type_id;
-            delete invoiceData.special_discount;
-            delete invoiceData.special_discount_reason;
+                // 1. Create Invoice Header
+                const [result] = await connection.query(
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    [
+                        invoiceData.invoice_number,
+                        invoiceData.customer_id,
+                        invoiceData.invoice_date,
+                        invoiceData.do_id || null,
+                        invoiceData.dispatch_note_id || null,
+                        invoiceData.sub_total,
+                        invoiceData.vat_amount,
+                        invoiceData.grand_total,
+                        invoiceData.amount_in_words,
+                        invoiceData.invoice_type,
+                        invoiceData.purchaser_tin || null,
+                        invoiceData.supplier_tin || null,
+                        invoiceData.payment_mode || null,
+                        invoiceData.place_of_supply || null,
+                        invoiceData.date_of_delivery || null,
+                        new Date()
+                    ]
+                );
+                const invoiceId = result.insertId;
 
-            // Create Invoice Header
-            console.log("STEP 1: Creating Invoice Header...", invoiceData);
+                // 2. Create Items & Update Linked Docs
+                if (items && Array.isArray(items)) {
+                    for (const item of items) {
+                        await connection.query(
+                            "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
+                        );
 
-            // Note: If DB columns (invoice_type, payment_mode etc) are missing, this might fail or ignore them depending on BaseModel implementation.
-            // We assume Schema Update script has run (or will be run).
-            const result = await InvoiceModel.create(invoiceData);
-            const invoiceId = result.id || result.insertId;
-
-            if (!invoiceId) throw new Error("Failed to create invoice header");
-
-            // Create Items
-            if (items && Array.isArray(items)) {
-                for (const item of items) {
-                    await InvoiceItemsModel.create({
-                        ...item,
-                        invoice_id: invoiceId
-                    });
+                        // Update Invoiced Quantity in Source Docs
+                        if (invoiceData.dispatch_note_id) {
+                            await connection.query(
+                                "UPDATE dispatch_note_items SET invoiced_qty = invoiced_qty + ? WHERE dispatch_note_id = ? AND item_id = ?",
+                                [item.quantity, invoiceData.dispatch_note_id, item.item_id]
+                            );
+                        }
+                    }
                 }
+
+                // 3. Status Updates for Source Docs
+                if (invoiceData.dispatch_note_id) {
+                    const [dnItems] = await connection.query(
+                        "SELECT SUM(quantity) as total_qty, SUM(invoiced_qty) as total_invoiced FROM dispatch_note_items WHERE dispatch_note_id = ?",
+                        [invoiceData.dispatch_note_id]
+                    );
+                    const { total_qty, total_invoiced } = dnItems[0];
+                    const status = total_invoiced >= total_qty ? 'Fulfilled' : (total_invoiced > 0 ? 'Partial' : 'Open');
+                    await connection.query("UPDATE dispatch_notes SET status = ? WHERE id = ?", [status, invoiceData.dispatch_note_id]);
+                }
+
+                if (invoiceData.do_id) {
+                    await connection.query("UPDATE delivery_orders SET status = 1 WHERE id = ?", [invoiceData.do_id]);
+                }
+
+                // 4. Create Applied Taxes
+                if (appliedTaxes && Array.isArray(appliedTaxes)) {
+                    for (const tax of appliedTaxes) {
+                        await connection.query(
+                            "INSERT INTO invoice_applied_taxes (invoice_id, tax_id, tax_name, tax_rate, tax_amount) VALUES (?, ?, ?, ?, ?)",
+                            [invoiceId, tax.id, tax.tax_name, tax.tax_rate, tax.calculated_amount]
+                        );
+                    }
+                }
+
+                await connection.commit();
+
+                res.status(201).json({
+                    success: true,
+                    message: "Invoice created successfully",
+                    id: invoiceId,
+                    invoice_number: invoiceData.invoice_number,
+                    amount_in_words: invoiceData.amount_in_words
+                });
+
+                // Email Logic (Async)
+                if (invoiceData.customer_id) {
+                    InvoiceController._sendInvoiceEmail({
+                        ...invoiceData,
+                        invoice_number: invoiceData.invoice_number
+                    }, invoiceData.customer_id).catch(e => console.error("Email Error:", e));
+                }
+
+            } catch (err) {
+                await connection.rollback();
+                throw err;
+            } finally {
+                connection.release();
             }
 
-            // Output Response
-            res.status(201).json({
-                success: true,
-                message: "Invoice created successfully",
-                id: invoiceId,
-                invoice_number: newInvoiceNumber,
-                amount_in_words: invoiceData.amount_in_words
-            });
-
-            // Email Logic (Async)
-            if (invoiceData.customer_id) {
-                InvoiceController._sendInvoiceEmail({
-                    ...invoiceData,
-                    invoice_number: newInvoiceNumber
-                }, invoiceData.customer_id).catch(e => console.error("Email Error:", e));
-            }
 
         } catch (err) {
             console.error("CREATE INVOICE ERROR:", err);
@@ -246,9 +305,13 @@ const InvoiceController = {
             // Fetch items
             const [items] = await db.query("SELECT * FROM invoice_items WHERE invoice_id = ?", [id]);
 
+            // Fetch applied taxes
+            const [applied_taxes] = await db.query("SELECT * FROM invoice_applied_taxes WHERE invoice_id = ?", [id]);
+
             res.json({
                 ...invoice,
-                items
+                items,
+                applied_taxes
             });
 
         } catch (err) {

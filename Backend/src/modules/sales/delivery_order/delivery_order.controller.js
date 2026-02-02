@@ -49,11 +49,34 @@ const DeliveryOrderController = {
                         );
                     }
 
+                    // b2) If linked to a dispatch note, update delivered quantity
+                    if (item.dispatch_note_item_id) {
+                        await connection.query(
+                            "UPDATE dispatch_note_items SET delivered_qty = delivered_qty + ? WHERE id = ?",
+                            [item.quantity, item.dispatch_note_item_id]
+                        );
+                    }
+
                     // c) Record Stock Movement (Stock Out)
-                    await connection.query(
-                        "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'OUT', ?, 'DO', ?, ?)",
-                        [item.item_id, doData.warehouse_id || null, item.quantity, doId, req.user?.id || null]
-                    );
+                    // If created from Dispatch Note, stock was already moved OUT during DN creation. 
+                    // However, DO is the "Actual" delivery. For accounting/inventory accuracy, 
+                    // we might want to distinguish between "Dispatched for delivery" (DN) and "Delivered to Customer" (DO).
+                    // In this ERP, DN seems to be the "Take items from warehouse" step.
+                    // DO is the "Give it to customer" step.
+                    // If we already subtracted from stock during DN, we shouldn't subtract again during DO unless they are distinct steps.
+                    // The user said: "when the sales person taking items from the warehouse for sales they make dispatch note and take the items after we generate delivery order"
+                    // So DN = Stock leaves warehouse. DO = Legal delivery.
+                    // To avoid double-counting, we check if we are creating DO from DN.
+                    if (!doData.dispatch_note_id) {
+                        await connection.query(
+                            "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'OUT', ?, 'DO', ?, ?)",
+                            [item.item_id, doData.warehouse_id || null, item.quantity, doId, req.user?.id || null]
+                        );
+                    } else {
+                        // Just link the movement? Or record a transit movement?
+                        // For simplicity, we assume DN is the "OUT" event. DO just completes the document chain.
+                        console.log(`DO ${doId} created from DN ${doData.dispatch_note_id}. Skipping redundant stock OUT.`);
+                    }
                 }
             }
 
@@ -63,7 +86,7 @@ const DeliveryOrderController = {
             let boNumber = null;
 
             if (doData.invoice_id) {
-                // Check if all items for this invoice are fulfilled
+                // ... (existing invoice fulfillment logic)
                 const [remaining] = await connection.query(
                     "SELECT SUM(quantity - delivered_qty) as total_pending FROM invoice_items WHERE invoice_id = ?",
                     [doData.invoice_id]
@@ -119,6 +142,26 @@ const DeliveryOrderController = {
                     await connection.query("UPDATE balance_orders SET status = 'Closed' WHERE invoice_id = ?", [doData.invoice_id]);
                 }
             }
+
+            // 4. Update Dispatch Note Status if linked
+            if (doData.dispatch_note_id) {
+                const [dnRemaining] = await connection.query(
+                    "SELECT SUM(quantity - delivered_qty) as total_pending FROM dispatch_note_items WHERE dispatch_note_id = ?",
+                    [doData.dispatch_note_id]
+                );
+
+                const dnTotalPending = dnRemaining[0].total_pending || 0;
+                let dnNewStatus = 'Partial';
+                if (dnTotalPending <= 0) {
+                    dnNewStatus = 'Fulfilled';
+                }
+
+                await connection.query(
+                    "UPDATE dispatch_notes SET status = ? WHERE id = ?",
+                    [dnNewStatus, doData.dispatch_note_id]
+                );
+            }
+
 
             await connection.commit();
             res.status(201).json({

@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
+import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck } from 'react-icons/fi';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import QRCode from 'qrcode';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 interface InvoiceItem {
     id?: number; // local temp id or db id
@@ -36,35 +36,52 @@ const InvoiceCreate: React.FC = () => {
     const [billTypes, setBillTypes] = useState<any[]>([]);
     const [viewerOpen, setViewerOpen] = useState(false);
     const [savedInvoiceId, setSavedInvoiceId] = useState<number | string | null>(null);
+    const [isTaxModalOpen, setIsTaxModalOpen] = useState(false);
+
+    const [availableTaxes, setAvailableTaxes] = useState<any[]>([]);
+    const [showTypeModal, setShowTypeModal] = useState(!editId); // Show only for new invoices
 
     // Form State
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
         invoice_date: new Date().toISOString().split('T')[0],
         invoice_number: '', // Backend handles this
+        do_id: '' as string | number,
+        dispatch_note_id: '' as string | number,
         ref_number: '',
         po_number: '',
         payment_terms: '',
         bill_type_id: '',
         status: 1,
-        vat_rate: 18,
+        invoice_type: '' as 'Tax Invoice' | 'Non-Tax Invoice' | '',
+        include_vat: true,
         discount_amount: 0,
         discount_percentage: 0,
     });
+
+    const [appliedTaxes, setAppliedTaxes] = useState<any[]>([]);
 
     const [items, setItems] = useState<InvoiceItem[]>([
         { item_id: '', item_name: '', quantity: 1, uom: '', price: 0, discount_percentage: 0, discount_amount: 0, total: 0 }
     ]);
 
+    const [dispatchNotes, setDispatchNotes] = useState<any[]>([]);
+    const [deliveryOrders, setDeliveryOrders] = useState<any[]>([]);
+
+
     // Load Masters
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, billRes] = await Promise.all([
+                const [custRes, stockRes, billRes, taxRes, dnRes, doRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
                     authenticatedFetch('/api/master/stock-items'),
-                    authenticatedFetch('/api/sales/bill-types')
+                    authenticatedFetch('/api/sales/bill-types'),
+                    authenticatedFetch('/api/master/tax-creations'),
+                    authenticatedFetch('/api/sales/dispatch-notes'),
+                    authenticatedFetch('/api/sales/delivery-orders')
                 ]);
+
 
                 if (custRes.ok) {
                     const data = await custRes.json();
@@ -78,7 +95,20 @@ const InvoiceCreate: React.FC = () => {
                     const data = await billRes.json();
                     setBillTypes(Array.isArray(data) ? data : data.data || []);
                 }
+                if (taxRes.ok) {
+                    const data = await taxRes.json();
+                    setAvailableTaxes(Array.isArray(data) ? data : data.data || []);
+                }
+                if (dnRes.ok) {
+                    const data = await dnRes.json();
+                    setDispatchNotes(Array.isArray(data) ? data : data.data || []);
+                }
+                if (doRes.ok) {
+                    const data = await doRes.json();
+                    setDeliveryOrders(Array.isArray(data) ? data : data.data || []);
+                }
             } catch (err) {
+
                 toast.error("Failed to load master data");
             }
         };
@@ -89,10 +119,79 @@ const InvoiceCreate: React.FC = () => {
     const subTotal = items.reduce((sum, item) => sum + (item.total || 0), 0);
     const globalDiscount = formData.discount_amount > 0 ? Number(formData.discount_amount) : (subTotal * (Number(formData.discount_percentage) || 0) / 100);
     const taxableAmount = subTotal - globalDiscount;
-    const vatAmount = (taxableAmount * (Number(formData.vat_rate) || 0)) / 100;
-    const grandTotal = taxableAmount + vatAmount;
 
-    // Handlers
+    // VAT Logic (18%)
+    const vatAmount = formData.include_vat ? (taxableAmount * 0.18) : 0;
+
+    // Custom Taxes Logic
+    const totalCustomTaxes = appliedTaxes.reduce((sum, tax) => sum + (taxableAmount * (Number(tax.tax_rate) || 0) / 100), 0);
+
+    const grandTotal = taxableAmount + vatAmount + totalCustomTaxes;
+
+    // Load from Dispatch Note
+    const loadDNData = async (dnId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/dispatch-notes/${dnId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    customer_id: data.customer_id || prev.customer_id,
+                    dispatch_note_id: data.id,
+                    do_id: '',
+                    ref_number: `DN: ${data.dn_number}`
+                }));
+
+                const newItems: InvoiceItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: it.pending_qty,
+                    uom: it.uom,
+                    price: 0, // Need to fetch price or manual entry
+                    discount_percentage: 0,
+                    discount_amount: 0,
+                    total: 0
+                }));
+                setItems(newItems);
+                toast.success("Loaded items from Dispatch Note");
+            }
+        } catch (err) {
+            toast.error("Failed to load dispatch note items");
+        }
+    };
+
+    // Load from Delivery Order
+    const loadDOData = async (doId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/delivery-orders/${doId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    customer_id: data.customer_id || prev.customer_id,
+                    do_id: data.id,
+                    dispatch_note_id: '',
+                    ref_number: `DO: ${data.do_number}`,
+                    po_number: data.po_number || prev.po_number
+                }));
+
+                const newItems: InvoiceItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: it.quantity,
+                    uom: it.uom,
+                    price: it.price || 0,
+                    discount_percentage: it.discount_percentage || 0,
+                    discount_amount: it.discount_amount || 0,
+                    total: it.total || 0
+                }));
+                setItems(newItems);
+                toast.success("Loaded items from Delivery Order");
+            }
+        } catch (err) {
+            toast.error("Failed to load delivery order items");
+        }
+    };
     const handleItemChange = (index: number, field: keyof InvoiceItem, value: any) => {
         const newItems = [...items];
         const item = { ...newItems[index] };
@@ -141,6 +240,7 @@ const InvoiceCreate: React.FC = () => {
             const payload = {
                 ...formData,
                 items: items.filter(i => i.item_id),
+                applied_taxes: appliedTaxes,
                 sub_total: subTotal,
                 vat_amount: vatAmount,
                 net_total: taxableAmount,
@@ -177,57 +277,22 @@ const InvoiceCreate: React.FC = () => {
     };
 
     const handlePrint = async () => {
-        const docSize = items.length <= 5 ? 'a5' : 'a4';
-        const doc = new jsPDF(items.length > 20 ? 'p' : 'l', 'mm', docSize);
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const cust = customers.find(c => c.id == formData.customer_id);
 
-        try {
-            const logoImg = new Image();
-            logoImg.src = '/IT_logo.png';
-            await new Promise((resolve) => {
-                logoImg.onload = resolve;
-                logoImg.onerror = resolve;
-            });
-            doc.addImage(logoImg, 'PNG', 14, 5, 20, 20);
-        } catch (e) {
-            console.error("Logo Error", e);
-        }
-
-        doc.setFontSize(20);
-        doc.text("VIS ERP SYSTEM", 40, 20);
-
-        try {
-            const cust = customers.find(c => c.id == formData.customer_id);
-            let qrText = `INVOICE: ${formData.invoice_number}\n`;
-            qrText += `DATE: ${formData.invoice_date}\n`;
-            qrText += `CUSTOMER: ${cust?.customer_name || 'N/A'}\n\n`;
-            qrText += `--- ITEMS ---\n`;
-
-            items.forEach((item, idx) => {
-                if (item.item_id) {
-                    qrText += `${idx + 1}. ${item.item_name}\n`;
-                    qrText += `   Qty: ${item.quantity} ${item.uom} @ ${item.price.toFixed(2)}\n`;
-                    qrText += `   Total: ${item.total.toFixed(2)}\n`;
-                }
-            });
-
-            qrText += `\n--- SUMMARY ---\n`;
-            qrText += `Subtotal: ${subTotal.toFixed(2)}\n`;
-            qrText += `Discount: ${globalDiscount.toFixed(2)}\n`;
-            qrText += `VAT (18%): ${vatAmount.toFixed(2)}\n`;
-            qrText += `GRAND TOTAL: ${grandTotal.toFixed(2)}`;
-
-            const qrDataUrl = await QRCode.toDataURL(qrText, { width: 300, margin: 1 });
-            const pageWidth = doc.internal.pageSize.width;
-            doc.addImage(qrDataUrl, 'PNG', pageWidth - 35, 5, 30, 30);
-        } catch (e) {
-            console.error("QR Error", e);
-        }
+        // Standardized Header with QR
+        const startY = await addStandardHeader(doc, {
+            docType: 'Invoice',
+            docNumber: formData.invoice_number || 'Provisional',
+            date: formData.invoice_date,
+            customerName: cust?.customer_name,
+            grandTotal: grandTotal.toFixed(2)
+        });
 
         doc.setFontSize(10);
-        const cust = customers.find(c => c.id == formData.customer_id);
-        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, 30);
-        doc.text(`Date: ${formData.invoice_date}`, 14, 35);
-        doc.text(`Invoice #:${formData.invoice_number}`, 14, 40);
+        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
+        doc.text(`Date: ${formData.invoice_date}`, 14, startY + 5);
+        doc.text(`Invoice #:${formData.invoice_number || 'NEW'}`, 14, startY + 10);
 
         const tableColumn = ["Item", "Qty", "Unit", "Price", "Disc %", "Total"];
         const tableRows = items.filter(i => i.item_id).map(item => [
@@ -242,18 +307,30 @@ const InvoiceCreate: React.FC = () => {
         autoTable(doc, {
             head: [tableColumn],
             body: tableRows,
-            startY: 50,
+            startY: startY + 20,
             theme: 'grid',
             styles: { fontSize: 8 },
+            headStyles: { fillColor: [33, 150, 243] }
         });
 
-        const finalY = (doc as any).lastAutoTable.finalY || 50;
+        const finalY = (doc as any).lastAutoTable.finalY || (startY + 20);
         doc.text(`Subtotal: ${subTotal.toFixed(2)}`, 14, finalY + 10);
         doc.text(`Discount: ${globalDiscount.toFixed(2)}`, 14, finalY + 15);
-        doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, 14, finalY + 20);
+        if (formData.include_vat) {
+            doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, 14, finalY + 20);
+        }
+
+        let currentY = finalY + 25;
+        appliedTaxes.forEach(tax => {
+            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
+            doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${amt.toFixed(2)}`, 14, currentY);
+            currentY += 5;
+        });
+
         doc.setFontSize(12);
-        doc.setTextColor(0, 0, 255);
-        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, finalY + 30);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(33, 150, 243);
+        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, currentY + 5);
         doc.setTextColor(0, 0, 0);
 
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
@@ -280,10 +357,7 @@ const InvoiceCreate: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/sales/invoices')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
-                        <FiArrowLeft size={24} className={isDark ? 'text-white' : 'text-gray-900'} />
-                    </button>
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>Create Invoice</h1>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>{formData.invoice_type || 'Create'} Invoice</h1>
                 </div>
                 <div className="flex gap-2">
                     <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-500/20">
@@ -297,11 +371,37 @@ const InvoiceCreate: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
+                    <div className="flex flex-col gap-2">
+                        <select
+                            value={String(formData.do_id)}
+                            onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Delivery Order</option>
+                            {deliveryOrders.map(d => (
+                                <option key={d.id} value={d.id}>{d.do_number} (DO)</option>
+                            ))}
+                        </select>
+                        <select
+                            value={String(formData.dispatch_note_id)}
+                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Dispatch Note</option>
+                            {dispatchNotes.map(dn => (
+                                <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id)}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        disabled={!!formData.do_id}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id ? 'opacity-70' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
@@ -309,6 +409,7 @@ const InvoiceCreate: React.FC = () => {
                         ))}
                     </select>
                 </div>
+
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Date</label>
                     <input
@@ -330,6 +431,23 @@ const InvoiceCreate: React.FC = () => {
                             <option key={b.id} value={b.id}>{b.billtype_description}</option>
                         ))}
                     </select>
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Type</label>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice' })}
+                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        >
+                            Tax
+                        </button>
+                        <button
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' })}
+                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Non-Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        >
+                            Non-Tax
+                        </button>
+                    </div>
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>
@@ -444,12 +562,169 @@ const InvoiceCreate: React.FC = () => {
                         <span>Discount Amt:</span>
                         <span className={isDark ? 'text-white' : 'text-gray-900'}>{globalDiscount.toFixed(2)}</span>
                     </div>
+                    <div className={`flex justify-between items-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                        <span>VAT (18%):</span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
+                            <button
+                                onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
+                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
+                            >
+                                <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
+                            </button>
+                        </div>
+                    </div>
+
+                    {formData.invoice_type === 'Tax Invoice' && (
+                        <div className="space-y-3 border-t pt-3 mt-2">
+                            <div className="flex justify-between items-center">
+                                <span className={`text-sm font-semibold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Applied Master Taxes:</span>
+                                <button
+                                    onClick={() => setIsTaxModalOpen(true)}
+                                    className="text-xs bg-blue-600/10 text-blue-600 px-2 py-1 rounded hover:bg-blue-600 hover:text-white transition-all font-bold"
+                                >
+                                    Manage Taxes
+                                </button>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2">
+                                {appliedTaxes.length === 0 ? (
+                                    <span className="text-xs text-gray-500 italic uppercase">No taxes applied</span>
+                                ) : (
+                                    appliedTaxes.map(tax => (
+                                        <div key={tax.id} className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold transition-all ${isDark ? 'bg-blue-900/20 border-blue-500/30 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
+                                            <span>{tax.tax_name} ({tax.tax_rate}%)</span>
+                                            <button onClick={() => setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id))} className="hover:text-red-500">
+                                                <FiX size={12} />
+                                            </button>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            {appliedTaxes.length > 0 && (
+                                <div className="space-y-1 pt-2">
+                                    {appliedTaxes.map(tax => (
+                                        <div key={tax.id} className="flex justify-between text-xs">
+                                            <span className="text-gray-500">{tax.tax_name}:</span>
+                                            <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                {(taxableAmount * (Number(tax.tax_rate) / 100)).toFixed(2)}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     <div className={`border-t pt-3 flex justify-between text-xl font-bold ${isDark ? 'border-gray-700 text-blue-400' : 'border-gray-200 text-blue-600'}`}>
                         <span>Grand Total:</span>
                         <span>{grandTotal.toFixed(2)}</span>
                     </div>
                 </div>
             </div>
+
+            {/* Tax Selection Modal */}
+            {isTaxModalOpen && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                    <div className={`w-full max-w-lg p-0 rounded-2xl shadow-2xl overflow-hidden ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}`}>
+                        <div className={`p-6 border-b flex justify-between items-center ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
+                            <div>
+                                <h3 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Manage Applied Taxes</h3>
+                                <p className="text-xs text-gray-400 mt-1 uppercase font-bold tracking-wider">Select taxes from master module</p>
+                            </div>
+                            <button onClick={() => setIsTaxModalOpen(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
+                                <FiX size={20} className={isDark ? 'text-white' : 'text-gray-900'} />
+                            </button>
+                        </div>
+
+                        <div className="p-6 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                            {availableTaxes.length === 0 ? (
+                                <div className="text-center py-8 text-gray-500 italic">No taxes found in Master. Please create taxes in Master module first.</div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {availableTaxes.map(tax => {
+                                        const isApplied = appliedTaxes.some(t => t.id === tax.id);
+                                        return (
+                                            <div
+                                                key={tax.id}
+                                                onClick={() => {
+                                                    if (isApplied) setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id));
+                                                    else setAppliedTaxes([...appliedTaxes, tax]);
+                                                }}
+                                                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex justify-between items-center ${isApplied ? 'bg-blue-600/10 border-blue-600' : 'bg-transparent border-gray-100 dark:border-gray-800 hover:border-blue-600/50'}`}
+                                            >
+                                                <div>
+                                                    <span className={`block font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{tax.tax_name}</span>
+                                                    <span className="text-xs text-gray-500">{tax.tax_description || 'No description'}</span>
+                                                </div>
+                                                <div className="flex items-center gap-4">
+                                                    <span className="text-lg font-black text-blue-600">{tax.tax_rate}%</span>
+                                                    <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${isApplied ? 'bg-blue-600 border-blue-600 text-white' : 'bg-transparent border-gray-300'}`}>
+                                                        {isApplied && <FiCheck size={14} />}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className={`p-6 border-t ${isDark ? 'border-gray-800 bg-gray-900/50' : 'bg-gray-50'}`}>
+                            <button
+                                onClick={() => setIsTaxModalOpen(false)}
+                                className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 active:scale-[0.98]"
+                            >
+                                Done
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Invoice Type Selection Modal */}
+            {showTypeModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                    <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl transform transition-all ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}`}>
+                        <h2 className={`text-2xl font-bold mb-6 text-center ${isDark ? 'text-white' : 'text-gray-900'}`}>Select Invoice Type</h2>
+                        <div className="grid grid-cols-1 gap-4">
+                            <button
+                                onClick={() => {
+                                    setFormData({ ...formData, invoice_type: 'Tax Invoice' });
+                                    setShowTypeModal(false);
+                                }}
+                                className="group p-6 rounded-xl border-2 border-blue-600/20 hover:border-blue-600 bg-blue-600/5 hover:bg-blue-600 transition-all flex flex-col items-center gap-3 active:scale-95"
+                            >
+                                <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
+                                    <span className="text-2xl font-bold">%</span>
+                                </div>
+                                <div className="text-center">
+                                    <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Tax Invoice</span>
+                                    <span className="text-sm text-gray-500 group-hover:text-blue-100 italic">Apply custom taxes from master</span>
+                                </div>
+                            </button>
+
+                            <button
+                                onClick={() => {
+                                    setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' });
+                                    setShowTypeModal(false);
+                                }}
+                                className="group p-6 rounded-xl border-2 border-gray-200 hover:border-blue-600 bg-gray-50 hover:bg-blue-600 transition-all flex flex-col items-center gap-3 active:scale-95"
+                            >
+                                <div className="w-12 h-12 rounded-full bg-gray-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
+                                    <span className="text-2xl font-bold">📄</span>
+                                </div>
+                                <div className="text-center">
+                                    <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Non-Tax Invoice</span>
+                                    <span className="text-sm text-gray-500 group-hover:text-blue-100 italic">Standard invoice without extra taxes</span>
+                                </div>
+                            </button>
+                        </div>
+                        <p className="mt-6 text-xs text-center text-gray-400">Note: You can toggle VAT inclusion for both types in the summary section.</p>
+                    </div>
+                </div>
+            )}
 
             {viewerOpen && savedInvoiceId && (
                 <DocumentViewerModal

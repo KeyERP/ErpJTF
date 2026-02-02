@@ -9,7 +9,6 @@ import VerifyOTP from './pages/auth/VerifyOTP';
 import ResetPassword from './pages/auth/ResetPassword';
 
 import Dashboard from './pages/dashboard';
-import Sales from './pages/sales';
 import BillTypes from './pages/sales/BillTypes';
 import CustomerPayments from './pages/sales/CustomerPayments';
 import CreditNotes from './pages/sales/CreditNotes';
@@ -22,6 +21,8 @@ import BalanceOrderList from './pages/sales/BalanceOrderList';
 import MaterialReturn from './pages/sales/MaterialReturn';
 import MaterialReturnList from './pages/sales/MaterialReturnList';
 import SpecialDiscountList from './pages/sales/SpecialDiscountList';
+import DispatchNoteList from './pages/sales/DispatchNoteList';
+import DispatchNoteCreate from './pages/sales/DispatchNoteCreate';
 import Customer from './pages/master/customer';
 import Inventory from './pages/inventory';
 import Reports from './pages/reports';
@@ -79,7 +80,7 @@ const App: React.FC = () => {
           <Route element={<RequireAuth />}>
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/sales" element={<Sales />} />
+              <Route path="/sales" element={<Navigate to="/sales/invoices" replace />} />
               <Route path="/sales/bill-types" element={<BillTypes />} />
               <Route path="/sales/customer-payments" element={<CustomerPayments />} />
               <Route path="/sales/credit-notes" element={<CreditNotes />} />
@@ -93,6 +94,8 @@ const App: React.FC = () => {
               <Route path="/sales/material-returns/create" element={<MaterialReturn />} />
               <Route path="/sales/material-returns" element={<MaterialReturnList />} />
               <Route path="/sales/special-discounts" element={<SpecialDiscountList />} />
+              <Route path="/sales/dispatch-notes" element={<DispatchNoteList />} />
+              <Route path="/sales/dispatch-notes/create" element={<DispatchNoteCreate />} />
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
