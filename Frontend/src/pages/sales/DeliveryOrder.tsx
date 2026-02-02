@@ -34,7 +34,9 @@ const DeliveryOrder: React.FC = () => {
     const [viewerOpen, setViewerOpen] = useState(false);
     const [savedDoId, setSavedDoId] = useState<number | string | null>(null);
     const [invoices, setInvoices] = useState<any[]>([]);
+    const [warehouses, setWarehouses] = useState<any[]>([]);
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
+
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
@@ -51,34 +53,24 @@ const DeliveryOrder: React.FC = () => {
         { item_id: '', item_name: '', quantity: 1, uom: '' }
     ]);
 
-    const [warehouses, setWarehouses] = useState<any[]>([]);
+    const [dispatchNotes, setDispatchNotes] = useState<any[]>([]);
 
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, whRes, invRes] = await Promise.all([
+                const [custRes, stockRes, whRes, invRes, dnRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
                     authenticatedFetch('/api/master/stock-items'),
                     authenticatedFetch('/api/master/warehouses'),
-                    authenticatedFetch('/api/sales/invoices')
+                    authenticatedFetch('/api/sales/invoices'),
+                    authenticatedFetch('/api/sales/dispatch-notes')
                 ]);
 
-                if (custRes.ok) {
-                    const data = await custRes.json();
-                    setCustomers(Array.isArray(data) ? data : data.data || []);
-                }
-                if (stockRes.ok) {
-                    const data = await stockRes.json();
-                    setStockItems(Array.isArray(data) ? data : data.data || []);
-                }
-                if (whRes.ok) {
-                    const data = await whRes.json();
-                    setWarehouses(Array.isArray(data) ? data : data.data || []);
-                }
-                if (invRes.ok) {
-                    const data = await invRes.json();
-                    setInvoices(Array.isArray(data) ? data : data.data || []);
-                }
+                if (custRes.ok) setCustomers((await custRes.json()).data || []);
+                if (stockRes.ok) setStockItems((await stockRes.json()).data || []);
+                if (whRes.ok) setWarehouses((await whRes.json()).data || []);
+                if (invRes.ok) setInvoices((await invRes.json()).data || []);
+                if (dnRes.ok) setDispatchNotes((await dnRes.json()).data || []);
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -86,8 +78,7 @@ const DeliveryOrder: React.FC = () => {
         fetchMasters();
     }, []);
 
-    // Load from Invoice if provided
-    // Load from Invoice if provided or selected
+    // Load from Invoice
     const loadInvoiceData = async (invoiceId: string | number) => {
         try {
             const res = await authenticatedFetch(`/api/sales/invoices/pending/${invoiceId}`);
@@ -97,10 +88,10 @@ const DeliveryOrder: React.FC = () => {
                     ...prev,
                     customer_id: data.customer_id,
                     invoice_id: data.id,
+                    dispatch_note_id: '',
                     ref_number: `INV: ${data.invoice_number}`
                 }));
 
-                // Map items
                 const pendingItems: DOItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
@@ -113,26 +104,46 @@ const DeliveryOrder: React.FC = () => {
                 toast.success("Loaded pending items from Invoice");
             }
         } catch (err) {
-            console.error("Error loading invoice:", err);
             toast.error("Failed to load invoice items");
+        }
+    };
+
+    // Load from Dispatch Note
+    const loadDNData = async (dnId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/dispatch-notes/${dnId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    invoice_id: '',
+                    dispatch_note_id: data.id,
+                    warehouse_id: data.warehouse_id || prev.warehouse_id,
+                    ref_number: `DN: ${data.dn_number}`
+                }));
+
+                const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: it.pending_qty,
+                    uom: it.uom,
+                    dispatch_note_item_id: it.id,
+                    pending_qty: it.pending_qty
+                }));
+                setItems(pendingItems);
+                toast.success("Loaded pending items from Dispatch Note");
+            }
+        } catch (err) {
+            toast.error("Failed to load dispatch note items");
         }
     };
 
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');
-        if (invoiceId) {
-            loadInvoiceData(invoiceId);
-        }
+        const dnId = searchParams.get('dn_id');
+        if (invoiceId) loadInvoiceData(invoiceId);
+        else if (dnId) loadDNData(dnId);
     }, [searchParams]);
-
-    const handleInvoiceSelect = (id: string) => {
-        if (!id) {
-            setFormData({ ...formData, invoice_id: '', customer_id: '' });
-            setItems([{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
-            return;
-        }
-        loadInvoiceData(id);
-    };
 
     const handleItemChange = (index: number, field: keyof DOItem, value: any) => {
         const newItems = [...items];
@@ -156,6 +167,7 @@ const DeliveryOrder: React.FC = () => {
     const addItem = () => {
         setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '' }]);
     };
+
 
     const removeItem = (index: number) => {
         if (items.length > 1) {
@@ -258,7 +270,7 @@ const DeliveryOrder: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/sales')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
+                    <button onClick={() => navigate('/dashboard')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
                         <FiArrowLeft size={24} className={isDark ? 'text-white' : 'text-gray-900'} />
                     </button>
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>Delivery Order</h1>
@@ -275,26 +287,39 @@ const DeliveryOrder: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Reference (Required)</label>
-                    <select
-                        value={String(formData.invoice_id)}
-                        onChange={e => handleInvoiceSelect(e.target.value)}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900 border-blue-400 font-bold'}`}
-                    >
-                        <option value="">Select Root Invoice</option>
-                        {invoices.map(inv => (
-                            <option key={inv.id} value={inv.id}>{inv.invoice_number} ({new Date(inv.invoice_date).toLocaleDateString()})</option>
-                        ))}
-                    </select>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
+                    <div className="flex flex-col gap-2">
+                        <select
+                            value={String(formData.invoice_id)}
+                            onChange={e => e.target.value ? loadInvoiceData(e.target.value) : setFormData({ ...formData, invoice_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Invoice</option>
+                            {invoices.map(inv => (
+                                <option key={inv.id} value={inv.id}>{inv.invoice_number} (Inv)</option>
+                            ))}
+                        </select>
+                        <select
+                            value={String(formData.dispatch_note_id)}
+                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Dispatch Note</option>
+                            {dispatchNotes.map(dn => (
+                                <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id)}
-                        disabled
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-900 border-gray-800 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`}
+                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
+                        disabled={!!formData.invoice_id}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70' : ''}`}
                     >
-                        <option value="">Auto-populated</option>
+                        <option value="">Select Customer</option>
                         {customers.map(c => (
                             <option key={c.id} value={c.id}>{c.customer_name}</option>
                         ))}
@@ -315,14 +340,14 @@ const DeliveryOrder: React.FC = () => {
                         value={String(formData.warehouse_id)}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        required
                     >
                         <option value="">Select Warehouse</option>
                         {warehouses.map(w => (
-                            <option key={w.id} value={w.id}>{w.warehouse_name} ({w.warehouse_code})</option>
+                            <option key={w.id} value={w.id}>{w.warehouse_name}</option>
                         ))}
                     </select>
                 </div>
+
                 <div className="md:col-span-3">
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
                     <textarea
@@ -354,8 +379,9 @@ const DeliveryOrder: React.FC = () => {
                                         value={item.item_id}
                                         disabled={!!formData.invoice_id}
                                         onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70 grayscale' : ''}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70' : ''}`}
                                     >
+
                                         <option value="">Select Item</option>
                                         {stockItems.map(s => (
                                             <option key={s.id} value={s.id}>{s.description} ({s.stock_number})</option>
