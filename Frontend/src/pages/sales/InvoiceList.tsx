@@ -11,6 +11,7 @@ const columns = [
     { id: 'invoice_number', label: 'Invoice No', type: 'document' as const },
     { id: 'customer_id', label: 'Customer ID', type: 'string' as const }, // Display ID for now, ideally Name via join in backend or logic here
     { id: 'invoice_date', label: 'Date', type: 'date' as const },
+    { id: 'invoice_type', label: 'Type', type: 'string' as const },
     { id: 'grand_total', label: 'Total', type: 'number' as const },
     { id: 'status', label: 'Status', type: 'number' as const }, // 1=Paid, etc.
     { id: 'created_by', label: 'Created By', type: 'number' as const },

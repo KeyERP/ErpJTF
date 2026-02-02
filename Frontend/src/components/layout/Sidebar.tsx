@@ -226,7 +226,7 @@ const Sidebar: React.FC = () => {
                 >
                   <div className="flex items-center gap-3">
                     <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
-                    <span className="font-semibold text-sm">Supply</span>
+                    <span className="font-semibold text-sm">Logistics</span>
                   </div>
                   <FiChevronRight className={`transition-transform duration-300 ${isSupplyOpen ? 'rotate-90' : ''}`} />
                 </button>
@@ -240,7 +240,8 @@ const Sidebar: React.FC = () => {
                       className="ml-6 mt-1 space-y-1 overflow-hidden"
                     >
                       {[
-                        { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiTruck },
+                        { to: "/sales/dispatch-notes", label: "Dispatch Notes", icon: FiTruck },
+                        { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiList },
                         { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList },
                         { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw },
                       ].map((item) => (
