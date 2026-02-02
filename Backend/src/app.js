@@ -72,6 +72,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/master", masterRoutes);
 app.use("/api/sales", salesRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/reports", require("./modules/reports/reports.routes"));
 
 app.use(notFound);
 app.use(errorHandler);
