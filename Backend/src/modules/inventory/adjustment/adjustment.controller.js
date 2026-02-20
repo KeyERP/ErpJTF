@@ -8,12 +8,14 @@ exports.createAdjustment = async (req, res) => {
         const userId = req.user.id;
 
         // 1. Create Header
-        const adjustmentId = await adjustmentModel.create({
+        const result = await adjustmentModel.create({
             warehouse_id,
             reason_code,
             status: status || 1, // Draft
             created_by: userId
         });
+
+        const adjustmentId = result.id;
 
         // 2. Create Items
         if (items && items.length > 0) {

@@ -8,7 +8,7 @@ exports.createGRN = async (req, res) => {
         const userId = req.user ? req.user.id : null;
 
         // 1. Create Header
-        const grnId = await grnModel.create({
+        const grnResult = await grnModel.create({
             supplier_id,
             warehouse_id,
             po_number,
@@ -16,6 +16,8 @@ exports.createGRN = async (req, res) => {
             status: status || 1, // Default Draft
             created_by: userId
         });
+
+        const grnId = grnResult.id;
 
         // 2. Create Items
         if (items && items.length > 0) {

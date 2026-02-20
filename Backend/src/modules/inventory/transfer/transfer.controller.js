@@ -7,12 +7,14 @@ exports.createTransfer = async (req, res) => {
         const { from_warehouse_id, to_warehouse_id, items } = req.body;
         const userId = req.user.id;
 
-        const transferId = await transferModel.create({
+        const result = await transferModel.create({
             from_warehouse_id,
             to_warehouse_id,
             status: 1, // Draft
             created_by: userId
         });
+
+        const transferId = result.id;
 
         if (items && items.length > 0) {
             for (const item of items) {

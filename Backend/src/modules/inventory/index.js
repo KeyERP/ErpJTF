@@ -13,8 +13,10 @@ router.use("/adjustment", adjustmentRoutes);
 router.use("/transfer", transferRoutes);
 router.use("/dashboard", dashboardRoutes);
 
+const verifyToken = require("../../middlewares/auth.middleware");
+
 // Add balances endpoint
-router.get('/balances', async (req, res) => {
+router.get('/balances', verifyToken, async (req, res) => {
     try {
         const query = `
             SELECT 
