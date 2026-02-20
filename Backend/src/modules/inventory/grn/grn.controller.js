@@ -58,6 +58,7 @@ exports.getAllGRNs = async (req, res) => {
         const grns = await grnModel.findAll();
         res.status(200).json(grns);
     } catch (error) {
+        console.error("Error fetching GRNs:", error);
         res.status(500).json({ error: "Failed to fetch GRNs" });
     }
 };
@@ -72,6 +73,7 @@ exports.getGRNById = async (req, res) => {
         // For now, returning header only or need to implement getItems
         res.status(200).json(grn);
     } catch (error) {
+        console.error("Error fetching GRN:", error);
         res.status(500).json({ error: "Failed to fetch GRN" });
     }
 };

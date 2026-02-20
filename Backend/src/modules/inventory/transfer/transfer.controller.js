@@ -103,6 +103,7 @@ exports.getAllTransfers = async (req, res) => {
         const transfers = await transferModel.findAll();
         res.status(200).json(transfers);
     } catch (error) {
+        console.error("Error fetching transfers:", error);
         res.status(500).json({ error: "Failed to fetch transfers" });
     }
 };

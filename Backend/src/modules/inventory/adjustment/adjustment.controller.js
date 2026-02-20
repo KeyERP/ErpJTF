@@ -81,6 +81,7 @@ exports.getAllAdjustments = async (req, res) => {
         const adjustments = await adjustmentModel.findAll();
         res.status(200).json(adjustments);
     } catch (error) {
+        console.error("Error fetching adjustments:", error);
         res.status(500).json({ error: "Failed to fetch adjustments" });
     }
 };

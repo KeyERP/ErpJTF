@@ -48,17 +48,9 @@ const Adjustments: React.FC = () => {
         <div className={`${theme.mainBg} min-h-screen p-6`}>
             <div className="flex justify-between items-center mb-6">
                 <h2 className={`text-2xl font-bold ${theme.headingText}`}>Stock Adjustments</h2>
-                <div className="flex gap-2">
-                    <button
-                        onClick={handleAdd}
-                        className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20"
-                    >
-                        <FiPlus /> New Adjustment
-                    </button>
-                    <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard">
-                        <FiHome className="w-6 h-6" />
-                    </Link>
-                </div>
+                <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard">
+                    <FiHome className="w-6 h-6" />
+                </Link>
             </div>
 
             <DataTable
