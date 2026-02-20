@@ -42,7 +42,8 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData) => {
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(100, 100, 100);
-    doc.text(`${data.docType} Document`, 40, 28);
+    const title = data.docType.toUpperCase().includes('INVOICE') ? data.docType.toUpperCase() : `${data.docType} Document`;
+    doc.text(title, 40, 28);
 
     // 4. Generate and Add QR Code
     try {

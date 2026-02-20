@@ -83,6 +83,54 @@ class BaseModel {
     }
   }
 
+  async findWhere(filters = {}) {
+    try {
+      const selectFields = [`t.*`];
+      const joins = [];
+
+      if (this.withAudit) {
+        selectFields.push(
+          `creator.name as created_by_name`,
+          `updater.name as updated_by_name`,
+          `deleter.name as deleted_by_name`
+        );
+        joins.push(
+          `LEFT JOIN users creator ON t.created_by = creator.id`,
+          `LEFT JOIN users updater ON t.updated_by = updater.id`,
+          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
+        );
+      }
+
+      let query = `
+        SELECT ${selectFields.join(", ")}
+        FROM \`${this.table}\` t
+        ${joins.join("\n")}
+      `;
+
+      const conditions = [];
+      const values = [];
+
+      if (this.withSoftDelete) {
+        conditions.push(`t.deleted_at IS NULL`);
+      }
+
+      for (const [key, value] of Object.entries(filters)) {
+        conditions.push(`t.\`${key}\` = ?`);
+        values.push(value);
+      }
+
+      if (conditions.length > 0) {
+        query += ` WHERE ${conditions.join(" AND ")}`;
+      }
+
+      const [rows] = await db.query(query, values);
+      return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
+    } catch (err) {
+      console.error(`[BaseModel] DB Error in findWhere (${this.table}):`, err.message);
+      throw err;
+    }
+  }
+
   async findById(id) {
     try {
       const selectFields = [`t.*`];

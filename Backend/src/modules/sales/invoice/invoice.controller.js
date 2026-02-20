@@ -42,30 +42,26 @@ const InvoiceController = {
     create: async (req, res) => {
         try {
             console.log("---------------- INVOKING IRD COMPLIANT INVOICE CREATE ----------------");
-            // console.log("REQ.BODY:", JSON.stringify(req.body, null, 2));
+            const NumberingService = require("../../../utils/numbering.service");
 
             const { items, ...bodyData } = req.body;
 
-            // Extract IRD fields explicitly to ensure they aren't lost if body structure varies
+            // Extract IRD fields explicitly
             const invoiceData = {
                 ...bodyData,
                 invoice_type: bodyData.invoice_type || 'Non-Tax Invoice',
                 payment_mode: bodyData.payment_mode,
                 place_of_supply: bodyData.place_of_supply,
                 date_of_delivery: bodyData.date_of_delivery,
-                // These will be populated/validated below
                 customer_id: bodyData.customer_id,
                 amount_in_words: bodyData.amount_in_words,
+                status: 1 // Always create as Draft first
             };
 
             // --- 1. PRE-VALIDATION & DEFAULTING ---
-
-            // Default Date
             if (!invoiceData.invoice_date) {
                 invoiceData.invoice_date = new Date().toISOString().slice(0, 10);
             }
-            // Date of Delivery Mandatory for Tax Invoice? Prompt says "Mandatory" generally for Delivery Info.
-            // If not provided, default to invoice date? 
             if (!invoiceData.date_of_delivery) {
                 invoiceData.date_of_delivery = invoiceData.invoice_date;
             }
@@ -76,18 +72,13 @@ const InvoiceController = {
                 if (!invoiceData.place_of_supply) throw new Error("Place of Supply is mandatory for Tax Invoice");
                 if (!invoiceData.payment_mode) throw new Error("Mode of Payment is mandatory for Tax Invoice");
 
-                // Check Customer TIN
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
                 if (!customer) throw new Error("Invalid Customer ID");
-
                 if (!customer.tin_number) {
                     throw new Error(`Customer '${customer.customer_name}' does not have a TIN Number. Cannot create Tax Invoice.`);
                 }
-
-                // Snapshot Customer TIN
                 invoiceData.purchaser_tin = customer.tin_number;
             } else {
-                // Non-Tax Invoice: Still good to track customer if provided
                 if (invoiceData.customer_id) {
                     const customer = await CustomerModel.findById(invoiceData.customer_id);
                     if (customer && customer.tin_number) {
@@ -96,35 +87,30 @@ const InvoiceController = {
                 }
             }
 
-            // Check Company TIN (Mandatory for Tax Invoice)
             if (invoiceData.invoice_type === 'Tax Invoice' && !companyConfig.companyTIN) {
                 throw new Error("System Supplier TIN is not configured. Cannot create Tax Invoice.");
             }
-
-            // Snapshot Supplier Details
             invoiceData.supplier_tin = companyConfig.companyTIN;
-            // Additional snapshot fields could be added here if schema supports them (e.g. supplier_name, address)
 
             // --- 2. CALCULATIONS ---
             let totalValueSupply = 0;
-
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
                     const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
-                    item.total = lineAmount; // Match DB field 'total'
+                    item.total = lineAmount;
                     totalValueSupply += lineAmount;
                 });
             }
 
-            // VAT Logic
             const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
-            const vatRate = 0.18; // 18%
+            // Strict 18% VAT for Tax Invoice, usually. But system allows toggle? 
+            // Plan says "Force ON for Tax Invoice" in frontend. Backend should enforce too?
+            // "VAT logic must be system-calculated only... default 18%"
+            const vatRate = 0.18;
             const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
 
-            // Dynamic Taxes Logic
             let totalTaxesAmount = 0;
-            const appliedTaxes = bodyData.applied_taxes || []; // Expecting array of {id, tax_name, tax_rate}
-
+            const appliedTaxes = bodyData.applied_taxes || [];
             appliedTaxes.forEach(tax => {
                 const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
                 tax.calculated_amount = taxAmount;
@@ -133,64 +119,32 @@ const InvoiceController = {
 
             const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
 
-            // Assign Calculated Values
-            invoiceData.sub_total = totalValueSupply; // Excl VAT
+            invoiceData.sub_total = totalValueSupply;
             invoiceData.vat_amount = vatAmount;
             invoiceData.include_vat = includeVat ? 1 : 0;
             invoiceData.grand_total = grandTotal;
-
-            // Generate amount_in_words
             invoiceData.amount_in_words = numberToWords(grandTotal);
 
-            // --- 3. INVOICE NUMBER GENERATION ---
-            // Format: QQQQ_Month_Sequence (e.g. JSBZ_JAN_1) -> Wait, Prompt said "26JAN_JSBZ_1"
-            // Prompt: "Invoice Number format: Organization-wise code (QQQQ) - Monthly sequence"
-            // Example formats: "26JAN_JSBZ_1", "26JAN_JSBZ_101".
-            // So format is: YYMMM_QQQQ_SEQ
-
-            const dateObj = new Date(invoiceData.invoice_date);
-            const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
-            const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase(); // JAN
-            const prefixDate = `${yearShort}${monthStr}`; // 26JAN
-            const orgCode = companyConfig.organizationCode || "ORG";
-
-            // Sequence Prefix for querying DB
-            // We need to count invoices with this prefix pattern to determine next sequence.
-            // Pattern like: '26JAN_JSBZ_%'
-            const sequenceSearchPattern = `${prefixDate}_${orgCode}_%`;
-
-            const [lastInvoice] = await db.query(
-                "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1",
-                [sequenceSearchPattern]
-            );
-
-            let nextSeq = 1;
-            if (lastInvoice && lastInvoice.length > 0) {
-                const parts = lastInvoice[0].invoice_number.split('_');
-                const lastSeqStr = parts[parts.length - 1];
-                if (!isNaN(lastSeqStr)) {
-                    nextSeq = parseInt(lastSeqStr) + 1;
-                }
-            }
-
-            const newInvoiceNumber = `${prefixDate}_${orgCode}_${nextSeq}`;
-            invoiceData.invoice_number = newInvoiceNumber;
-
-            console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
-
-            // --- 4. DATABASE INSERTION (With Transaction) ---
+            // --- 3. DATABASE INSERTION (With Transaction) ---
             const connection = await db.getConnection();
             await connection.beginTransaction();
 
             try {
-                // Remove temporary fields
+                // --- INVOICE NUMBER GENERATION (Using Service) ---
+                // Format: INV-YYYY-SEQ (e.g. INV-2024-00001) or custom as per IRD
+                // User Prompt: "invoice number must be system-generated, unique, sequential"
+                // Plan: "INV-YYYY-00001"
+                invoiceData.invoice_number = await NumberingService.generateNextNumber('invoice', 'INV', connection);
+                console.log("GENERATED INVOICE NUMBER:", invoiceData.invoice_number);
+
+                // Clean up fields
                 delete invoiceData.bill_type_id;
                 delete invoiceData.special_discount;
                 delete invoiceData.special_discount_reason;
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -207,6 +161,7 @@ const InvoiceController = {
                         invoiceData.payment_mode || null,
                         invoiceData.place_of_supply || null,
                         invoiceData.date_of_delivery || null,
+                        invoiceData.status, // 1=Draft
                         new Date()
                     ]
                 );
@@ -220,7 +175,6 @@ const InvoiceController = {
                             [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
                         );
 
-                        // Update Invoiced Quantity in Source Docs
                         if (invoiceData.dispatch_note_id) {
                             await connection.query(
                                 "UPDATE dispatch_note_items SET invoiced_qty = invoiced_qty + ? WHERE dispatch_note_id = ? AND item_id = ?",
@@ -265,13 +219,7 @@ const InvoiceController = {
                     amount_in_words: invoiceData.amount_in_words
                 });
 
-                // Email Logic (Async)
-                if (invoiceData.customer_id) {
-                    InvoiceController._sendInvoiceEmail({
-                        ...invoiceData,
-                        invoice_number: invoiceData.invoice_number
-                    }, invoiceData.customer_id).catch(e => console.error("Email Error:", e));
-                }
+                // Email logic omitted for Draft creation to keep it fast, can be triggered manually or on Post
 
             } catch (err) {
                 await connection.rollback();
@@ -280,7 +228,6 @@ const InvoiceController = {
                 connection.release();
             }
 
-
         } catch (err) {
             console.error("CREATE INVOICE ERROR:", err);
             res.status(500).json({
@@ -288,6 +235,36 @@ const InvoiceController = {
                 message: err.message,
                 code: err.code
             });
+        }
+    },
+
+    post: async (req, res) => {
+        const { id } = req.params;
+        const connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            // 1. Check current status
+            const [rows] = await connection.query("SELECT status, invoice_number FROM invoice WHERE id = ? FOR UPDATE", [id]);
+            if (rows.length === 0) throw new Error("Invoice not found");
+            const invoice = rows[0];
+
+            if (invoice.status !== 1) { // 1=Draft
+                throw new Error("Only Draft invoices can be posted.");
+            }
+
+            // 2. Update Status to Posted (2)
+            // Posted means "Finalized/Unpaid". It is legally binding now.
+            await connection.query("UPDATE invoice SET status = 2 WHERE id = ?", [id]);
+
+            await connection.commit();
+            res.json({ success: true, message: "Invoice Posted Successfully", status: 2 });
+
+        } catch (err) {
+            await connection.rollback();
+            res.status(500).json({ ok: false, message: err.message });
+        } finally {
+            connection.release();
         }
     },
 

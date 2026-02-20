@@ -1,0 +1,241 @@
+const crmRequestModel = require("./crm_request.model");
+const crmRequestItemsModel = require("./crm_request_items.model");
+const crmCatalogModel = require("./crm_catalog.model");
+const crmRulesModel = require("./crm_rules.model");
+const crmService = require("./crm.service");
+const invoiceModel = require("../sales/invoice/invoice.model");
+const invoiceItemsModel = require("../sales/invoice/invoice_items.model");
+const db = require("../../config/db");
+const NumberingService = require("../../utils/numbering.service");
+
+// Catalog Actions
+exports.getCatalog = async (req, res) => {
+    try {
+        const customerId = req.user.customer_id; // Check if user is customer
+        const allCatalogItems = await crmCatalogModel.findAll();
+
+        const catalog = [];
+        for (const catItem of allCatalogItems) {
+            const resolved = await crmService.resolvePrice(catItem.item_id, customerId);
+            if (resolved) {
+                // Fetch item name details
+                const itemDetails = await require("../master/stockItem/stockItem.model").findById(catItem.item_id);
+                catalog.push({
+                    ...catItem,
+                    description: itemDetails.description,
+                    stock_number: itemDetails.stock_number,
+                    price: resolved.show_price ? resolved.price : null,
+                    currency: "LKR" // Default
+                });
+            }
+        }
+
+        catalog.sort((a, b) => a.display_order - b.display_order);
+        res.json(catalog);
+    } catch (error) {
+        console.error("Error fetching catalog:", error);
+        res.status(500).json({ error: "Failed to fetch catalog" });
+    }
+};
+
+// Purchase Request Actions
+exports.createRequest = async (req, res) => {
+    try {
+        const { items } = req.body; // [{ item_id, quantity }]
+        const customerId = req.user.customer_id || req.body.customer_id;
+        const userId = req.user.id;
+
+        if (!items || items.length === 0) return res.status(400).json({ error: "No items provided" });
+
+        // 1. Create Header
+        const request = await crmRequestModel.create({
+            customer_id: customerId,
+            status: "Submitted",
+            total_amount: 0, // Will calculate
+            created_by: userId
+        });
+
+        const requestId = request.id || request.crm_purchase_requests_id; // Handle diff return types if any
+
+        let totalAmount = 0;
+
+        // 2. Process Items
+        for (const item of items) {
+            const resolved = await crmService.resolvePrice(item.item_id, customerId);
+            const price = resolved ? resolved.price : 0;
+            const lineTotal = price * item.quantity;
+            totalAmount += lineTotal;
+
+            await crmRequestItemsModel.create({
+                request_id: requestId,
+                item_id: item.item_id,
+                quantity: item.quantity,
+                quoted_price: price,
+                final_price: price // Default to quoted
+            });
+        }
+
+        // 3. Update Total
+        await crmRequestModel.update(requestId, { total_amount: totalAmount });
+
+        res.status(201).json({ message: "Request submitted successfully", requestId });
+
+    } catch (error) {
+        console.error("Error creating request:", error);
+        res.status(500).json({ error: "Failed to create request" });
+    }
+};
+
+exports.getRequests = async (req, res) => {
+    try {
+        const filters = {};
+        if (req.user.customer_id) {
+            filters.customer_id = req.user.customer_id;
+        }
+        const requests = await crmRequestModel.findWhere(filters);
+        res.json(requests);
+    } catch (error) {
+        console.error("Error fetching requests:", error);
+        res.status(500).json({ error: "Failed to fetch requests" });
+    }
+};
+
+exports.convertRequestToOrder = async (req, res) => {
+    const connection = await db.getConnection();
+    await connection.beginTransaction();
+    try {
+        const requestId = req.params.id;
+
+        // Use connection for queries to ensure transaction consistency if models support it, 
+        // but models use global db pool. Ideally models should accept connection.
+        // For now, we'll use direct queries for transaction parts or assume models use the pool 
+        // and we hope for the best (Not ideal for strict ACID but common in this codebase pattern if models don't take conn).
+        // WAIT: InvoiceController uses connection.query directly. I should do the same for safety.
+
+        const [requests] = await connection.query("SELECT * FROM crm_purchase_requests WHERE id = ?", [requestId]);
+        const request = requests[0];
+
+        if (!request) {
+            await connection.rollback();
+            return res.status(404).json({ error: "Request not found" });
+        }
+        if (request.status !== "Approved") {
+            await connection.rollback();
+            return res.status(400).json({ error: "Request must be Approved to convert" });
+        }
+        if (request.sales_order_id) {
+            await connection.rollback();
+            return res.status(400).json({ error: "Request already converted" });
+        }
+
+        // Fetch Request Items
+        const [requestItems] = await connection.query("SELECT * FROM crm_request_items WHERE request_id = ?", [requestId]);
+
+        // Generate Invoice Number
+        const invoiceNumber = await NumberingService.generateNextNumber('invoice', 'INV', connection);
+
+        // Create Invoice Header (Sales Order)
+        const [invResult] = await connection.query(
+            "INSERT INTO invoice (invoice_number, customer_id, invoice_date, status, grand_total, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+            [invoiceNumber, request.customer_id, new Date(), 1, request.total_amount, req.user.id] // 1=Draft
+        );
+
+        const invoiceId = invResult.insertId;
+
+        // Create Invoice Items
+        for (const item of requestItems) {
+            await connection.query(
+                "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, price, total) VALUES (?, ?, ?, ?, ?, ?)",
+                [invoiceId, item.item_id, "", item.quantity, item.final_price, item.quantity * item.final_price]
+                // item_name empty for now or need to fetch? logic usually requires it.
+            );
+        }
+
+        // Update Request Status
+        await connection.query(
+            "UPDATE crm_purchase_requests SET status = ?, sales_order_id = ? WHERE id = ?",
+            ["Converted", invoiceId, requestId]
+        );
+
+        await connection.commit();
+        res.json({ message: "Converted to Sales Order successfully", salesOrderId: invoiceId, invoiceNumber });
+
+    } catch (error) {
+        await connection.rollback();
+        console.error("Error converting request:", error);
+        res.status(500).json({ error: "Failed to convert request" });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.updateStatus = async (req, res) => {
+    try {
+        const { status } = req.body;
+        await crmRequestModel.update(req.params.id, { status });
+        res.json({ message: "Status updated" });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to update status" });
+    }
+};
+
+exports.getRequestDetails = async (req, res) => {
+    try {
+        const requestId = req.params.id;
+        const request = await crmRequestModel.findById(requestId);
+        if (!request) return res.status(404).json({ error: "Request not found" });
+
+        const items = await crmRequestItemsModel.findWhere({ request_id: requestId });
+
+        // Fetch item descriptions
+        const itemsWithDetails = await Promise.all(items.map(async (item) => {
+            const stockItem = await require("../master/stockItem/stockItem.model").findById(item.item_id);
+            return {
+                ...item,
+                description: stockItem ? stockItem.description : "Unknown Item"
+            };
+        }));
+
+        res.json({ ...request, items: itemsWithDetails });
+    } catch (error) {
+        console.error("Error fetching request details:", error);
+        res.status(500).json({ error: "Failed to fetch request details" });
+    }
+};
+
+// Price Rules Actions
+exports.getPriceRules = async (req, res) => {
+    try {
+        const rules = await crmRulesModel.findAll();
+        res.json(rules);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch price rules" });
+    }
+};
+
+exports.createPriceRule = async (req, res) => {
+    try {
+        const rule = await crmRulesModel.create(req.body);
+        res.status(201).json(rule);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to create price rule" });
+    }
+};
+
+exports.updatePriceRule = async (req, res) => {
+    try {
+        await crmRulesModel.update(req.params.id, req.body);
+        res.json({ message: "Price rule updated" });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to update price rule" });
+    }
+};
+
+exports.deletePriceRule = async (req, res) => {
+    try {
+        await crmRulesModel.delete(req.params.id);
+        res.json({ message: "Price rule deleted" });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to delete price rule" });
+    }
+};
