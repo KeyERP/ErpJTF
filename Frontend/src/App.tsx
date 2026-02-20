@@ -24,7 +24,18 @@ import SpecialDiscountList from './pages/sales/SpecialDiscountList';
 import DispatchNoteList from './pages/sales/DispatchNoteList';
 import DispatchNoteCreate from './pages/sales/DispatchNoteCreate';
 import Customer from './pages/master/customer';
-import Inventory from './pages/inventory';
+
+import Catalog from './pages/crm/Catalog';
+import Requests from './pages/crm/Requests';
+import PriceRules from './pages/crm/PriceRules';
+
+import StockBalanceList from './pages/inventory/StockBalanceList';
+import GRN from './pages/inventory/GRN';
+import GRNCreate from './pages/inventory/GRNCreate';
+import Adjustments from './pages/inventory/Adjustments';
+import AdjustmentCreate from './pages/inventory/AdjustmentCreate';
+import Transfers from './pages/inventory/Transfers';
+import TransferCreate from './pages/inventory/TransferCreate';
 import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
@@ -96,7 +107,22 @@ const App: React.FC = () => {
               <Route path="/sales/special-discounts" element={<SpecialDiscountList />} />
               <Route path="/sales/dispatch-notes" element={<DispatchNoteList />} />
               <Route path="/sales/dispatch-notes/create" element={<DispatchNoteCreate />} />
-              <Route path="/inventory" element={<Inventory />} />
+
+              <Route path="/inventory" element={<Navigate to="/inventory/balances" replace />} />
+              <Route path="/inventory/balances" element={<StockBalanceList />} />
+              <Route path="/inventory/grn" element={<GRN />} />
+              <Route path="/inventory/grn/create" element={<GRNCreate />} />
+              <Route path="/inventory/adjustments" element={<Adjustments />} />
+              <Route path="/inventory/adjustments/create" element={<AdjustmentCreate />} />
+              <Route path="/inventory/transfers" element={<Transfers />} />
+              <Route path="/inventory/transfers/create" element={<TransferCreate />} />
+
+              {/* CRM Routes */}
+              <Route path="/crm" element={<Navigate to="/crm/catalog" replace />} />
+              <Route path="/crm/catalog" element={<Catalog />} />
+              <Route path="/crm/requests" element={<Requests />} />
+              <Route path="/crm/price-rules" element={<PriceRules />} />
+
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}

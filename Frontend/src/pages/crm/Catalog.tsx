@@ -1,0 +1,334 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { useTheme } from '../../contexts/ThemeContext';
+import { crmService } from '../../services/crmService';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+    FiSearch,
+    FiPlus,
+    FiMinus,
+    FiShoppingCart,
+    FiX,
+    FiArrowRight,
+    FiInfo,
+    FiBox,
+    FiTag
+} from 'react-icons/fi';
+import toast from 'react-hot-toast';
+
+interface CatalogItem {
+    id: number;
+    description: string;
+    stock_number: string;
+    price: number;
+    source: string;
+    show_price: boolean;
+    is_visible: boolean;
+    display_order: number;
+}
+
+interface CartItem extends CatalogItem {
+    quantity: number;
+}
+
+const Catalog: React.FC = () => {
+    const { currentTheme } = useTheme();
+    const isDark = currentTheme === 'theme_dark_pro';
+
+    const [items, setItems] = useState<CatalogItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
+    const [cart, setCart] = useState<CartItem[]>([]);
+    const [showDrawer, setShowDrawer] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        fetchCatalog();
+    }, []);
+
+    const fetchCatalog = async () => {
+        setLoading(true);
+        try {
+            const data = await crmService.getCatalog();
+            setItems(data.sort((a: any, b: any) => a.display_order - b.display_order));
+        } catch (err: any) {
+            toast.error("Failed to load catalog");
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredItems = useMemo(() => {
+        return items.filter(item =>
+            (item.description?.toLowerCase() || '').includes(search.toLowerCase()) ||
+            (item.stock_number?.toLowerCase() || '').includes(search.toLowerCase())
+        );
+    }, [items, search]);
+
+    const addToCart = (item: CatalogItem) => {
+        setCart(prev => {
+            const existing = prev.find(i => i.id === item.id);
+            if (existing) {
+                return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+            }
+            return [...prev, { ...item, quantity: 1 }];
+        });
+        toast.success(`${item.description} added to request`);
+    };
+
+    const updateQuantity = (id: number, delta: number) => {
+        setCart(prev => prev.map(i => {
+            if (i.id === id) {
+                const newQty = Math.max(1, i.quantity + delta);
+                return { ...i, quantity: newQty };
+            }
+            return i;
+        }));
+    };
+
+    const removeFromCart = (id: number) => {
+        setCart(prev => prev.filter(i => i.id !== id));
+    };
+
+    const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    const handleSubmitRequest = async () => {
+        if (cart.length === 0) return;
+        setIsSubmitting(true);
+        try {
+            const payload = {
+                items: cart.map(item => ({
+                    item_id: item.id,
+                    quantity: item.quantity,
+                    quoted_price: item.price
+                }))
+            };
+            await crmService.createRequest(payload);
+            toast.success("Purchase Request submitted successfully!");
+            setCart([]);
+            setShowDrawer(false);
+        } catch (err: any) {
+            toast.error(err.message || "Failed to submit request");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className={`min-h-screen p-6 relative ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-gray-50'}`}>
+            {/* Header */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+                <div>
+                    <h1 className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>CRM Catalog</h1>
+                    <p className={`${isDark ? 'text-gray-400' : 'text-gray-500'} mt-1`}>Browse items and request special pricing.</p>
+                </div>
+
+                <div className="flex items-center gap-4 w-full md:w-auto">
+                    <div className="relative flex-1 md:w-80">
+                        <FiSearch className={`absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                        <input
+                            type="text"
+                            placeholder="Search products or SKU..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className={`w-full pl-10 pr-4 py-3 rounded-2xl border outline-none transition-all
+                ${isDark
+                                    ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500'
+                                    : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
+                                }`}
+                        />
+                    </div>
+
+                    <button
+                        onClick={() => setShowDrawer(true)}
+                        className="relative p-3 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition-all active:scale-95"
+                    >
+                        <FiShoppingCart className="text-xl" />
+                        {cart.length > 0 && (
+                            <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white dark:border-gray-900">
+                                {cart.length}
+                            </span>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Grid */}
+            {loading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                        <div key={i} className={`h-80 rounded-3xl animate-pulse ${isDark ? 'bg-gray-800' : 'bg-gray-200'}`} />
+                    ))}
+                </div>
+            ) : filteredItems.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {filteredItems.map(item => (
+                        <motion.div
+                            layout
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            key={item.id}
+                            className={`group relative flex flex-col rounded-3xl border transition-all hover:shadow-2xl overflow-hidden
+                ${isDark
+                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-500/50'
+                                    : 'bg-white border-gray-100 hover:border-blue-200 shadow-xl shadow-gray-200/50'
+                                }`}
+                        >
+                            {/* Product Info */}
+                            <div className="p-6 flex-1">
+                                <div className="flex justify-between items-start mb-4">
+                                    <div className={`p-3 rounded-2xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                                        <FiBox className={`text-xl ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                                    </div>
+                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg ${isDark ? 'bg-gray-700 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
+                                        {item.stock_number}
+                                    </span>
+                                </div>
+
+                                <h3 className={`text-lg font-bold leading-tight mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                    {item.description}
+                                </h3>
+
+                                {item.show_price ? (
+                                    <div className="flex items-center gap-2 mt-4">
+                                        <span className="text-2xl font-black text-blue-600">${item.price.toFixed(2)}</span>
+                                        <div className="group/info relative">
+                                            <FiInfo className="text-gray-400 cursor-help" />
+                                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-lg bg-gray-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/info:opacity-100 transition-opacity z-10 pointer-events-none">
+                                                Pricing Source: {item.source}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-2 mt-4 text-gray-400 italic text-sm">
+                                        <FiTag /> Price available on request
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Action */}
+                            <div className="p-4 pt-0">
+                                <button
+                                    onClick={() => addToCart(item)}
+                                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold transition-all
+                    ${isDark
+                                            ? 'bg-gray-700 text-white hover:bg-blue-600'
+                                            : 'bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white'
+                                        }`}
+                                >
+                                    <FiPlus />
+                                    Add to Request
+                                </button>
+                            </div>
+                        </motion.div>
+                    ))}
+                </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center py-20 opacity-30">
+                    <FiBox className="text-6xl mb-4" />
+                    <p className="text-xl font-medium">No items found matching your search</p>
+                </div>
+            )}
+
+            {/* Cart Drawer Overlay */}
+            <AnimatePresence>
+                {showDrawer && (
+                    <>
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowDrawer(false)}
+                            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+                        />
+                        <motion.div
+                            initial={{ x: '100%' }}
+                            animate={{ x: 0 }}
+                            exit={{ x: '100%' }}
+                            className={`fixed top-0 right-0 bottom-0 w-full max-w-md shadow-2xl z-[70] flex flex-col
+                ${isDark ? 'bg-gray-900 border-l border-gray-800' : 'bg-white'}
+              `}
+                        >
+                            <div className="p-6 border-b flex justify-between items-center bg-blue-600 text-white">
+                                <div className="flex items-center gap-3">
+                                    <FiShoppingCart className="text-xl" />
+                                    <h2 className="text-xl font-bold">Your Request</h2>
+                                </div>
+                                <button onClick={() => setShowDrawer(false)} className="hover:rotate-90 transition-transform">
+                                    <FiX size={24} />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+                                {cart.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-20 opacity-30 text-center">
+                                        <FiShoppingCart size={48} className="mb-4" />
+                                        <p className="font-medium">Selection is empty</p>
+                                        <p className="text-sm">Add items to create a purchase request.</p>
+                                    </div>
+                                ) : (
+                                    cart.map(item => (
+                                        <div key={item.id} className={`p-4 rounded-2xl border flex flex-col gap-3 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-100'}`}>
+                                            <div className="flex justify-between items-start">
+                                                <h4 className={`font-bold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{item.description}</h4>
+                                                <button onClick={() => removeFromCart(item.id)} className="text-red-500 p-1 hover:bg-red-50 rounded-lg">
+                                                    <FiX />
+                                                </button>
+                                            </div>
+
+                                            <div className="flex justify-between items-center">
+                                                <div className="flex items-center gap-2 bg-white dark:bg-gray-700 rounded-xl p-1 border dark:border-gray-600">
+                                                    <button onClick={() => updateQuantity(item.id, -1)} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg"><FiMinus size={12} /></button>
+                                                    <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
+                                                    <button onClick={() => updateQuantity(item.id, 1)} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg"><FiPlus size={12} /></button>
+                                                </div>
+                                                {item.show_price && (
+                                                    <span className="font-bold text-blue-600">${(item.price * item.quantity).toFixed(2)}</span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            {cart.length > 0 && (
+                                <div className={`p-6 border-t space-y-4 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-100'}`}>
+                                    <div className="flex justify-between items-center">
+                                        <span className="font-bold text-gray-400">Estimated Total</span>
+                                        <span className="text-2xl font-black text-blue-600">${totalAmount.toFixed(2)}</span>
+                                    </div>
+
+                                    <button
+                                        disabled={isSubmitting}
+                                        onClick={handleSubmitRequest}
+                                        className="w-full flex items-center justify-center gap-3 py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50"
+                                    >
+                                        {isSubmitting ? (
+                                            <div className="w-5 h-5 border-2 border-white border-t-transparent animate-spin rounded-full" />
+                                        ) : (
+                                            <>
+                                                Submit Quote Request
+                                                <FiArrowRight />
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+                        </motion.div>
+                    </>
+                )}
+            </AnimatePresence>
+
+            <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { 
+          background: ${isDark ? '#334155' : '#e2e8f0'}; 
+          border-radius: 10px; 
+        }
+      `}</style>
+        </div>
+    );
+};
+
+export default Catalog;
