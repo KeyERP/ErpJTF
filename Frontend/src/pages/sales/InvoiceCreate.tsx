@@ -3,11 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck } from 'react-icons/fi';
+import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck, FiLock } from 'react-icons/fi';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { addStandardHeader } from '@/utils/pdfHeader';
+import numberToWords from '@/utils/AmountInWords';
 
 interface InvoiceItem {
     id?: number; // local temp id or db id
@@ -52,11 +53,17 @@ const InvoiceCreate: React.FC = () => {
         po_number: '',
         payment_terms: '',
         bill_type_id: '',
-        status: 1,
+        status: 1, // 1: Draft, 2: Posted/Unpaid, 3: Paid
         invoice_type: '' as 'Tax Invoice' | 'Non-Tax Invoice' | '',
         include_vat: true,
         discount_amount: 0,
         discount_percentage: 0,
+        payment_mode: '',
+        place_of_supply: '',
+        date_of_delivery: '',
+        purchaser_tin: '',
+        supplier_tin: '',
+        amount_in_words: '',
     });
 
     const [appliedTaxes, setAppliedTaxes] = useState<any[]>([]);
@@ -229,10 +236,16 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    const handleSave = async () => {
+    const handleSave = async (isPost = false) => {
         if (!formData.customer_id) {
             toast.error("Please select a customer");
             return;
+        }
+
+        // IRD Validation
+        if (formData.invoice_type === 'Tax Invoice') {
+            if (!formData.place_of_supply) { toast.error("Place of Supply is mandatory"); return; }
+            if (!formData.payment_mode) { toast.error("Payment Mode is mandatory"); return; }
         }
 
         setLoading(true);
@@ -246,6 +259,7 @@ const InvoiceCreate: React.FC = () => {
                 net_total: taxableAmount,
                 grand_total: grandTotal,
                 discount: globalDiscount,
+                amount_in_words: numberToWords(grandTotal), // Generate here too
                 category: 1,
                 type: 1
             };
@@ -264,10 +278,15 @@ const InvoiceCreate: React.FC = () => {
 
             toast.success("Invoice Saved Successfully!");
 
-            if (!editId && resData.id) {
+            const newId = editId || resData.id;
+
+            if (isPost && newId) {
+                await handlePost(newId);
+            } else if (!editId && resData.id) {
                 setSavedInvoiceId(resData.id);
-                setViewerOpen(true);
                 setFormData(prev => ({ ...prev, invoice_number: resData.invoice_number || 'SAVED' }));
+                // Redirect to edit mode if newly created so we can post it
+                navigate(`/sales/invoices/create?id=${resData.id}`, { replace: true });
             }
         } catch (err: any) {
             toast.error(err.message);
@@ -276,13 +295,61 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
+    const handlePost = async (id: string | number) => {
+        if (!window.confirm("Are you sure you want to POST this invoice? \n\nThis action is IRREVERSIBLE. A Posted Tax Invoice is a legal document and cannot be edited or deleted.")) return;
+
+        setLoading(true);
+        try {
+            const res = await authenticatedFetch(`/api/sales/invoices/${id}/post`, {
+                method: 'POST'
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to post");
+
+            toast.success("Invoice POSTED Successfully!");
+
+            // Reload to update status
+            await loadInvoice(id);
+
+        } catch (err: any) {
+            toast.error(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadInvoice = async (id: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/invoices/${id}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData({
+                    ...data,
+                    invoice_date: data.invoice_date?.slice(0, 10),
+                    date_of_delivery: data.date_of_delivery?.slice(0, 10) || '',
+                });
+                if (data.items) setItems(data.items);
+                if (data.applied_taxes) setAppliedTaxes(data.applied_taxes);
+            }
+        } catch (err) {
+            toast.error("Failed to load invoice");
+        }
+    };
+
+    // Initial Load for Edit
+    useEffect(() => {
+        if (editId) {
+            loadInvoice(editId);
+        }
+    }, [editId]);
+
     const handlePrint = async () => {
         const doc = new jsPDF('p', 'mm', 'a4');
         const cust = customers.find(c => c.id == formData.customer_id);
 
         // Standardized Header with QR
         const startY = await addStandardHeader(doc, {
-            docType: 'Invoice',
+            docType: formData.invoice_type || 'Invoice',
             docNumber: formData.invoice_number || 'Provisional',
             date: formData.invoice_date,
             customerName: cust?.customer_name,
@@ -293,6 +360,11 @@ const InvoiceCreate: React.FC = () => {
         doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
         doc.text(`Date: ${formData.invoice_date}`, 14, startY + 5);
         doc.text(`Invoice #:${formData.invoice_number || 'NEW'}`, 14, startY + 10);
+
+        if (formData.invoice_type === 'Tax Invoice') {
+            doc.text(`TIN: ${cust?.tin_number || 'N/A'}`, 14, startY + 15);
+            doc.text(`Place of Supply: ${formData.place_of_supply || 'N/A'}`, 100, startY + 15);
+        }
 
         const tableColumn = ["Item", "Qty", "Unit", "Price", "Disc %", "Total"];
         const tableRows = items.filter(i => i.item_id).map(item => [
@@ -307,13 +379,13 @@ const InvoiceCreate: React.FC = () => {
         autoTable(doc, {
             head: [tableColumn],
             body: tableRows,
-            startY: startY + 20,
+            startY: startY + 25,
             theme: 'grid',
             styles: { fontSize: 8 },
             headStyles: { fillColor: [33, 150, 243] }
         });
 
-        const finalY = (doc as any).lastAutoTable.finalY || (startY + 20);
+        const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);
         doc.text(`Subtotal: ${subTotal.toFixed(2)}`, 14, finalY + 10);
         doc.text(`Discount: ${globalDiscount.toFixed(2)}`, 14, finalY + 15);
         if (formData.include_vat) {
@@ -332,6 +404,11 @@ const InvoiceCreate: React.FC = () => {
         doc.setTextColor(33, 150, 243);
         doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, currentY + 5);
         doc.setTextColor(0, 0, 0);
+
+        // Amount in words
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "italic");
+        doc.text(`( ${numberToWords(grandTotal)} )`, 14, currentY + 12);
 
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
 
@@ -357,57 +434,59 @@ const InvoiceCreate: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>{formData.invoice_type || 'Create'} Invoice</h1>
+                    <button onClick={() => navigate('/sales/invoices')} className={`p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                        <FiArrowLeft size={24} />
+                    </button>
+                    <div>
+                        <h1 className={`text-2xl font-bold ${theme.headingText}`}>
+                            {formData.invoice_type === 'Tax Invoice' ? 'TAX INVOICE' : 'INVOICE'}
+                            <span className="ml-2 text-sm font-normal text-gray-500">#{formData.invoice_number || 'New'}</span>
+                        </h1>
+                        <div className="flex items-center gap-2 mt-1">
+                            {formData.status === 1 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-gray-500/10 text-gray-500 border border-gray-500/20">DRAFT</span>}
+                            {formData.status === 2 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20">POSTED / UNPAID</span>}
+                            {formData.status === 3 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-green-500/10 text-green-500 border border-green-500/20">PAID</span>}
+
+                            {formData.status > 1 && <span className="text-xs text-red-500 flex items-center gap-1"><FiLock size={10} /> Locked</span>}
+                        </div>
+                    </div>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-500/20">
-                        <FiSave /> {loading ? 'Saving...' : 'Save Invoice'}
-                    </button>
-                    <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 shadow-lg shadow-green-500/20">
-                        <FiPrinter /> Print / PDF
-                    </button>
+                    {formData.status === 1 && (
+                        <>
+                            <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50">
+                                <FiSave /> Save Draft
+                            </button>
+                            <button onClick={() => handleSave(true)} disabled={loading || !editId} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-500/20">
+                                <FiCheck /> POST INVOICE
+                            </button>
+                        </>
+                    )}
+                    {formData.status > 1 && (
+                        <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 shadow-lg shadow-green-500/20">
+                            <FiPrinter /> Print / PDF
+                        </button>
+                    )}
                 </div>
             </div>
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
-                    <div className="flex flex-col gap-2">
-                        <select
-                            value={String(formData.do_id)}
-                            onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
-                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Delivery Order</option>
-                            {deliveryOrders.map(d => (
-                                <option key={d.id} value={d.id}>{d.do_number} (DO)</option>
-                            ))}
-                        </select>
-                        <select
-                            value={String(formData.dispatch_note_id)}
-                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
-                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Dispatch Note</option>
-                            {dispatchNotes.map(dn => (
-                                <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id)}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        disabled={!!formData.do_id}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id ? 'opacity-70' : ''}`}
+                        disabled={!!formData.do_id || formData.status > 1}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id || formData.status > 1 ? 'opacity-70' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
                             <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>
                         ))}
                     </select>
+                    {formData.invoice_type === 'Tax Invoice' && formData.customer_id && (
+                        <p className="text-xs text-blue-500 mt-1">Purchaser TIN: {customers.find(c => c.id == formData.customer_id)?.tin_number || 'MISSING'}</p>
+                    )}
                 </div>
 
                 <div>
@@ -415,16 +494,19 @@ const InvoiceCreate: React.FC = () => {
                     <input
                         type="date"
                         value={formData.invoice_date}
+                        disabled={formData.status > 1}
                         onChange={e => setFormData({ ...formData, invoice_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                     />
                 </div>
+
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Bill Type</label>
                     <select
                         value={formData.bill_type_id}
+                        disabled={formData.status > 1}
                         onChange={e => setFormData({ ...formData, bill_type_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                     >
                         <option value="">Select Bill Type</option>
                         {billTypes.map(b => (
@@ -432,31 +514,75 @@ const InvoiceCreate: React.FC = () => {
                         ))}
                     </select>
                 </div>
+
+                {formData.invoice_type === 'Tax Invoice' && (
+                    <>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}><span className="text-red-500">*</span> Place of Supply</label>
+                            <input
+                                type="text"
+                                placeholder="e.g. Sri Lanka"
+                                value={formData.place_of_supply}
+                                disabled={formData.status > 1}
+                                onChange={e => setFormData({ ...formData, place_of_supply: e.target.value })}
+                                className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
+                            />
+                        </div>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}><span className="text-red-500">*</span> Payment Mode</label>
+                            <select
+                                value={formData.payment_mode}
+                                disabled={formData.status > 1}
+                                onChange={e => setFormData({ ...formData, payment_mode: e.target.value })}
+                                className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
+                            >
+                                <option value="">Select Mode</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Cheque">Cheque</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Credit Card">Credit Card</option>
+                                <option value="Credit">Credit</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Date of Delivery</label>
+                            <input
+                                type="date"
+                                value={formData.date_of_delivery}
+                                disabled={formData.status > 1}
+                                onChange={e => setFormData({ ...formData, date_of_delivery: e.target.value })}
+                                className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
+                            />
+                        </div>
+                    </>
+                )}
+
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Type</label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document</label>
                     <div className="flex gap-2">
-                        <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice' })}
-                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        <select
+                            value={String(formData.do_id)}
+                            disabled={formData.status > 1}
+                            onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
+                            className={`flex-1 p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                         >
-                            Tax
-                        </button>
-                        <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' })}
-                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Non-Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+                            <option value="">DO #</option>
+                            {deliveryOrders.map(d => (
+                                <option key={d.id} value={d.id}>{d.do_number}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={String(formData.dispatch_note_id)}
+                            disabled={formData.status > 1}
+                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
+                            className={`flex-1 p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                         >
-                            Non-Tax
-                        </button>
+                            <option value="">DN #</option>
+                            {dispatchNotes.map(dn => (
+                                <option key={dn.id} value={dn.id}>{dn.dn_number}</option>
+                            ))}
+                        </select>
                     </div>
-                </div>
-                <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>
-                    <input
-                        type="text"
-                        value={formData.po_number}
-                        onChange={e => setFormData({ ...formData, po_number: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    />
                 </div>
             </div>
 
@@ -481,7 +607,8 @@ const InvoiceCreate: React.FC = () => {
                                     <select
                                         value={item.item_id}
                                         onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        disabled={formData.status > 1}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     >
                                         <option value="">Select Item</option>
                                         {stockItems.map(s => (
@@ -494,15 +621,17 @@ const InvoiceCreate: React.FC = () => {
                                         type="number"
                                         min="1"
                                         value={item.quantity}
+                                        disabled={formData.status > 1}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     />
                                 </td>
                                 <td className="py-2">
                                     <select
                                         value={item.uom}
                                         onChange={(e) => handleItemChange(index, 'uom', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        disabled={formData.status > 1}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     >
                                         <option value="">Units</option>
                                         {[...new Set([...MEASURING_UNITS, item.uom])].filter(Boolean).map(u => (
@@ -514,33 +643,39 @@ const InvoiceCreate: React.FC = () => {
                                     <input
                                         type="number"
                                         value={item.price}
+                                        disabled={formData.status > 1}
                                         onChange={(e) => handleItemChange(index, 'price', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     />
                                 </td>
                                 <td className="py-2">
                                     <input
                                         type="number"
                                         value={item.discount_percentage}
+                                        disabled={formData.status > 1}
                                         onChange={(e) => handleItemChange(index, 'discount_percentage', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     />
                                 </td>
                                 <td className={`py-2 text-right font-medium ${isDark ? 'text-white' : 'text-gray-900'}`}>
                                     {item.total.toFixed(2)}
                                 </td>
                                 <td className="py-2 text-center">
-                                    <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
-                                        <FiTrash2 />
-                                    </button>
+                                    {formData.status === 1 && (
+                                        <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
+                                            <FiTrash2 />
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
-                <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
-                    <FiPlus /> Add Item
-                </button>
+                {formData.status === 1 && (
+                    <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
+                        <FiPlus /> Add Item
+                    </button>
+                )}
             </div>
 
             <div className="flex justify-end mt-6">
@@ -554,8 +689,9 @@ const InvoiceCreate: React.FC = () => {
                         <input
                             type="number"
                             value={formData.discount_percentage}
+                            disabled={formData.status > 1}
                             onChange={e => setFormData({ ...formData, discount_percentage: Number(e.target.value) })}
-                            className={`w-16 p-1 border rounded text-right ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                            className={`w-16 p-1 border rounded text-right ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                         />
                     </div>
                     <div className={`flex justify-between ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
@@ -568,7 +704,8 @@ const InvoiceCreate: React.FC = () => {
                             <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
                             <button
                                 onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
-                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
+                                disabled={formData.status > 1}
+                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'} disabled:opacity-50`}
                             >
                                 <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
                             </button>
@@ -579,12 +716,14 @@ const InvoiceCreate: React.FC = () => {
                         <div className="space-y-3 border-t pt-3 mt-2">
                             <div className="flex justify-between items-center">
                                 <span className={`text-sm font-semibold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Applied Master Taxes:</span>
-                                <button
-                                    onClick={() => setIsTaxModalOpen(true)}
-                                    className="text-xs bg-blue-600/10 text-blue-600 px-2 py-1 rounded hover:bg-blue-600 hover:text-white transition-all font-bold"
-                                >
-                                    Manage Taxes
-                                </button>
+                                {formData.status === 1 && (
+                                    <button
+                                        onClick={() => setIsTaxModalOpen(true)}
+                                        className="text-xs bg-blue-600/10 text-blue-600 px-2 py-1 rounded hover:bg-blue-600 hover:text-white transition-all font-bold"
+                                    >
+                                        Manage Taxes
+                                    </button>
+                                )}
                             </div>
 
                             <div className="flex flex-wrap gap-2">
@@ -594,9 +733,11 @@ const InvoiceCreate: React.FC = () => {
                                     appliedTaxes.map(tax => (
                                         <div key={tax.id} className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold transition-all ${isDark ? 'bg-blue-900/20 border-blue-500/30 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
                                             <span>{tax.tax_name} ({tax.tax_rate}%)</span>
-                                            <button onClick={() => setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id))} className="hover:text-red-500">
-                                                <FiX size={12} />
-                                            </button>
+                                            {formData.status === 1 && (
+                                                <button onClick={() => setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id))} className="hover:text-red-500">
+                                                    <FiX size={12} />
+                                                </button>
+                                            )}
                                         </div>
                                     ))
                                 )}
@@ -621,6 +762,14 @@ const InvoiceCreate: React.FC = () => {
                         <span>Grand Total:</span>
                         <span>{grandTotal.toFixed(2)}</span>
                     </div>
+
+                    <div className="mt-2 text-right">
+                        <span className="text-xs text-gray-500 block uppercase tracking-wide">Amount in Words</span>
+                        <span className={`text-sm italic font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                            {numberToWords(grandTotal)}
+                        </span>
+                    </div>
+
                 </div>
             </div>
 
