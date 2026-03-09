@@ -113,8 +113,9 @@ const App: React.FC = () => {
               <Route path="/sales/special-discounts" element={<SpecialDiscountList />} />
               <Route path="/sales/dispatch-notes" element={<DispatchNoteList />} />
               <Route path="/sales/dispatch-notes/create" element={<DispatchNoteCreate />} />
-
-              <Route path="/inventory" element={<Navigate to="/inventory/balances" replace />} />
+              <Route path="/crm/catalog" element={<Catalog />} />
+              <Route path="/crm/requests" element={<Requests />} />
+              <Route path="/crm/price-rules" element={<PriceRules />} />
               <Route path="/inventory/balances" element={<StockBalanceList />} />
               <Route path="/inventory/grn" element={<GRN />} />
               <Route path="/inventory/grn/create" element={<GRNCreate />} />
@@ -122,13 +123,6 @@ const App: React.FC = () => {
               <Route path="/inventory/adjustments/create" element={<AdjustmentCreate />} />
               <Route path="/inventory/transfers" element={<Transfers />} />
               <Route path="/inventory/transfers/create" element={<TransferCreate />} />
-
-              {/* CRM Routes */}
-              <Route path="/crm" element={<Navigate to="/crm/catalog" replace />} />
-              <Route path="/crm/catalog" element={<Catalog />} />
-              <Route path="/crm/requests" element={<Requests />} />
-              <Route path="/crm/price-rules" element={<PriceRules />} />
-
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}

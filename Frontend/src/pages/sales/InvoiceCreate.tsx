@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck, FiLock } from 'react-icons/fi';
+import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck } from 'react-icons/fi';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
@@ -53,7 +53,7 @@ const InvoiceCreate: React.FC = () => {
         po_number: '',
         payment_terms: '',
         bill_type_id: '',
-        status: 1, // 1: Draft, 2: Posted/Unpaid, 3: Paid
+        status: 1,
         invoice_type: '' as 'Tax Invoice' | 'Non-Tax Invoice' | '',
         include_vat: true,
         discount_amount: 0,
@@ -434,22 +434,7 @@ const InvoiceCreate: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/sales/invoices')} className={`p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                        <FiArrowLeft size={24} />
-                    </button>
-                    <div>
-                        <h1 className={`text-2xl font-bold ${theme.headingText}`}>
-                            {formData.invoice_type === 'Tax Invoice' ? 'TAX INVOICE' : 'INVOICE'}
-                            <span className="ml-2 text-sm font-normal text-gray-500">#{formData.invoice_number || 'New'}</span>
-                        </h1>
-                        <div className="flex items-center gap-2 mt-1">
-                            {formData.status === 1 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-gray-500/10 text-gray-500 border border-gray-500/20">DRAFT</span>}
-                            {formData.status === 2 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20">POSTED / UNPAID</span>}
-                            {formData.status === 3 && <span className="px-2 py-0.5 rounded text-xs font-bold bg-green-500/10 text-green-500 border border-green-500/20">PAID</span>}
-
-                            {formData.status > 1 && <span className="text-xs text-red-500 flex items-center gap-1"><FiLock size={10} /> Locked</span>}
-                        </div>
-                    </div>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>{formData.invoice_type || 'Create'} Invoice</h1>
                 </div>
                 <div className="flex gap-2">
                     {formData.status === 1 && (
@@ -472,12 +457,37 @@ const InvoiceCreate: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
+                    <div className="flex flex-col gap-2">
+                        <select
+                            value={String(formData.do_id)}
+                            onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Delivery Order</option>
+                            {deliveryOrders.map(d => (
+                                <option key={d.id} value={d.id}>{d.do_number} (DO)</option>
+                            ))}
+                        </select>
+                        <select
+                            value={String(formData.dispatch_note_id)}
+                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Dispatch Note</option>
+                            {dispatchNotes.map(dn => (
+                                <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id)}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        disabled={!!formData.do_id || formData.status > 1}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id || formData.status > 1 ? 'opacity-70' : ''}`}
+                        disabled={!!formData.do_id}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id ? 'opacity-70' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
@@ -558,31 +568,30 @@ const InvoiceCreate: React.FC = () => {
                 )}
 
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document</label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Type</label>
                     <div className="flex gap-2">
-                        <select
-                            value={String(formData.do_id)}
-                            disabled={formData.status > 1}
-                            onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
-                            className={`flex-1 p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
+                        <button
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice' })}
+                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
-                            <option value="">DO #</option>
-                            {deliveryOrders.map(d => (
-                                <option key={d.id} value={d.id}>{d.do_number}</option>
-                            ))}
-                        </select>
-                        <select
-                            value={String(formData.dispatch_note_id)}
-                            disabled={formData.status > 1}
-                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
-                            className={`flex-1 p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
+                            Tax
+                        </button>
+                        <button
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' })}
+                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Non-Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
-                            <option value="">DN #</option>
-                            {dispatchNotes.map(dn => (
-                                <option key={dn.id} value={dn.id}>{dn.dn_number}</option>
-                            ))}
-                        </select>
+                            Non-Tax
+                        </button>
                     </div>
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>
+                    <input
+                        type="text"
+                        value={formData.po_number}
+                        onChange={e => setFormData({ ...formData, po_number: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    />
                 </div>
             </div>
 
@@ -704,8 +713,7 @@ const InvoiceCreate: React.FC = () => {
                             <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
                             <button
                                 onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
-                                disabled={formData.status > 1}
-                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'} disabled:opacity-50`}
+                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
                             >
                                 <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
                             </button>
@@ -716,14 +724,12 @@ const InvoiceCreate: React.FC = () => {
                         <div className="space-y-3 border-t pt-3 mt-2">
                             <div className="flex justify-between items-center">
                                 <span className={`text-sm font-semibold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Applied Master Taxes:</span>
-                                {formData.status === 1 && (
-                                    <button
-                                        onClick={() => setIsTaxModalOpen(true)}
-                                        className="text-xs bg-blue-600/10 text-blue-600 px-2 py-1 rounded hover:bg-blue-600 hover:text-white transition-all font-bold"
-                                    >
-                                        Manage Taxes
-                                    </button>
-                                )}
+                                <button
+                                    onClick={() => setIsTaxModalOpen(true)}
+                                    className="text-xs bg-blue-600/10 text-blue-600 px-2 py-1 rounded hover:bg-blue-600 hover:text-white transition-all font-bold"
+                                >
+                                    Manage Taxes
+                                </button>
                             </div>
 
                             <div className="flex flex-wrap gap-2">
@@ -733,11 +739,9 @@ const InvoiceCreate: React.FC = () => {
                                     appliedTaxes.map(tax => (
                                         <div key={tax.id} className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold transition-all ${isDark ? 'bg-blue-900/20 border-blue-500/30 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-600'}`}>
                                             <span>{tax.tax_name} ({tax.tax_rate}%)</span>
-                                            {formData.status === 1 && (
-                                                <button onClick={() => setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id))} className="hover:text-red-500">
-                                                    <FiX size={12} />
-                                                </button>
-                                            )}
+                                            <button onClick={() => setAppliedTaxes(appliedTaxes.filter(t => t.id !== tax.id))} className="hover:text-red-500">
+                                                <FiX size={12} />
+                                            </button>
                                         </div>
                                     ))
                                 )}

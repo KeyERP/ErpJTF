@@ -10,6 +10,7 @@ const errorHandler = require("./middlewares/errorHandler");
 const masterRoutes = require("./modules/master");
 const authRoutes = require("./modules/auth/auth.routes");
 const salesRoutes = require("./modules/sales");
+const dashboardRoutes = require("./modules/dashboard/dashboard.routes");
 
 const app = express();
 
@@ -70,9 +71,8 @@ app.get("/api/db-health", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/master", masterRoutes);
 app.use("/api/sales", salesRoutes);
-app.use("/api/inventory", require("./modules/inventory"));
+app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/reports", require("./modules/reports/reports.routes"));
-app.use("/api/crm", require("./modules/crm/crm.routes"));
 
 app.use(notFound);
 app.use(errorHandler);

@@ -59,7 +59,6 @@ const ReportsService = {
                 return rows;
             }
         }
-
         // --- CUSTOMER REPORTS ---
         if (domain === 'customer') {
             if (reportType === 'activity') {
@@ -68,7 +67,7 @@ const ReportsService = {
                     SELECT 
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
-                        SUM(i.grand_total) as total_spent,
+                        SUM(i.grand_total) as total_revenue,
                         MAX(i.invoice_date) as last_purchase
                     FROM invoice i
                     LEFT JOIN customers c ON i.customer_id = c.id
@@ -83,7 +82,7 @@ const ReportsService = {
                     query += ` AND i.invoice_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` GROUP BY c.customer_name ORDER BY total_spent DESC LIMIT 20`;
+                query += ` GROUP BY c.customer_name ORDER BY total_revenue DESC LIMIT 20`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
@@ -93,9 +92,6 @@ const ReportsService = {
         // --- SUPPLY REPORTS ---
         if (domain === 'supply') {
             if (reportType === 'activity') {
-                // Mock Supply Activity (Since no Purchase Order table exists yet)
-                // We can return recently added suppliers as a proxy for "activity"
-                // Or just return mock data for the demo
                 const query = `
                     SELECT 
                         supplier_name, 
@@ -107,7 +103,6 @@ const ReportsService = {
                     ORDER BY created_at DESC LIMIT 10
                 `;
                 const [rows] = await db.query(query);
-                // Augment with mock "Purchase Volume" for the report viz
                 return rows.map(r => ({
                     ...r,
                     total_purchased: Math.floor(Math.random() * 50000) + 1000,

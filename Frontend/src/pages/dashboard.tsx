@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import ThemeToggle from '../components/layout/ThemeToggle';
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,67 +15,12 @@ import {
   Area,
 } from 'recharts';
 import {
-  FiTrendingUp, FiTrendingDown, FiDollarSign, FiUsers,
+  FiTrendingUp, FiDollarSign, FiUsers,
   FiActivity, FiBox, FiAlertCircle, FiClock
 } from 'react-icons/fi';
-
-// --- Mock Data ---
-
-const weeklySalesData = [
-  { name: 'Mon', sales: 4000 },
-  { name: 'Tue', sales: 3000 },
-  { name: 'Wed', sales: 2000 },
-  { name: 'Thu', sales: 2780 },
-  { name: 'Fri', sales: 1890 },
-  { name: 'Sat', sales: 2390 },
-  { name: 'Sun', sales: 3490 },
-];
-
-const monthlySalesData = [
-  { name: 'Week 1', sales: 12000 },
-  { name: 'Week 2', sales: 15000 },
-  { name: 'Week 3', sales: 18000 },
-  { name: 'Week 4', sales: 24000 },
-];
-
-const fastMovingItems = [
-  { name: 'Wireless Mouse', units: 120 },
-  { name: 'Mechanical Keyboard', units: 85 },
-  { name: 'USB-C Cable', units: 70 },
-  { name: 'Monitor 24"', units: 50 },
-  { name: 'Laptop Stand', units: 45 },
-];
-
-const slowMovingItems = [
-  { name: 'Old Webcam', units: 2 },
-  { name: 'VGA Cable', units: 3 },
-  { name: 'DVD Player', units: 1 },
-  { name: 'Fax Machine', units: 0 },
-  { name: 'Wired Mouse', units: 5 },
-];
-
-const outstandingInvoices = [
-  { id: '#INV-001', client: 'Acme Corp', amount: '$1,200', due: '2 days ago' },
-  { id: '#INV-002', client: 'Globex', amount: '$3,400', due: '5 days ago' },
-  { id: '#INV-003', client: 'Soylent', amount: '$850', due: '1 week ago' },
-];
-
-const customerStatsData = [
-  { name: 'New Customers', value: 400 },
-  { name: 'Returning', value: 300 },
-  { name: 'Inactive', value: 100 },
-];
-
-const dailyActivities = [
-  { time: '09:00 AM', action: 'System Backup Completed' },
-  { time: '10:30 AM', action: 'New User Registered: John Doe' },
-  { time: '12:15 PM', action: 'Large Order #4829 Received' },
-  { time: '02:00 PM', action: 'Meeting with Suppliers' },
-];
+import { fetchDashboardStats, type DashboardStats } from '../services/dashboardService';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
-
-// --- Components ---
 
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
   const { theme } = useTheme();
@@ -94,8 +37,21 @@ const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => 
 
 const Dashboard: React.FC = () => {
   const { currentTheme, theme } = useTheme();
-  console.log('Dashboard rendered', { currentTheme });
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    loadStats();
+  }, []);
+
+  const loadStats = async () => {
+    setLoading(true);
+    const data = await fetchDashboardStats();
+    if (data) {
+      setStats(data);
+    }
+    setLoading(false);
+  };
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -116,6 +72,54 @@ const Dashboard: React.FC = () => {
   };
 
   const isDark = currentTheme === 'theme_dark_pro';
+
+  // Format currency
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+  };
+
+  if (loading) {
+    return (
+      <div className={`p-6 min-h-screen flex items-center justify-center ${theme.mainBg}`}>
+        <p className="text-gray-500">Loading Dashboard...</p>
+      </div>
+    );
+  }
+
+  // Fallback if no stats yet (e.g. API error or empty DB)
+  const safeStats: DashboardStats = stats ? {
+    ...stats,
+    counts: {
+      total_invoices: Number(stats.counts.total_invoices || 0),
+      total_sales: Number(stats.counts.total_sales || 0),
+      paid_amount: Number(stats.counts.paid_amount || 0),
+      overdue_amount: Number(stats.counts.overdue_amount || 0),
+    },
+    sales_trend: (stats.sales_trend || []).map(s => ({ ...s, sales: Number(s.sales) }))
+  } : {
+    counts: { total_invoices: 0, total_sales: 0, paid_amount: 0, overdue_amount: 0 },
+    recent_invoices: [],
+    top_items: [],
+    sales_trend: []
+  };
+
+  // Mock data for features not yet implemented
+  const slowMovingItems = [
+    { name: 'Product A', units: 5 },
+    { name: 'Product B', units: 3 },
+    { name: 'Product C', units: 2 },
+  ];
+
+  const customerStatsData = [
+    { name: 'Active', value: 400 },
+    { name: 'Inactive', value: 100 },
+  ];
+
+  const dailyActivities = [
+    { time: '2 hours ago', action: 'New invoice created' },
+    { time: '5 hours ago', action: 'Payment received' },
+    { time: 'Yesterday', action: 'Customer added' },
+  ];
 
   return (
     <motion.div
@@ -147,44 +151,44 @@ const Dashboard: React.FC = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-blue-100 text-sm">Total Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">1,284</h3>
+              <h3 className="text-3xl font-bold mt-1">{safeStats.counts.total_invoices}</h3>
             </div>
             <div className="p-2 bg-white/20 rounded-lg">
               <FiDollarSign className="text-xl" />
             </div>
           </div>
           <div className="mt-4 flex items-center text-sm text-blue-100">
-            <FiTrendingUp className="mr-1" /> +12% from last month
+            <FiTrendingUp className="mr-1" /> Lifetime Count
           </div>
         </div>
 
         <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl p-6 text-white shadow-lg">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-green-100 text-sm">Paid Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">$42,593</h3>
+              <p className="text-green-100 text-sm">Total Sales Value</p>
+              <h3 className="text-3xl font-bold mt-1">{formatCurrency(safeStats.counts.total_sales)}</h3>
             </div>
             <div className="p-2 bg-white/20 rounded-lg">
               <FiActivity className="text-xl" />
             </div>
           </div>
           <div className="mt-4 flex items-center text-sm text-green-100">
-            <FiTrendingUp className="mr-1" /> +8% from last month
+            <FiTrendingUp className="mr-1" /> Gross Revenue
           </div>
         </div>
 
         <div className="bg-gradient-to-r from-red-500 to-pink-600 rounded-2xl p-6 text-white shadow-lg">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-red-100 text-sm">Overdue Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">$3,102</h3>
+              <p className="text-red-100 text-sm">Payment Status</p>
+              <h3 className="text-3xl font-bold mt-1">Pending</h3>
             </div>
             <div className="p-2 bg-white/20 rounded-lg">
               <FiAlertCircle className="text-xl" />
             </div>
           </div>
           <div className="mt-4 flex items-center text-sm text-red-100">
-            <FiTrendingDown className="mr-1" /> -2% from last month
+            To be implemented
           </div>
         </div>
       </motion.div>
@@ -192,28 +196,10 @@ const Dashboard: React.FC = () => {
       {/* 2. Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
-          <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
+          <DashboardCard title="Sales Trend" icon={FiTrendingUp}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <BarChart data={weeklySalesData}>
-                  <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} />
-                  <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value} `} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: currentTheme === 'theme_light' ? '#fff' : '#1f2937', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
-                  />
-                  <Bar dataKey="sales" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </DashboardCard>
-        </motion.div>
-
-        <motion.div variants={itemVariants}>
-          <DashboardCard title="Monthly Sales Trend" icon={FiActivity}>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <AreaChart data={monthlySalesData}>
+                <AreaChart data={safeStats.sales_trend}>
                   <defs>
                     <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8} />
@@ -222,29 +208,63 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} />
                   <XAxis dataKey="name" stroke="#888" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value} `} />
+                  <YAxis stroke="#888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value}`} />
                   <Tooltip
                     contentStyle={{ backgroundColor: currentTheme === 'theme_light' ? '#fff' : '#1f2937', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                   />
                   <Area type="monotone" dataKey="sales" stroke="#8884d8" fillOpacity={1} fill="url(#colorSales)" />
                 </AreaChart>
               </ResponsiveContainer>
+              {safeStats.sales_trend.length === 0 && <p className="text-center text-gray-400 mt-[-100px]">No sales data yet</p>}
+            </div>
+          </DashboardCard>
+        </motion.div>
+
+        <motion.div variants={itemVariants}>
+          <DashboardCard title="Customer Stats" icon={FiUsers}>
+            <div className="h-64 flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                <PieChart>
+                  <Pie
+                    data={customerStatsData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {customerStatsData.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
+              {customerStatsData.map((entry, index) => (
+                <div key={index}>
+                  <div className="w-3 h-3 rounded-full mx-auto mb-1" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
+                  <span className="text-gray-500">{entry.name}</span>
+                </div>
+              ))}
             </div>
           </DashboardCard>
         </motion.div>
       </div>
 
-      {/* 3. Inventory & Items */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* 3. Items Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <motion.div variants={itemVariants}>
-          <DashboardCard title="Fast Moving Items" icon={FiBox}>
+          <DashboardCard title="Top Selling Items" icon={FiBox}>
             <ul className="space-y-4">
-              {fastMovingItems.map((item, index) => (
+              {safeStats.top_items.length > 0 ? safeStats.top_items.map((item, index) => (
                 <li key={index} className="flex justify-between items-center text-sm">
                   <span className={`${theme.textPrimary} font-medium`}>{item.name}</span>
                   <span className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded-lg text-xs font-semibold">{item.units} units</span>
                 </li>
-              ))}
+              )) : <p className="text-gray-400 text-sm">No items sold yet</p>}
             </ul>
           </DashboardCard>
         </motion.div>
@@ -261,70 +281,32 @@ const Dashboard: React.FC = () => {
             </ul>
           </DashboardCard>
         </motion.div>
-
-        <motion.div variants={itemVariants}>
-          <DashboardCard title="Customer Stats" icon={FiUsers}>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <PieChart>
-                  <Pie
-                    data={customerStatsData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {customerStatsData.map((_, index) => (
-                      <Cell key={`cell - ${index} `} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-              {customerStatsData.map((entry, index) => (
-                <div key={index}>
-                  <div className="w-3 h-3 rounded-full mx-auto mb-1" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
-                  <span className="text-gray-500">{entry.name}</span>
-                </div>
-              ))}
-            </div>
-          </DashboardCard>
-        </motion.div>
       </div>
 
-      {/* 4. Bottom Section: Outstanding & Activities */}
+      {/* 4. Bottom Section: Recent Invoices & Activities */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <motion.div variants={itemVariants} className="lg:col-span-2">
-          <DashboardCard title="Outstanding Invoices" icon={FiAlertCircle}>
+          <DashboardCard title="Recent Invoices" icon={FiAlertCircle}>
             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
                   <tr className={`border-b ${theme.borderColor} text-left text-xs font-semibold uppercase tracking-wider ${theme.textSecondary}`}>
-                    <th className="pb-3 pl-2">Invoice ID</th>
+                    <th className="pb-3 pl-2">Invoice #</th>
                     <th className="pb-3">Client</th>
-                    <th className="pb-3 text-right">Amount</th>
-                    <th className="pb-3 text-right">Due Date</th>
-                    <th className="pb-3 text-right pr-2">Action</th>
+                    <th className="pb-3 text-right pr-2">Amount</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                  {outstandingInvoices.map((inv, index) => (
+                  {safeStats.recent_invoices.map((inv, index) => (
                     <tr key={index} className="text-sm group hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                       <td className={`py-3 pl-2 font-medium ${theme.textPrimary}`}>{inv.id}</td>
                       <td className={`py-3 font-medium ${theme.textPrimary}`}>{inv.client}</td>
-                      <td className={`py-3 text-right font-medium ${theme.textPrimary}`}>{inv.amount}</td>
-                      <td className="py-3 text-right text-red-500 font-medium">{inv.due}</td>
-                      <td className="py-3 text-right pr-2">
-                        <button className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-semibold text-xs transition-colors">Remind</button>
-                      </td>
+                      <td className={`py-3 text-right font-medium ${theme.textPrimary} pr-2`}>{formatCurrency(inv.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {safeStats.recent_invoices.length === 0 && <p className="text-gray-400 text-sm mt-4 text-center">No recent invoices</p>}
             </div>
           </DashboardCard>
         </motion.div>

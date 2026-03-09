@@ -102,15 +102,15 @@ const InvoiceController = {
                 });
             }
 
+            // VAT Logic
             const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
-            // Strict 18% VAT for Tax Invoice, usually. But system allows toggle? 
-            // Plan says "Force ON for Tax Invoice" in frontend. Backend should enforce too?
-            // "VAT logic must be system-calculated only... default 18%"
-            const vatRate = 0.18;
+            const vatRate = 0.18; // 18%
             const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
 
+            // Dynamic Taxes Logic
             let totalTaxesAmount = 0;
-            const appliedTaxes = bodyData.applied_taxes || [];
+            const appliedTaxes = bodyData.applied_taxes || []; // Expecting array of {id, tax_name, tax_rate}
+
             appliedTaxes.forEach(tax => {
                 const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
                 tax.calculated_amount = taxAmount;
@@ -119,32 +119,64 @@ const InvoiceController = {
 
             const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
 
-            invoiceData.sub_total = totalValueSupply;
+            // Assign Calculated Values
+            invoiceData.sub_total = totalValueSupply; // Excl VAT
             invoiceData.vat_amount = vatAmount;
             invoiceData.include_vat = includeVat ? 1 : 0;
             invoiceData.grand_total = grandTotal;
+
+            // Generate amount_in_words
             invoiceData.amount_in_words = numberToWords(grandTotal);
 
-            // --- 3. DATABASE INSERTION (With Transaction) ---
+            // --- 3. INVOICE NUMBER GENERATION ---
+            // Format: QQQQ_Month_Sequence (e.g. JSBZ_JAN_1) -> Wait, Prompt said "26JAN_JSBZ_1"
+            // Prompt: "Invoice Number format: Organization-wise code (QQQQ) - Monthly sequence"
+            // Example formats: "26JAN_JSBZ_1", "26JAN_JSBZ_101".
+            // So format is: YYMMM_QQQQ_SEQ
+
+            const dateObj = new Date(invoiceData.invoice_date);
+            const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
+            const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase(); // JAN
+            const prefixDate = `${yearShort}${monthStr}`; // 26JAN
+            const orgCode = companyConfig.organizationCode || "ORG";
+
+            // Sequence Prefix for querying DB
+            // We need to count invoices with this prefix pattern to determine next sequence.
+            // Pattern like: '26JAN_JSBZ_%'
+            const sequenceSearchPattern = `${prefixDate}_${orgCode}_%`;
+
+            const [lastInvoice] = await db.query(
+                "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1",
+                [sequenceSearchPattern]
+            );
+
+            let nextSeq = 1;
+            if (lastInvoice && lastInvoice.length > 0) {
+                const parts = lastInvoice[0].invoice_number.split('_');
+                const lastSeqStr = parts[parts.length - 1];
+                if (!isNaN(lastSeqStr)) {
+                    nextSeq = parseInt(lastSeqStr) + 1;
+                }
+            }
+
+            const newInvoiceNumber = `${prefixDate}_${orgCode}_${nextSeq}`;
+            invoiceData.invoice_number = newInvoiceNumber;
+
+            console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
+
+            // --- 4. DATABASE INSERTION (With Transaction) ---
             const connection = await db.getConnection();
             await connection.beginTransaction();
 
             try {
-                // --- INVOICE NUMBER GENERATION (Using Service) ---
-                // Format: INV-YYYY-SEQ (e.g. INV-2024-00001) or custom as per IRD
-                // User Prompt: "invoice number must be system-generated, unique, sequential"
-                // Plan: "INV-YYYY-00001"
-                invoiceData.invoice_number = await NumberingService.generateNextNumber('invoice', 'INV', connection);
-                console.log("GENERATED INVOICE NUMBER:", invoiceData.invoice_number);
-
-                // Clean up fields
+                // Remove temporary fields
                 delete invoiceData.bill_type_id;
                 delete invoiceData.special_discount;
                 delete invoiceData.special_discount_reason;
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -161,7 +193,6 @@ const InvoiceController = {
                         invoiceData.payment_mode || null,
                         invoiceData.place_of_supply || null,
                         invoiceData.date_of_delivery || null,
-                        invoiceData.status, // 1=Draft
                         new Date()
                     ]
                 );
@@ -175,6 +206,7 @@ const InvoiceController = {
                             [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
                         );
 
+                        // Update Invoiced Quantity in Source Docs
                         if (invoiceData.dispatch_note_id) {
                             await connection.query(
                                 "UPDATE dispatch_note_items SET invoiced_qty = invoiced_qty + ? WHERE dispatch_note_id = ? AND item_id = ?",
@@ -219,7 +251,13 @@ const InvoiceController = {
                     amount_in_words: invoiceData.amount_in_words
                 });
 
-                // Email logic omitted for Draft creation to keep it fast, can be triggered manually or on Post
+                // Email Logic (Async)
+                if (invoiceData.customer_id) {
+                    InvoiceController._sendInvoiceEmail({
+                        ...invoiceData,
+                        invoice_number: invoiceData.invoice_number
+                    }, invoiceData.customer_id).catch(e => console.error("Email Error:", e));
+                }
 
             } catch (err) {
                 await connection.rollback();
@@ -227,6 +265,7 @@ const InvoiceController = {
             } finally {
                 connection.release();
             }
+
 
         } catch (err) {
             console.error("CREATE INVOICE ERROR:", err);

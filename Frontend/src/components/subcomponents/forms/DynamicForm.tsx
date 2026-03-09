@@ -9,6 +9,10 @@ interface Column {
   required?: boolean;
   min?: number;
   max?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: RegExp;
+  options?: { label: string; value: any }[];
 }
 
 interface DynamicFormProps {
@@ -75,6 +79,22 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
           }
         }
       }
+
+      // String Validations (Min/Max Length, Pattern)
+      if (col.type === "string" || col.type === "number" || !col.type) {
+        if (value !== undefined && value !== "") {
+          const strVal = String(value);
+          if (col.minLength !== undefined && strVal.length < col.minLength) {
+            newErrors[col.id] = `${col.label} must be at least ${col.minLength} characters`;
+          }
+          if (col.maxLength !== undefined && strVal.length > col.maxLength) {
+            newErrors[col.id] = `${col.label} must be at most ${col.maxLength} characters`;
+          }
+          if (col.pattern && !col.pattern.test(strVal)) {
+            newErrors[col.id] = `${col.label} is invalid`; // Can be customized if needed
+          }
+        }
+      }
     });
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -112,46 +132,8 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                 {col.label} {col.required && <span className="text-red-500">*</span>}
               </label>
 
-              {/* Text / Number / Date */}
-              {(!col.type || col.type === "string" || col.type === "number" || col.type === "date" || col.type === "email") && (
-                <input
-                  id={`${col.id}-${index}`}
-                  name={col.id}
-                  type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
-                  placeholder={`Enter ${col.label}`}
-                  value={formData[col.id] || ""}
-                  onChange={(e) => handleChange(col.id, e.target.value)}
-                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 transition-all
-                    ${errors[col.id]
-                      ? "border-red-500 focus:ring-red-200"
-                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
-                    }`}
-                  aria-label={col.label}
-                />
-              )}
-
-              {/* Boolean */}
-              {col.type === "boolean" && (
-                <select
-                  id={`${col.id}-${index}`}
-                  name={col.id}
-                  value={formData[col.id] === undefined ? "" : String(formData[col.id])}
-                  onChange={(e) => handleChange(col.id, e.target.value === 'true')}
-                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
-                    ${errors[col.id]
-                      ? "border-red-500 focus:ring-red-200"
-                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
-                    }`}
-                  aria-label={col.label}
-                >
-                  <option value="">Select {col.label}</option>
-                  <option value="true">True</option>
-                  <option value="false">False</option>
-                </select>
-              )}
-
-              {/* Enum */}
-              {col.type === "enum" && (
+              {/* Dropdown (Options) */}
+              {col.options ? (
                 <select
                   id={`${col.id}-${index}`}
                   name={col.id}
@@ -165,10 +147,71 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                   aria-label={col.label}
                 >
                   <option value="">Select {col.label}</option>
-                  {col.enumValues?.map((v) => (
-                    <option key={v} value={v}>{v}</option>
+                  {col.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
+              ) : (
+                <>
+                  {/* Text / Number / Date */}
+                  {(!col.type || col.type === "string" || col.type === "number" || col.type === "date" || col.type === "email") && (
+                    <input
+                      id={`${col.id}-${index}`}
+                      name={col.id}
+                      type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
+                      placeholder={`Enter ${col.label}`}
+                      value={formData[col.id] || ""}
+                      onChange={(e) => handleChange(col.id, e.target.value)}
+                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 transition-all
+                        ${errors[col.id]
+                          ? "border-red-500 focus:ring-red-200"
+                          : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                        }`}
+                      aria-label={col.label}
+                    />
+                  )}
+
+                  {/* Boolean */}
+                  {col.type === "boolean" && (
+                    <select
+                      id={`${col.id}-${index}`}
+                      name={col.id}
+                      value={formData[col.id] === undefined ? "" : String(formData[col.id])}
+                      onChange={(e) => handleChange(col.id, e.target.value === 'true')}
+                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                        ${errors[col.id]
+                          ? "border-red-500 focus:ring-red-200"
+                          : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                        }`}
+                      aria-label={col.label}
+                    >
+                      <option value="">Select {col.label}</option>
+                      <option value="true">True</option>
+                      <option value="false">False</option>
+                    </select>
+                  )}
+
+                  {/* Enum */}
+                  {col.type === "enum" && (
+                    <select
+                      id={`${col.id}-${index}`}
+                      name={col.id}
+                      value={formData[col.id] || ""}
+                      onChange={(e) => handleChange(col.id, e.target.value)}
+                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                        ${errors[col.id]
+                          ? "border-red-500 focus:ring-red-200"
+                          : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                        }`}
+                      aria-label={col.label}
+                    >
+                      <option value="">Select {col.label}</option>
+                      {col.enumValues?.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </select>
+                  )}
+                </>
               )}
 
               {/* Error Message */}
