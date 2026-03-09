@@ -8,7 +8,7 @@ exports.createGRN = async (req, res) => {
         const userId = req.user ? req.user.id : null;
 
         // 1. Create Header
-        const grnId = await grnModel.create({
+        const grnResult = await grnModel.create({
             supplier_id,
             warehouse_id,
             po_number,
@@ -16,6 +16,8 @@ exports.createGRN = async (req, res) => {
             status: status || 1, // Default Draft
             created_by: userId
         });
+
+        const grnId = grnResult.id;
 
         // 2. Create Items
         if (items && items.length > 0) {
@@ -58,6 +60,7 @@ exports.getAllGRNs = async (req, res) => {
         const grns = await grnModel.findAll();
         res.status(200).json(grns);
     } catch (error) {
+        console.error("Error fetching GRNs:", error);
         res.status(500).json({ error: "Failed to fetch GRNs" });
     }
 };
@@ -72,6 +75,7 @@ exports.getGRNById = async (req, res) => {
         // For now, returning header only or need to implement getItems
         res.status(200).json(grn);
     } catch (error) {
+        console.error("Error fetching GRN:", error);
         res.status(500).json({ error: "Failed to fetch GRN" });
     }
 };

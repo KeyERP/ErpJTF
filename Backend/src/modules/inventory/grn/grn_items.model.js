@@ -6,5 +6,6 @@ const BaseModel = require("../../master/_shared/base.model");
 module.exports = new BaseModel("grn_items", {
     table: "grn_items",
     safeOmit: [],
-    withAudit: false
+    withAudit: false,
+    withSoftDelete: false
 });

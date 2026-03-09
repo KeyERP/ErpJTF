@@ -2,7 +2,7 @@ const mysql = require('mysql2/promise');
 require('dotenv').config();
 
 (async () => {
-    const tables = ['customers', 'departments', 'employees', 'equipments', 'fleets', 'plants', 'sections', 'stock_items', 'suppliers', 'taxes', 'users', 'warehouses'];
+    const tables = ['customers', 'departments', 'employees', 'equipments', 'fleets', 'plants', 'sections', 'stock_items', 'suppliers', 'taxes', 'users', 'warehouses', 'grn_header', 'grn_items'];
     try {
         const connection = await mysql.createConnection({
             host: process.env.DB_HOST || 'localhost',

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
@@ -18,6 +18,7 @@ const columns = [
 
 const StockBalanceList: React.FC = () => {
     const { theme } = useTheme();
+    const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -41,6 +42,10 @@ const StockBalanceList: React.FC = () => {
         fetchBalances();
     }, []);
 
+    const handleAdd = () => {
+        navigate('/inventory/grn/create');
+    };
+
     return (
         <div className={`${theme.mainBg} min-h-screen p-6`}>
             <div className="flex justify-between items-center mb-6">
@@ -53,8 +58,7 @@ const StockBalanceList: React.FC = () => {
                 rows={rows}
                 loading={loading}
                 onRefresh={fetchBalances}
-                // No Add/Edit/Delete directly on balances
-                onAdd={undefined}
+                onAdd={handleAdd}
                 onEdit={undefined}
                 onDelete={undefined}
                 onSave={() => { }}

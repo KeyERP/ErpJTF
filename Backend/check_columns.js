@@ -1,29 +1,26 @@
-const mysql = require('mysql2/promise');
+const path = require('path');
 require('dotenv').config();
+const db = require('./src/config/db');
 
-async function checkColumns() {
-    const connection = await mysql.createConnection({
-        host: process.env.DB_HOST || 'localhost',
-        user: process.env.DB_USER || 'root',
-        password: process.env.DB_PASSWORD || '',
-        database: process.env.DB_NAME || 'vis_erp_db'
-    });
-
+async function check() {
     try {
-        const [rows] = await connection.query(`
-            SELECT TABLE_NAME, COLUMN_NAME 
-            FROM INFORMATION_SCHEMA.COLUMNS 
-            WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('dispatch_notes', 'dispatch_note_items')
-            ORDER BY TABLE_NAME, ORDINAL_POSITION
-        `, [process.env.DB_NAME || 'vis_erp_db']);
+        const [cols] = await db.query('DESCRIBE users');
+        const fields = cols.map(c => c.Field);
+        console.log('Columns in users:', fields.join(', '));
 
-        console.log('--- Database Columns ---');
-        rows.forEach(r => console.log(`${r.TABLE_NAME}.${r.COLUMN_NAME}`));
+        const required = ['id', 'name', 'email'];
+        required.forEach(req => {
+            if (!fields.includes(req)) {
+                console.log(`❌ Missing in users: ${req}`);
+            } else {
+                console.log(`✅ Present in users: ${req}`);
+            }
+        });
     } catch (err) {
-        console.error('Error:', err);
+        console.error('Error:', err.message);
     } finally {
-        await connection.end();
+        process.exit();
     }
 }
 
-checkColumns();
+check();

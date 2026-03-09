@@ -29,6 +29,10 @@ import Catalog from './pages/crm/Catalog';
 import Requests from './pages/crm/Requests';
 import PriceRules from './pages/crm/PriceRules';
 
+
+import DemandForecasting from './pages/demand-forecasting';
+import ProductionPlanning from './pages/production-planning';
+
 import StockBalanceList from './pages/inventory/StockBalanceList';
 import GRN from './pages/inventory/GRN';
 import GRNCreate from './pages/inventory/GRNCreate';
@@ -91,6 +95,8 @@ const App: React.FC = () => {
           <Route element={<RequireAuth />}>
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/demand-forecasting" element={<DemandForecasting />} />
+              <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/sales" element={<Navigate to="/sales/invoices" replace />} />
               <Route path="/sales/bill-types" element={<BillTypes />} />
               <Route path="/sales/customer-payments" element={<CustomerPayments />} />

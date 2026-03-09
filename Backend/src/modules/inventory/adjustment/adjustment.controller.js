@@ -8,12 +8,14 @@ exports.createAdjustment = async (req, res) => {
         const userId = req.user.id;
 
         // 1. Create Header
-        const adjustmentId = await adjustmentModel.create({
+        const result = await adjustmentModel.create({
             warehouse_id,
             reason_code,
             status: status || 1, // Draft
             created_by: userId
         });
+
+        const adjustmentId = result.id;
 
         // 2. Create Items
         if (items && items.length > 0) {
@@ -81,6 +83,7 @@ exports.getAllAdjustments = async (req, res) => {
         const adjustments = await adjustmentModel.findAll();
         res.status(200).json(adjustments);
     } catch (error) {
+        console.error("Error fetching adjustments:", error);
         res.status(500).json({ error: "Failed to fetch adjustments" });
     }
 };

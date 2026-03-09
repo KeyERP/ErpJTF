@@ -131,6 +131,11 @@ class BaseModel {
     }
   }
 
+  async findOne(filters = {}) {
+    const results = await this.findWhere(filters);
+    return results.length > 0 ? results[0] : null;
+  }
+
   async findById(id) {
     try {
       const selectFields = [`t.*`];
