@@ -7,7 +7,7 @@ const baseController = makeBaseController(SpecialDiscountModel);
 const SpecialDiscountController = {
     ...baseController,
 
-    findAll: async (req, res) => {
+    list: async (req, res) => {
         try {
             const [rows] = await db.query(`
                 SELECT t.*, 

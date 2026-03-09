@@ -7,6 +7,7 @@ class UsersModel extends BaseModel {
     super("users", {
       table: "users",
       safeOmit: ["password", "remember_token"],
+      withAudit: false,
     });
   }
 

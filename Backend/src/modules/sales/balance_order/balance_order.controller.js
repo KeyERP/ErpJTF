@@ -8,6 +8,17 @@ const baseController = makeBaseController(BalanceOrderModel);
 const BalanceOrderController = {
     ...baseController,
 
+    list: async (req, res) => {
+        try {
+            // Safe query without joins if strict schema not guaranteed
+            const [rows] = await db.query("SELECT * FROM balance_orders WHERE deleted_at IS NULL ORDER BY id DESC");
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET BALANCE ORDERS ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
     create: async (req, res) => {
         const connection = await db.getConnection();
         await connection.beginTransaction();

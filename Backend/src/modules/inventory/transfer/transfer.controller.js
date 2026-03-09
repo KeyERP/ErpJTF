@@ -1,0 +1,108 @@
+const transferModel = require("./transfer.model");
+const transferItemsModel = require("./transfer_items.model");
+const stockTransactionService = require("../stock_transaction/stock_transaction.service");
+
+exports.createTransfer = async (req, res) => {
+    try {
+        const { from_warehouse_id, to_warehouse_id, items } = req.body;
+        const userId = req.user.id;
+
+        const transferId = await transferModel.create({
+            from_warehouse_id,
+            to_warehouse_id,
+            status: 1, // Draft
+            created_by: userId
+        });
+
+        if (items && items.length > 0) {
+            for (const item of items) {
+                await transferItemsModel.create({
+                    transfer_id: transferId,
+                    item_id: item.item_id,
+                    quantity: item.quantity,
+                    uom: item.uom
+                });
+            }
+        }
+
+        res.status(201).json({ message: "Transfer created", transferId });
+    } catch (error) {
+        console.error("Error creating transfer:", error);
+        res.status(500).json({ error: "Failed to create transfer" });
+    }
+};
+
+exports.sendTransfer = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const transfer = await transferModel.findById(id);
+
+        if (!transfer) return res.status(404).json({ error: "Transfer not found" });
+        if (transfer.status !== 1) return res.status(400).json({ error: "Transfer already sent or processed" });
+
+        const items = await transferItemsModel.findWhere({ transfer_id: id });
+
+        for (const item of items) {
+            // Remove from Source
+            await stockTransactionService.createTransaction({
+                txn_type: 'TRANSFER_OUT',
+                item_id: item.item_id,
+                from_warehouse_id: transfer.from_warehouse_id,
+                to_warehouse_id: null, // To Transit (Logic could be refined to use a specific transit warehouse ID)
+                quantity: item.quantity,
+                reference_doc_type: 'TRANSFER',
+                reference_doc_id: id,
+                created_by: userId
+            });
+        }
+
+        await transferModel.update(id, { status: 2 }); // In Transit
+        res.status(200).json({ message: "Transfer sent" });
+    } catch (error) {
+        console.error("Error sending transfer:", error);
+        res.status(500).json({ error: "Failed to send transfer" });
+    }
+};
+
+exports.receiveTransfer = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const transfer = await transferModel.findById(id);
+
+        if (!transfer) return res.status(404).json({ error: "Transfer not found" });
+        if (transfer.status !== 2) return res.status(400).json({ error: "Transfer must be In Transit to receive" });
+
+        const items = await transferItemsModel.findWhere({ transfer_id: id });
+
+        for (const item of items) {
+            // Add to Destination
+            await stockTransactionService.createTransaction({
+                txn_type: 'TRANSFER_IN',
+                item_id: item.item_id,
+                from_warehouse_id: null,
+                to_warehouse_id: transfer.to_warehouse_id,
+                quantity: item.quantity,
+                reference_doc_type: 'TRANSFER',
+                reference_doc_id: id,
+                created_by: userId
+            });
+        }
+
+        await transferModel.update(id, { status: 3, received_by: userId }); // Received
+        res.status(200).json({ message: "Transfer received" });
+    } catch (error) {
+        console.error("Error receiving transfer:", error);
+        res.status(500).json({ error: "Failed to receive transfer" });
+    }
+};
+
+exports.getAllTransfers = async (req, res) => {
+    try {
+        const transfers = await transferModel.findAll();
+        res.status(200).json(transfers);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch transfers" });
+    }
+};

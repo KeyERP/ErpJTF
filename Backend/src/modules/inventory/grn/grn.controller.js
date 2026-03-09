@@ -1,0 +1,77 @@
+const grnModel = require("./grn.model");
+const grnItemsModel = require("./grn_items.model");
+const stockTransactionService = require("../stock_transaction/stock_transaction.service");
+
+exports.createGRN = async (req, res) => {
+    try {
+        const { supplier_id, warehouse_id, po_number, grn_date, items, status } = req.body;
+        const userId = req.user ? req.user.id : null;
+
+        // 1. Create Header
+        const grnId = await grnModel.create({
+            supplier_id,
+            warehouse_id,
+            po_number,
+            grn_date,
+            status: status || 1, // Default Draft
+            created_by: userId
+        });
+
+        // 2. Create Items
+        if (items && items.length > 0) {
+            for (const item of items) {
+                await grnItemsModel.create({
+                    grn_id: grnId,
+                    item_id: item.item_id,
+                    quantity: item.quantity,
+                    uom: item.uom,
+                    unit_price: item.unit_price,
+                    total_price: item.total_price
+                });
+            }
+        }
+
+        // 3. If Status is Approved/Posted (2 or 3), Update Stock
+        if (status === 2 || status === 3) {
+            for (const item of items) {
+                await stockTransactionService.createTransaction({
+                    txn_type: 'GRN',
+                    item_id: item.item_id,
+                    to_warehouse_id: warehouse_id, // Use warehouse_id from request
+                    quantity: item.quantity,
+                    reference_doc_type: 'GRN',
+                    reference_doc_id: grnId,
+                    created_by: userId
+                });
+            }
+        }
+
+        res.status(201).json({ message: "GRN created successfully", grnId });
+    } catch (error) {
+        console.error("Error creating GRN:", error);
+        res.status(500).json({ error: "Failed to create GRN" });
+    }
+};
+
+exports.getAllGRNs = async (req, res) => {
+    try {
+        const grns = await grnModel.findAll();
+        res.status(200).json(grns);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch GRNs" });
+    }
+};
+
+exports.getGRNById = async (req, res) => {
+    try {
+        const grn = await grnModel.findById(req.params.id);
+        if (!grn) return res.status(404).json({ error: "GRN not found" });
+
+        // Fetch items manually since BaseModel might not auto-join
+        // Assuming we can run a custom query or find all items by grn_id
+        // For now, returning header only or need to implement getItems
+        res.status(200).json(grn);
+    } catch (error) {
+        res.status(500).json({ error: "Failed to fetch GRN" });
+    }
+};

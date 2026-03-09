@@ -14,33 +14,54 @@ const InvoiceController = {
     ...baseController,
 
     // Override create to handle master-detail insertion and IRD Compliance
+    list: async (req, res) => {
+        try {
+            // Join with customers to get name
+            const query = `
+                SELECT i.*, 
+                       c.customer_name 
+                FROM invoice i
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE i.deleted_at IS NULL
+                ORDER BY i.id DESC
+            `;
+            const [rows] = await db.query(query);
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET INVOICES ERROR:", err);
+            // Fallback for missing 'customers' table or other join issues
+            try {
+                const [rows] = await db.query("SELECT * FROM invoice WHERE deleted_at IS NULL ORDER BY id DESC");
+                res.json({ ok: true, data: rows });
+            } catch (fallbackErr) {
+                res.status(500).json({ ok: false, message: fallbackErr.message });
+            }
+        }
+    },
+
     create: async (req, res) => {
         try {
             console.log("---------------- INVOKING IRD COMPLIANT INVOICE CREATE ----------------");
-            // console.log("REQ.BODY:", JSON.stringify(req.body, null, 2));
+            const NumberingService = require("../../../utils/numbering.service");
 
             const { items, ...bodyData } = req.body;
 
-            // Extract IRD fields explicitly to ensure they aren't lost if body structure varies
+            // Extract IRD fields explicitly
             const invoiceData = {
                 ...bodyData,
                 invoice_type: bodyData.invoice_type || 'Non-Tax Invoice',
                 payment_mode: bodyData.payment_mode,
                 place_of_supply: bodyData.place_of_supply,
                 date_of_delivery: bodyData.date_of_delivery,
-                // These will be populated/validated below
                 customer_id: bodyData.customer_id,
                 amount_in_words: bodyData.amount_in_words,
+                status: 1 // Always create as Draft first
             };
 
             // --- 1. PRE-VALIDATION & DEFAULTING ---
-
-            // Default Date
             if (!invoiceData.invoice_date) {
                 invoiceData.invoice_date = new Date().toISOString().slice(0, 10);
             }
-            // Date of Delivery Mandatory for Tax Invoice? Prompt says "Mandatory" generally for Delivery Info.
-            // If not provided, default to invoice date? 
             if (!invoiceData.date_of_delivery) {
                 invoiceData.date_of_delivery = invoiceData.invoice_date;
             }
@@ -51,18 +72,13 @@ const InvoiceController = {
                 if (!invoiceData.place_of_supply) throw new Error("Place of Supply is mandatory for Tax Invoice");
                 if (!invoiceData.payment_mode) throw new Error("Mode of Payment is mandatory for Tax Invoice");
 
-                // Check Customer TIN
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
                 if (!customer) throw new Error("Invalid Customer ID");
-
                 if (!customer.tin_number) {
                     throw new Error(`Customer '${customer.customer_name}' does not have a TIN Number. Cannot create Tax Invoice.`);
                 }
-
-                // Snapshot Customer TIN
                 invoiceData.purchaser_tin = customer.tin_number;
             } else {
-                // Non-Tax Invoice: Still good to track customer if provided
                 if (invoiceData.customer_id) {
                     const customer = await CustomerModel.findById(invoiceData.customer_id);
                     if (customer && customer.tin_number) {
@@ -71,22 +87,17 @@ const InvoiceController = {
                 }
             }
 
-            // Check Company TIN (Mandatory for Tax Invoice)
             if (invoiceData.invoice_type === 'Tax Invoice' && !companyConfig.companyTIN) {
                 throw new Error("System Supplier TIN is not configured. Cannot create Tax Invoice.");
             }
-
-            // Snapshot Supplier Details
             invoiceData.supplier_tin = companyConfig.companyTIN;
-            // Additional snapshot fields could be added here if schema supports them (e.g. supplier_name, address)
 
             // --- 2. CALCULATIONS ---
             let totalValueSupply = 0;
-
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
                     const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
-                    item.total = lineAmount; // Match DB field 'total'
+                    item.total = lineAmount;
                     totalValueSupply += lineAmount;
                 });
             }
@@ -263,6 +274,36 @@ const InvoiceController = {
                 message: err.message,
                 code: err.code
             });
+        }
+    },
+
+    post: async (req, res) => {
+        const { id } = req.params;
+        const connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            // 1. Check current status
+            const [rows] = await connection.query("SELECT status, invoice_number FROM invoice WHERE id = ? FOR UPDATE", [id]);
+            if (rows.length === 0) throw new Error("Invoice not found");
+            const invoice = rows[0];
+
+            if (invoice.status !== 1) { // 1=Draft
+                throw new Error("Only Draft invoices can be posted.");
+            }
+
+            // 2. Update Status to Posted (2)
+            // Posted means "Finalized/Unpaid". It is legally binding now.
+            await connection.query("UPDATE invoice SET status = 2 WHERE id = ?", [id]);
+
+            await connection.commit();
+            res.json({ success: true, message: "Invoice Posted Successfully", status: 2 });
+
+        } catch (err) {
+            await connection.rollback();
+            res.status(500).json({ ok: false, message: err.message });
+        } finally {
+            connection.release();
         }
     },
 

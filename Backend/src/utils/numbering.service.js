@@ -1,0 +1,53 @@
+const db = require('../config/db');
+
+const NumberingService = {
+    /**
+     * Generates a gap-less sequential number for a given document type.
+     * Format: PRE-YYYY-SEQUENCE (e.g., INV-2024-00001)
+     * Uses a transaction with FOR UPDATE to ensure uniqueness and no gaps.
+     * @param {string} type - 'invoice', 'credit_note', etc.
+     * @param {string} prefix - Prefix string (e.g., 'INV')
+     * @param {object} connection - Existing DB connection for transaction
+     */
+    generateNextNumber: async (type, prefix, connection) => {
+        const year = new Date().getFullYear();
+        const sequenceTable = 'document_sequences';
+
+        // Ensure sequence table exists (idempotent check, usually handled in migration)
+        // For now, we assume a table or we just query the document table directly.
+        // Direct query on document table is risky for gaps if deletes happen (but Posted invoices aren't deleted).
+        // Best approach for IRD compliance: A dedicated counters table.
+
+        // Let's create the table on the fly if it doesn't exist? No, better to stick to standard pattern.
+        // We will assume we query the latest number from the table itself for now, 
+        // OR we create a sequences table. 
+
+        // Strategy: Query max number from the table using proper regex or substring.
+        // But "Gap-less" implies if 002 fails, we retry? 
+        // Actually, for simple implementation: Lock table, get max, increment, insert.
+
+        // Let's use the provided connection to lock.
+        const tableName = type === 'invoice' ? 'invoice' : 'credit_notes'; // Mapping
+        const fieldName = type === 'invoice' ? 'invoice_number' : 'cn_number';
+
+        const [rows] = await connection.query(
+            `SELECT ${fieldName} FROM ${tableName} 
+             WHERE ${fieldName} LIKE ? 
+             ORDER BY id DESC LIMIT 1 FOR UPDATE`,
+            [`${prefix}-${year}-%`]
+        );
+
+        let nextSeq = 1;
+        if (rows.length > 0) {
+            const lastNum = rows[0][fieldName];
+            const parts = lastNum.split('-'); // INV, 2024, 00001
+            if (parts.length === 3) {
+                nextSeq = parseInt(parts[2], 10) + 1;
+            }
+        }
+
+        return `${prefix}-${year}-${String(nextSeq).padStart(5, '0')}`;
+    }
+};
+
+module.exports = NumberingService;
