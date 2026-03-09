@@ -9,6 +9,7 @@ exports.resolvePrice = async (itemId, customerId) => {
 
         let finalPrice = item.cost_price || 0;
         let pricingSource = "Master Price";
+        let showPrice = true;
 
         // 2. Fetch Catalog Settings
         const [catalogSettings] = await db.query(
@@ -20,12 +21,12 @@ exports.resolvePrice = async (itemId, customerId) => {
             const settings = catalogSettings[0];
             if (!settings.is_visible) return null; // Item not visible to CRM
 
+            showPrice = !!settings.show_price;
+
             if (settings.override_price_default) {
                 finalPrice = settings.override_price_default;
                 pricingSource = "Catalog Override";
             }
-        } else {
-            return null; // Item not in catalog
         }
 
         // 3. Fetch Active Pricing Rules (Customer Specific or Global)
@@ -51,7 +52,7 @@ exports.resolvePrice = async (itemId, customerId) => {
         return {
             price: parseFloat(finalPrice),
             source: pricingSource,
-            show_price: catalogSettings[0].show_price
+            show_price: showPrice
         };
 
     } catch (error) {

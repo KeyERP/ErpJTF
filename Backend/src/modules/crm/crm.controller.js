@@ -11,21 +11,34 @@ const NumberingService = require("../../utils/numbering.service");
 // Catalog Actions
 exports.getCatalog = async (req, res) => {
     try {
-        const customerId = req.user.customer_id; // Check if user is customer
-        const allCatalogItems = await crmCatalogModel.findAll();
+        const customerId = req.user.customer_id;
+        const StockItemModel = require("../master/stockItem/stockItem.model");
+        const allStockItems = await StockItemModel.findAll();
 
         const catalog = [];
-        for (const catItem of allCatalogItems) {
-            const resolved = await crmService.resolvePrice(catItem.item_id, customerId);
+        for (const item of allStockItems) {
+            const resolved = await crmService.resolvePrice(item.id, customerId);
+
             if (resolved) {
-                // Fetch item name details
-                const itemDetails = await require("../master/stockItem/stockItem.model").findById(catItem.item_id);
+                // Check if there are specific catalog settings
+                const [catalogSettings] = await db.query(
+                    "SELECT * FROM crm_catalog_items WHERE item_id = ? AND deleted_at IS NULL",
+                    [item.id]
+                );
+
+                const catItem = catalogSettings && catalogSettings.length > 0 ? catalogSettings[0] : {};
+
                 catalog.push({
-                    ...catItem,
-                    description: itemDetails.description,
-                    stock_number: itemDetails.stock_number,
+                    id: catItem.id || `temp_${item.id}`,
+                    item_id: item.id,
+                    is_visible: catItem.is_visible !== undefined ? catItem.is_visible : 1,
+                    show_price: resolved.show_price ? 1 : 0,
+                    display_order: catItem.display_order || 999,
+                    description: item.description,
+                    stock_number: item.stock_number,
                     price: resolved.show_price ? resolved.price : null,
-                    currency: "LKR" // Default
+                    currency: "LKR",
+                    source: resolved.source
                 });
             }
         }

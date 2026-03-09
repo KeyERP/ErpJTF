@@ -66,23 +66,24 @@ const ReportsService = {
                 // Top Customers by Revenue for the period
                 let query = `
                     SELECT 
-                        customer_name, 
-                        COUNT(id) as total_invoices, 
-                        SUM(grand_total) as total_spent,
-                        MAX(invoice_date) as last_purchase
-                    FROM invoice 
-                    WHERE deleted_at IS NULL
+                        c.customer_name, 
+                        COUNT(i.id) as total_invoices, 
+                        SUM(i.grand_total) as total_spent,
+                        MAX(i.invoice_date) as last_purchase
+                    FROM invoice i
+                    LEFT JOIN customers c ON i.customer_id = c.id
+                    WHERE i.deleted_at IS NULL
                 `;
                 const params = [];
                 if (startDate) {
-                    query += ` AND invoice_date >= ?`;
+                    query += ` AND i.invoice_date >= ?`;
                     params.push(startDate);
                 }
                 if (endDate) {
-                    query += ` AND invoice_date <= ?`;
+                    query += ` AND i.invoice_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` GROUP BY customer_name ORDER BY total_spent DESC LIMIT 20`;
+                query += ` GROUP BY c.customer_name ORDER BY total_spent DESC LIMIT 20`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
