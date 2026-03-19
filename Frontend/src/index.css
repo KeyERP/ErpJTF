@@ -1,18 +1,27 @@
 @import "tailwindcss";
 
+@theme {
+  --dark-mode: selector;
+}
+
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
   color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color: #1a1a1a;
+  background-color: #ffffff;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.dark, [class*="theme_dark"] {
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #0f172a;
 }
 
 a {
@@ -68,4 +77,63 @@ button:focus-visible {
   button {
     background-color: #f9f9f9;
   }
+}
+
+/* Global Form Element Colors */
+input, select, textarea {
+  color: #0f172a; /* Force dark text in light mode */
+}
+
+.dark input, .dark select, .dark textarea,
+[class*="theme_dark"] input, [class*="theme_dark"] select, [class*="theme_dark"] textarea {
+  color: #f8fafc; /* light text in dark mode */
+}
+
+/* Global fix for dropdown visibility */
+select option {
+  background-color: white;
+  color: #1a1a1a;
+}
+
+/* Dark mode overrides for select options */
+.dark select option,
+[class*="theme_dark"] select option {
+  background-color: #1f2937; /* Tailwind gray-800 */
+  color: #f9fafb; /* Tailwind gray-50 */
+}
+
+/* Global Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 12px; /* Ultra-bold size */
+  height: 12px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9; /* slate-100 */
+  border-radius: 4px; /* More square-ish for bold look */
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-track,
+[class*="theme_dark"] .custom-scrollbar::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #475569; /* slate-600 - very dark and bold */
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #1e293b; /* slate-800 - almost black on hover */
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb,
+[class*="theme_dark"] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155; /* slate-700 */
+  border: 2px solid #0f172a;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover,
+[class*="theme_dark"] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569; /* slate-600 */
 }

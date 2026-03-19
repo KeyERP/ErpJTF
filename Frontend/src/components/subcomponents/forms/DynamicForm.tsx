@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { FiX } from "react-icons/fi";
+import { useTheme } from "../../../contexts/ThemeContext";
 
 interface Column {
   id: string;
@@ -23,6 +24,8 @@ interface DynamicFormProps {
 }
 
 export default function DynamicForm({ columns, onClose, onSubmit, initialData }: DynamicFormProps) {
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === "theme_dark_pro";
   const [formData, setFormData] = useState<Record<string, any>>(initialData || {});
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -107,12 +110,12 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div className={`${theme.cardBg} rounded-xl shadow-2xl w-full max-w-md overflow-hidden border ${theme.borderColor}`}>
 
         {/* Header */}
-        <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">{initialData ? 'Edit Entry' : 'Add New Entry'}</h2>
+        <div className={`flex justify-between items-center px-6 py-4 border-b ${theme.borderColor} ${isDark ? 'bg-slate-950' : 'bg-gray-50'}`}>
+          <h2 className={`text-xl font-semibold ${theme.textPrimary}`}>{initialData ? 'Edit Entry' : 'Add New Entry'}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -125,24 +128,25 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
         </div>
 
         {/* Form Body */}
-        <div className="p-6 max-h-[80vh] overflow-y-auto space-y-4">
+        <div className="p-6 max-h-[80vh] overflow-y-auto space-y-4 custom-scrollbar">
           {columns.map((col, index) => (
             <div key={col.id} className="flex flex-col gap-1">
-              <label htmlFor={`${col.id}-${index}`} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor={`${col.id}-${index}`} className={`text-sm font-medium ${theme.textSecondary}`}>
                 {col.label} {col.required && <span className="text-red-500">*</span>}
               </label>
 
-              {/* Dropdown (Options) */}
+              {/* Dropdown (Options) / Inputs */}
               {col.options ? (
                 <select
                   id={`${col.id}-${index}`}
                   name={col.id}
                   value={formData[col.id] || ""}
                   onChange={(e) => handleChange(col.id, e.target.value)}
-                  className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                  className={`border rounded-lg p-2 text-sm transition-all outline-none focus:ring-2
+                    ${isDark ? 'bg-gray-800 text-white placeholder-gray-500' : 'bg-white text-gray-900 placeholder-gray-400'}
                     ${errors[col.id]
                       ? "border-red-500 focus:ring-red-200"
-                      : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                      : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
                     }`}
                   aria-label={col.label}
                 >
@@ -162,7 +166,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                       placeholder={`Enter ${col.label}`}
                       value={formData[col.id] || ""}
                       onChange={(e) => handleChange(col.id, e.target.value)}
-                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 transition-all
+                      className={`border rounded-lg p-2 text-sm ${theme.textPrimary} placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 transition-all
                         ${errors[col.id]
                           ? "border-red-500 focus:ring-red-200"
                           : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
@@ -178,10 +182,11 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                       name={col.id}
                       value={formData[col.id] === undefined ? "" : String(formData[col.id])}
                       onChange={(e) => handleChange(col.id, e.target.value === 'true')}
-                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                      className={`border rounded-lg p-2 text-sm ${theme.textPrimary} transition-all outline-none focus:ring-2
+                        ${isDark ? 'bg-gray-800' : 'bg-white'}
                         ${errors[col.id]
                           ? "border-red-500 focus:ring-red-200"
-                          : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                          : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
                         }`}
                       aria-label={col.label}
                     >
@@ -198,10 +203,11 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                       name={col.id}
                       value={formData[col.id] || ""}
                       onChange={(e) => handleChange(col.id, e.target.value)}
-                      className={`border rounded-lg p-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 transition-all
+                      className={`border rounded-lg p-2 text-sm ${theme.textPrimary} transition-all outline-none focus:ring-2
+                        ${isDark ? 'bg-gray-800' : 'bg-white'}
                         ${errors[col.id]
                           ? "border-red-500 focus:ring-red-200"
-                          : "border-gray-300 dark:border-gray-600 focus:ring-blue-500 dark:focus:ring-blue-400"
+                          : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
                         }`}
                       aria-label={col.label}
                     >
@@ -214,6 +220,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                 </>
               )}
 
+
               {/* Error Message */}
               {errors[col.id] && (
                 <p className="text-red-500 text-[11px] mt-0.5 ml-1 font-medium animate-in fade-in slide-in-from-top-1">{errors[col.id]}</p>
@@ -223,9 +230,9 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
         </div>
 
         {/* Action Buttons */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+        <div className={`flex justify-end gap-3 px-6 py-4 border-t ${theme.borderColor} ${isDark ? 'bg-slate-950' : 'bg-gray-50'}`}>
           <button
-            className="px-4 py-2 border rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+            className={`px-4 py-2 border rounded-lg transition ${isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
             onClick={onClose}
           >
             Cancel

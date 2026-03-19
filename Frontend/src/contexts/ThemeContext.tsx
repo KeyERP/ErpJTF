@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 // 1️⃣ Type definitions
 interface ChartColors {
@@ -71,6 +71,16 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [currentTheme, setCurrentTheme] = useState<keyof typeof themes>("theme_light");
 
   const theme = themes[currentTheme];
+  const isDark = currentTheme === "theme_dark_pro";
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (isDark) {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  }, [isDark]);
 
   const switchTheme = (themeKey: string) => {
     if (themes[themeKey]) setCurrentTheme(themeKey);

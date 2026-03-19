@@ -440,15 +440,6 @@ export default function DataTable({
       />
 
 
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { 
-          background: ${isDark ? '#334155' : '#e2e8f0'}; 
-          border-radius: 10px; 
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: ${isDark ? '#475569' : '#cbd5e1'}; }
-      `}</style>
     </div>
   );
 }

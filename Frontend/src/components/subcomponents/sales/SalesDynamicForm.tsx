@@ -20,7 +20,7 @@ interface DynamicFormProps {
 }
 
 export default function SalesDynamicForm({ columns, onClose, onSubmit, initialData }: DynamicFormProps) {
-    const { currentTheme } = useTheme();
+    const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
     const [formData, setFormData] = useState<Record<string, any>>(initialData || {});
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -108,7 +108,7 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                 </div>
 
                 {/* Form Body */}
-                <div className="p-6 max-h-[80vh] overflow-y-auto space-y-4">
+                <div className="p-6 max-h-[80vh] overflow-y-auto space-y-4 custom-scrollbar">
                     {columns.map((col, index) => (
                         <div key={col.id} className="flex flex-col gap-1">
                             <label htmlFor={`${col.id}-${index}`} className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
@@ -125,8 +125,9 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                                     value={formData[col.id] || ""}
                                     onChange={(e) => handleChange(col.id, e.target.value)}
                                     className={`border rounded-lg p-2 text-sm transition-all outline-none focus:ring-2
-                    ${isDark ? 'bg-gray-800 text-white placeholder-gray-500' : 'bg-white text-gray-900 placeholder-gray-400'}
-                    ${errors[col.id]
+                                        ${isDark ? 'bg-gray-800 placeholder-gray-500' : 'bg-white placeholder-gray-400'}
+                                        ${theme.textPrimary}
+                                        ${errors[col.id]
                                             ? "border-red-500 focus:ring-red-200"
                                             : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
                                         }`}
