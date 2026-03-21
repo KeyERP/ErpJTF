@@ -6,25 +6,44 @@ import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-const columns = [
-    { id: 'id', label: 'ID', type: 'number' as const },
-    { id: 'item_name', label: 'Item Name', type: 'string' as const },
-    { id: 'warehouse_name', label: 'Warehouse', type: 'string' as const },
-    { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const },
-    { id: 'qty_reserved', label: 'Reserved', type: 'number' as const },
-    { id: 'qty_available', label: 'Available', type: 'number' as const },
-    { id: 'updated_at', label: 'Last Updated', type: 'date' as const },
-];
-
 const StockBalanceList: React.FC = () => {
     const { theme } = useTheme();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+    const [stockItems, setStockItems] = useState<any[]>([]);
+
+    const columns = [
+        { id: 'id', label: 'ID', type: 'number' as const },
+        { 
+            id: 'item_name', 
+            label: 'Item Name', 
+            type: 'string' as const,
+            required: true,
+            options: stockItems.map(i => ({ 
+                label: i.description || i.stock_number, 
+                value: i.description || i.stock_number 
+            }))
+        },
+        { 
+            id: 'warehouse_name', 
+            label: 'Warehouse', 
+            type: 'string' as const,
+            required: true,
+            options: warehouses.map(w => ({ 
+                label: w.warehouse_name, 
+                value: w.warehouse_name 
+            }))
+        },
+        { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0 },
+        { id: 'qty_reserved', label: 'Reserved', type: 'number' as const, min: 0 },
+        { id: 'qty_available', label: 'Available', type: 'number' as const },
+        { id: 'updated_at', label: 'Last Updated', type: 'date' as const },
+    ];
 
     const fetchBalances = async () => {
         setLoading(true);
         try {
-            // Create a specific endpoint for balances or use the dashboard stats logic
             const res = await authenticatedFetch('/api/inventory/balances');
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
@@ -37,8 +56,22 @@ const StockBalanceList: React.FC = () => {
         }
     };
 
+    const fetchMasters = async () => {
+        try {
+            const [whRes, stockRes] = await Promise.all([
+                authenticatedFetch('/api/master/warehouses'),
+                authenticatedFetch('/api/master/stock-items'),
+            ]);
+            if (whRes.ok) setWarehouses(await whRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+            if (stockRes.ok) setStockItems(await stockRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+        } catch (err) {
+            console.error('Failed to fetch master data:', err);
+        }
+    };
+
     useEffect(() => {
         fetchBalances();
+        fetchMasters();
     }, []);
 
     const handleAdd = () => {
