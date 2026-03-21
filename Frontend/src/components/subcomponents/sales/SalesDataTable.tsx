@@ -33,7 +33,7 @@ interface SalesDataTableProps {
     title?: string;
     formColumnsFilter?: (col: Column) => boolean;
     renderRowActions?: (row: Row) => React.ReactNode;
-    defaultDocType?: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note';
+    defaultDocType?: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note';
 }
 
 // Simple Error Boundary for DynamicForm

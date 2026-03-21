@@ -34,7 +34,7 @@ const DispatchNoteList: React.FC = () => {
     }, []);
 
     const columns: any[] = [
-        { id: 'dn_number', label: 'DN Number' },
+        { id: 'dn_number', label: 'DN Number', type: 'document' },
         { id: 'dn_date', label: 'Date', type: 'date' },
         { id: 'status', label: 'Status', type: 'enum' },
         { id: 'remarks', label: 'Remarks' },
@@ -86,6 +86,7 @@ const DispatchNoteList: React.FC = () => {
                 onRefresh={fetchNotes}
                 renderRowActions={renderActions}
                 title="Dispatch Notes"
+                defaultDocType="Dispatch Note"
             />
         </div>
     );
