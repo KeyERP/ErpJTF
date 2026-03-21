@@ -4,7 +4,7 @@ import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLef
 import SalesDynamicForm from './SalesDynamicForm';
 import { motion, AnimatePresence } from 'framer-motion';
 import PDFExportModal from '../tables/PDFExportModal';
-import DocumentViewerModal from '../../DocumentViewerModal';
+import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 // Types
 interface Column {

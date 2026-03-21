@@ -3,9 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiArrowLeft, FiTrash2 } from 'react-icons/fi';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { FiSave, FiArrowLeft } from 'react-icons/fi';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 interface ReturnItem {

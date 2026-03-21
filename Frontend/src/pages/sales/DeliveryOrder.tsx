@@ -42,6 +42,7 @@ const DeliveryOrder: React.FC = () => {
         customer_id: '' as string | number,
         warehouse_id: '' as string | number,
         invoice_id: '' as string | number,
+        dispatch_note_id: '' as string | number,
         do_date: new Date().toISOString().split('T')[0],
         do_number: '',
         ref_number: '',

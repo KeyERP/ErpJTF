@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiHome, FiPlus, FiX } from 'react-icons/fi';
+import { FiHome, FiX } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
