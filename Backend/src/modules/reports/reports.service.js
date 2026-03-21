@@ -68,6 +68,7 @@ const ReportsService = {
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
                         SUM(i.grand_total) as total_revenue,
+                        SUM(i.grand_total) as total_spent,
                         MAX(i.invoice_date) as last_purchase
                     FROM invoice i
                     LEFT JOIN customers c ON i.customer_id = c.id
@@ -96,8 +97,8 @@ const ReportsService = {
                     SELECT 
                         supplier_name, 
                         supplier_code,
-                        contact_person,
-                        phone,
+                        supplier_contact_person_name as contact_person,
+                        supplier_mobile_number as phone,
                         created_at as last_active
                     FROM suppliers 
                     ORDER BY created_at DESC LIMIT 10

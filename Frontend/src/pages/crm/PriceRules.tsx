@@ -122,11 +122,11 @@ const PriceRules: React.FC = () => {
             <div className="flex-1 overflow-hidden">
                 <SalesDataTable
                     columns={columns}
-                    rows={rows.map(r => ({
+                    rows={Array.isArray(rows) ? rows.map(r => ({
                         ...r,
                         item_id: items.find(i => i.id === r.item_id)?.description || r.item_id,
                         customer_id: r.customer_id === 0 ? 'Global' : (customers.find(c => c.id === r.customer_id)?.customer_name || r.customer_id)
-                    }))}
+                    })) : []}
                     loading={loading}
                     onRefresh={fetchData}
                     onSave={handleSave}

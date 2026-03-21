@@ -30,7 +30,9 @@ import Requests from './pages/crm/Requests';
 import PriceRules from './pages/crm/PriceRules';
 
 
-import DemandForecasting from './pages/demand-forecasting';
+import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
+import ForecastReview from './pages/demand-forecasting/ForecastReview';
+import ForecastApprovals from './pages/demand-forecasting/ForecastApprovals';
 import ProductionPlanning from './pages/production-planning';
 
 import StockBalanceList from './pages/inventory/StockBalanceList';
@@ -95,7 +97,9 @@ const App: React.FC = () => {
           <Route element={<RequireAuth />}>
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/demand-forecasting" element={<DemandForecasting />} />
+              <Route path="/demand-forecasting/entry" element={<ForecastEntry />} />
+              <Route path="/demand-forecasting/review" element={<ForecastReview />} />
+              <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />
               <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/sales" element={<Navigate to="/sales/invoices" replace />} />
               <Route path="/sales/bill-types" element={<BillTypes />} />

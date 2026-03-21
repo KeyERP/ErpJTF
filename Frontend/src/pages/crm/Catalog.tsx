@@ -49,7 +49,12 @@ const Catalog: React.FC = () => {
         setLoading(true);
         try {
             const data = await crmService.getCatalog();
-            setItems(data.sort((a: any, b: any) => a.display_order - b.display_order));
+            if (Array.isArray(data)) {
+                setItems(data.sort((a: any, b: any) => a.display_order - b.display_order));
+            } else {
+                setItems([]);
+                console.warn("Catalog API did not return an array:", data);
+            }
         } catch (err: any) {
             toast.error("Failed to load catalog");
             console.error(err);

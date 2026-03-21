@@ -392,7 +392,9 @@ const Sidebar: React.FC = () => {
                       className="ml-6 mt-1 space-y-1 overflow-hidden"
                     >
                       {[
-                        { to: "/demand-forecasting", label: "Dashboard", icon: FiGrid },
+                        { to: "/demand-forecasting/entry", label: "Forecast Entry", icon: FiList },
+                        { to: "/demand-forecasting/review", label: "Review & Adjust", icon: FiLayers },
+                        { to: "/demand-forecasting/approvals", label: "Approvals", icon: FiShield },
                       ].map((item) => (
                         <li key={item.to}>
                           <NavLink

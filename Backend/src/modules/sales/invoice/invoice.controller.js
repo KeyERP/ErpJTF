@@ -75,9 +75,9 @@ const InvoiceController = {
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
                 if (!customer) throw new Error("Invalid Customer ID");
                 if (!customer.tin_number) {
-                    throw new Error(`Customer '${customer.customer_name}' does not have a TIN Number. Cannot create Tax Invoice.`);
+                    console.warn(`Customer '${customer.customer_name}' does not have a TIN Number. Proceeding to create Tax Invoice without it.`);
                 }
-                invoiceData.purchaser_tin = customer.tin_number;
+                invoiceData.purchaser_tin = customer.tin_number || null;
             } else {
                 if (invoiceData.customer_id) {
                     const customer = await CustomerModel.findById(invoiceData.customer_id);

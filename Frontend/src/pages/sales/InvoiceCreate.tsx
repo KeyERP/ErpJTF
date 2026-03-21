@@ -325,10 +325,21 @@ const InvoiceCreate: React.FC = () => {
                 const data = await res.json();
                 setFormData({
                     ...data,
-                    invoice_date: data.invoice_date?.slice(0, 10),
+                    invoice_date: data.invoice_date?.slice(0, 10) || '',
                     date_of_delivery: data.date_of_delivery?.slice(0, 10) || '',
+                    discount_percentage: Number(data.discount_percentage) || 0,
+                    discount_amount: Number(data.discount_amount) || 0,
                 });
-                if (data.items) setItems(data.items);
+                if (data.items) {
+                    setItems(data.items.map((it: any) => ({
+                        ...it,
+                        quantity: Number(it.quantity) || 0,
+                        price: Number(it.price) || 0,
+                        discount_percentage: Number(it.discount_percentage) || 0,
+                        discount_amount: Number(it.discount_amount) || 0,
+                        total: Number(it.total) || 0
+                    })));
+                }
                 if (data.applied_taxes) setAppliedTaxes(data.applied_taxes);
             }
         } catch (err) {
