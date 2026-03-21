@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
@@ -18,7 +18,6 @@ const columns = [
 
 const StockBalanceList: React.FC = () => {
     const { theme } = useTheme();
-    const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -43,7 +42,29 @@ const StockBalanceList: React.FC = () => {
     }, []);
 
     const handleAdd = () => {
-        navigate('/inventory/grn/create');
+        // DataTable will open the inline form because we pass onSave
+    };
+
+    const handleSave = async (formData: any) => {
+        setLoading(true);
+        try {
+            const res = await authenticatedFetch('/api/inventory/balances', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error(data?.message || 'Failed to save stock balance');
+            }
+            toast.success('Stock balance saved successfully');
+            fetchBalances();
+        } catch (err: any) {
+            console.error(err);
+            toast.error(err.message || 'Failed to save');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -59,12 +80,11 @@ const StockBalanceList: React.FC = () => {
                 loading={loading}
                 onRefresh={fetchBalances}
                 onAdd={handleAdd}
-                onEdit={undefined}
-                onDelete={undefined}
-                onSave={() => { }}
+                onSave={handleSave}
             />
         </div>
     );
+
 };
 
 export default StockBalanceList;

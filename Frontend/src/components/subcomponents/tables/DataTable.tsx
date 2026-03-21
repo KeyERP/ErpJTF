@@ -105,9 +105,14 @@ export default function DataTable({
   };
 
   const handleAddClick = () => {
-    setEditingRow(null);
-    setShowAddForm(true);
-    if (onAdd) onAdd();
+    if (onAdd) {
+      onAdd();
+    }
+    // Only show form if onSave is provided (meaning we handle creation inline)
+    if (onSave) {
+      setEditingRow(null);
+      setShowAddForm(true);
+    }
   };
 
   const handleEditClick = (row: Row) => {

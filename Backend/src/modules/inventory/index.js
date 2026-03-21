@@ -35,4 +35,49 @@ router.get('/balances', verifyToken, async (req, res) => {
     }
 });
 
+// Add or update balances endpoint
+router.post('/balances', verifyToken, async (req, res) => {
+    try {
+        const { item_name, warehouse_name, qty_on_hand = 0, qty_reserved = 0 } = req.body;
+
+        if (!item_name || !warehouse_name) {
+            return res.status(400).json({ success: false, message: "Item Name and Warehouse Name are required." });
+        }
+
+        // Look up item_id
+        const [[item]] = await db.query('SELECT id FROM stock_items WHERE description = ? OR stock_number = ? LIMIT 1', [item_name, item_name]);
+        if (!item) {
+            return res.status(400).json({ success: false, message: `Stock Item not found: ${item_name}` });
+        }
+
+        // Look up warehouse_id
+        const [[warehouse]] = await db.query('SELECT id FROM warehouses WHERE warehouse_name = ? LIMIT 1', [warehouse_name]);
+        if (!warehouse) {
+            return res.status(400).json({ success: false, message: `Warehouse not found: ${warehouse_name}` });
+        }
+
+        const [[existing]] = await db.query('SELECT id FROM stock_balances WHERE item_id = ? AND warehouse_id = ? LIMIT 1', [item.id, warehouse.id]);
+
+        if (existing) {
+            // Update
+            await db.query(`
+                UPDATE stock_balances 
+                SET qty_on_hand = ?, qty_reserved = ?
+                WHERE id = ?
+            `, [qty_on_hand, qty_reserved, existing.id]);
+        } else {
+            // Insert
+            await db.query(`
+                INSERT INTO stock_balances (item_id, warehouse_id, qty_on_hand, qty_reserved)
+                VALUES (?, ?, ?, ?)
+            `, [item.id, warehouse.id, qty_on_hand, qty_reserved]);
+        }
+
+        res.json({ success: true, message: "Stock balance saved successfully" });
+    } catch (error) {
+        console.error("Error saving balance:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 module.exports = router;

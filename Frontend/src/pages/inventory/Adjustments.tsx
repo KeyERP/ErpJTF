@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useNavigate, Link } from 'react-router-dom';
-import { FiHome, FiPlus, FiCheck } from 'react-icons/fi';
+import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
@@ -59,9 +59,6 @@ const Adjustments: React.FC = () => {
                 loading={loading}
                 onRefresh={fetchData}
                 onAdd={handleAdd}
-                onEdit={() => { }}
-                onDelete={() => { }}
-                onSave={() => { }}
             />
         </div>
     );

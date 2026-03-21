@@ -59,9 +59,6 @@ const Transfers: React.FC = () => {
                 loading={loading}
                 onRefresh={fetchData}
                 onAdd={handleAdd}
-                onEdit={() => { }}
-                onDelete={() => { }}
-                onSave={() => { }}
             />
         </div>
     );
