@@ -196,7 +196,7 @@ const Catalog: React.FC = () => {
 
                                 {item.show_price ? (
                                     <div className="flex items-center gap-2 mt-4">
-                                        <span className="text-2xl font-black text-blue-600">${item.price.toFixed(2)}</span>
+                                        <span className="text-2xl font-black text-blue-600">LKR {item.price.toFixed(2)}</span>
                                         <div className="group/info relative">
                                             <FiInfo className="text-gray-400 cursor-help" />
                                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-lg bg-gray-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/info:opacity-100 transition-opacity z-10 pointer-events-none">
@@ -207,6 +207,18 @@ const Catalog: React.FC = () => {
                                 ) : (
                                     <div className="flex items-center gap-2 mt-4 text-gray-400 italic text-sm">
                                         <FiTag /> Price available on request
+                                    </div>
+                                )}
+
+                                {(item as any).show_qty ? (
+                                    <div className={`flex items-center gap-2 mt-2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                        <FiBox className="text-xs" />
+                                        <span>Available: {(item as any).override_qty_default !== null ? (item as any).override_qty_default : ((item as any).system_qty || 0)}</span>
+                                    </div>
+                                ) : (
+                                    <div className={`flex items-center gap-2 mt-2 text-sm text-gray-400 italic`}>
+                                        <FiBox className="text-xs" />
+                                        <span>Contact for availability</span>
                                     </div>
                                 )}
                             </div>

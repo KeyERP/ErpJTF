@@ -46,5 +46,14 @@ export const crmService = {
     getPriceRules: async () => {
         const response = await authenticatedFetch(`${API_BASE_URL}/price-rules`);
         return response.json();
+    },
+
+    updateCatalogItem: async (data: any) => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/catalog-items`, {
+            method: 'PATCH',
+            body: JSON.stringify(data),
+        });
+        if (!response.ok) throw new Error('Failed to update catalog item');
+        return response.json();
     }
 };

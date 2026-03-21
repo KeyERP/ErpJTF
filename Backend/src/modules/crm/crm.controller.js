@@ -28,15 +28,28 @@ exports.getCatalog = async (req, res) => {
 
                 const catItem = catalogSettings && catalogSettings.length > 0 ? catalogSettings[0] : {};
 
+                // Fetch real stock if needed
+                const [stockInfo] = await db.query(
+                    "SELECT SUM(qty_on_hand) as total_qty FROM stock_balances WHERE item_id = ?",
+                    [item.id]
+                );
+                const realQty = stockInfo && stockInfo[0] ? stockInfo[0].total_qty : 0;
+
                 catalog.push({
-                    id: catItem.id || `temp_${item.id}`,
+                    id: item.id,
+                    catalog_rule_id: catItem.id || null,
                     item_id: item.id,
                     is_visible: catItem.is_visible !== undefined ? catItem.is_visible : 1,
-                    show_price: resolved.show_price ? 1 : 0,
+                    show_price: catItem.show_price !== undefined ? catItem.show_price : 1,
+                    show_qty: catItem.show_qty !== undefined ? catItem.show_qty : 1,
                     display_order: catItem.display_order || 999,
                     description: item.description,
                     stock_number: item.stock_number,
-                    price: resolved.show_price ? resolved.price : null,
+                    price: resolved.price,
+                    override_price_default: catItem.override_price_default || null,
+                    show_qty: catItem.show_qty !== undefined ? catItem.show_qty : 1,
+                    override_qty_default: catItem.override_qty_default || null,
+                    system_qty: realQty,
                     currency: "LKR",
                     source: resolved.source
                 });
@@ -250,5 +263,43 @@ exports.deletePriceRule = async (req, res) => {
         res.json({ message: "Price rule deleted" });
     } catch (error) {
         res.status(500).json({ error: "Failed to delete price rule" });
+    }
+};
+
+exports.updateCatalogItem = async (req, res) => {
+    try {
+        const { item_id, is_visible, show_price, show_qty, override_price_default, override_qty_default, display_order } = req.body;
+        const userId = req.user.id;
+
+        // Upsert into crm_catalog_items
+        const query = `
+            INSERT INTO crm_catalog_items 
+            (item_id, is_visible, show_price, show_qty, override_price_default, override_qty_default, display_order, created_by, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE 
+            is_visible = VALUES(is_visible),
+            show_price = VALUES(show_price),
+            show_qty = VALUES(show_qty),
+            override_price_default = VALUES(override_price_default),
+            override_qty_default = VALUES(override_qty_default),
+            display_order = VALUES(display_order),
+            updated_by = VALUES(updated_by)
+        `;
+
+        await db.query(query, [
+            item_id, 
+            is_visible !== undefined ? is_visible : 1, 
+            show_price !== undefined ? show_price : 1, 
+            show_qty !== undefined ? show_qty : 1, 
+            override_price_default === '' || override_price_default === null ? null : override_price_default, 
+            override_qty_default === '' || override_qty_default === null ? null : override_qty_default, 
+            display_order || 0, 
+            userId, userId
+        ]);
+
+        res.json({ message: "Catalog item updated successfully" });
+    } catch (error) {
+        console.error("Error updating catalog item:", error);
+        res.status(500).json({ error: "Failed to update catalog item" });
     }
 };

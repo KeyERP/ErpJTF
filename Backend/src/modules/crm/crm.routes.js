@@ -19,4 +19,7 @@ router.post("/price-rules", verifyToken, crmController.createPriceRule);
 router.patch("/price-rules/:id", verifyToken, crmController.updatePriceRule);
 router.delete("/price-rules/:id", verifyToken, crmController.deletePriceRule);
 
+// Catalog Items
+router.patch("/catalog-items", verifyToken, crmController.updateCatalogItem);
+
 module.exports = router;
