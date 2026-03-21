@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
-import { FiSave, FiRefreshCw, FiAlertCircle } from 'react-icons/fi';
+import { FiSave, FiRefreshCw, FiAlertCircle, FiCalendar, FiHome } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
 
@@ -93,14 +94,20 @@ const ForecastEntry: React.FC = () => {
                     <p className="text-sm opacity-70">Review system suggestions and enter manual offsets required.</p>
                 </div>
                 <div className="flex items-center gap-4">
-                    <input 
-                        type="month"
-                        value={period}
-                        onChange={(e) => setPeriod(e.target.value)}
-                        className={`px-4 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-shadow ${
-                            isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900 shadow-sm border border-gray-200'
-                        }`}
-                    />
+                    <div className="relative group">
+                        <FiCalendar className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                            isDark ? 'text-gray-400 group-hover:text-blue-400' : 'text-gray-500 group-hover:text-blue-500'
+                        }`} />
+                        <input 
+                            type="month"
+                            value={period}
+                            onChange={(e) => setPeriod(e.target.value)}
+                            style={{ colorScheme: isDark ? 'dark' : 'light' }}
+                            className={`pl-10 pr-4 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-shadow ${
+                                isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                            }`}
+                        />
+                    </div>
                     <button
                         onClick={fetchSuggestions}
                         disabled={isLoading}
@@ -117,6 +124,10 @@ const ForecastEntry: React.FC = () => {
                         <FiSave />
                         Save Draft
                     </button>
+
+                    <Link to="/dashboard" className="ml-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-500 hover:text-blue-500" title="Back to Dashboard">
+                        <FiHome className="w-6 h-6" />
+                    </Link>
                 </div>
             </div>
 
