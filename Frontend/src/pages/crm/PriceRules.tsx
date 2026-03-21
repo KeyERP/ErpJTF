@@ -1,9 +1,175 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { crmService } from '../../services/crmService';
-import { authenticatedFetch } from '../../utils/api';
-import SalesDataTable from '../../components/subcomponents/sales/SalesDataTable';
 import toast from 'react-hot-toast';
+
+import { 
+    FiSearch, 
+    FiEye, 
+    FiEyeOff, 
+    FiDollarSign, 
+    FiPackage, 
+    FiSave, 
+    FiCheck, 
+    FiAlertCircle,
+    FiInfo,
+    FiGrid
+} from 'react-icons/fi';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const CatalogItemCard: React.FC<{
+    item: any;
+    isDark: boolean;
+    onSave: (data: any) => Promise<void>;
+}> = ({ item, isDark, onSave }) => {
+    const [localItem, setLocalItem] = useState({ ...item });
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
+
+    const handleChange = (field: string, value: any) => {
+        setLocalItem(prev => ({ ...prev, [field]: value }));
+        setIsDirty(true);
+    };
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await onSave({
+                item_id: localItem.item_id,
+                is_visible: localItem.is_visible ? 1 : 0,
+                show_price: localItem.show_price ? 1 : 0,
+                show_qty: localItem.show_qty ? 1 : 0,
+                override_price_default: localItem.override_price_default,
+                override_qty_default: localItem.override_qty_default,
+                display_order: localItem.display_order
+            });
+            setIsDirty(false);
+            toast.success(`${localItem.description} updated`);
+        } catch (err: any) {
+            toast.error("Failed to update");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <motion.div
+            layout
+            className={`p-6 rounded-3xl border transition-all ${isDark ? 'bg-gray-800 border-gray-700 hover:border-blue-500/50' : 'bg-white border-gray-100 hover:border-blue-200 shadow-xl shadow-gray-200/50'}`}
+        >
+            <div className="flex justify-between items-start mb-4">
+                <div className={`p-3 rounded-2xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                    <FiGrid className={`text-xl ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                </div>
+                <div className="flex flex-col items-end">
+                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg ${isDark ? 'bg-gray-700 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
+                        {localItem.stock_number}
+                    </span>
+                    <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                        <span className={localItem.is_visible ? 'text-green-500' : 'text-red-500'}>
+                            {localItem.is_visible ? 'In Catalog' : 'Hidden'}
+                        </span>
+                        <div 
+                            onClick={() => handleChange('is_visible', !localItem.is_visible)}
+                            className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${localItem.is_visible ? 'bg-green-500' : 'bg-gray-400'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-all ${localItem.is_visible ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 className={`text-lg font-bold leading-tight mb-6 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                {localItem.description}
+            </h3>
+
+            <div className="space-y-6">
+                {/* Price Section */}
+                <div className={`p-4 rounded-2xl ${isDark ? 'bg-gray-900/50' : 'bg-gray-50'}`}>
+                    <div className="flex items-center justify-between mb-3">
+                        <label className="flex items-center gap-2 text-sm font-bold opacity-70">
+                            <FiEye className="text-blue-500" />
+                            Show Price
+                        </label>
+                        <div 
+                            onClick={() => handleChange('show_price', !localItem.show_price)}
+                            className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${localItem.show_price ? 'bg-blue-500' : 'bg-gray-400'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-all ${localItem.show_price ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </div>
+                    </div>
+                    {localItem.show_price && (
+                        <div className="relative mt-2">
+                            <FiDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="number"
+                                placeholder={`Base: ${localItem.price}`}
+                                value={localItem.override_price_default || ''}
+                                onChange={(e) => handleChange('override_price_default', e.target.value)}
+                                className={`w-full pl-10 pr-4 py-2 rounded-xl text-sm border outline-none
+                                    ${isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500'}`}
+                            />
+                        </div>
+                    )}
+                </div>
+
+                {/* Availability Section */}
+                <div className={`p-4 rounded-2xl ${isDark ? 'bg-gray-900/50' : 'bg-gray-50'}`}>
+                    <div className="flex items-center justify-between mb-3">
+                        <label className="flex items-center gap-2 text-sm font-bold opacity-70">
+                            <FiPackage className="text-purple-500" />
+                            Show Quantity
+                        </label>
+                        <div 
+                            onClick={() => handleChange('show_qty', !localItem.show_qty)}
+                            className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${localItem.show_qty ? 'bg-purple-500' : 'bg-gray-400'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-all ${localItem.show_qty ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </div>
+                    </div>
+                    {localItem.show_qty && (
+                        <div className="relative mt-2">
+                            <FiPackage className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                            <input
+                                type="number"
+                                placeholder={`System: ${localItem.system_qty || 0}`}
+                                value={localItem.override_qty_default || ''}
+                                onChange={(e) => handleChange('override_qty_default', e.target.value)}
+                                className={`w-full pl-10 pr-4 py-2 rounded-xl text-sm border outline-none
+                                    ${isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500'}`}
+                            />
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div className="mt-6 flex justify-between items-center">
+                <div className="flex items-center gap-2 text-xs opacity-50">
+                    <FiInfo />
+                    Order # {localItem.display_order}
+                </div>
+                <button
+                    disabled={!isDirty || isSaving}
+                    onClick={handleSave}
+                    className={`flex items-center gap-2 px-6 py-2 rounded-2xl font-bold transition-all
+                        ${!isDirty 
+                            ? (isDark ? 'bg-gray-700/50 text-gray-500' : 'bg-gray-100 text-gray-400') 
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95'
+                        }`}
+                >
+                    {isSaving ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full" />
+                    ) : (
+                        <>
+                            <FiSave />
+                            Save
+                        </>
+                    )}
+                </button>
+            </div>
+        </motion.div>
+    );
+};
 
 const PriceRules: React.FC = () => {
     const { currentTheme } = useTheme();
@@ -11,31 +177,15 @@ const PriceRules: React.FC = () => {
 
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
-    const [items, setItems] = useState<any[]>([]);
-    const [customers, setCustomers] = useState<any[]>([]);
+    const [search, setSearch] = useState('');
 
     const fetchData = async () => {
         setLoading(true);
         try {
-            const data = await crmService.getPriceRules();
-            setRows(data);
-
-            // Fetch items and customers for the form dropdowns
-            const [itemsRes, custRes] = await Promise.all([
-                authenticatedFetch('/api/master/stock-items'),
-                authenticatedFetch('/api/master/customers')
-            ]);
-
-            const itemsData = await itemsRes.json();
-            const custData = await custRes.json();
-
-            const itemsArray = itemsData.data || itemsData;
-            const custArray = custData.data || custData;
-
-            setItems(Array.isArray(itemsArray) ? itemsArray : []);
-            setCustomers(Array.isArray(custArray) ? custArray : []);
+            const data = await crmService.getCatalog();
+            setRows(Array.isArray(data) ? data : []);
         } catch (err: any) {
-            toast.error("Failed to fetch price rules");
+            toast.error("Failed to fetch catalog data");
         } finally {
             setLoading(false);
         }
@@ -45,94 +195,82 @@ const PriceRules: React.FC = () => {
         fetchData();
     }, []);
 
-    const columns = [
-        { id: 'priority', label: 'Priority', type: 'number' as const },
-        {
-            id: 'item_id',
-            label: 'Item',
-            type: 'enum' as const,
-            enumValues: Array.isArray(items) ? items.map(i => `${i.id}: ${i.description}`) : []
-        },
-        {
-            id: 'customer_id',
-            label: 'Customer',
-            type: 'enum' as const,
-            enumValues: ['0: Global', ...(Array.isArray(customers) ? customers.map(c => `${c.id}: ${c.customer_name}`) : [])]
-        },
-        {
-            id: 'rule_type',
-            label: 'Rule Type',
-            type: 'enum' as const,
-            enumValues: ['fixed', 'percentage_discount', 'percentage_markup']
-        },
-        { id: 'rule_value', label: 'Value', type: 'number' as const },
-        { id: 'start_date', label: 'Start Date', type: 'date' as const },
-        { id: 'end_date', label: 'End Date', type: 'date' as const },
-        { id: 'is_active', label: 'Active', type: 'boolean' as const },
-    ];
+    const filteredRows = useMemo(() => {
+        return rows.filter(r => 
+            (r.description?.toLowerCase() || '').includes(search.toLowerCase()) ||
+            (r.stock_number?.toLowerCase() || '').includes(search.toLowerCase())
+        );
+    }, [rows, search]);
 
-    const handleSave = async (formData: any) => {
-        try {
-            const method = formData.id ? 'PATCH' : 'POST';
-            const url = formData.id ? `/api/crm/price-rules/${formData.id}` : '/api/crm/price-rules';
-
-            // Extract IDs from dropdown strings if necessary
-            const payload = { ...formData };
-            if (typeof payload.item_id === 'string' && payload.item_id.includes(':')) {
-                payload.item_id = parseInt(payload.item_id.split(':')[0]);
-            }
-            if (typeof payload.customer_id === 'string' && payload.customer_id.includes(':')) {
-                payload.customer_id = parseInt(payload.customer_id.split(':')[0]);
-            }
-
-            const res = await authenticatedFetch(url, {
-                method,
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) throw new Error("Failed to save price rule");
-            toast.success("Price rule saved successfully");
-            fetchData();
-        } catch (err: any) {
-            toast.error(err.message);
-        }
-    };
-
-    const handleDelete = async (row: any) => {
-        if (!window.confirm("Delete this price rule?")) return;
-        try {
-            const res = await authenticatedFetch(`/api/crm/price-rules/${row.id}`, { method: 'DELETE' });
-            if (!res.ok) throw new Error("Failed to delete");
-            toast.success("Deleted successfully");
-            fetchData();
-        } catch (err: any) {
-            toast.error(err.message);
-        }
+    const handleUpdate = async (payload: any) => {
+        await crmService.updateCatalogItem(payload);
+        // We don't necessarily need to refresh full data if it was a success, 
+        // but local state update is good. The child card handles its own local state.
     };
 
     return (
-        <div className="p-6 h-full flex flex-col">
-            <div className="flex justify-between items-center mb-6">
+        <div className={`p-6 min-h-full flex flex-col ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
                 <div>
-                    <h1 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Pricing Rules</h1>
-                    <p className={`${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Define dynamic pricing logic for customers.</p>
+                    <h1 className={`text-3xl font-black ${isDark ? 'text-white' : 'text-gray-900'}`}>Catalog Rules</h1>
+                    <p className={`${isDark ? 'text-gray-400' : 'text-gray-500'} mt-1`}>Customize how products appear to your customers.</p>
+                </div>
+
+                <div className="relative w-full md:w-80">
+                    <FiSearch className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                    <input
+                        type="text"
+                        placeholder="Search SKU or Name..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className={`w-full pl-12 pr-4 py-3 rounded-2xl border outline-none transition-all
+                            ${isDark 
+                                ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' 
+                                : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500 shadow-xl shadow-gray-200/50'
+                            }`}
+                    />
                 </div>
             </div>
 
-            <div className="flex-1 overflow-hidden">
-                <SalesDataTable
-                    columns={columns}
-                    rows={Array.isArray(rows) ? rows.map(r => ({
-                        ...r,
-                        item_id: items.find(i => i.id === r.item_id)?.description || r.item_id,
-                        customer_id: r.customer_id === 0 ? 'Global' : (customers.find(c => c.id === r.customer_id)?.customer_name || r.customer_id)
-                    })) : []}
-                    loading={loading}
-                    onRefresh={fetchData}
-                    onSave={handleSave}
-                    onDelete={handleDelete}
-                />
+            <div className="flex-1 overflow-auto pr-2 custom-scrollbar">
+                {loading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {[1, 2, 3, 4, 5, 6].map(i => (
+                            <div key={i} className={`h-80 rounded-3xl animate-pulse ${isDark ? 'bg-gray-800' : 'bg-gray-200'}`} />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 pb-20">
+                        <AnimatePresence>
+                            {filteredRows.map(item => (
+                                <CatalogItemCard 
+                                    key={item.id} 
+                                    item={item} 
+                                    isDark={isDark} 
+                                    onSave={handleUpdate} 
+                                />
+                            ))}
+                        </AnimatePresence>
+                    </div>
+                )}
+
+                {!loading && filteredRows.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-20 opacity-30">
+                        <FiAlertCircle size={64} className="mb-4" />
+                        <h3 className="text-xl font-bold">No Items Found</h3>
+                        <p>Adjust your search to find products.</p>
+                    </div>
+                )}
             </div>
+
+            <style>{`
+                .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+                .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+                .custom-scrollbar::-webkit-scrollbar-thumb { 
+                    background: ${isDark ? '#334155' : '#e2e8f0'}; 
+                    border-radius: 10px; 
+                }
+            `}</style>
         </div>
     );
 };
