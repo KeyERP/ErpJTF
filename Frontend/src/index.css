@@ -110,7 +110,7 @@ select option {
 
 .custom-scrollbar::-webkit-scrollbar-track {
   background: #f1f5f9; /* slate-100 */
-  border-radius: 4px; /* More square-ish for bold look */
+  border-radius: 4px;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-track,
@@ -119,12 +119,12 @@ select option {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #475569; /* slate-600 - very dark and bold */
+  background: #94a3b8; /* slate-400 */
   border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #1e293b; /* slate-800 - almost black on hover */
+  background: #64748b; /* slate-500 */
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb,

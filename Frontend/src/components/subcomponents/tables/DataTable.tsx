@@ -11,6 +11,7 @@ interface Column {
   label: string;
   type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email';
   enumValues?: string[];
+  options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
 }
 

@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { useTheme } from '@mui/material/styles';
+import { useTheme } from '@/contexts/ThemeContext';
 import { tokens } from '../../../theme';
 import { addStandardHeader } from '../../../utils/pdfHeader';
 
@@ -29,8 +29,10 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
     columns,
     data,
 }) => {
-    const theme = useTheme();
-    const colors = tokens(theme.palette.mode);
+    const { currentTheme } = useTheme();
+    const isDark = currentTheme === 'theme_dark_pro';
+    const colors = tokens(isDark ? 'dark' : 'light');
+
     const [selectedColumns, setSelectedColumns] = useState<string[]>(
         columns.map((col) => col.field)
     );
@@ -51,6 +53,12 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         const dateStr = now.toLocaleDateString();
         const timeStr = now.toLocaleTimeString();
 
+        if (isDark) {
+            doc.setFillColor(15, 23, 42); // slate-900 like background
+            doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
+            doc.setTextColor(255, 255, 255);
+        }
+
         // Standardized Header with QR
         const startY = await addStandardHeader(doc, {
             docType: 'Data Export',
@@ -58,7 +66,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             date: `${dateStr} ${timeStr}`,
             customerName: 'Internal System Export',
             itemsCount: data.length
-        });
+        }, isDark);
 
         // Table Generation
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
@@ -71,7 +79,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             startY: startY,
             theme: 'grid',
             headStyles: {
-                fillColor: [33, 150, 243], // Match brand color
+                fillColor: isDark ? [30, 41, 59] : [33, 150, 243], // slate-800 or brand blue
                 textColor: [255, 255, 255],
                 fontSize: 10,
                 fontStyle: 'bold'
@@ -79,9 +87,12 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             styles: {
                 fontSize: 9,
                 cellPadding: 3,
+                textColor: isDark ? [226, 232, 240] : [30, 41, 59], // slate-200 or slate-800
+                fillColor: isDark ? [15, 23, 42] : [255, 255, 255], // slate-900 or white
+                lineColor: isDark ? [51, 65, 85] : [200, 200, 200], // slate-700 or light gray
             },
             alternateRowStyles: {
-                fillColor: [245, 245, 245]
+                fillColor: isDark ? [30, 41, 59] : [245, 245, 245] // slate-800 or very light gray
             }
         });
 
@@ -98,14 +109,17 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
                 style: {
                     backgroundColor: colors.primary[400],
                     backgroundImage: 'none',
-                    minWidth: '400px'
+                    minWidth: '400px',
+                    maxHeight: '80vh',
+                    display: 'flex',
+                    flexDirection: 'column'
                 }
             }}
         >
             <DialogTitle sx={{ color: colors.grey[100] }}>
                 Select Columns to Print
             </DialogTitle>
-            <DialogContent>
+            <DialogContent className="custom-scrollbar" sx={{ overflowY: 'auto', maxHeight: '400px' }}>
                 <Box display="flex" flexDirection="column" gap={1} mt={1}>
                     {columns.map((col) => (
                         <FormControlLabel

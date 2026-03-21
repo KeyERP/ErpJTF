@@ -851,21 +851,34 @@ const InvoiceCreate: React.FC = () => {
             {showTypeModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
                     <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl transform transition-all ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}`}>
-                        <h2 className={`text-2xl font-bold mb-6 text-center ${isDark ? 'text-white' : 'text-gray-900'}`}>Select Invoice Type</h2>
+                        <div className="flex justify-between items-center mb-6">
+                            <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Select Invoice Type</h2>
+                            <button 
+                                onClick={() => navigate('/sales/invoices')} 
+                                className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400 hover:text-white' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-700'}`}
+                                title="Back to Invoices"
+                            >
+                                <FiX size={24} />
+                            </button>
+                        </div>
                         <div className="grid grid-cols-1 gap-4">
                             <button
                                 onClick={() => {
                                     setFormData({ ...formData, invoice_type: 'Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className="group p-6 rounded-xl border-2 border-blue-600/20 hover:border-blue-600 bg-blue-600/5 hover:bg-blue-600 transition-all flex flex-col items-center gap-3 active:scale-95"
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
+                                    isDark 
+                                    ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600' 
+                                    : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
+                                }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">%</span>
                                 </div>
                                 <div className="text-center">
                                     <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Tax Invoice</span>
-                                    <span className="text-sm text-gray-500 group-hover:text-blue-100 italic">Apply custom taxes from master</span>
+                                    <span className={`text-sm group-hover:text-blue-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Apply custom taxes from master</span>
                                 </div>
                             </button>
 
@@ -874,14 +887,18 @@ const InvoiceCreate: React.FC = () => {
                                     setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className="group p-6 rounded-xl border-2 border-gray-200 hover:border-blue-600 bg-gray-50 hover:bg-blue-600 transition-all flex flex-col items-center gap-3 active:scale-95"
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
+                                    isDark 
+                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600' 
+                                    : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
+                                }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-gray-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">📄</span>
                                 </div>
                                 <div className="text-center">
                                     <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Non-Tax Invoice</span>
-                                    <span className="text-sm text-gray-500 group-hover:text-blue-100 italic">Standard invoice without extra taxes</span>
+                                    <span className={`text-sm group-hover:text-blue-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Standard invoice without extra taxes</span>
                                 </div>
                             </button>
                         </div>

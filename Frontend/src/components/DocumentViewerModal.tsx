@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiX, FiPrinter, FiMail, FiDownload, FiCheck } from 'react-icons/fi';
+import { FiX, FiMail, FiDownload } from 'react-icons/fi';
 import { authenticatedFetch } from '../utils/api';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import QRCode from 'qrcode';
 import { addStandardHeader } from '../utils/pdfHeader';
 
 interface DocumentViewerModalProps {
@@ -56,6 +55,13 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     const generatePDF = async (shouldSave = true) => {
         if (!data) return null;
         const doc = new jsPDF('p', 'mm', 'a4');
+        const isDark = currentTheme === 'theme_dark_pro';
+
+        if (isDark) {
+            doc.setFillColor(15, 23, 42); // slate-900 background
+            doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
+            doc.setTextColor(255, 255, 255);
+        }
 
         // Standardized Header with QR
         const startY = await addStandardHeader(doc, {
@@ -64,7 +70,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             date: data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || 'N/A',
             customerName: data.customer_id || 'Valued Customer',
             grandTotal: data.grand_total ? Number(data.grand_total).toFixed(2) : undefined
-        });
+        }, isDark);
 
         // Basic Info Table
         const info = [
@@ -77,7 +83,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             body: info,
             startY: startY,
             theme: 'plain',
-            styles: { fontSize: 9 }
+            styles: { 
+                fontSize: 9, 
+                textColor: isDark ? [200, 200, 200] : [0, 0, 0],
+                fillColor: isDark ? [15, 23, 42] : [255, 255, 255]
+            }
         });
 
         // Items Table
@@ -96,7 +106,21 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 body: tableRows,
                 startY: (doc as any).lastAutoTable.finalY + 10,
                 theme: 'grid',
-                headStyles: { fillColor: [33, 150, 243] } // Match brand color
+                headStyles: { 
+                    fillColor: isDark ? [30, 41, 59] : [33, 150, 243],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold'
+                },
+                styles: {
+                    fontSize: 9,
+                    cellPadding: 3,
+                    textColor: isDark ? [226, 232, 240] : [30, 41, 59],
+                    fillColor: isDark ? [15, 23, 42] : [255, 255, 255],
+                    lineColor: isDark ? [51, 65, 85] : [200, 200, 200]
+                },
+                alternateRowStyles: {
+                    fillColor: isDark ? [30, 41, 59] : [245, 245, 245]
+                }
             });
         }
 
@@ -106,8 +130,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         // Breakdown
         doc.setFontSize(10);
         doc.setFont("helvetica", "normal");
+        doc.setTextColor(isDark ? 200 : 100, isDark ? 200 : 100, isDark ? 200 : 100);
 
-        const taxableAmt = (Number(data.sub_total) || 0) - (Number(data.discount) || 0);
 
         doc.text(`Subtotal: ${Number(data.sub_total || 0).toFixed(2)}`, 14, currentY);
         currentY += 5;
@@ -131,9 +155,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         doc.setFontSize(14);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(33, 150, 243);
+        doc.setTextColor(isDark ? 96 : 33, isDark ? 165 : 150, isDark ? 250 : 243); // Brighter blue in dark mode
         doc.text(`Grand Total: ${Number(data.grand_total).toFixed(2)}`, 14, currentY + 5);
-        doc.setTextColor(0, 0, 0);
+        doc.setTextColor(isDark ? 255 : 0, isDark ? 255 : 0, isDark ? 255 : 0);
 
         if (shouldSave) {
             doc.save(`${docType}_${docId}.pdf`);
