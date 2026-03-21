@@ -177,6 +177,62 @@ const ReportsService = {
 
         // --- SUPPLY REPORTS ---
         if (domain === 'supply') {
+            if (reportType === 'registered') {
+                const query = `
+                    SELECT 
+                        supplier_code,
+                        supplier_name, 
+                        supplier_mobile_number as phone,
+                        supplier_email as email,
+                        supplier_contact_person_name as contact_person,
+                        created_at as registered_date
+                    FROM suppliers
+                    WHERE deleted_at IS NULL
+                    ORDER BY created_at DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'supply_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_name,
+                        gh.po_number,
+                        gh.grn_number as gr_number,
+                        si.item_code as stock_number,
+                        gi.uom as u_o_number
+                    FROM grn_header gh
+                    JOIN suppliers s ON gh.supplier_id = s.id
+                    JOIN grn_items gi ON gi.grn_id = gh.id
+                    JOIN stock_items si ON gi.item_id = si.id
+                    WHERE gh.deleted_at IS NULL AND gi.deleted_at IS NULL
+                    ORDER BY gh.grn_date DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'delivered_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_name,
+                        gh.grn_date as date,
+                        gh.po_number,
+                        gh.grn_number as gr_number,
+                        si.item_code as stock_number,
+                        gi.uom as uo_number,
+                        gi.quantity as delivered_quantity,
+                        w.warehouse_name as location
+                    FROM grn_header gh
+                    JOIN suppliers s ON gh.supplier_id = s.id
+                    JOIN grn_items gi ON gi.grn_id = gh.id
+                    JOIN stock_items si ON gi.item_id = si.id
+                    LEFT JOIN warehouses w ON gh.warehouse_id = w.id
+                    WHERE gh.deleted_at IS NULL AND gi.deleted_at IS NULL
+                    ORDER BY gh.grn_date DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
             if (reportType === 'activity') {
                 const query = `
                     SELECT 
