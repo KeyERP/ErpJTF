@@ -61,6 +61,91 @@ const ReportsService = {
         }
         // --- CUSTOMER REPORTS ---
         if (domain === 'customer') {
+            if (reportType === 'credit_limit') {
+                const query = `
+                    SELECT 
+                        customer_code, 
+                        customer_name, 
+                        customer_credit_limit, 
+                        customer_credit_period, 
+                        customer_payment_terms 
+                    FROM customers 
+                    WHERE deleted_at IS NULL
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'cash_credit_process') {
+                const query = `
+                    SELECT 
+                        c.customer_name, 
+                        i.payment_terms, 
+                        COUNT(i.id) as invoice_count, 
+                        SUM(i.grand_total) as total_amount 
+                    FROM invoice i 
+                    JOIN customers c ON i.customer_id = c.id 
+                    WHERE i.deleted_at IS NULL 
+                    GROUP BY c.customer_name, i.payment_terms
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'payment_information') {
+                const query = `
+                    SELECT 
+                        p.payment_code, 
+                        c.customer_name, 
+                        p.invoice_no, 
+                        p.received_amount, 
+                        p.payment_mode, 
+                        p.received_date, 
+                        p.bank, 
+                        p.cheque_no 
+                    FROM customer_payment_updates p 
+                    LEFT JOIN customers c ON p.customer_id = c.id 
+                    WHERE p.deleted_at IS NULL
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'outstanding_details') {
+                const query = `
+                    SELECT 
+                        c.customer_name, 
+                        c.customer_code, 
+                        SUM(i.grand_total) as total_invoiced, 
+                        (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL) as total_paid, 
+                        (SUM(i.grand_total) - (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL)) as outstanding_amount 
+                    FROM customers c 
+                    JOIN invoice i ON c.id = i.customer_id 
+                    WHERE i.deleted_at IS NULL 
+                    GROUP BY c.id
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'pending_delivery') {
+                const query = `
+                    SELECT 
+                        c.customer_name, 
+                        i.invoice_number, 
+                        ii.item_name, 
+                        ii.uom as unit_of_measure, 
+                        ii.quantity as order_quantity, 
+                        COALESCE(SUM(doi.quantity), 0) as delivered_quantity, 
+                        (ii.quantity - COALESCE(SUM(doi.quantity), 0)) as pending_quantity 
+                    FROM invoice_items ii 
+                    JOIN invoice i ON ii.invoice_id = i.id 
+                    JOIN customers c ON i.customer_id = c.id 
+                    LEFT JOIN delivery_orders d ON d.invoice_id = i.id AND d.deleted_at IS NULL 
+                    LEFT JOIN delivery_order_items_detail doi ON doi.delivery_order_id = d.id AND doi.item_id = ii.item_id AND doi.deleted_at IS NULL 
+                    WHERE ii.deleted_at IS NULL AND i.deleted_at IS NULL 
+                    GROUP BY ii.id 
+                    HAVING pending_quantity > 0
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
             if (reportType === 'activity') {
                 // Top Customers by Revenue for the period
                 let query = `
