@@ -55,19 +55,5 @@ export const crmService = {
         });
         if (!response.ok) throw new Error('Failed to update catalog item');
         return response.json();
-    },
-
-    getStockBalances: async (itemId: number) => {
-        const response = await authenticatedFetch(`${API_BASE_URL}/stock-balances/${itemId}`);
-        return response.json();
-    },
-
-    updateStockBalance: async (data: any) => {
-        const response = await authenticatedFetch(`${API_BASE_URL}/stock-balances`, {
-            method: 'PATCH',
-            body: JSON.stringify(data),
-        });
-        if (!response.ok) throw new Error('Failed to update stock balance');
-        return response.json();
     }
 };
