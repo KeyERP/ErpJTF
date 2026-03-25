@@ -5,21 +5,35 @@ import { useNavigate, Link } from 'react-router-dom';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
-
-const columns = [
-    { id: 'id', label: 'ID', type: 'number' as const },
-    { id: 'transfer_number', label: 'Transfer No', type: 'string' as const },
-    { id: 'from_warehouse_id', label: 'From Wh', type: 'number' as const },
-    { id: 'to_warehouse_id', label: 'To Wh', type: 'number' as const },
-    { id: 'status', label: 'Status', type: 'number' as const },
-    { id: 'created_at', label: 'Date', type: 'date' as const },
-];
+import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 const Transfers: React.FC = () => {
     const { theme } = useTheme();
     const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const [viewerOpen, setViewerOpen] = useState(false);
+    const [viewerDocId, setViewerDocId] = useState<number | string>('');
+
+    const columns = [
+        { id: 'id', label: 'ID', type: 'number' as const },
+        { 
+            id: 'transfer_number', 
+            label: 'Transfer No', 
+            render: (val: any, row: any) => (
+                <button 
+                    onClick={() => { setViewerDocId(row.id); setViewerOpen(true); }}
+                    className="text-blue-500 hover:text-blue-700 hover:underline font-bold"
+                >
+                    {val}
+                </button>
+            )
+        },
+        { id: 'from_warehouse_id', label: 'From Wh', type: 'number' as const },
+        { id: 'to_warehouse_id', label: 'To Wh', type: 'number' as const },
+        { id: 'status', label: 'Status', type: 'number' as const },
+        { id: 'created_at', label: 'Date', type: 'date' as const },
+    ];
 
     const fetchData = async () => {
         setLoading(true);
@@ -60,6 +74,15 @@ const Transfers: React.FC = () => {
                 onRefresh={fetchData}
                 onAdd={handleAdd}
             />
+
+            {viewerOpen && (
+                <DocumentViewerModal
+                    isOpen={viewerOpen}
+                    onClose={() => setViewerOpen(false)}
+                    docType="Stock Transfer"
+                    docId={viewerDocId}
+                />
+            )}
         </div>
     );
 };

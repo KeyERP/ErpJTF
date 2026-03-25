@@ -8,5 +8,6 @@ router.use(verifyToken);
 router.post("/", adjustmentController.createAdjustment);
 router.post("/:id/approve", adjustmentController.approveAdjustment);
 router.get("/", adjustmentController.getAllAdjustments);
+router.get("/:id", adjustmentController.getAdjustmentById);
 
 module.exports = router;

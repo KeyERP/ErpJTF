@@ -1,18 +1,26 @@
-const fs = require('fs');
-const db = require('./src/config/db');
+const mysql = require('mysql2/promise');
+require('dotenv').config();
 
 async function checkSchema() {
-  try {
-    const tableNames = ['customer_payment_updates', 'delivery_orders', 'delivery_order_items_detail'];
-    let output = '';
-    
-    for (const tableName of tableNames) {
-        const [desc] = await db.query(`DESCRIBE ${tableName}`);
-        output += `\n--- ${tableName} ---\n`;
-        output += JSON.stringify(desc, null, 2);
+    const connection = await mysql.createConnection({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || '',
+        database: process.env.DB_NAME || 'vis_erp_db'
+    });
+
+    try {
+        const tables = ['stock_items', 'grn_items', 'stock_adjustment_items', 'stock_transfer_items'];
+        for (const table of tables) {
+            console.log(`--- ${table} ---`);
+            const [cols] = await connection.query(`DESCRIBE ${table}`);
+            console.log(cols.map(c => c.Field).join(', '));
+        }
+    } catch (err) {
+        console.error('Error checking schema:', err);
+    } finally {
+        await connection.end();
     }
-    fs.writeFileSync('schema_output2.txt', output);
-  } catch(e) { console.error(e); }
-  finally { process.exit(); }
 }
+
 checkSchema();

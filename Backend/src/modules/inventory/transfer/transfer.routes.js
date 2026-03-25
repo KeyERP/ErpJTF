@@ -9,5 +9,6 @@ router.post("/", transferController.createTransfer);
 router.post("/:id/send", transferController.sendTransfer);
 router.post("/:id/receive", transferController.receiveTransfer);
 router.get("/", transferController.getAllTransfers);
+router.get("/:id", transferController.getTransferById);
 
 module.exports = router;

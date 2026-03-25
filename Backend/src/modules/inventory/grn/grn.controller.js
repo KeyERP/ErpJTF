@@ -1,6 +1,7 @@
 const grnModel = require("./grn.model");
 const grnItemsModel = require("./grn_items.model");
 const stockTransactionService = require("../stock_transaction/stock_transaction.service");
+const db = require("../../../config/db");
 
 exports.createGRN = async (req, res) => {
     try {
@@ -67,12 +68,18 @@ exports.getAllGRNs = async (req, res) => {
 
 exports.getGRNById = async (req, res) => {
     try {
-        const grn = await grnModel.findById(req.params.id);
+        const { id } = req.params;
+        const grn = await grnModel.findById(id);
         if (!grn) return res.status(404).json({ error: "GRN not found" });
 
-        // Fetch items manually since BaseModel might not auto-join
-        // Assuming we can run a custom query or find all items by grn_id
-        // For now, returning header only or need to implement getItems
+        const [items] = await db.query(`
+            SELECT gi.*, s.descr as item_name 
+            FROM grn_items gi
+            LEFT JOIN stock_items s ON gi.item_id = s.id
+            WHERE gi.grn_id = ?
+        `, [id]);
+        
+        grn.items = items;
         res.status(200).json(grn);
     } catch (error) {
         console.error("Error fetching GRN:", error);
