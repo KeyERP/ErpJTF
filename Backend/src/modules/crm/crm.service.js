@@ -1,7 +1,7 @@
 const db = require("../../config/db");
 const stockItemModel = require("../master/stockItem/stockItem.model");
 
-exports.resolvePrice = async (itemId, customerId) => {
+exports.resolvePrice = async (itemId, customerId, includeHidden = false) => {
     try {
         // 1. Fetch Item Details (Default Master Price)
         const item = await stockItemModel.findById(itemId);
@@ -19,7 +19,7 @@ exports.resolvePrice = async (itemId, customerId) => {
 
         if (catalogSettings && catalogSettings.length > 0) {
             const settings = catalogSettings[0];
-            if (!settings.is_visible) return null; // Item not visible to CRM
+            if (!settings.is_visible && !includeHidden) return null; // Item not visible to CRM
 
             showPrice = !!settings.show_price;
 
