@@ -96,7 +96,7 @@ exports.getAdjustmentById = async (req, res) => {
         if (!adjustment) return res.status(404).json({ error: "Adjustment not found" });
 
         const [items] = await db.query(`
-            SELECT ai.*, s.descr as item_name 
+            SELECT ai.*, s.description as item_name 
             FROM stock_adjustment_items ai
             LEFT JOIN stock_items s ON ai.item_id = s.id
             WHERE ai.adjustment_id = ?

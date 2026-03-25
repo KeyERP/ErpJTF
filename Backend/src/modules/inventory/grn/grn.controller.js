@@ -73,7 +73,7 @@ exports.getGRNById = async (req, res) => {
         if (!grn) return res.status(404).json({ error: "GRN not found" });
 
         const [items] = await db.query(`
-            SELECT gi.*, s.descr as item_name 
+            SELECT gi.*, s.description as item_name 
             FROM grn_items gi
             LEFT JOIN stock_items s ON gi.item_id = s.id
             WHERE gi.grn_id = ?

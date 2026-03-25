@@ -118,7 +118,7 @@ exports.getTransferById = async (req, res) => {
         if (!transfer) return res.status(404).json({ error: "Transfer not found" });
 
         const [items] = await db.query(`
-            SELECT ti.*, s.descr as item_name 
+            SELECT ti.*, s.description as item_name 
             FROM stock_transfer_items ti
             LEFT JOIN stock_items s ON ti.item_id = s.id
             WHERE ti.transfer_id = ?
