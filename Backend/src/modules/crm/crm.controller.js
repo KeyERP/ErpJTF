@@ -12,17 +12,19 @@ const NumberingService = require("../../utils/numbering.service");
 exports.getCatalog = async (req, res) => {
     try {
         const customerId = req.user.customer_id;
+        const isAdmin = req.user.role === 'admin' || !customerId;
+        
         const StockItemModel = require("../master/stockItem/stockItem.model");
         const allStockItems = await StockItemModel.findAll();
 
         const catalog = [];
         for (const item of allStockItems) {
-            const resolved = await crmService.resolvePrice(item.id, customerId);
+            const resolved = await crmService.resolvePrice(item.id, customerId, isAdmin);
 
             if (resolved) {
                 // Check if there are specific catalog settings
                 const [catalogSettings] = await db.query(
-                    "SELECT * FROM crm_catalog_items WHERE item_id = ? AND deleted_at IS NULL",
+                    "SELECT * FROM crm_catalog_items WHERE item_id = ? AND deleted_at IS NULL ORDER BY id DESC",
                     [item.id]
                 );
 
@@ -114,11 +116,23 @@ exports.createRequest = async (req, res) => {
 
 exports.getRequests = async (req, res) => {
     try {
-        const filters = {};
-        if (req.user.customer_id) {
-            filters.customer_id = req.user.customer_id;
+        const customerId = req.user.customer_id;
+        let query = `
+            SELECT r.*, c.customer_name 
+            FROM crm_purchase_requests r
+            LEFT JOIN customers c ON r.customer_id = c.id
+            WHERE r.deleted_at IS NULL
+        `;
+        const params = [];
+
+        if (customerId) {
+            query += " AND r.customer_id = ?";
+            params.push(customerId);
         }
-        const requests = await crmRequestModel.findWhere(filters);
+
+        query += " ORDER BY r.created_at DESC";
+
+        const [requests] = await db.query(query, params);
         res.json(requests);
     } catch (error) {
         console.error("Error fetching requests:", error);

@@ -1,44 +1,12 @@
-balance_order_items
-balance_orders
-bill_types
-credit_notes
-crm_catalog_items
-crm_price_rules
-crm_purchase_requests
-crm_request_items
-customer_credit_limit_logs
-customer_payment_updates
-customers
-delivery_order_items_detail
-delivery_orders
-demand_forecast_approvals
-demand_forecasts
-departments
-dispatch_note_items
-dispatch_notes
-employees
-equipments
-fleets
-grn_header
-grn_items
-invoice
-invoice_applied_taxes
-invoice_items
-material_return_items
-material_returns
-password_resets
-plants
-sections
-special_discounts
-stock_adjustment_items
-stock_adjustments
-stock_balances
-stock_items
-stock_ledger
-stock_transactions
-stock_transfer_items
-stock_transfers
-suppliers
-taxes
-users
-warehouses
+--- stock_items ---
+id, stock_number, description, unit, cost_price, barcode, keyword, group, class, serial_number, part_number, model, make, minimum_qty, maximum_qty, re_order_level, substitute_stock_number, enduser, created_by, verified_by, approved_by, updated_by, stock_item_grade, stock_item_chem_c, stock_item_chem_mn, stock_item_mech_ys, stock_item_mech_ts, stock_item_mech_el, stock_item_physical_weight, stock_item_physical_width, stock_item_physical_thickness, stock_item_date_of_mfr, stock_item_date_of_expiry, stock_item_special_ins, stock_item_storage_method, stock_item_handling_method, stock_item_inspection_required, deleted_by, stock_items_status, deleted_at, created_at, updated_at, is_active
+
+--- grn_items ---
+id, grn_id, item_id, quantity, uom, unit_price, total_price, created_at
+
+--- stock_adjustment_items ---
+id, adjustment_id, item_id, quantity, uom
+
+--- stock_transfer_items ---
+id, transfer_id, item_id, quantity, uom
+

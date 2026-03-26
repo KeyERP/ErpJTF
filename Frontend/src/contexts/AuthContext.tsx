@@ -4,7 +4,7 @@ interface User {
     id: number;
     email: string;
     name?: string;
-    role: 'admin' | 'manager' | 'user';
+    role: 'admin' | 'manager' | 'user' | 'customer' | 'supplier';
     [key: string]: any;
 }
 
@@ -16,6 +16,8 @@ interface AuthContextType {
     isAuthenticated: boolean;
     isAdmin: boolean;
     isManager: boolean;
+    isCustomer: boolean;
+    isSupplier: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -55,6 +57,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const isAdmin = user?.role === 'admin';
     const isManager = user?.role === 'manager' || user?.role === 'admin';
+    const isCustomer = user?.role === 'customer';
+    const isSupplier = user?.role === 'supplier';
 
     return (
         <AuthContext.Provider value={{
@@ -64,7 +68,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             logout,
             isAuthenticated: !!token,
             isAdmin,
-            isManager
+            isManager,
+            isCustomer,
+            isSupplier
         }}>
             {children}
         </AuthContext.Provider>

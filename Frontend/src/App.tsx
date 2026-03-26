@@ -9,6 +9,7 @@ import VerifyOTP from './pages/auth/VerifyOTP';
 import ResetPassword from './pages/auth/ResetPassword';
 
 import Dashboard from './pages/dashboard';
+import ClientDashboard from './pages/ClientDashboard';
 import BillTypes from './pages/sales/BillTypes';
 import CustomerPayments from './pages/sales/CustomerPayments';
 import CreditNotes from './pages/sales/CreditNotes';
@@ -69,6 +70,11 @@ const RequireAdmin = ({ children }: { children: React.ReactElement }) => {
 
 
 
+const DashboardSelector = () => {
+  const { isAdmin, isManager } = useAuth();
+  return isAdmin || isManager ? <Dashboard /> : <ClientDashboard />;
+};
+
 const App: React.FC = () => {
   useEffect(() => {
     fetch("/api/health")
@@ -96,7 +102,7 @@ const App: React.FC = () => {
           {/* Protected Routes - With Layout */}
           <Route element={<RequireAuth />}>
             <Route element={<Layout><Outlet /></Layout>}>
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<DashboardSelector />} />
               <Route path="/demand-forecasting/entry" element={<ForecastEntry />} />
               <Route path="/demand-forecasting/review" element={<ForecastReview />} />
               <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />

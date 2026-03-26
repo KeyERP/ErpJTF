@@ -13,6 +13,7 @@ interface Column {
   enumValues?: string[];
   options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
+  render?: (value: any, row: Row) => React.ReactNode;
 }
 
 interface Row {
@@ -330,7 +331,7 @@ export default function DataTable({
                       className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
                         ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                     >
-                      {String(row[col.id] ?? '')}
+                      {col.render ? col.render(row[col.id], row) : String(row[col.id] ?? '')}
                     </td>
                   ))}
                   {(onEdit || onDelete) && (

@@ -21,55 +21,67 @@ const ReportsDashboard: React.FC = () => {
     ];
 
     return (
-        <div className={`min-h-screen ${theme.bg} transition-colors duration-300`}>
+        <div className={`min-h-screen ${theme.mainBg} transition-colors duration-500`}>
             {/* Header Section */}
-            <div className={`sticky top-0 z-10 ${theme.bg} border-b ${theme.borderColor} shadow-sm backdrop-blur-md bg-opacity-90`}>
+            <div className={`sticky top-0 z-30 ${isDark ? 'bg-slate-900/80' : 'bg-white/80'} border-b ${theme.borderColor} backdrop-blur-xl shadow-sm`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center justify-between h-16">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between py-4 gap-4">
                         <div className="flex items-center gap-4">
-                            {/* Small Professional Back Button */}
                             <button
                                 onClick={() => navigate(-1)}
-                                className={`p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500`}
+                                className={`p-2.5 rounded-xl ${isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-300' : 'bg-gray-100 hover:bg-gray-200 text-gray-600'} transition-all duration-300 hover:scale-110 active:scale-95 group shadow-sm`}
                                 title="Go Back"
                             >
-                                <FiArrowLeft size={20} />
+                                <FiArrowLeft size={20} className="group-hover:-translate-x-0.5 transition-transform" />
                             </button>
-                            <h1 className={`text-xl font-bold ${theme.textPrimary}`}>Reports & Analytics</h1>
+                            <div>
+                                <h1 className={`text-2xl font-extrabold tracking-tight ${theme.textPrimary}`}>
+                                    Reports <span className="text-blue-500">&</span> Analytics
+                                </h1>
+                                <p className={`text-xs font-medium ${theme.textSecondary} opacity-70`}>Insights and performance monitoring</p>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Tabs */}
-                    <div className="flex space-x-8 mt-2 overflow-x-auto pb-px">
-                        {tabs.map(tab => {
-                            const Icon = tab.icon;
-                            const isActive = activeTab === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id as any)}
-                                    className={`
-                                        flex items-center gap-2 pb-3 px-1 border-b-2 font-medium text-sm transition-all duration-200 whitespace-nowrap
-                                        ${isActive
-                                            ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-slate-400 dark:hover:text-slate-300 dark:hover:border-slate-700'}
-                                    `}
-                                >
-                                    <Icon size={16} />
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
+                        {/* Modern Segmented Tabs */}
+                        <div className={`flex p-1 gap-1 rounded-2xl ${isDark ? 'bg-slate-800/50' : 'bg-gray-100/80'} border ${theme.borderColor} w-full md:w-auto overflow-x-auto no-scrollbar`}>
+                            {tabs.map(tab => {
+                                const Icon = tab.icon;
+                                const isActive = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id as any)}
+                                        className={`
+                                            flex items-center justify-center gap-2 py-2 px-5 rounded-xl font-semibold text-sm transition-all duration-300 whitespace-nowrap
+                                            ${isActive
+                                                ? (isDark ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : 'bg-white text-blue-600 shadow-md')
+                                                : (isDark ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50' : 'text-gray-500 hover:text-gray-700 hover:bg-white/50')}
+                                        `}
+                                    >
+                                        <Icon size={18} className={isActive ? 'animate-pulse' : ''} />
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {activeTab === 'sales' && <SalesReports />}
-                {activeTab === 'supply' && <SupplyReports />}
-                {activeTab === 'customer' && <CustomerReports />}
-            </div>
+            {/* Main Content Area with elegant transition */}
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+                <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
+                    {activeTab === 'sales' && <SalesReports />}
+                    {activeTab === 'supply' && <SupplyReports />}
+                    {activeTab === 'customer' && <CustomerReports />}
+                </div>
+            </main>
+
+            {/* Custom Styles for no-scrollbar */}
+            <style>{`
+                .no-scrollbar::-webkit-scrollbar { display: none; }
+                .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+            `}</style>
         </div>
     );
 };
