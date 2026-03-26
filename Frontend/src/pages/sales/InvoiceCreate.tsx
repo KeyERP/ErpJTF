@@ -532,8 +532,8 @@ const InvoiceCreate: React.FC = () => {
                     <select
                         value={String(formData.customer_id || '')}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        disabled={!!formData.do_id}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id ? 'opacity-70' : ''}`}
+                        disabled={!!formData.do_id || !!requestId}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${(formData.do_id || requestId) ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
