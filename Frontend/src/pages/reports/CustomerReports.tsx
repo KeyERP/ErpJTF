@@ -93,6 +93,7 @@ const CustomerReports: React.FC = () => {
 
         return (
 
+
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
                     <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Dataset: {TABS.find(t => t.id === activeTab)?.label}</h3>
@@ -134,6 +135,7 @@ const CustomerReports: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
+
             </div>
         );
     };
@@ -257,7 +259,9 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
+
                                 <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
