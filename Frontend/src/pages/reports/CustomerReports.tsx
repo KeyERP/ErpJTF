@@ -92,7 +92,6 @@ const CustomerReports: React.FC = () => {
         const keys = Object.keys(data[0]);
 
         return (
-<<<<<<< HEAD
             <div className={`rounded-xl border ${theme.borderColor} overflow-x-auto shadow-sm`}>
                 <table className="w-full text-sm text-left">
                     <thead className={`${isDark ? 'bg-slate-800/50' : 'bg-gray-50'} ${theme.textSecondary} font-medium`}>
@@ -121,47 +120,10 @@ const CustomerReports: React.FC = () => {
                                         </td>
                                     );
                                 })}
-=======
-            <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
-                <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
-                    <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Dataset: {TABS.find(t => t.id === activeTab)?.label}</h3>
-                    <span className={`text-[10px] font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-widest`}>
-                        {data.length} Results
-                    </span>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                        <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
-                            <tr>
-                                {keys.map(k => (
-                                    <th key={k} className="px-8 py-5 whitespace-nowrap">
-                                        {k.replace(/_/g, ' ')}
-                                    </th>
-                                ))}
->>>>>>> f619e14d5b05f86e6c121a03a04d71996f3f4d47
                             </tr>
-                        </thead>
-                        <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                            {data.map((row, i) => (
-                                <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
-                                    {keys.map(k => {
-                                        const value = row[k];
-                                        const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal');
-                                        const displayValue = value === null ? '-' : 
-                                            (typeof value === 'number' && isCurrency) 
-                                            ? `$${Number(value).toLocaleString()}` : value;
-                                        
-                                        return (
-                                            <td key={k} className={`px-8 py-4 whitespace-nowrap ${theme.textPrimary} ${typeof value === 'number' ? 'font-mono text-right' : 'font-medium'}`}>
-                                                {displayValue}
-                                            </td>
-                                        );
-                                    })}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                        ))}
+                    </tbody>
+                </table>
             </div>
         );
     };
@@ -285,11 +247,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-<<<<<<< HEAD
                                 <Bar dataKey="total_revenue" radius={[0, 4, 4, 0]} barSize={20}>
-=======
-                                <Bar dataKey="total_spent" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
->>>>>>> f619e14d5b05f86e6c121a03a04d71996f3f4d47
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
