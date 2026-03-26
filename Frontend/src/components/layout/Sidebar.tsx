@@ -111,6 +111,28 @@ const Sidebar: React.FC = () => {
             </ul>
           </div>
 
+          {/* Client Portal Group - For Customers/Suppliers */}
+          {(user?.role === 'customer' || user?.role === 'supplier') && (
+            <div className="animate-in fade-in slide-in-from-left-4 duration-500">
+              <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Client Portal</p>
+              <ul className="space-y-1">
+                {user?.role === 'customer' && (
+                  <li>
+                    <NavLink to="/crm/catalog" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiShoppingCart className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Product Catalog</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+
           {/* Operational Group - Only for Admins/Managers */}
           {(isAdmin || isManager) && (
             <div>

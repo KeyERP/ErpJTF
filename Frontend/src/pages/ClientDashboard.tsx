@@ -5,7 +5,7 @@ import ThemeToggle from '../components/layout/ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
 import {
   FiTrendingUp, FiDollarSign,
-  FiAlertCircle, FiShoppingBag, FiTruck, FiStar
+  FiAlertCircle, FiShoppingBag, FiTruck, FiStar, FiShoppingCart, FiArrowRight
 } from 'react-icons/fi';
 
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
@@ -43,25 +43,54 @@ const CustomerDashboard = () => {
         </div>
       </div>
 
-      <DashboardCard title="Recent Orders" icon={FiShoppingBag}>
-        <div className="space-y-4">
-          {[
-            { id: '#ORD-9283', status: 'Shipped', item: 'Wireless Keyboard x1', date: 'Oct 12, 2023' },
-            { id: '#ORD-9284', status: 'Processing', item: 'USB-C Hub x2', date: 'Oct 14, 2023' },
-            { id: '#ORD-9285', status: 'Delivered', item: 'Laptop Stand x1', date: 'Oct 10, 2023' },
-          ].map((ord, i) => (
-            <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor}`}>
-              <div>
-                <p className={`font-bold ${theme.textPrimary}`}>{ord.id}</p>
-                <p className={`text-xs ${theme.textSecondary}`}>{ord.item} • {ord.date}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <DashboardCard title="Recent Orders" icon={FiShoppingBag}>
+          <div className="space-y-4">
+            {[
+              { id: '#ORD-9283', status: 'Shipped', item: 'Wireless Keyboard x1', date: 'Oct 12, 2023' },
+              { id: '#ORD-9284', status: 'Processing', item: 'USB-C Hub x2', date: 'Oct 14, 2023' },
+              { id: '#ORD-9285', status: 'Delivered', item: 'Laptop Stand x1', date: 'Oct 10, 2023' },
+            ].map((ord, i) => (
+              <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor}`}>
+                <div>
+                  <p className={`font-bold ${theme.textPrimary}`}>{ord.id}</p>
+                  <p className={`text-xs ${theme.textSecondary}`}>{ord.item} • {ord.date}</p>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-bold ${ord.status === 'Delivered' ? 'bg-green-100 text-green-700' : ord.status === 'Shipped' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>
+                  {ord.status}
+                </span>
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-bold ${ord.status === 'Delivered' ? 'bg-green-100 text-green-700' : ord.status === 'Shipped' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>
-                {ord.status}
-              </span>
+            ))}
+          </div>
+        </DashboardCard>
+
+        <motion.div
+          whileHover={{ scale: 1.01 }}
+          className={`p-8 rounded-3xl border ${theme.borderColor} ${theme.cardBg} flex flex-col justify-between relative overflow-hidden group`}
+        >
+          <div className="absolute -top-12 -right-12 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl group-hover:bg-blue-500/10 transition-colors" />
+          
+          <div className="relative z-10">
+            <div className="w-16 h-16 rounded-2xl bg-blue-600 flex items-center justify-center text-white mb-6 shadow-xl shadow-blue-500/30">
+              <FiShoppingCart size={32} />
             </div>
-          ))}
-        </div>
-      </DashboardCard>
+            <h3 className={`text-2xl font-black mb-3 ${theme.headingText}`}>Request New Products</h3>
+            <p className={`text-base ${theme.textSecondary} max-w-sm leading-relaxed mb-8`}>
+              Browse our internal catalog for exclusive items and request custom quote pricing for your business needs.
+            </p>
+          </div>
+
+          <div className="relative z-10">
+            <button
+              onClick={() => window.location.href = '/crm/catalog'}
+              className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-500/25 active:scale-95 flex items-center gap-3"
+            >
+              Enter Product Catalog
+              <FiArrowRight />
+            </button>
+          </div>
+        </motion.div>
+      </div>
     </div>
   );
 };

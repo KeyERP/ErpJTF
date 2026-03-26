@@ -11,7 +11,8 @@ import {
     FiClock,
     FiCheck,
     FiX,
-    FiFileText
+    FiFileText,
+    FiBox
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -138,15 +139,15 @@ const Requests: React.FC = () => {
                             {isAdmin && row.org_status === 'Submitted' && (
                                 <>
                                     <button
-                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(row.id, 'Approved'); }}
-                                        className="p-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-all"
+                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(Number(row.id), 'Approved'); }}
+                                        className="p-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-all font-bold text-xs"
                                         title="Approve"
                                     >
                                         <FiCheck className="w-4 h-4" />
                                     </button>
                                     <button
-                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(row.id, 'Rejected'); }}
-                                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all"
+                                        onClick={(e) => { e.stopPropagation(); handleStatusUpdate(Number(row.id), 'Rejected'); }}
+                                        className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all font-bold text-xs"
                                         title="Reject"
                                     >
                                         <FiX className="w-4 h-4" />
@@ -156,8 +157,8 @@ const Requests: React.FC = () => {
 
                             {isAdmin && row.org_status === 'Approved' && (
                                 <button
-                                    onClick={(e) => { e.stopPropagation(); handleConvert(row.id); }}
-                                    className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all"
+                                    onClick={(e) => { e.stopPropagation(); handleConvert(Number(row.id)); }}
+                                    className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all font-bold text-xs"
                                     title="Convert to Sales Order"
                                 >
                                     <FiRepeat className="w-4 h-4" />
@@ -177,66 +178,89 @@ const Requests: React.FC = () => {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowDetail(false)}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-black/40 backdrop-blur-xl"
                         />
                         <motion.div
-                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            initial={{ scale: 0.95, opacity: 0, y: 30 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className={`relative w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white'}`}
+                            exit={{ scale: 0.95, opacity: 0, y: 30 }}
+                            className={`relative w-full max-w-2xl rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500
+                            ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}
+                            `}
                         >
-                            <div className="p-6 border-b flex justify-between items-center bg-blue-600 text-white">
+                            <div className="p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
                                 <div>
-                                    <h3 className="text-xl font-bold">Request Details</h3>
-                                    <p className="opacity-70 text-sm">{selectedRequest.request_number}</p>
+                                    <h3 className="text-2xl font-black tracking-tight">Purchase Request</h3>
+                                    <p className="opacity-80 text-[11px] font-bold uppercase tracking-[0.2em] mt-1">{selectedRequest.request_number}</p>
                                 </div>
-                                <button onClick={() => setShowDetail(false)} className="p-2 hover:bg-white/10 rounded-xl">
+                                <button onClick={() => setShowDetail(false)} className="p-3 bg-white/10 hover:bg-white/20 rounded-2xl transition-all hover:rotate-90">
                                     <FiX size={24} />
                                 </button>
                             </div>
 
-                            <div className="p-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
-                                <div className="grid grid-cols-2 gap-6 mb-8">
-                                    <div className={`p-4 rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`}>
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Status</p>
-                                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${getStatusStyle(selectedRequest.status)}`}>
+                            <div className="p-8 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                                    <div className={`p-6 rounded-[2rem] border transition-all ${isDark ? 'bg-gray-800/50 border-gray-700' : 'bg-slate-50 border-slate-100'}`}>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Request Status</p>
+                                        <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider ${getStatusStyle(selectedRequest.status)}`}>
+                                            {getStatusIcon(selectedRequest.status)}
                                             {selectedRequest.status}
-                                        </span>
+                                        </div>
                                     </div>
-                                    <div className={`p-4 rounded-2xl ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`}>
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Total Amount</p>
-                                        <p className={`text-xl font-black ${isDark ? 'text-white' : 'text-gray-900'}`}>${parseFloat(selectedRequest.total_amount).toFixed(2)}</p>
+                                    <div className={`p-6 rounded-[2rem] border transition-all ${isDark ? 'bg-gray-800/50 border-gray-700' : 'bg-slate-50 border-slate-100'}`}>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Total Valuation</p>
+                                        <p className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                            LKR {parseFloat(selectedRequest.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        </p>
                                     </div>
                                 </div>
 
-                                <h4 className={`text-sm font-bold uppercase tracking-widest mb-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Items</h4>
+                                <div className="mb-6 flex justify-between items-center">
+                                    <h4 className={`text-[11px] font-black uppercase tracking-[0.2em] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Itemized Selection</h4>
+                                    <span className={`px-3 py-1 rounded-lg text-[10px] font-bold ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                                        {selectedRequest.items.length} Items Selected
+                                    </span>
+                                </div>
+
                                 <div className="space-y-3">
                                     {selectedRequest.items.map((item: any, idx: number) => (
-                                        <div key={idx} className={`p-4 rounded-2xl border flex justify-between items-center ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
-                                            <div>
-                                                <p className={`font-bold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{item.description || `Item #${item.item_id}`}</p>
-                                                <p className="text-xs text-gray-500">Qty: {parseFloat(item.quantity).toFixed(0)} × ${parseFloat(item.final_price || item.quoted_price).toFixed(2)}</p>
+                                        <div key={idx} className={`group p-5 rounded-[1.5rem] border flex justify-between items-center transition-all hover:border-blue-500/30
+                                        ${isDark ? 'bg-gray-800/30 border-gray-800' : 'bg-white border-slate-100 shadow-sm'}
+                                        `}>
+                                            <div className="flex gap-4 items-center">
+                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl transition-colors
+                                                ${isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-50 text-slate-400 group-hover:bg-blue-50 group-hover:text-blue-500'}
+                                                `}>
+                                                    <FiBox />
+                                                </div>
+                                                <div>
+                                                    <p className={`font-black text-sm tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.description || `Item #${item.item_id}`}</p>
+                                                    <div className="flex items-center gap-2 mt-1">
+                                                        <span className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-500">Qty: {Math.round(item.quantity)}</span>
+                                                        <span className="text-[10px] text-slate-400">× LKR {parseFloat(item.final_price || item.quoted_price).toLocaleString()}</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-bold text-blue-600">${(item.quantity * (item.final_price || item.quoted_price)).toFixed(2)}</p>
+                                                <p className="font-black text-blue-600 tracking-tight">LKR {(item.quantity * (item.final_price || item.quoted_price)).toLocaleString()}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
-                            <div className="p-6 border-t flex justify-end gap-3">
+                            <div className="p-8 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-end gap-4 bg-slate-50/50 dark:bg-slate-900/50">
                                 {isAdmin && selectedRequest.status === 'Submitted' && (
                                     <>
                                         <button
                                             onClick={() => handleStatusUpdate(Number(selectedRequest.id), 'Approved')}
-                                            className="px-6 py-2.5 rounded-xl bg-green-600 text-white font-bold hover:bg-green-700 transition-all"
+                                            className="px-8 py-4 rounded-[1.25rem] bg-emerald-600 text-white font-black text-xs uppercase tracking-widest hover:bg-emerald-700 shadow-lg shadow-emerald-500/30 transition-all active:scale-95"
                                         >
                                             Approve Request
                                         </button>
                                         <button
                                             onClick={() => handleStatusUpdate(Number(selectedRequest.id), 'Rejected')}
-                                            className="px-6 py-2.5 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all"
+                                            className="px-8 py-4 rounded-[1.25rem] bg-rose-600 text-white font-black text-xs uppercase tracking-widest hover:bg-rose-700 transition-all active:scale-95"
                                         >
                                             Reject
                                         </button>
@@ -245,16 +269,19 @@ const Requests: React.FC = () => {
                                 {isAdmin && selectedRequest.status === 'Approved' && (
                                     <button
                                         onClick={() => handleConvert(Number(selectedRequest.id))}
-                                        className="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-all"
+                                        className="px-8 py-4 rounded-[1.25rem] bg-blue-600 text-white font-black text-xs uppercase tracking-widest hover:bg-blue-700 shadow-lg shadow-blue-500/30 transition-all active:scale-95 flex items-center gap-2"
                                     >
-                                        Convert to Sales Order
+                                        <FiRepeat />
+                                        Generate Sales Order
                                     </button>
                                 )}
                                 <button
                                     onClick={() => setShowDetail(false)}
-                                    className={`px-6 py-2.5 rounded-xl font-bold ${isDark ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                                    className={`px-8 py-4 rounded-[1.25rem] font-black text-xs uppercase tracking-widest transition-all active:scale-95
+                                    ${isDark ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}
+                                    `}
                                 >
-                                    Close
+                                    Close Window
                                 </button>
                             </div>
                         </motion.div>
