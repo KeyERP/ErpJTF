@@ -153,7 +153,6 @@ const ReportsService = {
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
                         SUM(i.grand_total) as total_revenue,
-                        SUM(i.grand_total) as total_spent,
                         MAX(i.invoice_date) as last_purchase
                     FROM invoice i
                     LEFT JOIN customers c ON i.customer_id = c.id
@@ -199,13 +198,13 @@ const ReportsService = {
                         s.supplier_name,
                         gh.po_number,
                         gh.grn_number as gr_number,
-                        si.item_code as stock_number,
-                        gi.uom as u_o_number
+                        si.stock_number,
+                        gi.uom as unit_of_measure
                     FROM grn_header gh
                     JOIN suppliers s ON gh.supplier_id = s.id
                     JOIN grn_items gi ON gi.grn_id = gh.id
                     JOIN stock_items si ON gi.item_id = si.id
-                    WHERE gh.deleted_at IS NULL AND gi.deleted_at IS NULL
+                    WHERE gh.deleted_at IS NULL
                     ORDER BY gh.grn_date DESC
                 `;
                 const [rows] = await db.query(query);
@@ -218,8 +217,9 @@ const ReportsService = {
                         gh.grn_date as date,
                         gh.po_number,
                         gh.grn_number as gr_number,
-                        si.item_code as stock_number,
-                        gi.uom as uo_number,
+                        si.stock_number,
+                        gi.uom as unit_of_measure,
+                        NULL as po_quantity,
                         gi.quantity as delivered_quantity,
                         w.warehouse_name as location
                     FROM grn_header gh
@@ -227,7 +227,7 @@ const ReportsService = {
                     JOIN grn_items gi ON gi.grn_id = gh.id
                     JOIN stock_items si ON gi.item_id = si.id
                     LEFT JOIN warehouses w ON gh.warehouse_id = w.id
-                    WHERE gh.deleted_at IS NULL AND gi.deleted_at IS NULL
+                    WHERE gh.deleted_at IS NULL
                     ORDER BY gh.grn_date DESC
                 `;
                 const [rows] = await db.query(query);
@@ -287,7 +287,21 @@ const ReportsService = {
             }
         }
 
-        worksheet.addRows(data);
+        // Format date values before adding to Excel
+        const sanitizedData = data.map(row => {
+            const newRow = { ...row };
+            Object.keys(newRow).forEach(key => {
+                let val = newRow[key];
+                if (val instanceof Date) {
+                    newRow[key] = val.toISOString().split('T')[0];
+                } else if (typeof val === 'string' && (key.toLowerCase().includes('date') || (val.includes('T') && val.includes('Z')))) {
+                    newRow[key] = val.split('T')[0];
+                }
+            });
+            return newRow;
+        });
+
+        worksheet.addRows(sanitizedData);
         return await workbook.xlsx.writeBuffer();
     },
 
@@ -295,7 +309,14 @@ const ReportsService = {
      * PDF Generator
      */
     generatePDF: async (data, domain, reportType, filters, res) => {
-        const doc = new PDFDocument();
+        // Detect number of columns to decide layout
+        const keys = (data && data.length > 0) ? Object.keys(data[0]) : [];
+        const isLandscape = keys.length > 7;
+        
+        const doc = new PDFDocument({ 
+            layout: isLandscape ? 'landscape' : 'portrait',
+            margin: 30
+        });
         doc.pipe(res);
 
         // Header
@@ -304,35 +325,67 @@ const ReportsService = {
         doc.fontSize(10).text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
         doc.moveDown();
 
-        // Simple Table Dump (Enhance this for production tables)
-        if (data && data.length > 0) {
-            const keys = Object.keys(data[0]);
-            const yStart = doc.y;
-            const xStats = 50;
-
+        // Simple Table Layout Configuration
+        if (keys.length > 0) {
+            const pageWidth = isLandscape ? 780 : 535; // Total width minus margins
+            const xOffset = 30;
+            const colWidth = Math.floor(pageWidth / keys.length);
+            const fontSize = keys.length > 10 ? 6 : (keys.length > 7 ? 7 : 9);
+            
             // Header Row
-            doc.font('Helvetica-Bold');
-            let x = xStats;
+            doc.fontSize(fontSize).font('Helvetica-Bold');
+            let x = xOffset;
+            const headerY = doc.y;
+            
             keys.forEach(key => {
-                doc.text(key, x, yStart, { width: 100 });
-                x += 100;
+                let headerText = key.replace(/_/g, ' ').toUpperCase();
+                if (key === 'unit_of_measure') headerText = 'UOM';
+                doc.text(headerText, x, headerY, { width: colWidth - 5, lineBreak: true });
+                x += colWidth;
             });
-            doc.moveDown();
-            doc.font('Helvetica');
+            
+            // Add a horizontal line below headers for official look
+            doc.moveDown(0.5);
+            doc.moveTo(xOffset, doc.y).lineTo(xOffset + (keys.length * colWidth), doc.y).stroke();
+            doc.moveDown(0.5);
+            
+            doc.font('Helvetica').fontSize(fontSize);
 
             // Data Rows
             data.forEach(row => {
-                let x = xStats;
-                const y = doc.y;
+                let x = xOffset;
+                const rowY = doc.y;
+                let maxRowHeight = fontSize + 2; // Minimum height for a row
+
                 keys.forEach(key => {
-                    const val = row[key] !== null ? String(row[key]) : '';
-                    doc.text(val, x, y, { width: 100 });
-                    x += 100;
+                    let val = row[key];
+                    // Format Date objects or ISO strings (remove T...Z or time)
+                    if (val instanceof Date) {
+                        val = val.toISOString().split('T')[0];
+                    } else if (typeof val === 'string' && (key.toLowerCase().includes('date') || (val.includes('T') && val.includes('Z')))) {
+                        val = val.split('T')[0];
+                    }
+                    const displayVal = val !== null && val !== undefined ? String(val) : '';
+                    
+                    // Measure height to ensure we don't overlap with next row
+                    const height = doc.heightOfString(displayVal, { width: colWidth - 5 });
+                    if (height > maxRowHeight) maxRowHeight = height;
+
+                    doc.text(displayVal, x, rowY, { width: colWidth - 5, lineBreak: true });
+                    x += colWidth;
                 });
-                doc.moveDown();
+                
+                doc.y = rowY + maxRowHeight + 2; // Move Y to bottom of the tallest cell in the row
+                
+                // Add new page if we're near the bottom
+                if (doc.y > (isLandscape ? 500 : 750)) {
+                    doc.addPage({ layout: isLandscape ? 'landscape' : 'portrait', margin: 30 });
+                    // Optionally re-print headers here for multipage reports
+                }
             });
         }
 
+        doc.end();
         return doc;
     }
 };

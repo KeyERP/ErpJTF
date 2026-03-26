@@ -90,7 +90,9 @@ const SupplyReports: React.FC = () => {
                                     const value = row[k];
                                     const displayValue = value === null ? '-' : 
                                         (typeof value === 'number' && (k.includes('amount') || k.includes('revenue') || k.includes('price'))) 
-                                        ? `$${Number(value).toLocaleString()}` : value;
+                                        ? `$${Number(value).toLocaleString()}` : 
+                                        (typeof value === 'string' && (k.includes('date') || (value.includes('T') && value.includes('Z'))))
+                                        ? value.split('T')[0] : value;
                                     
                                     return (
                                         <td key={k} className={`px-6 py-4 whitespace-nowrap ${theme.textPrimary}`}>

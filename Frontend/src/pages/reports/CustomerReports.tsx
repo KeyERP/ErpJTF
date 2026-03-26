@@ -91,8 +91,10 @@ const CustomerReports: React.FC = () => {
                                 {keys.map(k => {
                                     const value = row[k];
                                     const displayValue = value === null ? '-' : 
-                                        (typeof value === 'number' && k.includes('amount') || k.includes('revenue') || k.includes('spent')) 
-                                        ? `$${Number(value).toLocaleString()}` : value;
+                                        (typeof value === 'number' && (k.includes('amount') || k.includes('revenue') || k.includes('spent'))) 
+                                        ? `$${Number(value).toLocaleString()}` : 
+                                        (typeof value === 'string' && (k.includes('date') || (value.includes('T') && value.includes('Z'))))
+                                        ? value.split('T')[0] : value;
                                     
                                     return (
                                         <td key={k} className={`px-6 py-4 whitespace-nowrap ${theme.textPrimary}`}>
@@ -199,7 +201,7 @@ const CustomerReports: React.FC = () => {
                                     cursor={{ fill: isDark ? '#334155' : '#f1f5f9', opacity: 0.4 }}
                                     contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                                 />
-                                <Bar dataKey="total_spent" radius={[0, 4, 4, 0]} barSize={20}>
+                                <Bar dataKey="total_revenue" radius={[0, 4, 4, 0]} barSize={20}>
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
