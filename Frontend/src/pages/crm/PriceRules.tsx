@@ -6,11 +6,9 @@ import toast from 'react-hot-toast';
 import { 
     FiSearch, 
     FiEye, 
-    FiEyeOff, 
     FiDollarSign, 
     FiPackage, 
     FiSave, 
-    FiCheck, 
     FiAlertCircle,
     FiInfo,
     FiGrid
@@ -27,7 +25,7 @@ const CatalogItemCard: React.FC<{
     const [isDirty, setIsDirty] = useState(false);
 
     const handleChange = (field: string, value: any) => {
-        setLocalItem(prev => ({ ...prev, [field]: value }));
+        setLocalItem((prev: any) => ({ ...prev, [field]: value }));
         setIsDirty(true);
     };
 
@@ -115,7 +113,7 @@ const CatalogItemCard: React.FC<{
 
                 {/* Availability Section */}
                 <div className={`p-4 rounded-2xl ${isDark ? 'bg-gray-900/50' : 'bg-gray-50'}`}>
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center justify-between mb-2">
                         <label className="flex items-center gap-2 text-sm font-bold opacity-70">
                             <FiPackage className="text-purple-500" />
                             Show Quantity
@@ -127,12 +125,20 @@ const CatalogItemCard: React.FC<{
                             <div className={`absolute top-1 left-1 w-3 h-3 bg-white rounded-full transition-all ${localItem.show_qty ? 'translate-x-5' : 'translate-x-0'}`} />
                         </div>
                     </div>
+                    
+                    <div className="flex items-center justify-between mb-3 text-[10px] font-bold uppercase tracking-wider opacity-60 px-1">
+                        <span>System Stock</span>
+                        <span className={localItem.system_qty > 0 ? 'text-green-500' : 'text-red-500'}>
+                            {localItem.system_qty || 0} Units
+                        </span>
+                    </div>
+
                     {localItem.show_qty && (
                         <div className="relative mt-2">
                             <FiPackage className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                             <input
                                 type="number"
-                                placeholder={`System: ${localItem.system_qty || 0}`}
+                                placeholder={`Override Quantity`}
                                 value={localItem.override_qty_default || ''}
                                 onChange={(e) => handleChange('override_qty_default', e.target.value)}
                                 className={`w-full pl-10 pr-4 py-2 rounded-xl text-sm border outline-none
@@ -204,8 +210,6 @@ const PriceRules: React.FC = () => {
 
     const handleUpdate = async (payload: any) => {
         await crmService.updateCatalogItem(payload);
-        // We don't necessarily need to refresh full data if it was a success, 
-        // but local state update is good. The child card handles its own local state.
     };
 
     return (
@@ -262,6 +266,7 @@ const PriceRules: React.FC = () => {
                     </div>
                 )}
             </div>
+
 
             <style>{`
                 .custom-scrollbar::-webkit-scrollbar { width: 6px; }

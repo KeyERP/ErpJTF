@@ -1,6 +1,7 @@
 const transferModel = require("./transfer.model");
 const transferItemsModel = require("./transfer_items.model");
 const stockTransactionService = require("../stock_transaction/stock_transaction.service");
+const db = require("../../../config/db");
 
 exports.createTransfer = async (req, res) => {
     try {
@@ -107,5 +108,26 @@ exports.getAllTransfers = async (req, res) => {
     } catch (error) {
         console.error("Error fetching transfers:", error);
         res.status(500).json({ error: "Failed to fetch transfers" });
+    }
+};
+
+exports.getTransferById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const transfer = await transferModel.findById(id);
+        if (!transfer) return res.status(404).json({ error: "Transfer not found" });
+
+        const [items] = await db.query(`
+            SELECT ti.*, s.description as item_name 
+            FROM stock_transfer_items ti
+            LEFT JOIN stock_items s ON ti.item_id = s.id
+            WHERE ti.transfer_id = ?
+        `, [id]);
+        
+        transfer.items = items;
+        res.status(200).json(transfer);
+    } catch (error) {
+        console.error("Error fetching transfer by id:", error);
+        res.status(500).json({ error: "Failed to fetch transfer" });
     }
 };

@@ -1,6 +1,7 @@
 const adjustmentModel = require("./adjustment.model");
 const adjustmentItemsModel = require("./adjustment_items.model");
 const stockTransactionService = require("../stock_transaction/stock_transaction.service");
+const db = require("../../../config/db");
 
 exports.createAdjustment = async (req, res) => {
     try {
@@ -85,5 +86,26 @@ exports.getAllAdjustments = async (req, res) => {
     } catch (error) {
         console.error("Error fetching adjustments:", error);
         res.status(500).json({ error: "Failed to fetch adjustments" });
+    }
+};
+
+exports.getAdjustmentById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const adjustment = await adjustmentModel.findById(id);
+        if (!adjustment) return res.status(404).json({ error: "Adjustment not found" });
+
+        const [items] = await db.query(`
+            SELECT ai.*, s.description as item_name 
+            FROM stock_adjustment_items ai
+            LEFT JOIN stock_items s ON ai.item_id = s.id
+            WHERE ai.adjustment_id = ?
+        `, [id]);
+        
+        adjustment.items = items;
+        res.status(200).json(adjustment);
+    } catch (error) {
+        console.error("Error fetching adjustment by id:", error);
+        res.status(500).json({ error: "Failed to fetch adjustment" });
     }
 };

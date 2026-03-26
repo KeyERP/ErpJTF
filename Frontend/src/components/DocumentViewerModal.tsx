@@ -10,7 +10,7 @@ import { addStandardHeader } from '../utils/pdfHeader';
 interface DocumentViewerModalProps {
     isOpen: boolean;
     onClose: () => void;
-    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note';
+    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer';
     docId: number | string;
 }
 
@@ -38,6 +38,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 case 'Material Return': endpoint = `/api/sales/material-returns/${docId}`; break;
                 case 'Credit Note': endpoint = `/api/sales/credit-notes/${docId}`; break;
                 case 'Dispatch Note': endpoint = `/api/sales/dispatch-notes/${docId}`; break;
+                case 'GRN': endpoint = `/api/inventory/grn/${docId}`; break;
+                case 'Stock Adjustment': endpoint = `/api/inventory/adjustment/${docId}`; break;
+                case 'Stock Transfer': endpoint = `/api/inventory/transfer/${docId}`; break;
             }
 
             const res = await authenticatedFetch(endpoint);
@@ -66,17 +69,17 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         // Standardized Header with QR
         const startY = await addStandardHeader(doc, {
             docType: docType,
-            docNumber: data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || 'N/A',
-            date: data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || 'N/A',
-            customerName: data.customer_id || 'Valued Customer',
+            docNumber: data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number || 'N/A',
+            date: data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date || 'N/A',
+            customerName: data.customer_id || data.supplier_id || data.warehouse_id || 'N/A',
             grandTotal: data.grand_total ? Number(data.grand_total).toFixed(2) : undefined
         }, isDark);
 
         // Basic Info Table
         const info = [
-            [`ID:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || 'N/A'],
-            [`Date:`, data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || 'N/A'],
-            [`Customer:`, data.customer_id || 'N/A']
+            [`ID:`, data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number || 'N/A'],
+            [`Date:`, data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date || 'N/A'],
+            [`Ref/Partner:`, data.customer_id || data.supplier_id || data.warehouse_id || 'N/A']
         ];
 
         autoTable(doc, {
@@ -228,8 +231,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 </div>
                                 <div className="text-right">
                                     <h2 className="text-xl font-bold uppercase">{docType}</h2>
-                                    <p className="text-sm"># {data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number}</p>
-                                    <p className="text-sm">Date: {data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date}</p>
+                                    <p className="text-sm"># {data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
+                                    <p className="text-sm">Date: {data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date}</p>
                                 </div>
                             </div>
 
@@ -238,10 +241,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                             {/* Main Details */}
                             <div className="grid grid-cols-2 gap-8">
                                 <div>
-                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Customer / Reference</p>
-                                    <p className="text-lg font-bold text-blue-500">{data.customer_id || 'Valued Customer'}</p>
+                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Partner / Reference</p>
+                                    <p className="text-lg font-bold text-blue-500">{data.customer_id || data.supplier_id || data.warehouse_id || 'System Document'}</p>
                                     {data.po_number && <p className="text-sm">PO: {data.po_number}</p>}
-                                    {data.ref_number && <p className="text-sm">Ref: {data.ref_number}</p>}
+                                    {data.remarks && <p className="text-sm">Remarks: {data.remarks}</p>}
+                                    {data.reason_code && <p className="text-sm">Reason: {data.reason_code}</p>}
                                 </div>
                                 <div className="text-right">
                                     <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Status</p>
