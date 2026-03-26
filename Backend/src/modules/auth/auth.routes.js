@@ -8,4 +8,6 @@ router.post("/verify-otp", controller.verifyOTP);
 router.post("/reset-password", controller.resetPassword);
 
 
+router.post("/register", controller.register);
+
 module.exports = router;
