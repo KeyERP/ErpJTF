@@ -13,7 +13,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addStandardHeader } from '@/utils/pdfHeader';
 import numberToWords from '@/utils/AmountInWords';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
   const { theme } = useTheme();
@@ -32,6 +32,7 @@ const CustomerDashboard = () => {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
     const { isCustomer } = useAuth();
+    const navigate = useNavigate();
     const [invoices, setInvoices] = React.useState<any[]>([]);
     const [loading, setLoading] = React.useState(true);
     const [selectedInvoice, setSelectedInvoice] = React.useState<any>(null);
@@ -242,7 +243,7 @@ const CustomerDashboard = () => {
 
                     <div className="relative z-10">
                         <button
-                            onClick={() => window.location.href = '/crm/catalog'}
+                            onClick={() => navigate('/crm/catalog')}
                             className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-500/25 active:scale-95 flex items-center gap-3"
                         >
                             Enter Product Catalog

@@ -5,6 +5,7 @@ import SalesReports from './reports/SalesReports';
 import SupplyReports from './reports/SupplyReports';
 import CustomerReports from './reports/CustomerReports';
 import { motion } from 'framer-motion';
+import { report } from 'process';
 
 const Reports: React.FC = () => {
   const { theme, currentTheme } = useTheme();
@@ -183,4 +184,4 @@ const Reports: React.FC = () => {
   );
 };
 
-export default Reports;
+export default Reports; 
