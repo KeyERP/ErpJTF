@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiTrendingUp, FiLayers, FiDollarSign, FiArchive, FiPieChart, FiGrid, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers } from 'react-icons/fi';
+import { FiTrendingUp, FiLayers, FiDollarSign, FiArchive, FiPieChart, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers } from 'react-icons/fi';
 import SalesReports from './reports/SalesReports';
 import SupplyReports from './reports/SupplyReports';
 import CustomerReports from './reports/CustomerReports';
@@ -72,30 +72,42 @@ const Reports: React.FC = () => {
         return <CustomerReports />;
       case 'overview':
         return (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
             {tabs.map((tab, index) => (
               <motion.div
                 key={tab.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
+                transition={{ 
+                  duration: 0.6, 
+                  delay: index * 0.1,
+                  ease: [0.21, 0.45, 0.32, 0.9]
+                }}
                 onClick={() => setActiveTab(tab.id)}
-                className={`group relative overflow-hidden rounded-2xl p-6 cursor-pointer border transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${theme.cardBg} ${theme.borderColor}`}
+                className={`group relative overflow-hidden rounded-[2.5rem] p-8 cursor-pointer border transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-blue-500/5 hover:-translate-y-2 ${theme.cardBg} ${theme.borderColor} backdrop-blur-sm`}
               >
-                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${tab.gradient} opacity-5 group-hover:opacity-10 rounded-bl-full transition-all duration-500 group-hover:scale-110`} />
+                {/* Visual Background Decoration */}
+                <div className={`absolute -top-10 -right-10 w-48 h-48 bg-gradient-to-br ${tab.gradient} opacity-5 group-hover:opacity-20 rounded-full transition-all duration-700 blur-2xl group-hover:scale-150`} />
+                <div className={`absolute -bottom-20 -left-20 w-40 h-40 bg-gradient-to-tr ${tab.gradient} opacity-[0.02] group-hover:opacity-10 rounded-full transition-all duration-700 blur-3xl group-hover:scale-110`} />
 
-                <div className="relative z-10 flex flex-col h-full justify-between">
-                  <div>
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tab.gradient} flex items-center justify-center text-white text-xl mb-4 shadow-lg ring-1 ring-white/20`}>
-                      <tab.icon />
+                <div className="relative z-10 flex flex-col h-full">
+                  <div className="mb-6">
+                    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${tab.gradient} flex items-center justify-center text-white text-2xl mb-6 shadow-xl shadow-blue-500/20 group-hover:rotate-6 transition-transform duration-500`}>
+                      <tab.icon size={28} />
                     </div>
-                    <h3 className={`text-lg font-bold mb-2 ${theme.headingText}`}>{tab.label}</h3>
-                    <p className={`text-sm ${theme.textSecondary} leading-relaxed`}>{tab.description}</p>
+                    <h3 className={`text-xl font-black mb-3 tracking-tight ${theme.headingText} group-hover:text-blue-500 transition-colors duration-300`}>
+                      {tab.label}
+                    </h3>
+                    <p className={`text-sm ${theme.textSecondary} leading-relaxed font-medium opacity-80 group-hover:opacity-100 transition-opacity`}>
+                      {tab.description}
+                    </p>
                   </div>
 
-                  <div className={`mt-6 flex items-center justify-between text-xs font-semibold uppercase tracking-wider transition-colors duration-300 ${isDark ? 'text-slate-400 group-hover:text-white' : 'text-slate-500 group-hover:text-blue-600'}`}>
-                    <span>View Report</span>
-                    <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
+                  <div className="mt-auto pt-4 flex items-center gap-2">
+                    <div className={`flex items-center gap-2 py-2 px-4 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 ${isDark ? 'bg-slate-800 text-slate-400 group-hover:bg-blue-600 group-hover:text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-blue-600 group-hover:text-white'}`}>
+                      <span>Explore Insights</span>
+                      <FiArrowRight className="group-hover:translate-x-1.5 transition-transform" />
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -104,19 +116,19 @@ const Reports: React.FC = () => {
         );
       default:
         return (
-          <div className="flex flex-col items-center justify-center h-96 text-center animate-in fade-in zoom-in duration-300">
-            <div className={`w-20 h-20 rounded-full mb-6 flex items-center justify-center ${isDark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'}`}>
-              <FiPieChart className="text-4xl opacity-50" />
+          <div className="flex flex-col items-center justify-center h-96 text-center animate-in fade-in zoom-in duration-500">
+            <div className={`w-28 h-28 rounded-3xl mb-8 flex items-center justify-center ${isDark ? 'bg-slate-900 shadow-inner' : 'bg-slate-50 shadow-sm'}`}>
+              <FiPieChart className="text-5xl text-blue-500/50 animate-pulse" />
             </div>
-            <h3 className={`text-xl font-bold mb-2 ${theme.textPrimary}`}>Coming Soon</h3>
-            <p className={`text-base ${theme.textSecondary} max-w-sm`}>
-              The <span className="font-semibold text-blue-500">{tabs.find(t => t.id === activeTab)?.label}</span> module is currently under development.
+            <h3 className={`text-2xl font-black mb-3 tracking-tight ${theme.headingText}`}>Module in Pipeline</h3>
+            <p className={`text-base ${theme.textSecondary} max-w-sm opacity-70`}>
+              Our <span className="font-bold text-blue-500">{tabs.find(t => t.id === activeTab)?.label}</span> intelligence engine is currently being optimized.
             </p>
             <button
               onClick={() => setActiveTab('overview')}
-              className="mt-6 text-sm text-blue-500 hover:text-blue-600 hover:underline"
+              className="mt-8 py-3 px-8 rounded-2xl bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/25 hover:bg-blue-700 active:scale-95 transition-all"
             >
-              Return to Dashboard
+              Back to Overview
             </button>
           </div>
         );
@@ -124,47 +136,49 @@ const Reports: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen ${theme.mainBg} flex items-start animate-in fade-in duration-500`}>
+    <div className={`min-h-screen ${theme.mainBg} flex items-start animate-in fade-in duration-700 no-scrollbar`}>
       {/* Main Content Area */}
-      <main className="flex-1 p-6 md:p-8 overflow-x-hidden w-full max-w-7xl mx-auto">
-        <header className="mb-8 border-b border-gray-200 dark:border-slate-800 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+      <main className="flex-1 p-6 md:p-12 overflow-x-hidden w-full max-w-7xl mx-auto">
+        <header className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-8">
+          <div className="flex items-start gap-6">
             {activeTab !== 'overview' && (
               <button
                 onClick={() => setActiveTab('overview')}
                 className={`
-                        flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-sm
-                        bg-blue-600 text-white hover:bg-blue-700 active:scale-95
+                        flex items-center justify-center p-3 rounded-2xl transition-all duration-300 shadow-md
+                        bg-blue-600 text-white hover:bg-blue-700 hover:scale-110 active:scale-90
                     `}
-                title="Go Back to All Reports"
+                title="Return to Main Menu"
               >
-                <FiArrowLeft className="w-5 h-5" />
-                <span>Back</span>
+                <FiArrowLeft size={24} />
               </button>
             )}
             <div>
-              <h1 className={`text-2xl font-bold ${theme.headingText}`}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="h-1 w-8 bg-blue-600 rounded-full" />
+                <span className="text-[10px] uppercase font-black tracking-[0.2em] text-blue-600">Enterprise BI Suite</span>
+              </div>
+              <h1 className={`text-4xl md:text-5xl font-black tracking-tighter ${theme.headingText} mb-2`}>
                 {activeTab === 'overview' ? 'Reports Overview' : tabs.find(t => t.id === activeTab)?.label}
               </h1>
-              <p className={`text-sm ${theme.textSecondary} mt-1`}>
+              <p className={`text-base md:text-lg ${theme.textSecondary} font-medium opacity-70`}>
                 {activeTab === 'overview'
-                  ? 'Monitor performance metrics and generate detailed reports.'
-                  : 'Real-time analysis and historical data.'}
+                  ? 'Strategic intelligence and operational visibility at your fingertips.'
+                  : `Detailed analysis for ${tabs.find(t => t.id === activeTab)?.label}`}
               </p>
             </div>
           </div>
-
-          {activeTab !== 'overview' && (
-            <div className="hidden md:block">
-              {/* Placeholder for future specific report actions if needed */}
-            </div>
-          )}
         </header>
 
-        <div className="relative min-h-[500px]">
+        <div className="relative">
           {renderContent()}
         </div>
       </main>
+
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 };
