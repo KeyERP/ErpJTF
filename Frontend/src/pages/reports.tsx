@@ -156,7 +156,7 @@ const Reports: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="h-1 w-8 bg-blue-600 rounded-full" />
-                <span className="text-[10px] uppercase font-black tracking-[0.2em] text-blue-600">Reports</span>
+                <span className="text-[10px] uppercase font-black tracking-[0.2em] text-blue-600">VIS ERP Reports Section</span>
               </div>
               <h1 className={`text-4xl md:text-5xl font-black tracking-tighter ${theme.headingText} mb-2`}>
                 {activeTab === 'overview' ? 'Reports Overview' : tabs.find(t => t.id === activeTab)?.label}

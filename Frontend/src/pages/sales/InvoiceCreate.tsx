@@ -29,6 +29,7 @@ const InvoiceCreate: React.FC = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const editId = searchParams.get('id');
+    const requestId = searchParams.get('requestId');
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [loading, setLoading] = useState(false);
@@ -199,6 +200,37 @@ const InvoiceCreate: React.FC = () => {
             toast.error("Failed to load delivery order items");
         }
     };
+
+    // Load from CRM Purchase Request
+    const loadRequestData = async (reqId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/crm/requests/${reqId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    customer_id: data.customer_id || prev.customer_id,
+                    ref_number: `PR: ${data.request_number}`,
+                    po_number: data.po_number || prev.po_number
+                }));
+
+                const newItems: InvoiceItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.description || it.item_name,
+                    quantity: it.quantity,
+                    uom: it.uom || 'Pcs',
+                    price: it.final_price || it.quoted_price || 0,
+                    discount_percentage: 0,
+                    discount_amount: 0,
+                    total: (it.quantity * (it.final_price || it.quoted_price || 0))
+                }));
+                setItems(newItems);
+                toast.success("Loaded items from Purchase Request");
+            }
+        } catch (err) {
+            toast.error("Failed to load request data");
+        }
+    };
     const handleItemChange = (index: number, field: keyof InvoiceItem, value: any) => {
         const newItems = [...items];
         const item = { ...newItems[index] };
@@ -261,7 +293,8 @@ const InvoiceCreate: React.FC = () => {
                 discount: globalDiscount,
                 amount_in_words: numberToWords(grandTotal), // Generate here too
                 category: 1,
-                type: 1
+                type: 1,
+                crm_request_id: requestId
             };
 
             const url = editId ? `/api/sales/invoices/${editId}` : '/api/sales/invoices';
@@ -347,12 +380,14 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    // Initial Load for Edit
+    // Initial Load for Edit or Request
     useEffect(() => {
         if (editId) {
             loadInvoice(editId);
+        } else if (requestId) {
+            loadRequestData(requestId);
         }
-    }, [editId]);
+    }, [editId, requestId]);
 
     const handlePrint = async () => {
         const doc = new jsPDF('p', 'mm', 'a4');
@@ -471,7 +506,7 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
                     <div className="flex flex-col gap-2">
                         <select
-                            value={String(formData.do_id)}
+                            value={String(formData.do_id || '')}
                             onChange={e => e.target.value ? loadDOData(e.target.value) : setFormData({ ...formData, do_id: '' })}
                             className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                         >
@@ -481,7 +516,7 @@ const InvoiceCreate: React.FC = () => {
                             ))}
                         </select>
                         <select
-                            value={String(formData.dispatch_note_id)}
+                            value={String(formData.dispatch_note_id || '')}
                             onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
                             className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                         >
@@ -495,7 +530,7 @@ const InvoiceCreate: React.FC = () => {
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
-                        value={String(formData.customer_id)}
+                        value={String(formData.customer_id || '')}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
                         disabled={!!formData.do_id}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.do_id ? 'opacity-70' : ''}`}
@@ -543,7 +578,7 @@ const InvoiceCreate: React.FC = () => {
                             <input
                                 type="text"
                                 placeholder="e.g. Sri Lanka"
-                                value={formData.place_of_supply}
+                                value={formData.place_of_supply || ''}
                                 disabled={formData.status > 1}
                                 onChange={e => setFormData({ ...formData, place_of_supply: e.target.value })}
                                 className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
@@ -552,7 +587,7 @@ const InvoiceCreate: React.FC = () => {
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}><span className="text-red-500">*</span> Payment Mode</label>
                             <select
-                                value={formData.payment_mode}
+                                value={formData.payment_mode || ''}
                                 disabled={formData.status > 1}
                                 onChange={e => setFormData({ ...formData, payment_mode: e.target.value })}
                                 className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
@@ -569,7 +604,7 @@ const InvoiceCreate: React.FC = () => {
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Date of Delivery</label>
                             <input
                                 type="date"
-                                value={formData.date_of_delivery}
+                                value={formData.date_of_delivery || ''}
                                 disabled={formData.status > 1}
                                 onChange={e => setFormData({ ...formData, date_of_delivery: e.target.value })}
                                 className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
@@ -599,7 +634,7 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>
                     <input
                         type="text"
-                        value={formData.po_number}
+                        value={formData.po_number || ''}
                         onChange={e => setFormData({ ...formData, po_number: e.target.value })}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />

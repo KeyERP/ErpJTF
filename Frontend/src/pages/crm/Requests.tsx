@@ -12,8 +12,10 @@ import {
     FiCheck,
     FiX,
     FiFileText,
-    FiBox
+    FiBox,
+    FiArrowRight
 } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -28,6 +30,7 @@ const columns = [
 const Requests: React.FC = () => {
     const { currentTheme } = useTheme();
     const { isAdmin } = useAuth();
+    const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [rows, setRows] = useState<any[]>([]);
@@ -54,23 +57,21 @@ const Requests: React.FC = () => {
     const handleStatusUpdate = async (id: number, status: string) => {
         try {
             await crmService.updateRequestStatus(id, status);
-            toast.success(`Request ${status}`);
+            toast.success(`Request marked as ${status}`);
             fetchData();
             if (showDetail) setShowDetail(false);
+            
+            // Auto-navigate to Invoice Create if approved
+            if (status === 'Approved') {
+                navigate(`/sales/invoices/create?requestId=${id}`);
+            }
         } catch (err: any) {
             toast.error(err.message);
         }
     };
 
-    const handleConvert = async (id: number) => {
-        try {
-            const res = await crmService.convertRequestToOrder(id);
-            toast.success(`Converted to Order: ${res.invoiceNumber}`);
-            fetchData();
-            if (showDetail) setShowDetail(false);
-        } catch (err: any) {
-            toast.error(err.message);
-        }
+    const handleConvert = (id: number) => {
+        navigate(`/sales/invoices/create?requestId=${id}`);
     };
 
     const viewDetails = async (request: any) => {
