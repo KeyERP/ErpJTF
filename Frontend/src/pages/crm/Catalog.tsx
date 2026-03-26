@@ -167,74 +167,88 @@ const Catalog: React.FC = () => {
                 </div>
             ) : filteredItems.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filteredItems.map(item => (
+                    {filteredItems.map((item, index) => (
                         <motion.div
                             layout
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ 
+                                duration: 0.6, 
+                                delay: index * 0.05,
+                                ease: [0.21, 0.45, 0.32, 0.9]
+                            }}
                             key={item.id}
-                            className={`group relative flex flex-col rounded-3xl border transition-all hover:shadow-2xl overflow-hidden
-                ${isDark
-                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-500/50'
-                                    : 'bg-white border-gray-100 hover:border-blue-200 shadow-xl shadow-gray-200/50'
-                                }`}
+                            className={`group relative flex flex-col rounded-[2rem] border transition-all duration-500 hover:shadow-2xl overflow-hidden backdrop-blur-md
+                            ${isDark
+                                ? 'bg-gray-800/80 border-gray-700/50 hover:border-blue-500/50'
+                                : 'bg-white/80 border-gray-100/50 hover:border-blue-400/30'
+                            }`}
                         >
+                            {/* Decorative Background */}
+                            <div className={`absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-blue-500/20 to-indigo-600/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700 opacity-20`} />
+
                             {/* Product Info */}
-                            <div className="p-6 flex-1">
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className={`p-3 rounded-2xl ${isDark ? 'bg-gray-700' : 'bg-gray-50'}`}>
-                                        <FiBox className={`text-xl ${isDark ? 'text-blue-400' : 'text-blue-600'}`} />
+                            <div className="p-7 flex-1 relative z-10">
+                                <div className="flex justify-between items-start mb-6">
+                                    <div className={`p-4 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/20 group-hover:rotate-6 transition-transform duration-500`}>
+                                        <FiBox className="text-xl text-white" />
                                     </div>
-                                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-lg ${isDark ? 'bg-gray-700 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
-                                        {item.stock_number}
-                                    </span>
+                                    <div className="flex flex-col items-end gap-2">
+                                        <span className={`text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1.5 rounded-xl ${isDark ? 'bg-slate-900/50 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                                            {item.stock_number}
+                                        </span>
+                                    </div>
                                 </div>
 
-                                <h3 className={`text-lg font-bold leading-tight mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                <h3 className={`text-xl font-black leading-tight mb-3 tracking-tight group-hover:text-blue-500 transition-colors ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                     {item.description}
                                 </h3>
 
                                 {item.show_price ? (
-                                    <div className="flex items-center gap-2 mt-4">
-                                        <span className="text-2xl font-black text-blue-600">LKR {item.price.toFixed(2)}</span>
-                                        <div className="group/info relative">
-                                            <FiInfo className="text-gray-400 cursor-help" />
-                                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-lg bg-gray-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/info:opacity-100 transition-opacity z-10 pointer-events-none">
-                                                Pricing Source: {item.source}
+                                    <div className="flex flex-col mt-4">
+                                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Indicative Price</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-2xl font-black text-blue-600">LKR {item.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                            <div className="group/info relative">
+                                                <FiInfo className="text-slate-300 hover:text-blue-500 cursor-help transition-colors" />
+                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 rounded-xl bg-slate-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/info:opacity-100 transition-all duration-300 z-10 pointer-events-none shadow-xl border border-white/10">
+                                                    Pricing Level: <span className="text-blue-400 font-bold">{item.source || 'Standard'}</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex items-center gap-2 mt-4 text-gray-400 italic text-sm">
-                                        <FiTag /> Price available on request
+                                    <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-orange-500/10 text-orange-500 text-[11px] font-bold uppercase tracking-wider">
+                                        <FiTag /> Quote Only
                                     </div>
                                 )}
 
-                                {(item as any).show_qty ? (
-                                    <div className={`flex items-center gap-2 mt-2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                                        <FiBox className="text-xs" />
-                                        <span>Available: {(item as any).override_qty_default !== null ? (item as any).override_qty_default : ((item as any).system_qty || 0)}</span>
-                                    </div>
-                                ) : (
-                                    <div className={`flex items-center gap-2 mt-2 text-sm text-gray-400 italic`}>
-                                        <FiBox className="text-xs" />
-                                        <span>Contact for availability</span>
-                                    </div>
-                                )}
+                                <div className="mt-6 flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-700/50">
+                                    {(item as any).show_qty ? (
+                                        <div className="flex flex-col">
+                                            <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Stock Status</span>
+                                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                                                {(item as any).override_qty_default !== null ? (item as any).override_qty_default : ((item as any).system_qty || 0)} Units
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <span className="text-[10px] italic text-slate-400">Check availability</span>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Action */}
-                            <div className="p-4 pt-0">
+                            <div className="p-5 pt-0 relative z-10">
                                 <button
                                     onClick={() => addToCart(item)}
-                                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-bold transition-all
-                    ${isDark
-                                            ? 'bg-gray-700 text-white hover:bg-blue-600'
-                                            : 'bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white'
+                                    className={`w-full flex items-center justify-center gap-3 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300
+                                    ${isDark
+                                            ? 'bg-slate-700/50 text-white hover:bg-blue-600 hover:shadow-lg hover:shadow-blue-500/30'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-blue-600 hover:text-white hover:shadow-lg hover:shadow-blue-500/20'
                                         }`}
                                 >
                                     <FiPlus />
-                                    Add to Request
+                                    <span>Add to Request</span>
                                 </button>
                             </div>
                         </motion.div>
