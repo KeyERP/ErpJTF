@@ -16,26 +16,54 @@ const InvoiceController = {
     // Override create to handle master-detail insertion and IRD Compliance
     list: async (req, res) => {
         try {
-            // Join with customers to get name
-            const query = `
-                SELECT i.*, 
-                       c.customer_name 
-                FROM invoice i
-                LEFT JOIN customers c ON i.customer_id = c.id
-                WHERE i.deleted_at IS NULL
-                ORDER BY i.id DESC
-            `;
-            const [rows] = await db.query(query);
-            res.json({ ok: true, data: rows });
+            const rows = await InvoiceModel.findAll();
+            // Attach customer names manually for display
+            const customers = await CustomerModel.findAll();
+            const customerMap = customers.reduce((acc, c) => ({ ...acc, [c.id]: c.customer_name }), {});
+            
+            const data = rows.map(r => ({
+                ...r,
+                customer_name: customerMap[r.customer_id] || 'N/A'
+            }));
+            
+            res.json({ ok: true, data });
         } catch (err) {
             console.error("GET INVOICES ERROR:", err);
-            // Fallback for missing 'customers' table or other join issues
-            try {
-                const [rows] = await db.query("SELECT * FROM invoice WHERE deleted_at IS NULL ORDER BY id DESC");
-                res.json({ ok: true, data: rows });
-            } catch (fallbackErr) {
-                res.status(500).json({ ok: false, message: fallbackErr.message });
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    listMyInvoices: async (req, res) => {
+        try {
+            const customerId = req.user.customer_id;
+            if (!customerId) return res.status(403).json({ ok: false, message: "Only customers can access this" });
+
+            const rows = await InvoiceModel.findWhere({ customer_id: customerId });
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("GET MY INVOICES ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    getById: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const invoice = await InvoiceModel.findById(id);
+            if (!invoice) return res.status(404).json({ ok: false, message: "Invoice not found" });
+
+            const items = await InvoiceItemsModel.findWhere({ invoice_id: id });
+            invoice.items = items;
+
+            if (invoice.customer_id) {
+                const customer = await CustomerModel.findById(invoice.customer_id);
+                if (customer) invoice.customer_name = customer.customer_name;
             }
+
+            res.json({ ok: true, data: invoice });
+        } catch (err) {
+            console.error("GET INVOICE BY ID ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
         }
     },
 
@@ -214,6 +242,14 @@ const InvoiceController = {
                             );
                         }
                     }
+                }
+
+                // 3. Status Updates for CRM Requests
+                if (req.body.crm_request_id) {
+                    await connection.query(
+                        "UPDATE crm_purchase_requests SET status = ?, sales_order_id = ? WHERE id = ?",
+                        ['Converted', invoiceId, req.body.crm_request_id]
+                    );
                 }
 
                 // 3. Status Updates for Source Docs

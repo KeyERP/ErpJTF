@@ -29,11 +29,24 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        // 3. Generate Token
+        // 3. (NEW) Fetch Master ID if customer or supplier
+        let customerId = null;
+        let supplierId = null;
+        if (user.role === 'customer') {
+            const [cust] = await db.query("SELECT id FROM customers WHERE customer_email = ? AND deleted_at IS NULL", [user.email]);
+            if (cust.length > 0) customerId = cust[0].id;
+        } else if (user.role === 'supplier') {
+            const [supp] = await db.query("SELECT id FROM suppliers WHERE supplier_email = ? AND deleted_at IS NULL", [user.email]);
+            if (supp.length > 0) supplierId = supp[0].id;
+        }
+
+        // 4. Generate Token
         const payload = {
             id: user.id,
             email: user.email,
             role: user.role || 'user',
+            customer_id: customerId,
+            supplier_id: supplierId
         };
 
         const token = jwt.sign(payload, authConfig.jwtSecret, {
