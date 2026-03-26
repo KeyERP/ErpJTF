@@ -308,10 +308,14 @@ const Catalog: React.FC = () => {
                                             </div>
 
                                             <div className="flex justify-between items-center">
-                                                <div className="flex items-center gap-2 bg-white dark:bg-gray-700 rounded-xl p-1 border dark:border-gray-600">
-                                                    <button onClick={() => updateQuantity(item.id, -1)} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg"><FiMinus size={12} /></button>
-                                                    <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
-                                                    <button onClick={() => updateQuantity(item.id, 1)} className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg"><FiPlus size={12} /></button>
+                                                <div className="flex items-center gap-1 rounded-xl p-1 border border-slate-700 bg-slate-800 text-white shadow-sm transition-colors">
+                                                    <button onClick={() => updateQuantity(item.id, -1)} className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors flex items-center justify-center">
+                                                        <FiMinus size={14} />
+                                                    </button>
+                                                    <span className="w-8 text-center font-black text-sm tracking-wider">{item.quantity}</span>
+                                                    <button onClick={() => updateQuantity(item.id, 1)} className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors flex items-center justify-center">
+                                                        <FiPlus size={14} />
+                                                    </button>
                                                 </div>
                                                 {item.show_price && (
                                                     <span className="font-bold text-blue-600">${(item.price * item.quantity).toFixed(2)}</span>
