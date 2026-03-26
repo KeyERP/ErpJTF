@@ -72,41 +72,41 @@ const Reports: React.FC = () => {
         return <CustomerReports />;
       case 'overview':
         return (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {tabs.map((tab, index) => (
               <motion.div
                 key={tab.id}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ 
-                  duration: 0.6, 
-                  delay: index * 0.1,
+                transition={{
+                  duration: 0.5,
+                  delay: index * 0.08,
                   ease: [0.21, 0.45, 0.32, 0.9]
                 }}
                 onClick={() => setActiveTab(tab.id)}
-                className={`group relative overflow-hidden rounded-[2.5rem] p-8 cursor-pointer border transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-blue-500/5 hover:-translate-y-2 ${theme.cardBg} ${theme.borderColor} backdrop-blur-sm`}
+                className={`group relative overflow-hidden rounded-3xl p-6 cursor-pointer border transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-blue-500/5 hover:-translate-y-1.5 ${theme.cardBg} ${theme.borderColor} backdrop-blur-sm`}
               >
                 {/* Visual Background Decoration */}
-                <div className={`absolute -top-10 -right-10 w-48 h-48 bg-gradient-to-br ${tab.gradient} opacity-5 group-hover:opacity-20 rounded-full transition-all duration-700 blur-2xl group-hover:scale-150`} />
-                <div className={`absolute -bottom-20 -left-20 w-40 h-40 bg-gradient-to-tr ${tab.gradient} opacity-[0.02] group-hover:opacity-10 rounded-full transition-all duration-700 blur-3xl group-hover:scale-110`} />
+                <div className={`absolute -top-6 -right-6 w-32 h-32 bg-gradient-to-br ${tab.gradient} opacity-5 group-hover:opacity-20 rounded-full transition-all duration-700 blur-xl group-hover:scale-150`} />
+                <div className={`absolute -bottom-10 -left-10 w-24 h-24 bg-gradient-to-tr ${tab.gradient} opacity-[0.02] group-hover:opacity-10 rounded-full transition-all duration-700 blur-2xl group-hover:scale-110`} />
 
                 <div className="relative z-10 flex flex-col h-full">
-                  <div className="mb-6">
-                    <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${tab.gradient} flex items-center justify-center text-white text-2xl mb-6 shadow-xl shadow-blue-500/20 group-hover:rotate-6 transition-transform duration-500`}>
-                      <tab.icon size={28} />
+                  <div className="mb-4">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tab.gradient} flex items-center justify-center text-white text-xl mb-4 shadow-lg shadow-blue-500/10 group-hover:rotate-6 transition-transform duration-500`}>
+                      <tab.icon size={22} />
                     </div>
-                    <h3 className={`text-xl font-black mb-3 tracking-tight ${theme.headingText} group-hover:text-blue-500 transition-colors duration-300`}>
+                    <h3 className={`text-lg font-black mb-2 tracking-tight ${theme.headingText} group-hover:text-blue-500 transition-colors duration-300`}>
                       {tab.label}
                     </h3>
-                    <p className={`text-sm ${theme.textSecondary} leading-relaxed font-medium opacity-80 group-hover:opacity-100 transition-opacity`}>
+                    <p className={`text-xs ${theme.textSecondary} leading-relaxed font-medium opacity-80 group-hover:opacity-100 transition-opacity`}>
                       {tab.description}
                     </p>
                   </div>
 
-                  <div className="mt-auto pt-4 flex items-center gap-2">
-                    <div className={`flex items-center gap-2 py-2 px-4 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 ${isDark ? 'bg-slate-800 text-slate-400 group-hover:bg-blue-600 group-hover:text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-blue-600 group-hover:text-white'}`}>
-                      <span>Explore Insights</span>
-                      <FiArrowRight className="group-hover:translate-x-1.5 transition-transform" />
+                  <div className="mt-auto pt-2 flex items-center gap-2">
+                    <div className={`flex items-center gap-2 py-1.5 px-3 rounded-lg text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-300 ${isDark ? 'bg-slate-800 text-slate-400 group-hover:bg-blue-600 group-hover:text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-blue-600 group-hover:text-white'}`}>
+                      <span>Explore</span>
+                      <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
                 </div>
@@ -156,7 +156,7 @@ const Reports: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="h-1 w-8 bg-blue-600 rounded-full" />
-                <span className="text-[10px] uppercase font-black tracking-[0.2em] text-blue-600">Enterprise BI Suite</span>
+                <span className="text-[10px] uppercase font-black tracking-[0.2em] text-blue-600">Reports</span>
               </div>
               <h1 className={`text-4xl md:text-5xl font-black tracking-tighter ${theme.headingText} mb-2`}>
                 {activeTab === 'overview' ? 'Reports Overview' : tabs.find(t => t.id === activeTab)?.label}
