@@ -259,6 +259,20 @@ export default function Login() {
                             )}
                         </motion.button>
                     </form>
+
+                    <div className="mt-8 text-center">
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Don't have an account?{' '}
+                            <motion.button
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => navigate('/signup')}
+                                className="font-semibold text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                            >
+                                Register here
+                            </motion.button>
+                        </p>
+                    </div>
                 </div>
 
                 {/* Decorative elements */}

@@ -135,3 +135,102 @@ exports.resetPassword = async (req, res) => {
         return res.status(500).json({ error: "Internal Server Error" });
     }
 };
+
+exports.register = async (req, res) => {
+    const connection = await db.getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const { type, password, ...rest } = req.body;
+
+        if (!type || !password || !rest.email) {
+            return res.status(400).json({ error: "Type, email and password are required" });
+        }
+
+        if (type !== 'customer' && type !== 'supplier') {
+            return res.status(400).json({ error: "Invalid registration type" });
+        }
+
+        // 1. Check if user already exists
+        const [existingUsers] = await connection.query("SELECT id FROM users WHERE email = ? LIMIT 1", [rest.email]);
+        if (existingUsers.length > 0) {
+            return res.status(400).json({ error: "Email already registered" });
+        }
+
+        let masterId;
+        let name;
+
+        if (type === 'customer') {
+            // Customer Registration
+            const customerData = {
+                customer_name: rest.name || rest.customer_name,
+                customer_email: rest.email,
+                customer_address_line1: rest.customer_address_line1 || rest.address,
+                customer_mobile_number: rest.customer_mobile_number || rest.mobile,
+                customer_type_of_customer: rest.customer_type_of_customer || 'External',
+                customer_status: 1,
+                is_active: 1
+            };
+
+            // Generate customer code
+            const [rows] = await connection.query("SELECT customer_code FROM customers ORDER BY id DESC LIMIT 1");
+            let nextVal = 1;
+            if (rows.length > 0) {
+                const match = String(rows[0].customer_code).match(/\d+$/);
+                if (match) nextVal = parseInt(match[0], 10) + 1;
+            }
+            customerData.customer_code = `CUS-${String(nextVal).padStart(4, "0")}`;
+            name = customerData.customer_name;
+
+            const [result] = await connection.query("INSERT INTO customers SET ?", [customerData]);
+            masterId = result.insertId;
+        } else {
+            // Supplier Registration
+            const supplierData = {
+                supplier_name: rest.name || rest.supplier_name,
+                supplier_email: rest.email,
+                business_registration_number: rest.business_registration_number || rest.bizRegNo,
+                supplier_address_line1: rest.supplier_address_line1 || rest.address,
+                supplier_contact_person_name: rest.supplier_contact_person || rest.contactPerson,
+                supplier_mobile_number: rest.supplier_mobile_number || rest.mobile,
+                supplier_status: 1,
+                is_active: 1
+            };
+
+            // Generate supplier code
+            const [rows] = await connection.query("SELECT supplier_code FROM suppliers ORDER BY id DESC LIMIT 1");
+            let nextVal = 1;
+            if (rows.length > 0) {
+                const match = String(rows[0].supplier_code).match(/\d+$/);
+                if (match) nextVal = parseInt(match[0], 10) + 1;
+            }
+            supplierData.supplier_code = `SUP-${String(nextVal).padStart(4, "0")}`;
+            name = supplierData.supplier_name;
+
+            const [result] = await connection.query("INSERT INTO suppliers SET ?", [supplierData]);
+            masterId = result.insertId;
+        }
+
+        // 2. Create User record
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const userData = {
+            name: name,
+            email: rest.email,
+            password: hashedPassword,
+            role: type, // 'customer' or 'supplier'
+            is_active: 1
+        };
+
+        await connection.query("INSERT INTO users SET ?", [userData]);
+
+        await connection.commit();
+        return res.status(201).json({ message: "Registration successful" });
+
+    } catch (err) {
+        await connection.rollback();
+        console.error("[Auth] Registration error:", err);
+        return res.status(500).json({ error: "Internal Server Error" });
+    } finally {
+        connection.release();
+    }
+};
