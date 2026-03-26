@@ -92,6 +92,7 @@ const CustomerReports: React.FC = () => {
         const keys = Object.keys(data[0]);
 
         return (
+
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
                     <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Dataset: {TABS.find(t => t.id === activeTab)?.label}</h3>
@@ -116,9 +117,11 @@ const CustomerReports: React.FC = () => {
                                     {keys.map(k => {
                                         const value = row[k];
                                         const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal');
+                                        const isDate = k.toLowerCase().includes('date') || (typeof value === 'string' && value.includes('T') && value.includes('Z'));
+                                        
                                         const displayValue = value === null ? '-' : 
-                                            (typeof value === 'number' && isCurrency) 
-                                            ? `$${Number(value).toLocaleString()}` : value;
+                                            (typeof value === 'number' && isCurrency) ? `$${Number(value).toLocaleString()}` : 
+                                            (isDate && typeof value === 'string') ? value.split('T')[0] : value;
                                         
                                         return (
                                             <td key={k} className={`px-8 py-4 whitespace-nowrap ${theme.textPrimary} ${typeof value === 'number' ? 'font-mono text-right' : 'font-medium'}`}>
@@ -254,7 +257,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-                                <Bar dataKey="total_spent" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}

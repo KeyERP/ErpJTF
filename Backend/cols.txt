@@ -1,13 +1,1 @@
-id
-item_id
-warehouse_id
-location_id
-qty_on_hand
-qty_reserved
-created_by
-updated_by
-deleted_by
-deleted_at
-is_active
-created_at
-updated_at
+["id","stock_number","description","unit","cost_price","barcode","keyword","group","class","serial_number","part_number","model","make","minimum_qty","maximum_qty","re_order_level","substitute_stock_number","enduser","created_by","verified_by","approved_by","updated_by","stock_item_grade","stock_item_chem_c","stock_item_chem_mn","stock_item_mech_ys","stock_item_mech_ts","stock_item_mech_el","stock_item_physical_weight","stock_item_physical_width","stock_item_physical_thickness","stock_item_date_of_mfr","stock_item_date_of_expiry","stock_item_special_ins","stock_item_storage_method","stock_item_handling_method","stock_item_inspection_required","deleted_by","stock_items_status","deleted_at","created_at","updated_at","is_active"]

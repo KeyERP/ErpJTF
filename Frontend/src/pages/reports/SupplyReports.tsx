@@ -26,6 +26,70 @@ const SupplyReports: React.FC = () => {
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);
     const avgVolume = Math.round(totalVolume / (data.length || 1));
 
+    const applyDateFilter = (type: 'daily' | 'weekly' | 'monthly' | 'annually') => {
+        const end = new Date();
+        const start = new Date();
+        if (type === 'daily') {
+            start.setDate(end.getDate() - 1);
+        } else if (type === 'weekly') {
+            start.setDate(end.getDate() - 7);
+        } else if (type === 'monthly') {
+            start.setMonth(end.getMonth() - 1);
+        } else if (type === 'annually') {
+            start.setFullYear(end.getFullYear() - 1);
+        }
+        setStartDate(start.toISOString().split('T')[0]);
+        setEndDate(end.toISOString().split('T')[0]);
+    };
+
+    const renderDynamicTable = () => {
+        if (data.length === 0) {
+            return (
+                <div className={`p-8 text-center rounded-xl border ${theme.borderColor} ${theme.textSecondary}`}>
+                    No data available for the selected filters.
+                </div>
+            );
+        }
+
+        const keys = Object.keys(data[0]);
+
+        return (
+            <div className={`rounded-xl border ${theme.borderColor} overflow-x-auto shadow-sm`}>
+                <table className="w-full text-sm text-left">
+                    <thead className={`${isDark ? 'bg-slate-800/50' : 'bg-gray-50'} ${theme.textSecondary} font-medium`}>
+                        <tr>
+                            {keys.map(k => (
+                                <th key={k} className="px-6 py-4 whitespace-nowrap capitalize">
+                                    {k.replace(/_/g, ' ')}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+                        {data.map((row, i) => (
+                            <tr key={i} className={`group hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors`}>
+                                {keys.map(k => {
+                                    const value = row[k];
+                                    const displayValue = value === null ? '-' : 
+                                        (typeof value === 'number' && (k.includes('amount') || k.includes('revenue') || k.includes('price'))) 
+                                        ? `$${Number(value).toLocaleString()}` : 
+                                        (typeof value === 'string' && (k.includes('date') || (value.includes('T') && value.includes('Z'))))
+                                        ? value.split('T')[0] : value;
+                                    
+                                    return (
+                                        <td key={k} className={`px-6 py-4 whitespace-nowrap ${theme.textPrimary}`}>
+                                            {displayValue}
+                                        </td>
+                                    );
+                                })}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    };
+
     return (
         <div className="space-y-8 animate-in fade-in duration-700">
             {/* Header & Controls */}
