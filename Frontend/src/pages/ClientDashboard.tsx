@@ -5,7 +5,7 @@ import ThemeToggle from '../components/layout/ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
 import {
   FiTrendingUp, FiDollarSign,
-  FiAlertCircle, FiShoppingBag, FiTruck, FiStar, FiShoppingCart, FiArrowRight, FiDownload, FiEye, FiClock
+  FiAlertCircle, FiShoppingBag, FiTruck, FiStar, FiShoppingCart, FiArrowRight, FiDownload, FiEye
 } from 'react-icons/fi';
 import { authenticatedFetch } from '../utils/api';
 import toast from 'react-hot-toast';
@@ -128,26 +128,167 @@ const CustomerDashboard = () => {
             <AnimatePresence>
                 {notifications.length > 0 && (
                     <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="bg-blue-600 text-white p-4 rounded-2xl flex items-center justify-between shadow-lg shadow-blue-500/20"
+                        initial={{ y: -24, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -16, opacity: 0 }}
+                        transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+                        className="relative overflow-hidden"
+                        style={{
+                            borderRadius: '20px',
+                            padding: '1.5px',
+                            background: 'linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4)',
+                        }}
                     >
-                        <div className="flex items-center gap-3">
-                            <div className="bg-white/20 p-2 rounded-xl">
-                                <FiClock className="animate-pulse" />
-                            </div>
-                            <div>
-                                <p className="font-bold text-sm">New Invoice Generated!</p>
-                                <p className="text-xs opacity-80">You have {notifications.length} new bill{notifications.length > 1 ? 's' : ''} available for review.</p>
-                            </div>
-                        </div>
-                        <button
-                            onClick={() => handleViewPreview(notifications[0])}
-                            className="px-4 py-2 bg-white text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-50 transition-all active:scale-95 flex items-center gap-2 shadow-inner"
+                        {/* Inner Card */}
+                        <div
+                            className="relative overflow-hidden flex items-center gap-5 px-5 py-4"
+                            style={{
+                                borderRadius: '18.5px',
+                                background: isDark
+                                    ? 'linear-gradient(135deg, #0f1729 0%, #131c35 60%, #140f2a 100%)'
+                                    : 'linear-gradient(135deg, #f0f4ff 0%, #f5f0ff 100%)',
+                            }}
                         >
-                            <FiEye /> View Latest
-                        </button>
+                            {/* Background shimmer */}
+                            <motion.div
+                                className="absolute inset-0 pointer-events-none"
+                                style={{
+                                    background: isDark
+                                        ? 'linear-gradient(110deg, transparent 35%, rgba(99,102,241,0.07) 50%, transparent 65%)'
+                                        : 'linear-gradient(110deg, transparent 35%, rgba(99,102,241,0.06) 50%, transparent 65%)',
+                                }}
+                                animate={{ x: ['-100%', '200%'] }}
+                                transition={{ duration: 3.5, repeat: Infinity, repeatDelay: 4, ease: 'easeInOut' }}
+                            />
+
+                            {/* Left glow */}
+                            <div
+                                className="absolute left-0 top-0 bottom-0 w-32 pointer-events-none"
+                                style={{
+                                    background: 'radial-gradient(ellipse at left center, rgba(99,102,241,0.15) 0%, transparent 70%)',
+                                }}
+                            />
+
+                            {/* --- Animated Icon --- */}
+                            <div className="relative flex-shrink-0">
+                                {/* Orbit ring */}
+                                <motion.div
+                                    className="absolute inset-0 rounded-full"
+                                    style={{
+                                        margin: '-6px',
+                                        border: '1.5px dashed rgba(139,92,246,0.5)',
+                                        borderRadius: '50%',
+                                    }}
+                                    animate={{ rotate: 360 }}
+                                    transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+                                />
+                                {/* Icon shell */}
+                                <div
+                                    className="relative w-12 h-12 flex items-center justify-center shadow-lg"
+                                    style={{
+                                        borderRadius: '14px',
+                                        background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                                        boxShadow: '0 4px 20px rgba(99,102,241,0.45)',
+                                    }}
+                                >
+                                    {/* SVG receipt icon */}
+                                    <motion.svg
+                                        width="22" height="22" viewBox="0 0 24 24"
+                                        fill="none" stroke="white" strokeWidth="2"
+                                        strokeLinecap="round" strokeLinejoin="round"
+                                        animate={{ scale: [1, 1.12, 1] }}
+                                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                                    >
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="16" y1="13" x2="8" y2="13" />
+                                        <line x1="16" y1="17" x2="8" y2="17" />
+                                        <polyline points="10 9 9 9 8 9" />
+                                    </motion.svg>
+                                </div>
+                                {/* Pulse dot */}
+                                <motion.span
+                                    className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full"
+                                    style={{ background: '#22d3ee', border: '2px solid', borderColor: isDark ? '#0f1729' : '#f0f4ff' }}
+                                    animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                                    transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                                />
+                            </div>
+
+                            {/* --- Text content --- */}
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <p
+                                        className="text-sm font-bold tracking-tight"
+                                        style={{ color: isDark ? '#e0e7ff' : '#1e1b4b' }}
+                                    >
+                                        New Invoice Ready
+                                    </p>
+                                    {/* Count badge */}
+                                    <motion.span
+                                        initial={{ scale: 0 }}
+                                        animate={{ scale: 1 }}
+                                        transition={{ type: 'spring', stiffness: 400, damping: 18, delay: 0.3 }}
+                                        className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest rounded-full"
+                                        style={{
+                                            background: 'linear-gradient(90deg, #6366f1, #8b5cf6)',
+                                            color: '#fff',
+                                            boxShadow: '0 2px 8px rgba(99,102,241,0.4)',
+                                        }}
+                                    >
+                                        <span
+                                            className="w-1.5 h-1.5 rounded-full bg-cyan-300 inline-block"
+                                            style={{ boxShadow: '0 0 4px #22d3ee' }}
+                                        />
+                                        {notifications.length} New
+                                    </motion.span>
+                                </div>
+                                <p
+                                    className="text-xs mt-0.5 truncate"
+                                    style={{ color: isDark ? 'rgba(165,180,252,0.7)' : 'rgba(79,70,229,0.7)' }}
+                                >
+                                    {notifications.length} billing document{notifications.length > 1 ? 's' : ''} generated and awaiting your review.
+                                </p>
+                            </div>
+
+                            {/* --- CTA button --- */}
+                            <motion.button
+                                onClick={() => handleViewPreview(notifications[0])}
+                                whileHover="hover"
+                                whileTap={{ scale: 0.96 }}
+                                className="relative flex-shrink-0 flex items-center gap-2 overflow-hidden"
+                                style={{
+                                    padding: '9px 20px',
+                                    borderRadius: '12px',
+                                    background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                                    color: '#fff',
+                                    fontSize: '12px',
+                                    fontWeight: 700,
+                                    letterSpacing: '0.03em',
+                                    boxShadow: '0 4px 18px rgba(99,102,241,0.5)',
+                                    border: '1px solid rgba(255,255,255,0.2)',
+                                }}
+                            >
+                                {/* Button shimmer on hover */}
+                                <motion.span
+                                    className="absolute inset-0 pointer-events-none"
+                                    style={{
+                                        background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)',
+                                    }}
+                                    variants={{ hover: { x: ['−100%', '200%'] } }}
+                                    transition={{ duration: 0.6 }}
+                                />
+                                <FiEye size={13} />
+                                <span>View Invoice</span>
+                                <motion.span
+                                    variants={{ hover: { x: 3 } }}
+                                    transition={{ type: 'spring', stiffness: 300 }}
+                                    className="inline-flex"
+                                >
+                                    <FiArrowRight size={13} />
+                                </motion.span>
+                            </motion.button>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>
