@@ -172,17 +172,17 @@ const Catalog: React.FC = () => {
                             layout
                             initial={{ opacity: 0, y: 30 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ 
-                                duration: 0.6, 
+                            transition={{
+                                duration: 0.6,
                                 delay: index * 0.05,
                                 ease: [0.21, 0.45, 0.32, 0.9]
                             }}
                             key={item.id}
                             className={`group relative flex flex-col rounded-[2rem] border transition-all duration-500 hover:shadow-2xl overflow-hidden backdrop-blur-md
                             ${isDark
-                                ? 'bg-gray-800/80 border-gray-700/50 hover:border-blue-500/50'
-                                : 'bg-white/80 border-gray-100/50 hover:border-blue-400/30'
-                            }`}
+                                    ? 'bg-gray-800/80 border-gray-700/50 hover:border-blue-500/50'
+                                    : 'bg-white/80 border-gray-100/50 hover:border-blue-400/30'
+                                }`}
                         >
                             {/* Decorative Background */}
                             <div className={`absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-blue-500/20 to-indigo-600/20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700 opacity-20`} />
