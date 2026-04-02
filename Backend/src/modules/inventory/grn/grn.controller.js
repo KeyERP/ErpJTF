@@ -29,7 +29,12 @@ exports.createGRN = async (req, res) => {
                     quantity: item.quantity,
                     uom: item.uom,
                     unit_price: item.unit_price,
-                    total_price: item.total_price
+                    total_price: item.total_price,
+                    lot_number: item.lot_number,
+                    batch_number: item.batch_number,
+                    serial_number: item.serial_number,
+                    expiry_date: item.expiry_date,
+                    location_id: item.location_id
                 });
             }
         }
@@ -40,8 +45,12 @@ exports.createGRN = async (req, res) => {
                 await stockTransactionService.createTransaction({
                     txn_type: 'GRN',
                     item_id: item.item_id,
-                    to_warehouse_id: warehouse_id, // Use warehouse_id from request
+                    to_warehouse_id: warehouse_id,
+                    to_location_id: item.location_id,
                     quantity: item.quantity,
+                    lot_number: item.lot_number,
+                    serial_number: item.serial_number,
+                    expiry_date: item.expiry_date,
                     reference_doc_type: 'GRN',
                     reference_doc_id: grnId,
                     created_by: userId

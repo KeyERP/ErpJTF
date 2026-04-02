@@ -13,7 +13,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addStandardHeader } from '@/utils/pdfHeader';
 import numberToWords from '@/utils/AmountInWords';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => {
   const { theme } = useTheme();
@@ -31,12 +31,9 @@ const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => 
 const CustomerDashboard = () => {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
-    const { isCustomer } = useAuth();
     const navigate = useNavigate();
     const [invoices, setInvoices] = React.useState<any[]>([]);
     const [loading, setLoading] = React.useState(true);
-    const [selectedInvoice, setSelectedInvoice] = React.useState<any>(null);
-    const [previewOpen, setPreviewOpen] = React.useState(false);
 
     const fetchInvoices = async () => {
         try {
@@ -139,7 +136,6 @@ const CustomerDashboard = () => {
                             background: 'linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4)',
                         }}
                     >
-                        {/* Inner Card */}
                         <div
                             className="relative overflow-hidden flex items-center gap-5 px-5 py-4"
                             style={{
@@ -149,7 +145,6 @@ const CustomerDashboard = () => {
                                     : 'linear-gradient(135deg, #f0f4ff 0%, #f5f0ff 100%)',
                             }}
                         >
-                            {/* Background shimmer */}
                             <motion.div
                                 className="absolute inset-0 pointer-events-none"
                                 style={{
@@ -161,7 +156,6 @@ const CustomerDashboard = () => {
                                 transition={{ duration: 3.5, repeat: Infinity, repeatDelay: 4, ease: 'easeInOut' }}
                             />
 
-                            {/* Left glow */}
                             <div
                                 className="absolute left-0 top-0 bottom-0 w-32 pointer-events-none"
                                 style={{
@@ -169,9 +163,7 @@ const CustomerDashboard = () => {
                                 }}
                             />
 
-                            {/* --- Animated Icon --- */}
                             <div className="relative flex-shrink-0">
-                                {/* Orbit ring */}
                                 <motion.div
                                     className="absolute inset-0 rounded-full"
                                     style={{
@@ -182,7 +174,6 @@ const CustomerDashboard = () => {
                                     animate={{ rotate: 360 }}
                                     transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
                                 />
-                                {/* Icon shell */}
                                 <div
                                     className="relative w-12 h-12 flex items-center justify-center shadow-lg"
                                     style={{
@@ -191,7 +182,6 @@ const CustomerDashboard = () => {
                                         boxShadow: '0 4px 20px rgba(99,102,241,0.45)',
                                     }}
                                 >
-                                    {/* SVG receipt icon */}
                                     <motion.svg
                                         width="22" height="22" viewBox="0 0 24 24"
                                         fill="none" stroke="white" strokeWidth="2"
@@ -206,7 +196,6 @@ const CustomerDashboard = () => {
                                         <polyline points="10 9 9 9 8 9" />
                                     </motion.svg>
                                 </div>
-                                {/* Pulse dot */}
                                 <motion.span
                                     className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full"
                                     style={{ background: '#22d3ee', border: '2px solid', borderColor: isDark ? '#0f1729' : '#f0f4ff' }}
@@ -215,7 +204,6 @@ const CustomerDashboard = () => {
                                 />
                             </div>
 
-                            {/* --- Text content --- */}
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <p
@@ -224,7 +212,6 @@ const CustomerDashboard = () => {
                                     >
                                         New Invoice Ready
                                     </p>
-                                    {/* Count badge */}
                                     <motion.span
                                         initial={{ scale: 0 }}
                                         animate={{ scale: 1 }}
@@ -251,7 +238,6 @@ const CustomerDashboard = () => {
                                 </p>
                             </div>
 
-                            {/* --- CTA button --- */}
                             <motion.button
                                 onClick={() => handleViewPreview(notifications[0])}
                                 whileHover="hover"
@@ -269,13 +255,12 @@ const CustomerDashboard = () => {
                                     border: '1px solid rgba(255,255,255,0.2)',
                                 }}
                             >
-                                {/* Button shimmer on hover */}
                                 <motion.span
                                     className="absolute inset-0 pointer-events-none"
                                     style={{
                                         background: 'linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%)',
                                     }}
-                                    variants={{ hover: { x: ['−100%', '200%'] } }}
+                                    variants={{ hover: { x: ['-100%', '200%'] } }}
                                     transition={{ duration: 0.6 }}
                                 />
                                 <FiEye size={13} />
@@ -398,90 +383,118 @@ const CustomerDashboard = () => {
 };
 
 const SupplierDashboard = () => {
-  const { theme } = useTheme();
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-r from-rose-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg">
-          <p className="text-rose-100 text-sm">Active Supplies</p>
-          <h3 className="text-3xl font-bold mt-1">8</h3>
-          <div className="mt-4 flex items-center text-sm text-rose-100"><FiTruck className="mr-2" /> 3 Deliveries today</div>
-        </div>
-        <div className="bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl p-6 text-white shadow-lg">
-          <p className="text-blue-100 text-sm">Pending Invoices</p>
-          <h3 className="text-3xl font-bold mt-1">$1,840.50</h3>
-          <div className="mt-4 flex items-center text-sm text-blue-100"><FiDollarSign className="mr-2" /> Waiting for approval</div>
-        </div>
-        <div className="bg-gradient-to-r from-violet-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
-          <p className="text-violet-100 text-sm">Performance Score</p>
-          <h3 className="text-3xl font-bold mt-1">98%</h3>
-          <div className="mt-4 flex items-center text-sm text-violet-100"><FiTrendingUp className="mr-2" /> Top Rated Supplier</div>
-        </div>
-      </div>
-
-      <DashboardCard title="Supply Requests" icon={FiShoppingBag}>
-        <div className="space-y-4">
-          {[
-            { id: '#REQ-101', item: 'Office Chairs x20', date: 'Oct 15, 2023', priority: 'High' },
-            { id: '#REQ-102', item: 'Whiteboards x5', date: 'Oct 16, 2023', priority: 'Normal' },
-            { id: '#REQ-103', item: 'Desk Lamps x15', date: 'Oct 17, 2023', priority: 'Normal' },
-          ].map((req, i) => (
-            <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor}`}>
-              <div>
-                <p className={`font-bold ${theme.textPrimary}`}>{req.id}</p>
-                <p className={`text-xs ${theme.textSecondary}`}>{req.item} • {req.date}</p>
-              </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-bold ${req.priority === 'High' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
-                {req.priority} Priority
-              </span>
+    const { theme } = useTheme();
+    const navigate = useNavigate();
+    return (
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-gradient-to-r from-rose-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg">
+                    <p className="text-rose-100 text-sm">Active Supplies</p>
+                    <h3 className="text-3xl font-bold mt-1">8</h3>
+                    <div className="mt-4 flex items-center text-sm text-rose-100"><FiTruck className="mr-2" /> 3 Deliveries today</div>
+                </div>
+                <div className="bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl p-6 text-white shadow-lg">
+                    <p className="text-blue-100 text-sm">Pending Invoices</p>
+                    <h3 className="text-3xl font-bold mt-1">$1,840.50</h3>
+                    <div className="mt-4 flex items-center text-sm text-blue-100"><FiDollarSign className="mr-2" /> Waiting for approval</div>
+                </div>
+                <div className="bg-gradient-to-r from-violet-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
+                    <p className="text-violet-100 text-sm">Performance Score</p>
+                    <h3 className="text-3xl font-bold mt-1">98%</h3>
+                    <div className="mt-4 flex items-center text-sm text-violet-100"><FiTrendingUp className="mr-2" /> Top Rated Supplier</div>
+                </div>
             </div>
-          ))}
+
+            <DashboardCard title="Supply Requests" icon={FiShoppingBag}>
+                <div className="space-y-4">
+                    {[
+                        { id: '#REQ-101', item: 'Office Chairs x20', date: 'Oct 15, 2023', priority: 'High' },
+                        { id: '#REQ-102', item: 'Whiteboards x5', date: 'Oct 16, 2023', priority: 'Normal' },
+                        { id: '#REQ-103', item: 'Desk Lamps x15', date: 'Oct 17, 2023', priority: 'Normal' },
+                    ].map((req, i) => (
+                        <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor}`}>
+                            <div>
+                                <p className={`font-bold ${theme.textPrimary}`}>{req.id}</p>
+                                <p className={`text-xs ${theme.textSecondary}`}>{req.item} • {req.date}</p>
+                            </div>
+                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${req.priority === 'High' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
+                                {req.priority} Priority
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </DashboardCard>
+
+            <motion.div
+                whileHover={{ scale: 1.01 }}
+                className={`p-8 rounded-3xl border ${theme.borderColor} ${theme.cardBg} flex flex-col justify-between relative overflow-hidden group`}
+            >
+                <div className="absolute -top-12 -right-12 w-64 h-64 bg-orange-500/5 rounded-full blur-3xl group-hover:bg-orange-500/10 transition-colors" />
+
+                <div className="relative z-10">
+                    <div className="w-16 h-16 rounded-2xl bg-orange-600 flex items-center justify-center text-white mb-6 shadow-xl shadow-orange-500/30">
+                        <FiTruck size={32} />
+                    </div>
+                    <h3 className={`text-2xl font-black mb-3 ${theme.headingText}`}>Procurement Opportunities</h3>
+                    <p className={`text-base ${theme.textSecondary} max-w-sm leading-relaxed mb-8`}>
+                        Browse our current material requirements and submit your competitive supply quotes to our procurement team.
+                    </p>
+                </div>
+
+                <div className="relative z-10">
+                    <button
+                        onClick={() => navigate('/srm/catalog')}
+                        className="px-8 py-4 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-orange-500/25 active:scale-95 flex items-center gap-3"
+                    >
+                        Enter Procurement Catalog
+                        <FiArrowRight />
+                    </button>
+                </div>
+            </motion.div>
         </div>
-      </DashboardCard>
-    </div>
-  );
+    );
 };
 
 const ClientDashboard: React.FC = () => {
-  const { theme } = useTheme();
-  const { user, isCustomer, isSupplier } = useAuth();
+    const { theme } = useTheme();
+    const { user, isCustomer, isSupplier } = useAuth();
 
-  return (
-    <motion.div
-      className={`p-6 space-y-6 min-h-screen ${theme.mainBg}`}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-    >
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
-            Welcome back, <span className="text-blue-600 dark:text-blue-400">{user?.name}</span>
-          </h1>
-          <p className={`text-sm ${theme.textSecondary} mt-1`}>
-            {isCustomer ? 'Your customer portal overview' : isSupplier ? 'Your supplier portal overview' : 'Client side portal overview'}
-          </p>
-        </div>
+    return (
+        <motion.div
+            className={`p-6 space-y-6 min-h-screen ${theme.mainBg}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+        >
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
+                        Welcome back, <span className="text-blue-600 dark:text-blue-400">{user?.name}</span>
+                    </h1>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>
+                        {isCustomer ? 'Your customer portal overview' : isSupplier ? 'Your supplier portal overview' : 'Client side portal overview'}
+                    </p>
+                </div>
 
-        <div className={`hidden md:flex items-center gap-4 p-1.5 rounded-2xl border transition-all duration-300 ${theme.cardBg} ${theme.borderColor}`}>
-          <ThemeToggle />
-          <div className="h-10 px-4 flex items-center rounded-xl text-sm font-semibold border border-transparent">
-            {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-          </div>
-        </div>
-      </div>
+                <div className={`hidden md:flex items-center gap-4 p-1.5 rounded-2xl border transition-all duration-300 ${theme.cardBg} ${theme.borderColor}`}>
+                    <ThemeToggle />
+                    <div className="h-10 px-4 flex items-center rounded-xl text-sm font-semibold border border-transparent">
+                        {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </div>
+                </div>
+            </div>
 
-      {isCustomer ? (
-        <CustomerDashboard />
-      ) : isSupplier ? (
-        <SupplierDashboard />
-      ) : (
-        <div className="text-center py-20">
-          <FiAlertCircle className="mx-auto text-4xl text-gray-400 mb-4" />
-          <p className="text-gray-500">Dashboard not available for your role.</p>
-        </div>
-      )}
-    </motion.div>
-  );
+            {isCustomer ? (
+                <CustomerDashboard />
+            ) : isSupplier ? (
+                <SupplierDashboard />
+            ) : (
+                <div className="text-center py-20">
+                    <FiAlertCircle className="mx-auto text-4xl text-gray-400 mb-4" />
+                    <p className="text-gray-500">Dashboard not available for your role.</p>
+                </div>
+            )}
+        </motion.div>
+    );
 };
 
 export default ClientDashboard;

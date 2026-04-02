@@ -129,6 +129,32 @@ const Sidebar: React.FC = () => {
                     </NavLink>
                   </li>
                 )}
+                {user?.role === 'supplier' && (
+                  <>
+                    <li>
+                      <NavLink to="/srm/catalog" className={({ isActive }) => navItemClasses(isActive)}>
+                        {({ isActive }) => (
+                          <>
+                            {activeIndicator(isActive)}
+                            <FiBox className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                            <span className="font-semibold text-sm">Procurement Catalog</span>
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                    <li>
+                      <NavLink to="/srm/offers" className={({ isActive }) => navItemClasses(isActive)}>
+                        {({ isActive }) => (
+                          <>
+                            {activeIndicator(isActive)}
+                            <FiTruck className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                            <span className="font-semibold text-sm">My Quotes</span>
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  </>
+                )}
               </ul>
             </div>
           )}
@@ -173,6 +199,7 @@ const Sidebar: React.FC = () => {
                           { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage },
                           { to: "/master/equipment-registration", label: "Equipment", icon: FiSettings },
                           { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin },
+                          { to: "/master/location", label: "Locations", icon: FiMapPin },
                           { to: "/master/users", label: "Users", icon: FiSettings },
                         ].map((item) => (
                           <li key={item.to}>
@@ -373,6 +400,7 @@ const Sidebar: React.FC = () => {
                         {[
                           { to: "/inventory/balances", label: "Stock Balances", icon: FiBox },
                           { to: "/inventory/grn", label: "Goods Received", icon: FiLayers },
+                          { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut },
                           { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings },
                           { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck },
                         ].map((item) => (

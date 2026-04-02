@@ -45,15 +45,106 @@ const ReportsService = {
         // --- INVENTORY REPORTS ---
         if (domain === 'inventory') {
             if (reportType === 'valuation') {
-                // Current Stock Value
-                // Join stock_item with category/brand if available
                 const query = `
                     SELECT 
-                        id, item_name, item_code, 
-                        quantity, price, 
-                        (quantity * price) as total_value
-                    FROM stock_item 
-                    WHERE is_active = 1
+                        si.id, si.description as item_name, si.stock_number as item_code, 
+                        sb.qty_on_hand as quantity, si.unit_price as price, 
+                        (sb.qty_on_hand * si.unit_price) as total_value,
+                        w.warehouse_name
+                    FROM stock_balances sb
+                    JOIN stock_items si ON sb.item_id = si.id
+                    JOIN warehouses w ON sb.warehouse_id = w.id
+                    WHERE sb.qty_on_hand > 0
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+
+            if (reportType === 'activity_history') {
+                let query = `
+                    SELECT 
+                        st.transaction_date as date,
+                        st.reference_no as doc_no,
+                        st.transaction_type,
+                        st.quantity,
+                        st.lot_number,
+                        st.serial_number,
+                        si.description as item_name,
+                        w.warehouse_name,
+                        l.location_code
+                    FROM stock_transactions st
+                    JOIN stock_items si ON st.item_id = si.id
+                    JOIN warehouses w ON st.warehouse_id = w.id
+                    LEFT JOIN locations l ON st.location_id = l.id
+                    WHERE 1=1
+                `;
+                const params = [];
+                if (filters.itemId) {
+                    query += ` AND st.item_id = ?`;
+                    params.push(filters.itemId);
+                }
+                if (filters.locationId) {
+                    query += ` AND st.location_id = ?`;
+                    params.push(filters.locationId);
+                }
+                if (startDate) {
+                    query += ` AND st.transaction_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND st.transaction_date <= ?`;
+                    params.push(endDate);
+                }
+                query += ` ORDER BY st.transaction_date DESC LIMIT 500`;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'fast_moving' || reportType === 'slow_moving') {
+                const order = reportType === 'fast_moving' ? 'DESC' : 'ASC';
+                const query = `
+                    SELECT 
+                        si.description as item_name,
+                        si.stock_number as item_code,
+                        SUM(st.quantity) as total_issued
+                    FROM stock_transactions st
+                    JOIN stock_items si ON st.item_id = si.id
+                    WHERE st.transaction_type = 'ISSUE'
+                    GROUP BY st.item_id
+                    ORDER BY total_issued ${order}
+                    LIMIT 10
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+
+            if (reportType === 'customer_issuance') {
+                const query = `
+                    SELECT 
+                        c.customer_name as label,
+                        SUM(ii.quantity) as value
+                    FROM inventory_issues i
+                    JOIN inventory_issue_items ii ON i.id = ii.issue_id
+                    JOIN customers c ON i.customer_id = c.id
+                    WHERE i.status = 'Approved'
+                    GROUP BY i.customer_id
+                    ORDER BY value DESC
+                    LIMIT 10
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+
+            if (reportType === 'location_issuance') {
+                const query = `
+                    SELECT 
+                        COALESCE(l.location_code, 'Unassigned') as label,
+                        SUM(st.quantity) as value
+                    FROM stock_transactions st
+                    LEFT JOIN locations l ON st.location_id = l.id
+                    WHERE st.transaction_type = 'ISSUE'
+                    GROUP BY st.location_id
+                    ORDER BY value DESC
                 `;
                 const [rows] = await db.query(query);
                 return rows;

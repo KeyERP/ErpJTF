@@ -30,6 +30,9 @@ import Catalog from './pages/crm/Catalog';
 import Requests from './pages/crm/Requests';
 import PriceRules from './pages/crm/PriceRules';
 
+import SupplierCatalog from './pages/srm/SupplierCatalog';
+import SupplierOffers from './pages/srm/SupplierOffers';
+
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
 import ForecastReview from './pages/demand-forecasting/ForecastReview';
@@ -43,6 +46,8 @@ import Adjustments from './pages/inventory/Adjustments';
 import AdjustmentCreate from './pages/inventory/AdjustmentCreate';
 import Transfers from './pages/inventory/Transfers';
 import TransferCreate from './pages/inventory/TransferCreate';
+import Issues from './pages/inventory/Issues';
+import IssueCreate from './pages/inventory/IssueCreate';
 import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
@@ -55,6 +60,7 @@ import Plantregistration from './pages/master/plantregistration';
 import Equipmentregistration from './pages/master/equipmentregistarion';
 import Warehouse from './pages/master/warehouse';
 import Section from './pages/master/section';
+import Location from './pages/master/Location';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 const RequireAuth = () => {
@@ -66,9 +72,6 @@ const RequireAdmin = ({ children }: { children: React.ReactElement }) => {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
 };
-
-
-
 
 const DashboardSelector = () => {
   const { isAdmin, isManager } = useAuth();
@@ -82,8 +85,6 @@ const App: React.FC = () => {
       .then(data => console.log("Backend response:", data))
       .catch(err => console.error("API error:", err));
   }, []);
-
-
 
   return (
     <AuthProvider>
@@ -126,6 +127,8 @@ const App: React.FC = () => {
               <Route path="/crm/catalog" element={<Catalog />} />
               <Route path="/crm/requests" element={<Requests />} />
               <Route path="/crm/price-rules" element={<PriceRules />} />
+              <Route path="/srm/catalog" element={<SupplierCatalog />} />
+              <Route path="/srm/offers" element={<SupplierOffers />} />
               <Route path="/inventory/balances" element={<StockBalanceList />} />
               <Route path="/inventory/grn" element={<GRN />} />
               <Route path="/inventory/grn/create" element={<GRNCreate />} />
@@ -133,6 +136,8 @@ const App: React.FC = () => {
               <Route path="/inventory/adjustments/create" element={<AdjustmentCreate />} />
               <Route path="/inventory/transfers" element={<Transfers />} />
               <Route path="/inventory/transfers/create" element={<TransferCreate />} />
+              <Route path="/inventory/issues" element={<Issues />} />
+              <Route path="/inventory/issues/create" element={<IssueCreate />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}
@@ -147,6 +152,7 @@ const App: React.FC = () => {
               <Route path="/master/equipment-registration" element={<Equipmentregistration />} />
               <Route path="/master/warehouse" element={<Warehouse />} />
               <Route path="/master/section" element={<Section />} />
+              <Route path="/master/location" element={<Location />} />
             </Route>
           </Route>
         </Routes>

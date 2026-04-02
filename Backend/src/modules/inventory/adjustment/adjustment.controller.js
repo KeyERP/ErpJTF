@@ -25,7 +25,10 @@ exports.createAdjustment = async (req, res) => {
                     adjustment_id: adjustmentId,
                     item_id: item.item_id,
                     quantity: item.quantity, // Positive or Negative
-                    uom: item.uom
+                    uom: item.uom,
+                    lot_number: item.lot_number,
+                    serial_number: item.serial_number,
+                    location_id: item.location_id
                 });
             }
         }
@@ -61,8 +64,12 @@ exports.approveAdjustment = async (req, res) => {
                 txn_type: 'ADJUSTMENT',
                 item_id: item.item_id,
                 from_warehouse_id: isAddition ? null : adjustment.warehouse_id,
+                from_location_id: isAddition ? null : item.location_id,
                 to_warehouse_id: isAddition ? adjustment.warehouse_id : null,
+                to_location_id: isAddition ? item.location_id : null,
                 quantity: Math.abs(quantity),
+                lot_number: item.lot_number,
+                serial_number: item.serial_number,
                 reference_doc_type: 'ADJUSTMENT',
                 reference_doc_id: id,
                 created_by: userId

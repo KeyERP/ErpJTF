@@ -1,19 +1,39 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../../config/db");
+const verifyToken = require("../../middlewares/auth.middleware");
 
 const grnRoutes = require("./grn/grn.routes");
 const adjustmentRoutes = require("./adjustment/adjustment.routes");
 const transferRoutes = require("./transfer/transfer.routes");
+const issueRoutes = require("./issue/issue.routes");
 const dashboardRoutes = require("./dashboard/dashboard.routes");
+const pickingService = require("./_shared/picking.service");
 const stockBalanceModel = require('./stock_balance/stock_balance.model');
 
 router.use("/grn", grnRoutes);
 router.use("/adjustment", adjustmentRoutes);
 router.use("/transfer", transferRoutes);
+router.use("/issue", issueRoutes);
 router.use("/dashboard", dashboardRoutes);
 
-const verifyToken = require("../../middlewares/auth.middleware");
+// Advanced Picking AI Suggestion
+router.get('/suggest-picks', verifyToken, async (req, res) => {
+    try {
+        const { item_id, warehouse_id, qty, strategy } = req.query;
+        if (!item_id || !warehouse_id || !qty) {
+            return res.status(400).json({ success: false, message: "item_id, warehouse_id, and qty are required." });
+        }
+        
+        const result = await pickingService.suggestPicks(item_id, warehouse_id, qty, strategy || 'FIFO');
+        res.json({ success: true, data: result });
+    } catch (error) {
+        console.error("Error suggesting picks:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// Remove duplicate verifyToken line from middle
 
 // Add balances endpoint
 router.get('/balances', verifyToken, async (req, res) => {

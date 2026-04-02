@@ -4,6 +4,7 @@ import { FiTrendingUp, FiLayers, FiDollarSign, FiArchive, FiPieChart, FiArrowLef
 import SalesReports from './reports/SalesReports';
 import SupplyReports from './reports/SupplyReports';
 import CustomerReports from './reports/CustomerReports';
+import InventoryReports from './reports/InventoryReports';
 import { motion } from 'framer-motion';
 
 const Reports: React.FC = () => {
@@ -38,9 +39,9 @@ const Reports: React.FC = () => {
     },
     {
       id: 'inventory',
-      label: 'Inventory Valuation',
+      label: 'Inventory Control',
       icon: FiArchive,
-      description: 'Current stock value, low stock alerts, and movement reports.',
+      description: 'Current stock value, movement history, and item velocity auditing.',
       color: 'bg-emerald-500',
       gradient: 'from-emerald-500 to-emerald-600'
     },
@@ -70,6 +71,8 @@ const Reports: React.FC = () => {
         return <SupplyReports />;
       case 'customer':
         return <CustomerReports />;
+      case 'inventory':
+        return <InventoryReports />;
       case 'overview':
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

@@ -12,6 +12,9 @@ interface GRNItem {
     uom: string;
     unit_price: number;
     total_price: number;
+    lot_number: string;
+    serial_number: string;
+    expiry_date: string;
 }
 
 const GRNCreate: React.FC = () => {
@@ -33,7 +36,7 @@ const GRNCreate: React.FC = () => {
     });
 
     const [items, setItems] = useState<GRNItem[]>([
-        { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0 }
+        { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '' }
     ]);
 
     useEffect(() => {
@@ -77,7 +80,7 @@ const GRNCreate: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0 }]);
+        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '' }]);
     };
 
     const removeItem = (index: number) => {
@@ -186,7 +189,9 @@ const GRNCreate: React.FC = () => {
                         <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
                             <th className="py-2">Item</th>
                             <th className="py-2 w-24">Qty</th>
-                            <th className="py-2 w-24">Unit</th>
+                            <th className="py-2 w-32">Lot/Batch</th>
+                            <th className="py-2 w-32">Serial No</th>
+                            <th className="py-2 w-32">Expiry</th>
                             <th className="py-2 w-32">Price</th>
                             <th className="py-2 w-32 text-right">Total</th>
                             <th className="py-2 w-10"></th>
@@ -209,7 +214,13 @@ const GRNCreate: React.FC = () => {
                                     <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
                                 </td>
                                 <td className="py-2">
-                                    <input type="text" value={item.uom} readOnly className={`w-full p-2 bg-gray-50 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-300 text-gray-500'}`} />
+                                    <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Lot#" className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                                <td className="py-2">
+                                    <input type="text" value={item.serial_number} onChange={e => handleItemChange(index, 'serial_number', e.target.value)} placeholder="Serial#" className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                                <td className="py-2">
+                                    <input type="date" value={item.expiry_date} onChange={e => handleItemChange(index, 'expiry_date', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
                                 </td>
                                 <td className="py-2">
                                     <input type="number" value={item.unit_price} onChange={e => handleItemChange(index, 'unit_price', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
