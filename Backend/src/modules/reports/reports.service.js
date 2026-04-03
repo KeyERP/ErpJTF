@@ -78,6 +78,7 @@ const ReportsService = {
             if (reportType === 'cash_credit_process') {
                 const query = `
                     SELECT 
+                        c.customer_code as customer_id,
                         c.customer_name, 
                         i.payment_terms, 
                         COUNT(i.id) as invoice_count, 
@@ -85,7 +86,7 @@ const ReportsService = {
                     FROM invoice i 
                     JOIN customers c ON i.customer_id = c.id 
                     WHERE i.deleted_at IS NULL 
-                    GROUP BY c.customer_name, i.payment_terms
+                    GROUP BY c.customer_code, c.customer_name, i.payment_terms
                 `;
                 const [rows] = await db.query(query);
                 return rows;
@@ -93,6 +94,7 @@ const ReportsService = {
             if (reportType === 'payment_information') {
                 const query = `
                     SELECT 
+                        c.customer_code as customer_id,
                         p.payment_code, 
                         c.customer_name, 
                         p.invoice_no, 
@@ -127,6 +129,7 @@ const ReportsService = {
             if (reportType === 'pending_delivery') {
                 const query = `
                     SELECT 
+                        c.customer_code as customer_id,
                         c.customer_name, 
                         i.invoice_number, 
                         ii.item_name, 
@@ -140,7 +143,7 @@ const ReportsService = {
                     LEFT JOIN delivery_orders d ON d.invoice_id = i.id AND d.deleted_at IS NULL 
                     LEFT JOIN delivery_order_items_detail doi ON doi.delivery_order_id = d.id AND doi.item_id = ii.item_id AND doi.deleted_at IS NULL 
                     WHERE ii.deleted_at IS NULL AND i.deleted_at IS NULL 
-                    GROUP BY ii.id 
+                    GROUP BY ii.id, c.customer_code, c.customer_name
                     HAVING pending_quantity > 0
                 `;
                 const [rows] = await db.query(query);
@@ -150,6 +153,7 @@ const ReportsService = {
                 // Top Customers by Revenue for the period
                 let query = `
                     SELECT 
+                        c.customer_code as customer_id,
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
                         SUM(i.grand_total) as total_revenue,
@@ -167,7 +171,7 @@ const ReportsService = {
                     query += ` AND i.invoice_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` GROUP BY c.customer_name ORDER BY total_revenue DESC LIMIT 20`;
+                query += ` GROUP BY c.customer_code, c.customer_name ORDER BY total_revenue DESC LIMIT 20`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
@@ -319,12 +323,37 @@ const ReportsService = {
         });
         doc.pipe(res);
 
-        // Header
-        doc.fontSize(20).text(`${domain.toUpperCase()} - ${reportType.toUpperCase()}`, { align: 'center' });
-        doc.moveDown();
-        doc.fontSize(10).text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
-        doc.moveDown();
+        // Header with Logo and Branding
+        const fs = require('fs');
+        const path = require('path');
+        
+        // Ensure path resolves properly from backend/src/modules/reports to Frontend/public
+        const logoPath = path.join(__dirname, '../../../../Frontend/public/IT_logo.png');
+        
+        if (fs.existsSync(logoPath)) {
+            doc.image(logoPath, 30, 30, { width: 45 });
+        }
 
+        // Company Name
+        doc.fontSize(22).font('Helvetica-Bold').fillColor('#1e3a8a').text('VIS ERP SYSTEM', 85, 35);
+        
+        // Document Subtitle
+        const friendlyReportType = reportType.replace(/_/g, ' ').toUpperCase();
+        doc.fontSize(11).font('Helvetica').fillColor('#4b5563').text(`${domain.toUpperCase()} REPORT - ${friendlyReportType}`, 85, 60);
+        
+        // Timestamp
+        doc.fontSize(9).fillColor('#9ca3af').text(`Generated: ${new Date().toLocaleString()}`, 85, 75);
+        
+        // Reset colors
+        doc.fillColor('#000000').font('Helvetica');
+        
+        // Horizontal Line Separator
+        const fullPageWidth = isLandscape ? 792 : 612;
+        doc.moveTo(30, 95).lineTo(fullPageWidth - 30, 95).strokeColor('#e5e7eb').stroke();
+        doc.strokeColor('#000000');
+        
+        // Set Y position for table start
+        doc.y = 115;
         // Simple Table Layout Configuration
         if (keys.length > 0) {
             const pageWidth = isLandscape ? 780 : 535; // Total width minus margins
