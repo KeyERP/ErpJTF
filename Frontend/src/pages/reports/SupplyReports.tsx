@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp, FiRefreshCw, FiCalendar } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -22,7 +25,7 @@ const SupplyReports: React.FC = () => {
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const fetchData = () => {
+    const fetchData = useCallback(() => {
         setIsLoading(true);
         let url = `http://localhost:8000/api/reports/supply/${activeTab}?`;
         if (startDate) url += `startDate=${startDate}&`;
@@ -38,14 +41,69 @@ const SupplyReports: React.FC = () => {
                 console.error(err);
                 setIsLoading(false);
             });
-    };
+    }, [activeTab, startDate, endDate]);
 
     useEffect(() => {
         fetchData();
     }, [activeTab, startDate, endDate]);
 
-    const handleExport = (format: 'excel' | 'pdf') => {
-        window.open(`http://localhost:8000/api/reports/supply/activity?format=${format}`, '_blank');
+    const handleExport = async (format: 'excel' | 'pdf') => {
+        if (format === 'excel') {
+            let url = `http://localhost:8000/api/reports/supply/${activeTab}?format=excel`;
+            if (startDate) url += `&startDate=${startDate}`;
+            if (endDate) url += `&endDate=${endDate}`;
+            window.open(url, '_blank');
+            return;
+        }
+
+        // PDF Generation on Frontend
+        const doc = new jsPDF({
+            orientation: data.length > 0 && Object.keys(data[0]).length > 6 ? 'landscape' : 'portrait'
+        });
+
+        const now = new Date();
+        const startY = await addStandardHeader(doc, {
+            docType: `Supply ${TABS.find(t => t.id === activeTab)?.label}`,
+            docNumber: `SUP-${now.getTime()}`,
+            date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString(),
+            itemsCount: data.length
+        }, false); // Force light mode for PDF branding
+
+        if (data.length > 0) {
+            const keys = Object.keys(data[0]);
+            const headers = keys.map(k => k.replace(/_/g, ' ').toUpperCase());
+            const body = data.map(row => keys.map(k => {
+                const val = row[k];
+                const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('cost') || k.toLowerCase().includes('price') || k.toLowerCase().includes('val');
+                if (typeof val === 'number' && isCurrency) return `$${val.toLocaleString()}`;
+                if (k.toLowerCase().includes('date') && typeof val === 'string') return val.split('T')[0];
+                return val === null ? '-' : String(val);
+            }));
+
+            autoTable(doc, {
+                head: [headers],
+                body: body,
+                startY: startY,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [79, 70, 229], // indigo-600
+                    textColor: [255, 255, 255],
+                    fontSize: keys.length > 8 ? 7 : 9,
+                    fontStyle: 'bold'
+                },
+                styles: {
+                    fontSize: keys.length > 8 ? 7 : 8,
+                    cellPadding: 2,
+                    textColor: [30, 41, 59], // Dark text
+                    valign: 'middle'
+                },
+                alternateRowStyles: {
+                    fillColor: [249, 250, 251]
+                }
+            });
+        }
+
+        doc.save(`${activeTab}_supply_report_${now.getTime()}.pdf`);
     };
 
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);

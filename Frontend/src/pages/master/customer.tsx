@@ -114,6 +114,7 @@ const Customer: React.FC = () => {
       </div>
 
       <DataTable
+        title="Customer List"
         columns={columns}
         rows={rows}
         loading={loading}

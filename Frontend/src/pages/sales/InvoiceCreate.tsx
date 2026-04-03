@@ -888,8 +888,8 @@ const InvoiceCreate: React.FC = () => {
                     <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl transform transition-all ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}`}>
                         <div className="flex justify-between items-center mb-6">
                             <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Select Invoice Type</h2>
-                            <button 
-                                onClick={() => navigate('/sales/invoices')} 
+                            <button
+                                onClick={() => navigate('/sales/invoices')}
                                 className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400 hover:text-white' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-700'}`}
                                 title="Back to Invoices"
                             >
@@ -902,11 +902,10 @@ const InvoiceCreate: React.FC = () => {
                                     setFormData({ ...formData, invoice_type: 'Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
-                                    isDark 
-                                    ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600' 
-                                    : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
-                                }`}
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
+                                        ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600'
+                                        : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
+                                    }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">%</span>
@@ -922,11 +921,10 @@ const InvoiceCreate: React.FC = () => {
                                     setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
-                                    isDark 
-                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600' 
-                                    : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
-                                }`}
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
+                                        ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600'
+                                        : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
+                                    }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-gray-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">📄</span>

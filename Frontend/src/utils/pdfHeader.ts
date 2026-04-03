@@ -31,17 +31,17 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData, isDark: bo
                 doc.setFillColor(255, 255, 255, 0.1);
                 doc.roundedRect(12, 8, 24, 24, 3, 3, 'F');
             }
-            doc.addImage(img, 'PNG', 14, 10, 20, 20);
+            doc.addImage(img, 'PNG', 14, 10, 24, 24); // Slightly larger logo
         }
     } catch (e) {
         console.error("Failed to load logo", e);
     }
 
     // 2. Add Company Name
-    doc.setFontSize(22);
+    doc.setFontSize(26); // Increased from 22
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(isDark ? 96 : 33, isDark ? 165 : 150, isDark ? 250 : 243); // Brighter blue in dark mode
-    doc.text("VIS ERP SYSTEM", 40, 22);
+    doc.setTextColor(isDark ? 96 : 29, isDark ? 165 : 78, isDark ? 250 : 216); // More robust blue
+    doc.text("VIS ERP SYSTEM", 44, 23); // Slightly shifted for larger logo
 
     // 3. Add Document Subtitle
     doc.setFontSize(10);

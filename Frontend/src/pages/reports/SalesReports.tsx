@@ -4,6 +4,9 @@ import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUp
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 const SalesReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -22,13 +25,70 @@ const SalesReports: React.FC = () => {
         ]);
     }, []);
 
-    const handleExport = (format: 'excel' | 'pdf') => {
-        const queryParams = new URLSearchParams({
-            startDate: dateRange.start,
-            endDate: dateRange.end,
-            format
-        }).toString();
-        window.open(`http://localhost:8000/api/reports/sales/summary?${queryParams}`, '_blank');
+    const handleExport = async (format: 'excel' | 'pdf') => {
+        if (format === 'excel') {
+            const queryParams = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end,
+                format: 'excel'
+            }).toString();
+            window.open(`http://localhost:8000/api/reports/sales/summary?${queryParams}`, '_blank');
+            return;
+        }
+
+        // PDF Generation on Frontend
+        const doc = new jsPDF({
+            orientation: 'portrait'
+        });
+
+        const now = new Date();
+        const startY = await addStandardHeader(doc, {
+            docType: 'Sales Performance Report',
+            docNumber: `SLS-${now.getTime()}`,
+            date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString(),
+            itemsCount: data.length
+        }, false); // Force light mode for PDF branding
+
+        if (data.length > 0) {
+            const headers = ['ACCOUNTING DATE', 'GROSS REVENUE', 'TAX (VAT)', 'NET LIQUIDITY', 'STATUS'];
+            const body = data.map(row => [
+                row.date,
+                `$${row.total_revenue.toLocaleString()}`,
+                `$${row.total_vat.toLocaleString()}`,
+                `$${row.total_net.toLocaleString()}`,
+                'Processed'
+            ]);
+
+            autoTable(doc, {
+                head: [headers],
+                body: body,
+                startY: startY,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [59, 130, 246], // blue-500
+                    textColor: [255, 255, 255],
+                    fontSize: 9,
+                    fontStyle: 'bold'
+                },
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 3,
+                    textColor: [30, 41, 59], // Dark text
+                    valign: 'middle'
+                },
+                columnStyles: {
+                    1: { halign: 'right' },
+                    2: { halign: 'right' },
+                    3: { halign: 'right' },
+                    4: { halign: 'center' }
+                },
+                alternateRowStyles: {
+                    fillColor: [249, 250, 251]
+                }
+            });
+        }
+
+        doc.save(`sales_report_${now.getTime()}.pdf`);
     };
 
     const stats = [

@@ -1,10 +1,13 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { addStandardHeader } from '@/utils/pdfHeader';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -25,7 +28,7 @@ const CustomerReports: React.FC = () => {
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const fetchData = () => {
+    const fetchData = useCallback(() => {
         setIsLoading(true);
         let url = `http://localhost:8000/api/reports/customer/${activeTab}?`;
         if (startDate) url += `startDate=${startDate}&`;
@@ -41,17 +44,69 @@ const CustomerReports: React.FC = () => {
                 console.error(err);
                 setIsLoading(false);
             });
-    };
+    }, [activeTab, startDate, endDate]);
 
     useEffect(() => {
         fetchData();
     }, [activeTab, startDate, endDate]);
 
-    const handleExport = (format: 'excel' | 'pdf') => {
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?format=${format}`;
-        if (startDate) url += `&startDate=${startDate}`;
-        if (endDate) url += `&endDate=${endDate}`;
-        window.open(url, '_blank');
+    const handleExport = async (format: 'excel' | 'pdf') => {
+        if (format === 'excel') {
+            let url = `http://localhost:8000/api/reports/customer/${activeTab}?format=excel`;
+            if (startDate) url += `&startDate=${startDate}`;
+            if (endDate) url += `&endDate=${endDate}`;
+            window.open(url, '_blank');
+            return;
+        }
+
+        // PDF Generation on Frontend
+        const doc = new jsPDF({
+            orientation: Object.keys(data[0] || {}).length > 6 ? 'landscape' : 'portrait'
+        });
+
+        const now = new Date();
+        const startY = await addStandardHeader(doc, {
+            docType: `Customer ${TABS.find(t => t.id === activeTab)?.label}`,
+            docNumber: `REP-${now.getTime()}`,
+            date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString(),
+            itemsCount: data.length
+        }, false); // Force light mode for PDF branding
+
+        if (data.length > 0) {
+            const keys = Object.keys(data[0]);
+            const headers = keys.map(k => k.replace(/_/g, ' ').toUpperCase());
+            const body = data.map(row => keys.map(k => {
+                const val = row[k];
+                const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal');
+                if (typeof val === 'number' && isCurrency) return `$${val.toLocaleString()}`;
+                if (k.toLowerCase().includes('date') && typeof val === 'string') return val.split('T')[0];
+                return val === null ? '-' : String(val);
+            }));
+
+            autoTable(doc, {
+                head: [headers],
+                body: body,
+                startY: startY,
+                theme: 'grid',
+                headStyles: {
+                    fillColor: [16, 185, 129], // emerald-600
+                    textColor: [255, 255, 255],
+                    fontSize: keys.length > 8 ? 7 : 9,
+                    fontStyle: 'bold'
+                },
+                styles: {
+                    fontSize: keys.length > 8 ? 7 : 8,
+                    cellPadding: 2,
+                    textColor: [30, 41, 59], // Always dark text for PDF readability
+                    valign: 'middle'
+                },
+                alternateRowStyles: {
+                    fillColor: [249, 250, 251]
+                }
+            });
+        }
+
+        doc.save(`${activeTab}_report_${now.getTime()}.pdf`);
     };
 
     const applyDateFilter = (type: 'daily' | 'weekly' | 'monthly' | 'annually') => {

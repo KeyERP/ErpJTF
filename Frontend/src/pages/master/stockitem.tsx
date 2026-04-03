@@ -188,6 +188,7 @@ const StockItem: React.FC = () => {
       </div>
 
       <DataTable
+        title="Stock Items Registry"
         columns={columns}
         rows={rows}
         loading={loading}
