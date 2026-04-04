@@ -156,7 +156,10 @@ const IssueCreate: React.FC = () => {
                 const approveRes = await authenticatedFetch(`/api/inventory/issue/${data.issueId}/approve`, {
                     method: 'POST'
                 });
-                if (!approveRes.ok) throw new Error("Saved as draft, but failed to approve stock movement");
+                if (!approveRes.ok) {
+                    const errData = await approveRes.json().catch(() => ({}));
+                    throw new Error(errData.error || "Saved as draft, but failed to approve stock movement");
+                }
                 toast.success("Material Issue Approved Successfully!");
             } else {
                 toast.success("Issue Saved as Draft");

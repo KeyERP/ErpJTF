@@ -4,6 +4,7 @@ import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUp
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import { authenticatedFetch } from '../../utils/api';
 
 const SalesReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -13,14 +14,23 @@ const SalesReports: React.FC = () => {
     const [data, setData] = useState<any[]>([]);
 
     useEffect(() => {
-        setData([
-            { date: '2024-01-01', total_revenue: 4000, total_net: 3200, total_vat: 800 },
-            { date: '2024-01-02', total_revenue: 3000, total_net: 2400, total_vat: 600 },
-            { date: '2024-01-03', total_revenue: 5500, total_net: 4400, total_vat: 1100 },
-            { date: '2024-01-04', total_revenue: 4500, total_net: 3600, total_vat: 900 },
-            { date: '2024-01-05', total_revenue: 6000, total_net: 4800, total_vat: 1200 },
-        ]);
-    }, []);
+        const fetchSalesData = async () => {
+            try {
+                const query = new URLSearchParams({
+                    startDate: dateRange.start,
+                    endDate: dateRange.end
+                }).toString();
+                const res = await authenticatedFetch(`/api/reports/sales/summary?${query}`);
+                if (res.ok) {
+                    const json = await res.json();
+                    setData(json.success && Array.isArray(json.data) ? json.data : []);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchSalesData();
+    }, [dateRange]);
 
     const handleExport = (format: 'excel' | 'pdf') => {
         const queryParams = new URLSearchParams({

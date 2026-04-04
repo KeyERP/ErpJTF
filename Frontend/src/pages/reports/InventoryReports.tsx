@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { 
     FiDownload, FiBox, FiActivity, 
-    FiMapPin, FiUsers, FiArrowUpRight, FiArrowDownRight 
+    FiMapPin, FiUsers, FiArrowUpRight, FiArrowDownRight, FiDollarSign
 } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
@@ -25,6 +25,7 @@ const InventoryReports: React.FC = () => {
     const [slowMoving, setSlowMoving] = useState<any[]>([]);
     const [customerData, setCustomerData] = useState<any[]>([]);
     const [locationData, setLocationData] = useState<any[]>([]);
+    const [valuationData, setValuationData] = useState<any[]>([]);
 
     const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
 
@@ -36,11 +37,17 @@ const InventoryReports: React.FC = () => {
     const fetchMetadata = async () => {
         try {
             const [itemsRes, locsRes] = await Promise.all([
-                authenticatedFetch('/api/master/stock-item'),
-                authenticatedFetch('/api/master/location')
+                authenticatedFetch('/api/master/stock-items'),
+                authenticatedFetch('/api/master/locations')
             ]);
-            if (itemsRes.ok) setItems(await itemsRes.json());
-            if (locsRes.ok) setLocations(await locsRes.json());
+            if (itemsRes.ok) {
+                const data = await itemsRes.json();
+                setItems(Array.isArray(data) ? data : data.data || []);
+            }
+            if (locsRes.ok) {
+                const data = await locsRes.json();
+                setLocations(Array.isArray(data) ? data : data.data || []);
+            }
         } catch (err) {
             console.error("Failed to fetch metadata", err);
         }
@@ -55,19 +62,39 @@ const InventoryReports: React.FC = () => {
                 locationId: filters.locationId
             }).toString();
 
-            const [activity, fast, slow, customers, locs] = await Promise.all([
+            const [activity, fast, slow, customers, locs, valuation] = await Promise.all([
                 authenticatedFetch(`/api/reports/inventory/activity_history?${query}`),
                 authenticatedFetch(`/api/reports/inventory/fast_moving?${query}`),
                 authenticatedFetch(`/api/reports/inventory/slow_moving?${query}`),
                 authenticatedFetch(`/api/reports/inventory/customer_issuance?${query}`),
-                authenticatedFetch(`/api/reports/inventory/location_issuance?${query}`)
+                authenticatedFetch(`/api/reports/inventory/location_issuance?${query}`),
+                authenticatedFetch(`/api/reports/inventory/valuation?${query}`)
             ]);
 
-            if (activity.ok) setActivityData(await activity.json());
-            if (fast.ok) setFastMoving(await fast.json());
-            if (slow.ok) setSlowMoving(await slow.json());
-            if (customers.ok) setCustomerData(await customers.json());
-            if (locs.ok) setLocationData(await locs.json());
+            if (activity.ok) {
+                const res = await activity.json();
+                setActivityData(res.success && Array.isArray(res.data) ? res.data : []);
+            }
+            if (fast.ok) {
+                const res = await fast.json();
+                setFastMoving(res.success && Array.isArray(res.data) ? res.data : []);
+            }
+            if (slow.ok) {
+                const res = await slow.json();
+                setSlowMoving(res.success && Array.isArray(res.data) ? res.data : []);
+            }
+            if (customers.ok) {
+                const res = await customers.json();
+                setCustomerData(res.success && Array.isArray(res.data) ? res.data : []);
+            }
+            if (locs.ok) {
+                const res = await locs.json();
+                setLocationData(res.success && Array.isArray(res.data) ? res.data : []);
+            }
+            if (valuation.ok) {
+                const res = await valuation.json();
+                setValuationData(res.success && Array.isArray(res.data) ? res.data : []);
+            }
         } catch (err) {
             toast.error("Failed to load report data");
         }
@@ -82,6 +109,16 @@ const InventoryReports: React.FC = () => {
             format
         }).toString();
         window.open(`http://localhost:8000/api/reports/inventory/activity_history?${queryParams}`, '_blank');
+    };
+
+    // Helper for Valuation by Warehouse
+    const getValuationByWarehouse = () => {
+        const grouped: any = {};
+        valuationData.forEach(item => {
+            if (!grouped[item.warehouse_name]) grouped[item.warehouse_name] = 0;
+            grouped[item.warehouse_name] += Number(item.total_value);
+        });
+        return Object.entries(grouped).map(([name, value]) => ({ name, value }));
     };
 
     return (
@@ -141,11 +178,76 @@ const InventoryReports: React.FC = () => {
                         </button>
                         <button
                             onClick={() => handleExport('excel')}
-                            className={`p-2.5 rounded-xl border transition-all ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700'}`}
+                            className={`p-2.5 rounded-xl border transition-all ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
                             title="Export Excel"
                         >
                             <FiDownload size={20} />
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Stock Valuation Analytics */}
+            <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-2xl shadow-blue-500/5`}>
+                <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-blue-500/10 text-blue-500 rounded-lg"><FiDollarSign size={20} /></div>
+                        <div>
+                            <h3 className={`text-xl font-black ${theme.textPrimary}`}>Stock Valuation Analysis</h3>
+                            <p className={`text-xs ${theme.textSecondary} opacity-60 uppercase tracking-widest font-bold`}>Financial Inventory Auditing</p>
+                        </div>
+                    </div>
+                    <div className="text-right">
+                        <p className={`text-[10px] font-bold uppercase ${theme.textSecondary}`}>Total Valuation</p>
+                        <p className="text-2xl font-black text-blue-500">
+                            ${valuationData.reduce((acc, curr) => acc + Number(curr.total_value), 0).toLocaleString()}
+                        </p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    <div className="h-[350px]">
+                        <p className={`text-sm font-bold mb-4 opacity-70 ${theme.textPrimary}`}>Valuation by Warehouse</p>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={getValuationByWarehouse()}>
+                                <defs>
+                                    <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8}/>
+                                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.2}/>
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.05} />
+                                <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} />
+                                <YAxis fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} tickFormatter={(val) => `$${val/1000}k`} />
+                                <Tooltip 
+                                    cursor={{fill: 'rgba(59, 130, 246, 0.05)'}}
+                                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+                                />
+                                <Bar dataKey="value" fill="url(#valGrad)" radius={[6, 6, 0, 0]} barSize={40} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <div>
+                        <p className={`text-sm font-bold mb-4 opacity-70 ${theme.textPrimary}`}>Highest Value Items</p>
+                        <div className="space-y-4">
+                            {valuationData.sort((a,b) => b.total_value - a.total_value).slice(0, 5).map((item, i) => (
+                                <div key={i} className={`p-4 rounded-2xl border ${isDark ? 'bg-slate-800/20 border-slate-700/50' : 'bg-slate-50 border-slate-100'} flex items-center justify-between group hover:border-blue-500/50 transition-all`}>
+                                    <div className="flex items-center gap-4">
+                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs ${isDark ? 'bg-slate-800 text-blue-500' : 'bg-white text-blue-600 shadow-sm'}`}>
+                                            {i + 1}
+                                        </div>
+                                        <div>
+                                            <p className={`text-sm font-bold ${theme.textPrimary}`}>{item.item_name}</p>
+                                            <p className={`text-[10px] ${theme.textSecondary} opacity-60 font-mono`}>{item.item_code} | {item.quantity} units</p>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-sm font-black text-blue-500">${Number(item.total_value).toLocaleString()}</p>
+                                        <p className={`text-[10px] ${theme.textSecondary} opacity-50`}>${item.price} / unit</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>

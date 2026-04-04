@@ -77,7 +77,10 @@ const Issues: React.FC = () => {
                                 <td className="px-6 py-4">{issue.warehouse_name || `WH-${issue.warehouse_id}`}</td>
                                 <td className="px-6 py-4">{getStatusBadge(issue.status)}</td>
                                 <td className="px-6 py-4 text-right">
-                                    <button className="p-2 text-gray-500 hover:text-blue-500 transition-colors">
+                                    <button 
+                                        onClick={() => navigate(`/inventory/issues/${issue.id}`)}
+                                        className="p-2 text-gray-500 hover:text-blue-500 transition-colors"
+                                    >
                                         <FiEye size={18} />
                                     </button>
                                 </td>

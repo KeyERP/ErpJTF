@@ -76,7 +76,7 @@ exports.approveIssue = async (req, res) => {
 
     } catch (error) {
         console.error("Error approving issue:", error);
-        res.status(500).json({ error: "Failed to approve issue" });
+        res.status(500).json({ error: error.message || "Failed to approve issue" });
     }
 };
 

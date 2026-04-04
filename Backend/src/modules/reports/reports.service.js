@@ -48,8 +48,8 @@ const ReportsService = {
                 const query = `
                     SELECT 
                         si.id, si.description as item_name, si.stock_number as item_code, 
-                        sb.qty_on_hand as quantity, si.unit_price as price, 
-                        (sb.qty_on_hand * si.unit_price) as total_value,
+                        sb.qty_on_hand as quantity, si.cost_price as price, 
+                        (sb.qty_on_hand * si.cost_price) as total_value,
                         w.warehouse_name
                     FROM stock_balances sb
                     JOIN stock_items si ON sb.item_id = si.id
@@ -63,9 +63,9 @@ const ReportsService = {
             if (reportType === 'activity_history') {
                 let query = `
                     SELECT 
-                        st.transaction_date as date,
-                        st.reference_no as doc_no,
-                        st.transaction_type,
+                        st.txn_date as date,
+                        st.reference_doc_id as doc_no,
+                        st.txn_type as transaction_type,
                         st.quantity,
                         st.lot_number,
                         st.serial_number,
@@ -74,8 +74,8 @@ const ReportsService = {
                         l.location_code
                     FROM stock_transactions st
                     JOIN stock_items si ON st.item_id = si.id
-                    JOIN warehouses w ON st.warehouse_id = w.id
-                    LEFT JOIN locations l ON st.location_id = l.id
+                    LEFT JOIN warehouses w ON COALESCE(st.to_warehouse_id, st.from_warehouse_id) = w.id
+                    LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     WHERE 1=1
                 `;
                 const params = [];
@@ -84,18 +84,18 @@ const ReportsService = {
                     params.push(filters.itemId);
                 }
                 if (filters.locationId) {
-                    query += ` AND st.location_id = ?`;
+                    query += ` AND COALESCE(st.to_location_id, st.from_location_id) = ?`;
                     params.push(filters.locationId);
                 }
                 if (startDate) {
-                    query += ` AND st.transaction_date >= ?`;
+                    query += ` AND st.txn_date >= ?`;
                     params.push(startDate);
                 }
                 if (endDate) {
-                    query += ` AND st.transaction_date <= ?`;
+                    query += ` AND st.txn_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` ORDER BY st.transaction_date DESC LIMIT 500`;
+                query += ` ORDER BY st.txn_date DESC LIMIT 500`;
                 const [rows] = await db.query(query, params);
                 return rows;
             }
@@ -109,7 +109,7 @@ const ReportsService = {
                         SUM(st.quantity) as total_issued
                     FROM stock_transactions st
                     JOIN stock_items si ON st.item_id = si.id
-                    WHERE st.transaction_type = 'ISSUE'
+                    WHERE st.txn_type = 'ISSUE'
                     GROUP BY st.item_id
                     ORDER BY total_issued ${order}
                     LIMIT 10
@@ -125,9 +125,9 @@ const ReportsService = {
                         SUM(ii.quantity) as value
                     FROM inventory_issues i
                     JOIN inventory_issue_items ii ON i.id = ii.issue_id
-                    JOIN customers c ON i.customer_id = c.id
-                    WHERE i.status = 'Approved'
-                    GROUP BY i.customer_id
+                    JOIN customers c ON i.to_customer_id = c.id
+                    WHERE i.status = 2
+                    GROUP BY i.to_customer_id
                     ORDER BY value DESC
                     LIMIT 10
                 `;
@@ -141,9 +141,9 @@ const ReportsService = {
                         COALESCE(l.location_code, 'Unassigned') as label,
                         SUM(st.quantity) as value
                     FROM stock_transactions st
-                    LEFT JOIN locations l ON st.location_id = l.id
-                    WHERE st.transaction_type = 'ISSUE'
-                    GROUP BY st.location_id
+                    LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
+                    WHERE st.txn_type = 'ISSUE'
+                    GROUP BY l.id
                     ORDER BY value DESC
                 `;
                 const [rows] = await db.query(query);

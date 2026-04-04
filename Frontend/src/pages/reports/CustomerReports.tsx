@@ -1,10 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
+import { authenticatedFetch } from '../../utils/api';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -25,22 +25,23 @@ const CustomerReports: React.FC = () => {
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const fetchData = () => {
+    const fetchData = async () => {
         setIsLoading(true);
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?`;
-        if (startDate) url += `startDate=${startDate}&`;
-        if (endDate) url += `endDate=${endDate}`;
-
-        fetch(url)
-            .then(res => res.json())
-            .then(result => {
-                setData(result.data || []);
-                setIsLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setIsLoading(false);
-            });
+        try {
+            const query = new URLSearchParams();
+            if (startDate) query.append('startDate', startDate);
+            if (endDate) query.append('endDate', endDate);
+            
+            const res = await authenticatedFetch(`/api/reports/customer/${activeTab}?${query.toString()}`);
+            if (res.ok) {
+                const json = await res.json();
+                setData(json.success && Array.isArray(json.data) ? json.data : []);
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     useEffect(() => {

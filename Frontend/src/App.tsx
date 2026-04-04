@@ -48,6 +48,7 @@ import Transfers from './pages/inventory/Transfers';
 import TransferCreate from './pages/inventory/TransferCreate';
 import Issues from './pages/inventory/Issues';
 import IssueCreate from './pages/inventory/IssueCreate';
+import IssueDetail from './pages/inventory/IssueDetail';
 import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
@@ -138,6 +139,7 @@ const App: React.FC = () => {
               <Route path="/inventory/transfers/create" element={<TransferCreate />} />
               <Route path="/inventory/issues" element={<Issues />} />
               <Route path="/inventory/issues/create" element={<IssueCreate />} />
+              <Route path="/inventory/issues/:id" element={<IssueDetail />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}
