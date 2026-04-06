@@ -38,6 +38,14 @@ import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
 import ForecastReview from './pages/demand-forecasting/ForecastReview';
 import ForecastApprovals from './pages/demand-forecasting/ForecastApprovals';
 import ProductionPlanning from './pages/production-planning';
+import JobOrders from './pages/production/JobOrders';
+import MaterialRequests from './pages/production/MaterialRequests';
+import InternalIssues from './pages/production/InternalIssues';
+import FGRN from './pages/production/FGRN';
+import JobOrderCreate from './pages/production/JobOrderCreate';
+import MaterialRequestCreate from './pages/production/MaterialRequestCreate';
+import InternalIssueCreate from './pages/production/InternalIssueCreate';
+import FGRNCreate from './pages/production/FGRNCreate';
 
 import StockBalanceList from './pages/inventory/StockBalanceList';
 import GRN from './pages/inventory/GRN';
@@ -109,6 +117,14 @@ const App: React.FC = () => {
               <Route path="/demand-forecasting/review" element={<ForecastReview />} />
               <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />
               <Route path="/production-planning" element={<ProductionPlanning />} />
+              <Route path="/production/job-orders" element={<JobOrders />} />
+              <Route path="/production/material-requests" element={<MaterialRequests />} />
+              <Route path="/production/internal-issues" element={<InternalIssues />} />
+              <Route path="/production/fgrn" element={<FGRN />} />
+              <Route path="/production/job-orders/create" element={<JobOrderCreate />} />
+              <Route path="/production/material-requests/create" element={<MaterialRequestCreate />} />
+              <Route path="/production/internal-issues/create" element={<InternalIssueCreate />} />
+              <Route path="/production/fgrn/create" element={<FGRNCreate />} />
               <Route path="/sales" element={<Navigate to="/sales/invoices" replace />} />
               <Route path="/sales/bill-types" element={<BillTypes />} />
               <Route path="/sales/customer-payments" element={<CustomerPayments />} />

@@ -77,6 +77,7 @@ app.use("/api/srm", require("./modules/srm/srm.routes"));
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/reports", require("./modules/reports/reports.routes"));
 app.use("/api/demand-forecasts", require("./modules/demand-forecasting/forecast.routes"));
+app.use("/api/production", require("./modules/production"));
 
 app.use(notFound);
 app.use(errorHandler);
