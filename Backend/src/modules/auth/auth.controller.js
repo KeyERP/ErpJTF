@@ -29,15 +29,19 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        // 3. (NEW) Fetch Master ID if customer or supplier
+        // 3. (NEW) Fetch Master ID if customer or supplier (Safe for offline mode)
         let customerId = null;
         let supplierId = null;
-        if (user.role === 'customer') {
-            const [cust] = await db.query("SELECT id FROM customers WHERE customer_email = ? AND deleted_at IS NULL", [user.email]);
-            if (cust.length > 0) customerId = cust[0].id;
-        } else if (user.role === 'supplier') {
-            const [supp] = await db.query("SELECT id FROM suppliers WHERE supplier_email = ? AND deleted_at IS NULL", [user.email]);
-            if (supp.length > 0) supplierId = supp[0].id;
+        try {
+            if (user.role === 'customer') {
+                const [cust] = await db.query("SELECT id FROM customers WHERE customer_email = ? AND deleted_at IS NULL", [user.email]);
+                if (cust && cust.length > 0) customerId = cust[0].id;
+            } else if (user.role === 'supplier') {
+                const [supp] = await db.query("SELECT id FROM suppliers WHERE supplier_email = ? AND deleted_at IS NULL", [user.email]);
+                if (supp && supp.length > 0) supplierId = supp[0].id;
+            }
+        } catch (dbErr) {
+            console.warn("[Auth] DB Fetch failed (Offline Mode?):", dbErr.message);
         }
 
         // 4. Generate Token
@@ -53,7 +57,7 @@ exports.login = async (req, res) => {
             expiresIn: authConfig.jwtExpiresIn,
         });
 
-        // 4. Return user info (safely omitted password) and token
+        // 5. Return user info
         const safeUser = usersModel._omitFields(user);
 
         return res.json({
@@ -62,8 +66,16 @@ exports.login = async (req, res) => {
             token,
         });
     } catch (err) {
-        console.error("[Auth] Login error:", err);
-        return res.status(500).json({ error: "Internal Server Error" });
+        console.error("[Auth] Login error details:", {
+            message: err.message,
+            stack: err.stack,
+            body: req.body
+        });
+        return res.status(500).json({ 
+            error: "Internal Server Error", 
+            message: err.message,
+            stack: process.env.NODE_ENV === 'development' ? err.stack : undefined 
+        });
     }
 };
 

@@ -19,6 +19,7 @@ router.use("/tax-creations", require("./taxCreation/taxCreation.routes"));
 router.use("/plant-registrations", require("./plantRegistration/plantRegistration.routes"));
 router.use("/equipment-registrations", require("./equipmentRegistration/equipmentRegistration.routes"));
 router.use("/warehouses", require("./warehouse/warehouse.routes"));
+router.use("/locations", require("./location/location.routes"));
 router.use("/users", require("./users/users.routes"));
 
 module.exports = router;

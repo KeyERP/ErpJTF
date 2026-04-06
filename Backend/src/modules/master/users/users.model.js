@@ -22,7 +22,7 @@ class UsersModel extends BaseModel {
     } catch (err) {
       console.warn(`[UsersModel] DB Error in findByEmail:`, err.message);
       const rows = await this._readJson();
-      const row = rows.find((r) => r.email === email);
+      const row = rows.find((r) => String(r.email).toLowerCase() === String(email).toLowerCase());
       return row || null;
     }
   }

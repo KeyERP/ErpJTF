@@ -23,7 +23,11 @@ exports.createTransfer = async (req, res) => {
                     transfer_id: transferId,
                     item_id: item.item_id,
                     quantity: item.quantity,
-                    uom: item.uom
+                    uom: item.uom,
+                    lot_number: item.lot_number,
+                    serial_number: item.serial_number,
+                    from_location_id: item.from_location_id,
+                    to_location_id: item.to_location_id
                 });
             }
         }
@@ -52,8 +56,11 @@ exports.sendTransfer = async (req, res) => {
                 txn_type: 'TRANSFER_OUT',
                 item_id: item.item_id,
                 from_warehouse_id: transfer.from_warehouse_id,
-                to_warehouse_id: null, // To Transit (Logic could be refined to use a specific transit warehouse ID)
+                from_location_id: item.from_location_id,
+                to_warehouse_id: null,
                 quantity: item.quantity,
+                lot_number: item.lot_number,
+                serial_number: item.serial_number,
                 reference_doc_type: 'TRANSFER',
                 reference_doc_id: id,
                 created_by: userId
@@ -86,7 +93,10 @@ exports.receiveTransfer = async (req, res) => {
                 item_id: item.item_id,
                 from_warehouse_id: null,
                 to_warehouse_id: transfer.to_warehouse_id,
+                to_location_id: item.to_location_id,
                 quantity: item.quantity,
+                lot_number: item.lot_number,
+                serial_number: item.serial_number,
                 reference_doc_type: 'TRANSFER',
                 reference_doc_id: id,
                 created_by: userId

@@ -4,6 +4,7 @@ import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/f
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import { authenticatedFetch } from '../../utils/api';
 
 const SupplyReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -12,11 +13,18 @@ const SupplyReports: React.FC = () => {
     const [data, setData] = useState<any[]>([]);
 
     useEffect(() => {
-        // Fetch Supply Data
-        fetch('http://localhost:8000/api/reports/supply/activity')
-            .then(res => res.json())
-            .then(data => setData(data.data || []))
-            .catch(err => console.error(err));
+        const fetchSupplyData = async () => {
+            try {
+                const res = await authenticatedFetch('/api/reports/supply/activity');
+                if (res.ok) {
+                    const json = await res.json();
+                    setData(json.success && Array.isArray(json.data) ? json.data : []);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchSupplyData();
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {

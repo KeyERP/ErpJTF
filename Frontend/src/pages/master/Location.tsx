@@ -1,0 +1,105 @@
+import React, { useState, useEffect } from 'react';
+import { authenticatedFetch } from '../../utils/api';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { FiHome } from 'react-icons/fi';
+import { useTheme } from '@/contexts/ThemeContext';
+import DataTable from '@/components/subcomponents/tables/DataTable';
+
+const Location: React.FC = () => {
+    const { theme } = useTheme();
+    const [rows, setRows] = useState<any[]>([]);
+    const [warehouses, setWarehouses] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    const columns = [
+        { id: 'id', label: 'ID', type: 'number' as const },
+        { id: 'warehouse_id', label: 'Warehouse', type: 'enum' as const, options: warehouses.map(w => ({ value: w.id, label: w.warehouse_name })), required: true },
+        { id: 'location_code', label: 'Location Code', type: 'string' as const, required: true },
+        { id: 'description', label: 'Description', type: 'string' as const },
+        { id: 'is_active', label: 'Active', type: 'boolean' as const },
+    ];
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const [locRes, whRes] = await Promise.all([
+                authenticatedFetch('/api/master/locations'),
+                authenticatedFetch('/api/master/warehouses')
+            ]);
+            
+            if (locRes.ok) {
+                const data = await locRes.json();
+                setRows(data.data || []);
+            }
+            if (whRes.ok) {
+                const data = await whRes.json();
+                setWarehouses(data.data || data || []);
+            }
+        } catch (err: any) {
+            toast.error('Failed to load locations');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const handleFormSubmit = async (formData: any) => {
+        const isEdit = !!formData.id;
+        const url = isEdit ? `/api/master/locations/${formData.id}` : '/api/master/locations';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        try {
+            const res = await authenticatedFetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData),
+            });
+
+            if (!res.ok) throw new Error('Save failed');
+            toast.success(`Location ${isEdit ? 'updated' : 'created'} successfully!`);
+            fetchData();
+        } catch (err: any) {
+            toast.error(err.message);
+        }
+    };
+
+    const handleDelete = async (row: any) => {
+        if (!window.confirm("Are you sure you want to delete this location?")) return;
+        try {
+            const res = await authenticatedFetch(`/api/master/locations/${row.id}`, { method: 'DELETE' });
+            if (res.ok) {
+                toast.success("Location deleted");
+                fetchData();
+            }
+        } catch (err) {
+            toast.error("Delete failed");
+        }
+    };
+
+    return (
+        <div className={`${theme.textPrimary} space-y-6 p-6`}>
+            <div className="flex justify-between items-center">
+                <h2 className={`text-xl font-bold ${theme.headingText}`}>Stock Location Management</h2>
+                <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} p-2`}><FiHome /></Link>
+            </div>
+
+            <DataTable
+                columns={columns}
+                rows={rows}
+                loading={loading}
+                onRefresh={fetchData}
+                onAdd={() => { }}
+                onEdit={() => { }}
+                onDelete={handleDelete}
+                onSave={handleFormSubmit}
+                formColumnsFilter={(col) => !['id', 'created_at'].includes(col.id)}
+            />
+        </div>
+    );
+};
+
+export default Location;

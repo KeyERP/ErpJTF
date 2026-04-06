@@ -1,26 +1,34 @@
-const path = require('path');
-require('dotenv').config();
-const db = require('./src/config/db');
+const mysql = require("mysql2/promise");
+const fs = require("fs");
+require("dotenv").config();
 
-async function check() {
-    try {
-        const [cols] = await db.query('DESCRIBE users');
-        const fields = cols.map(c => c.Field);
-        console.log('Columns in users:', fields.join(', '));
+async function checkColumns() {
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+  });
 
-        const required = ['id', 'name', 'email'];
-        required.forEach(req => {
-            if (!fields.includes(req)) {
-                console.log(`❌ Missing in users: ${req}`);
-            } else {
-                console.log(`✅ Present in users: ${req}`);
-            }
-        });
-    } catch (err) {
-        console.error('Error:', err.message);
-    } finally {
-        process.exit();
+  try {
+    const tables = ['stock_balances', 'stock_transactions', 'grn_items', 'stock_adjustment_items', 'stock_transfer_items'];
+    const result = {};
+    for (const table of tables) {
+      try {
+        const [rows] = await connection.query(`SHOW COLUMNS FROM ${table}`);
+        result[table] = rows.map(row => row.Field);
+      } catch (err) {
+        result[table] = `Error: ${err.message}`;
+      }
     }
+    fs.writeFileSync("column_info.json", JSON.stringify(result, null, 2));
+    console.log("Column info saved to column_info.json");
+  } catch (err) {
+    console.error("Error checking columns:", err.message);
+  } finally {
+    await connection.end();
+  }
 }
 
-check();
+checkColumns();

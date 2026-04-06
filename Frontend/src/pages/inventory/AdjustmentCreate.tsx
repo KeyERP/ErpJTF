@@ -10,6 +10,9 @@ interface AdjustmentItem {
     item_name: string;
     quantity: number; // Can be +/-
     uom: string;
+    lot_number: string;
+    serial_number: string;
+    location_id: string | number;
 }
 
 const AdjustmentCreate: React.FC = () => {
@@ -29,7 +32,7 @@ const AdjustmentCreate: React.FC = () => {
     });
 
     const [items, setItems] = useState<AdjustmentItem[]>([
-        { item_id: '', item_name: '', quantity: 1, uom: '' }
+        { item_id: '', item_name: '', quantity: 1, uom: '', lot_number: '', serial_number: '', location_id: '' }
     ]);
 
     useEffect(() => {
@@ -69,7 +72,7 @@ const AdjustmentCreate: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '' }]);
+        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', lot_number: '', serial_number: '', location_id: '' }]);
     };
 
     const removeItem = (index: number) => {
@@ -176,6 +179,8 @@ const AdjustmentCreate: React.FC = () => {
                         <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
                             <th className="py-2">Item</th>
                             <th className="py-2 w-32">Qty Diff (+/-)</th>
+                            <th className="py-2 w-40">Lot/Batch</th>
+                            <th className="py-2 w-40">Serial No</th>
                             <th className="py-2 w-24">Unit</th>
                             <th className="py-2 w-10"></th>
                         </tr>
@@ -195,6 +200,12 @@ const AdjustmentCreate: React.FC = () => {
                                 </td>
                                 <td className="py-2">
                                     <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                                <td className="py-2">
+                                    <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Lot#" className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                </td>
+                                <td className="py-2">
+                                    <input type="text" value={item.serial_number} onChange={e => handleItemChange(index, 'serial_number', e.target.value)} placeholder="Serial#" className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
                                 </td>
                                 <td className="py-2">
                                     <input type="text" value={item.uom} readOnly className={`w-full p-2 bg-gray-50 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-300 text-gray-500'}`} />

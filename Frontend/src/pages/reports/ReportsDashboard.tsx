@@ -1,21 +1,22 @@
-
 import React, { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiTrendingUp, FiShoppingBag, FiUsers } from 'react-icons/fi';
+import { FiArrowLeft, FiTrendingUp, FiShoppingBag, FiUsers, FiBox } from 'react-icons/fi';
 import SalesReports from './SalesReports';
 import SupplyReports from './SupplyReports';
 import CustomerReports from './CustomerReports';
+import InventoryReports from './InventoryReports';
 
 const ReportsDashboard: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
 
-    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer'>('sales');
+    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer' | 'inventory'>('sales');
 
     const tabs = [
         { id: 'sales', label: 'Sales Reports', icon: FiTrendingUp },
+        { id: 'inventory', label: 'Inventory Control', icon: FiBox },
         { id: 'supply', label: 'Supply Activity', icon: FiShoppingBag },
         { id: 'customer', label: 'Customer Activity', icon: FiUsers },
     ];
@@ -72,6 +73,7 @@ const ReportsDashboard: React.FC = () => {
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
                 <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
                     {activeTab === 'sales' && <SalesReports />}
+                    {activeTab === 'inventory' && <InventoryReports />}
                     {activeTab === 'supply' && <SupplyReports />}
                     {activeTab === 'customer' && <CustomerReports />}
                 </div>
