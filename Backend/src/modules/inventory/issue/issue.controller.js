@@ -5,12 +5,13 @@ const db = require("../../../config/db");
 
 exports.createIssue = async (req, res) => {
     try {
-        const { warehouse_id, issue_date, issue_type, to_department_id, to_customer_id, items, status } = req.body;
+        const { warehouse_id, issue_date, request_number, issue_type, to_department_id, to_customer_id, items, status } = req.body;
         const userId = req.user.id;
 
         // 1. Create Header
         const issue = await issueModel.create({
             warehouse_id,
+            request_number,
             issue_date,
             issue_type: issue_type || 'INTERNAL',
             to_department_id,

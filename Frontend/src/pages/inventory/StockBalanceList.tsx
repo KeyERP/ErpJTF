@@ -15,24 +15,36 @@ const StockBalanceList: React.FC = () => {
 
     const columns = [
         { id: 'id', label: 'ID', type: 'number' as const },
-        { 
-            id: 'item_name', 
-            label: 'Item Name', 
+        {
+            id: 'stock_number',
+            label: 'Stock Number',
+            type: 'string' as const
+        },
+        {
+            id: 'item_name',
+            label: 'Description',
             type: 'string' as const,
             required: true,
-            options: stockItems.map(i => ({ 
-                label: i.description || i.stock_number, 
-                value: i.description || i.stock_number 
+            onChangeHook: (val: string, currentData: any) => {
+                const matchedItem = stockItems.find(i => i.description === val);
+                if (matchedItem) {
+                    return { ...currentData, item_name: val, stock_number: matchedItem.stock_number || '' };
+                }
+                return { ...currentData, item_name: val };
+            },
+            options: stockItems.map(i => ({
+                label: i.description,
+                value: i.description
             }))
         },
-        { 
-            id: 'warehouse_name', 
-            label: 'Warehouse', 
+        {
+            id: 'warehouse_name',
+            label: 'Location',
             type: 'string' as const,
             required: true,
-            options: warehouses.map(w => ({ 
-                label: w.warehouse_name, 
-                value: w.warehouse_name 
+            options: warehouses.map(w => ({
+                label: w.warehouse_name,
+                value: w.warehouse_name
             }))
         },
         { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0 },
@@ -103,7 +115,7 @@ const StockBalanceList: React.FC = () => {
     return (
         <div className={`${theme.mainBg} min-h-screen p-6`}>
             <div className="flex justify-between items-center mb-6">
-                <h2 className={`text-2xl font-bold ${theme.headingText}`}>Stock Balances</h2>
+                <h2 className={`text-2xl font-bold ${theme.headingText}`}>Stock Balance</h2>
                 <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard"><FiHome className="w-6 h-6" /></Link>
             </div>
 

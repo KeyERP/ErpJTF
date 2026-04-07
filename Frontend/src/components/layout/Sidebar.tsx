@@ -398,7 +398,7 @@ const Sidebar: React.FC = () => {
                         className="ml-6 mt-1 space-y-1 overflow-hidden"
                       >
                         {[
-                          { to: "/inventory/balances", label: "Stock Balances", icon: FiBox },
+                          { to: "/inventory/balances", label: "Stock Balance", icon: FiBox },
                           { to: "/inventory/grn", label: "Goods Received", icon: FiLayers },
                           { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut },
                           { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings },

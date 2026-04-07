@@ -14,6 +14,7 @@ interface Column {
   options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
+  onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
 }
 
 interface Row {

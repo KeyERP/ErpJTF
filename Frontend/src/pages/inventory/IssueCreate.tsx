@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCheck, FiCpu, FiAlertTriangle } from 'react-icons/fi';
+import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCpu, FiAlertTriangle } from 'react-icons/fi';
 
 interface IssueItem {
     item_id: number | '';
@@ -26,6 +26,7 @@ const IssueCreate: React.FC = () => {
     const [stockItems, setStockItems] = useState<any[]>([]);
     const [pickingStrategy, setPickingStrategy] = useState('FIFO');
 
+
     const [formData, setFormData] = useState({
         warehouse_id: '' as string | number,
         issue_date: new Date().toISOString().split('T')[0],
@@ -33,6 +34,7 @@ const IssueCreate: React.FC = () => {
         to_department_id: '',
         to_customer_id: '',
         status: 1, // 1: Draft
+        request_number: '',
     });
 
     const [items, setItems] = useState<IssueItem[]>([
@@ -105,10 +107,7 @@ const IssueCreate: React.FC = () => {
                 const { success, data } = await res.json();
 
                 if (success && data.picks && data.picks.length > 0) {
-                    // If multiple picks suggested, we could split the line, 
-                    // but for simplicity we'll take the primary ones.
-                    // Real ERP would split lines if multiple lots needed.
-                    data.picks.forEach((pick: any, idx: number) => {
+                    data.picks.forEach((pick: any) => {
                         newItems.push({
                             ...item,
                             quantity: pick.qty_to_pick,
@@ -182,11 +181,8 @@ const IssueCreate: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Material Issue</h1>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-all font-medium">
-                        <FiSave size={18} /> Save Draft
-                    </button>
-                    <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all font-bold shadow-lg shadow-blue-900/20">
-                        <FiCheck size={18} /> APPROVE & POST
+                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all font-bold shadow-lg shadow-blue-900/20">
+                        <FiSave size={18} /> Save as Draft
                     </button>
                 </div>
             </div>
@@ -225,6 +221,16 @@ const IssueCreate: React.FC = () => {
                         <option value="DAMAGE">Damage / Scrap</option>
                         <option value="MISC">Miscellaneous</option>
                     </select>
+                </div>
+                <div>
+                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Request Number</label>
+                    <input
+                        type="text"
+                        placeholder="Manual unique ID"
+                        value={formData.request_number}
+                        onChange={e => setFormData({ ...formData, request_number: e.target.value })}
+                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`}
+                    />
                 </div>
                 <div>
                     <label className={`block text-xs font-semibold uppercase mb-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Advanced Picking Strategy</label>

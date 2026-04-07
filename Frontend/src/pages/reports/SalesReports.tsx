@@ -1,51 +1,105 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUpRight } from 'react-icons/fi';
+import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUpRight, FiLoader, FiInbox } from 'react-icons/fi';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { authenticatedFetch } from '../../utils/api';
+
+interface SalesRow {
+    date: string;
+    total_invoices: number;
+    total_revenue: number;
+    total_vat: number;
+    total_net: number;
+}
 
 const SalesReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<SalesRow[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchSalesData = async () => {
             try {
-                const query = new URLSearchParams({
-                    startDate: dateRange.start,
-                    endDate: dateRange.end
-                }).toString();
-                const res = await authenticatedFetch(`/api/reports/sales/summary?${query}`);
+                setLoading(true);
+                setError(null);
+                const query = new URLSearchParams();
+                if (dateRange.start) query.set('startDate', dateRange.start);
+                if (dateRange.end) query.set('endDate', dateRange.end);
+
+                const res = await authenticatedFetch(`/api/reports/sales/summary?${query.toString()}`);
                 if (res.ok) {
                     const json = await res.json();
-                    setData(json.success && Array.isArray(json.data) ? json.data : []);
+                    if (json.success && Array.isArray(json.data)) {
+                        // Normalize: ensure numeric fields are actual numbers, not strings
+                        const normalized: SalesRow[] = json.data.map((row: any) => ({
+                            date: row.date || '',
+                            total_invoices: Number(row.total_invoices) || 0,
+                            total_revenue: Number(row.total_revenue) || 0,
+                            total_vat: Number(row.total_vat) || 0,
+                            total_net: Number(row.total_net) || 0,
+                        }));
+                        setData(normalized);
+                    } else {
+                        setData([]);
+                    }
+                } else {
+                    setError('Failed to fetch sales data');
+                    setData([]);
                 }
             } catch (err) {
                 console.error(err);
+                setError('Network error while fetching sales data');
+                setData([]);
+            } finally {
+                setLoading(false);
             }
         };
         fetchSalesData();
     }, [dateRange]);
 
+    // Chart data: reverse so oldest date is on the left
+    const chartData = useMemo(() => [...data].reverse(), [data]);
+
+    // Dynamic stats computed from fetched data
+    const stats = useMemo(() => {
+        const totalRevenue = data.reduce((sum, r) => sum + r.total_revenue, 0);
+        const totalVat = data.reduce((sum, r) => sum + r.total_vat, 0);
+        const totalNet = data.reduce((sum, r) => sum + r.total_net, 0);
+
+        const fmt = (v: number) =>
+            v >= 1000
+                ? `$${(v / 1000).toFixed(1)}k`
+                : `$${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        return [
+            { label: 'Total Revenue', value: fmt(totalRevenue), icon: FiDollarSign, color: 'text-blue-500', bg: 'bg-blue-500/10' },
+            { label: 'Total VAT', value: fmt(totalVat), icon: FiPieChart, color: 'text-purple-500', bg: 'bg-purple-500/10' },
+            { label: 'Net Sales', value: fmt(totalNet), icon: FiTrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+        ];
+    }, [data]);
+
     const handleExport = (format: 'excel' | 'pdf') => {
-        const queryParams = new URLSearchParams({
-            startDate: dateRange.start,
-            endDate: dateRange.end,
-            format
-        }).toString();
-        window.open(`http://localhost:8000/api/reports/sales/summary?${queryParams}`, '_blank');
+        const queryParams = new URLSearchParams({ format });
+        if (dateRange.start) queryParams.set('startDate', dateRange.start);
+        if (dateRange.end) queryParams.set('endDate', dateRange.end);
+        window.open(`http://localhost:8000/api/reports/sales/summary?${queryParams.toString()}`, '_blank');
     };
 
-    const stats = [
-        { label: 'Total Revenue', value: '$23,000', icon: FiDollarSign, color: 'text-blue-500', bg: 'bg-blue-500/10', trend: '+12.5%' },
-        { label: 'Total VAT', value: '$3,600', icon: FiPieChart, color: 'text-purple-500', bg: 'bg-purple-500/10', trend: '+5.2%' },
-        { label: 'Net Sales', value: '$19,400', icon: FiTrendingUp, color: 'text-emerald-500', bg: 'bg-emerald-500/10', trend: '+14.8%' },
-    ];
+    const formatDate = (dateStr: string) => {
+        if (!dateStr) return '—';
+        try {
+            const d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        } catch {
+            return dateStr;
+        }
+    };
 
     return (
         <div className="space-y-8 max-w-7xl mx-auto">
@@ -96,6 +150,13 @@ const SalesReports: React.FC = () => {
                 </div>
             </div>
 
+            {/* Error Banner */}
+            {error && (
+                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-medium">
+                    {error}
+                </div>
+            )}
+
             {/* Premium Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {stats.map((stat, idx) => (
@@ -109,10 +170,9 @@ const SalesReports: React.FC = () => {
                             </div>
                             <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>{stat.label}</p>
                             <div className="flex items-end gap-3 mt-1">
-                                <h3 className={`text-3xl font-extrabold ${theme.textPrimary}`}>{stat.value}</h3>
-                                <div className="flex items-center text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-lg mb-1">
-                                    <FiArrowUpRight className="mr-0.5" /> {stat.trend}
-                                </div>
+                                <h3 className={`text-3xl font-extrabold ${theme.textPrimary}`}>
+                                    {loading ? '...' : stat.value}
+                                </h3>
                             </div>
                         </div>
                     </div>
@@ -126,61 +186,82 @@ const SalesReports: React.FC = () => {
                         <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Revenue Dynamics</h3>
                         <p className={`text-sm ${theme.textSecondary} opacity-60`}>Daily overview of sales performance</p>
                     </div>
-                    <div className="hidden sm:flex gap-2">
-                        {['Day', 'Week', 'Month'].map(t => (
-                            <button key={t} className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${t === 'Day' ? 'bg-blue-500 text-white' : (isDark ? 'hover:bg-slate-800 text-slate-400' : 'hover:bg-gray-100 text-gray-500')}`}>
-                                {t}
-                            </button>
-                        ))}
-                    </div>
                 </div>
                 <div className="h-[400px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
-                            <XAxis 
-                                dataKey="date" 
-                                stroke={isDark ? '#475569' : '#94a3b8'} 
-                                fontSize={11} 
-                                tickLine={false} 
-                                axisLine={false} 
-                                dy={10}
-                            />
-                            <YAxis 
-                                stroke={isDark ? '#475569' : '#94a3b8'} 
-                                fontSize={11} 
-                                tickLine={false} 
-                                axisLine={false} 
-                                tickFormatter={(val) => `$${val/1000}k`} 
-                                dx={-10}
-                            />
-                            <Tooltip
-                                contentStyle={{ 
-                                    backgroundColor: isDark ? '#1e293b' : '#fff', 
-                                    borderColor: isDark ? '#334155' : '#e2e8f0', 
-                                    borderRadius: '16px',
-                                    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
-                                    padding: '12px'
-                                }}
-                                itemStyle={{ fontWeight: 'bold' }}
-                            />
-                            <Area 
-                                type="monotone" 
-                                dataKey="total_revenue" 
-                                stroke="#3b82f6" 
-                                strokeWidth={4}
-                                fillOpacity={1} 
-                                fill="url(#colorRev)" 
-                                animationDuration={1500}
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                    {loading ? (
+                        <div className="flex items-center justify-center h-full">
+                            <FiLoader className="animate-spin text-blue-500 text-3xl" />
+                        </div>
+                    ) : chartData.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full opacity-50">
+                            <FiInbox className="text-4xl mb-3" />
+                            <p className={`text-sm font-medium ${theme.textSecondary}`}>No sales data available for the selected period</p>
+                        </div>
+                    ) : (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis
+                                    dataKey="date"
+                                    stroke={isDark ? '#475569' : '#94a3b8'}
+                                    fontSize={11}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    dy={10}
+                                    tickFormatter={(val) => {
+                                        try {
+                                            const d = new Date(val + 'T00:00:00');
+                                            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                        } catch { return val; }
+                                    }}
+                                />
+                                <YAxis
+                                    stroke={isDark ? '#475569' : '#94a3b8'}
+                                    fontSize={11}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tickFormatter={(val) => {
+                                        const num = Number(val);
+                                        if (isNaN(num)) return '$0';
+                                        return num >= 1000 ? `$${(num / 1000).toFixed(1)}k` : `$${num}`;
+                                    }}
+                                    dx={-10}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        backgroundColor: isDark ? '#1e293b' : '#fff',
+                                        borderColor: isDark ? '#334155' : '#e2e8f0',
+                                        borderRadius: '16px',
+                                        boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
+                                    }}
+                                    itemStyle={{ fontWeight: 'bold' }}
+                                    formatter={(value: number) => [`$${value.toLocaleString()}`, 'Revenue']}
+                                    labelFormatter={(label) => {
+                                        try {
+                                            const d = new Date(label + 'T00:00:00');
+                                            return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                                        } catch { return label; }
+                                    }}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="total_revenue"
+                                    stroke="#3b82f6"
+                                    strokeWidth={4}
+                                    fillOpacity={1}
+                                    fill="url(#colorRev)"
+                                    animationDuration={1500}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
                 </div>
             </div>
 
@@ -194,6 +275,7 @@ const SalesReports: React.FC = () => {
                         <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
                             <tr>
                                 <th className="px-8 py-5">Accounting Date</th>
+                                <th className="px-8 py-5 text-center">Invoices</th>
                                 <th className="px-8 py-5 text-right">Gross Revenue</th>
                                 <th className="px-8 py-5 text-right">Tax (VAT)</th>
                                 <th className="px-8 py-5 text-right">Net Liquidity</th>
@@ -201,19 +283,40 @@ const SalesReports: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                            {data.map((row, i) => (
-                                <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
-                                    <td className={`px-8 py-5 font-bold ${theme.textPrimary}`}>{row.date}</td>
-                                    <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>${row.total_revenue.toLocaleString()}</td>
-                                    <td className={`px-8 py-5 text-right font-medium text-purple-500`}>${row.total_vat.toLocaleString()}</td>
-                                    <td className={`px-8 py-5 text-right font-medium text-emerald-500`}>${row.total_net.toLocaleString()}</td>
-                                    <td className="px-8 py-5 text-center">
-                                        <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 uppercase tracking-widest">
-                                            Processed
-                                        </span>
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={6} className="px-8 py-12 text-center">
+                                        <FiLoader className="animate-spin text-blue-500 text-2xl mx-auto" />
                                     </td>
                                 </tr>
-                            ))}
+                            ) : data.length === 0 ? (
+                                <tr>
+                                    <td colSpan={6} className={`px-8 py-12 text-center ${theme.textSecondary} opacity-50`}>
+                                        No transactions found
+                                    </td>
+                                </tr>
+                            ) : (
+                                data.map((row, i) => (
+                                    <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
+                                        <td className={`px-8 py-5 font-bold ${theme.textPrimary}`}>{formatDate(row.date)}</td>
+                                        <td className={`px-8 py-5 text-center font-medium ${theme.textSecondary}`}>{row.total_invoices}</td>
+                                        <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>
+                                            ${row.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </td>
+                                        <td className={`px-8 py-5 text-right font-medium text-purple-500`}>
+                                            ${row.total_vat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </td>
+                                        <td className={`px-8 py-5 text-right font-medium text-emerald-500`}>
+                                            ${row.total_net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="px-8 py-5 text-center">
+                                            <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 uppercase tracking-widest">
+                                                Processed
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>

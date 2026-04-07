@@ -67,7 +67,12 @@ exports.createGRN = async (req, res) => {
 
 exports.getAllGRNs = async (req, res) => {
     try {
-        const grns = await grnModel.findAll();
+        const [grns] = await db.query(`
+            SELECT g.*, s.supplier_name 
+            FROM grn_header g
+            LEFT JOIN suppliers s ON g.supplier_id = s.id
+            ORDER BY g.created_at DESC
+        `);
         res.status(200).json(grns);
     } catch (error) {
         console.error("Error fetching GRNs:", error);
@@ -82,7 +87,7 @@ exports.getGRNById = async (req, res) => {
         if (!grn) return res.status(404).json({ error: "GRN not found" });
 
         const [items] = await db.query(`
-            SELECT gi.*, s.description as item_name 
+            SELECT gi.*, s.description as item_name, s.stock_number
             FROM grn_items gi
             LEFT JOIN stock_items s ON gi.item_id = s.id
             WHERE gi.grn_id = ?
@@ -93,5 +98,47 @@ exports.getGRNById = async (req, res) => {
     } catch (error) {
         console.error("Error fetching GRN:", error);
         res.status(500).json({ error: "Failed to fetch GRN" });
+    }
+};
+
+exports.updateGRNStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+        const userId = req.user ? req.user.id : null;
+
+        const oldGrn = await grnModel.findById(id);
+        if (!oldGrn) return res.status(404).json({ error: "GRN not found" });
+
+        if (oldGrn.status === 3) {
+            return res.status(400).json({ error: "Cannot modify status of an already Delivered GRN." });
+        }
+
+        await grnModel.update(id, { status });
+
+        // Update stock only if transitioning from Pending (1) to Partial Delivered (2) or Delivered (3)
+        if (oldGrn.status === 1 && (status === 2 || status === 3)) {
+            const [items] = await db.query(`SELECT * FROM grn_items WHERE grn_id = ?`, [id]);
+            for (const item of items) {
+                await stockTransactionService.createTransaction({
+                    txn_type: 'GRN',
+                    item_id: item.item_id,
+                    to_warehouse_id: oldGrn.warehouse_id,
+                    to_location_id: item.location_id || null,
+                    quantity: item.quantity,
+                    lot_number: item.lot_number,
+                    serial_number: item.serial_number,
+                    expiry_date: item.expiry_date,
+                    reference_doc_type: 'GRN',
+                    reference_doc_id: id,
+                    created_by: userId
+                });
+            }
+        }
+
+        res.status(200).json({ message: "GRN status updated successfully" });
+    } catch (error) {
+        console.error("Error updating GRN status:", error);
+        res.status(500).json({ error: "Failed to update GRN status" });
     }
 };

@@ -17,11 +17,11 @@ const Adjustments: React.FC = () => {
 
     const columns = [
         { id: 'id', label: 'ID', type: 'number' as const },
-        { 
-            id: 'adjustment_number', 
-            label: 'Adjustment No', 
+        {
+            id: 'adjustment_number',
+            label: 'Adjustment No',
             render: (val: any, row: any) => (
-                <button 
+                <button
                     onClick={() => { setViewerDocId(row.id); setViewerOpen(true); }}
                     className="text-blue-500 hover:text-blue-700 hover:underline font-bold"
                 >
@@ -29,7 +29,7 @@ const Adjustments: React.FC = () => {
                 </button>
             )
         },
-        { id: 'warehouse_id', label: 'Warehouse ID', type: 'number' as const },
+        { id: 'warehouse_id', label: 'location ID', type: 'number' as const },
         { id: 'reason', label: 'Reason', type: 'string' as const },
         { id: 'status', label: 'Status', type: 'number' as const },
         { id: 'created_at', label: 'Date', type: 'date' as const },
