@@ -44,7 +44,7 @@ const Issues: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>Material Issues (Dispatch)</h1>
                     <p className={isDark ? 'text-gray-400' : 'text-gray-500'}>Track and manage material flow out of warehouses.</p>
                 </div>
-                <button 
+                <button
                     onClick={() => navigate('/inventory/issues/create')}
                     className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 shadow-lg transition-all"
                 >
@@ -57,9 +57,10 @@ const Issues: React.FC = () => {
                     <thead className={`${isDark ? 'bg-gray-800 text-gray-400' : 'bg-gray-50 text-gray-600'} text-sm font-medium uppercase`}>
                         <tr>
                             <th className="px-6 py-4">Issue #</th>
+                            <th className="px-6 py-4">Request #</th>
                             <th className="px-6 py-4">Date</th>
-                            <th className="px-6 py-4">Type</th>
-                            <th className="px-6 py-4">Warehouse</th>
+                            <th className="px-6 py-4">Transaction Type</th>
+                            <th className="px-6 py-4">Location</th>
                             <th className="px-6 py-4">Status</th>
                             <th className="px-6 py-4 text-right">Actions</th>
                         </tr>
@@ -72,12 +73,13 @@ const Issues: React.FC = () => {
                         ) : issues.map((issue) => (
                             <tr key={issue.id} className={`hover:bg-opacity-50 transition-colors ${isDark ? 'hover:bg-gray-800 text-white' : 'hover:bg-gray-50 text-gray-900'}`}>
                                 <td className="px-6 py-4 font-mono font-bold text-blue-500 cursor-pointer">{issue.issue_number}</td>
+                                <td className="px-6 py-4 font-mono">{issue.request_number || '-'}</td>
                                 <td className="px-6 py-4">{new Date(issue.issue_date).toLocaleDateString()}</td>
                                 <td className="px-6 py-4"><span className="uppercase text-xs font-semibold">{issue.issue_type}</span></td>
                                 <td className="px-6 py-4">{issue.warehouse_name || `WH-${issue.warehouse_id}`}</td>
                                 <td className="px-6 py-4">{getStatusBadge(issue.status)}</td>
                                 <td className="px-6 py-4 text-right">
-                                    <button 
+                                    <button
                                         onClick={() => navigate(`/inventory/issues/${issue.id}`)}
                                         className="p-2 text-gray-500 hover:text-blue-500 transition-colors"
                                     >

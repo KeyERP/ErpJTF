@@ -14,6 +14,7 @@ interface Column {
   maxLength?: number;
   pattern?: RegExp;
   options?: { label: string; value: any }[];
+  onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
 }
 
 interface DynamicFormProps {
@@ -38,7 +39,15 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
   }, [initialData]);
 
   const handleChange = (id: string, value: any) => {
-    setFormData({ ...formData, [id]: value });
+    setFormData(prev => {
+      let next = { ...prev, [id]: value };
+      const col = columns.find(c => c.id === id);
+      if (col?.onChangeHook) {
+        next = col.onChangeHook(value, next);
+      }
+      return next;
+    });
+
     // Clear error for this field when user starts typing
     if (errors[id]) {
       setErrors(prev => {
@@ -151,8 +160,8 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                   aria-label={col.label}
                 >
                   <option value="">Select {col.label}</option>
-                  {col.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  {col.options.map((opt, idx) => (
+                    <option key={`${opt.value}-${idx}`} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
               ) : (

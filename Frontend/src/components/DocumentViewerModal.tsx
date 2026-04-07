@@ -95,9 +95,10 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         // Items Table
         if (data.items && data.items.length > 0) {
-            const tableColumn = ["Item", "Qty", "UOM", "Price", "Total"];
+            const tableColumn = ["Item Name", "Stock No", "Rcv Qty", "UOM", "Price", "Total"];
             const tableRows = data.items.map((item: any) => [
                 item.item_name || item.item_id,
+                item.stock_number || '-',
                 item.quantity,
                 item.uom,
                 item.price ? Number(item.price).toFixed(2) : '-',
@@ -201,6 +202,38 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
     if (!isOpen) return null;
 
+    const getStatusDisplay = (type: string, statusVal: any) => {
+        let text = 'UNKNOWN';
+        let colorClass = 'bg-gray-500/10 text-gray-500';
+
+        if (type === 'GRN') {
+            const normalized = String(statusVal).toLowerCase();
+            if (statusVal === 1 || normalized === '1' || normalized === 'pending' || normalized === 'draft') {
+                text = 'PENDING';
+                colorClass = 'bg-yellow-500/10 text-yellow-500';
+            } else if (statusVal === 2 || normalized === '2' || normalized === 'partial delivered' || normalized === 'partial_delivered') {
+                text = 'PARTIAL DELIVERED';
+                colorClass = 'bg-blue-500/10 text-blue-500';
+            } else if (statusVal === 3 || normalized === '3' || normalized === 'delivered' || normalized === 'approved') {
+                text = 'DELIVERED';
+                colorClass = 'bg-green-500/10 text-green-500';
+            } else {
+                text = String(statusVal).toUpperCase();
+            }
+        } else {
+            // Default for others
+            if (statusVal === 1) { 
+                text = 'ACTIVE'; 
+                colorClass = 'bg-green-500/10 text-green-500'; 
+            } else { 
+                text = 'PENDING'; 
+                colorClass = 'bg-yellow-500/10 text-yellow-500'; 
+            }
+        }
+
+        return { text, colorClass };
+    };
+
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <div className={`w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-2xl shadow-2xl flex flex-col ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white'}`}>
@@ -249,9 +282,14 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 </div>
                                 <div className="text-right">
                                     <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Status</p>
-                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${data.status === 1 ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
-                                        {data.status === 1 ? 'ACTIVE' : 'PENDING'}
-                                    </span>
+                                    {(() => {
+                                        const { text, colorClass } = getStatusDisplay(docType, data.status);
+                                        return (
+                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${colorClass}`}>
+                                                {text}
+                                            </span>
+                                        );
+                                    })()}
                                 </div>
                             </div>
 
@@ -260,8 +298,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 <table className="w-full text-left">
                                     <thead className={isDark ? 'bg-gray-800' : 'bg-gray-50'}>
                                         <tr>
-                                            <th className="px-4 py-3 text-xs font-bold uppercase">Item</th>
-                                            <th className="px-4 py-3 text-xs font-bold uppercase text-right">Qty</th>
+                                            <th className="px-4 py-3 text-xs font-bold uppercase">Item Name</th>
+                                            <th className="px-4 py-3 text-xs font-bold uppercase">Stock No</th>
+                                            <th className="px-4 py-3 text-xs font-bold uppercase text-right">Rcv Qty</th>
                                             <th className="px-4 py-3 text-xs font-bold uppercase text-right">Unit</th>
                                             {data.items?.[0]?.price !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Price</th>}
                                             {data.items?.[0]?.total !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Total</th>}
@@ -271,7 +310,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                         {data.items?.map((item: any, idx: number) => (
                                             <tr key={idx}>
                                                 <td className="px-4 py-3 text-sm font-medium">{item.item_name || item.item_id}</td>
-                                                <td className="px-4 py-3 text-sm text-right">{item.quantity}</td>
+                                                <td className="px-4 py-3 text-sm text-gray-500">{item.stock_number || '-'}</td>
+                                                <td className="px-4 py-3 text-sm text-right font-bold text-blue-600">{item.quantity}</td>
                                                 <td className="px-4 py-3 text-sm text-right">{item.uom}</td>
                                                 {item.price !== undefined && <td className="px-4 py-3 text-sm text-right">{Number(item.price).toFixed(2)}</td>}
                                                 {item.total !== undefined && <td className="px-4 py-3 text-sm text-right font-bold">{Number(item.total).toFixed(2)}</td>}

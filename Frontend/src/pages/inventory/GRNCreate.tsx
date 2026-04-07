@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCheck } from 'react-icons/fi';
+import { FiSave, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
 
 interface GRNItem {
     item_id: number | '';
@@ -89,7 +89,7 @@ const GRNCreate: React.FC = () => {
         }
     };
 
-    const handleSave = async (isPost = false) => {
+    const handleSave = async () => {
         if (!formData.supplier_id || !formData.warehouse_id) {
             toast.error("Please select supplier and warehouse");
             return;
@@ -100,7 +100,7 @@ const GRNCreate: React.FC = () => {
             const payload = {
                 ...formData,
                 items: items.filter(i => i.item_id),
-                status: isPost ? 2 : 1
+                status: Number(formData.status)
             };
 
             const res = await authenticatedFetch('/api/inventory/grn', {
@@ -111,7 +111,7 @@ const GRNCreate: React.FC = () => {
 
             if (!res.ok) throw new Error("Failed to save GRN");
 
-            toast.success(isPost ? "GRN Posted Successfully!" : "GRN Saved as Draft");
+            toast.success("GRN Saved Successfully!");
             navigate('/inventory/grn');
         } catch (err: any) {
             toast.error(err.message);
@@ -130,16 +130,13 @@ const GRNCreate: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Goods Received Note</h1>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50">
-                        <FiSave /> Save Draft
-                    </button>
-                    <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
-                        <FiCheck /> POST GRN
+                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg">
+                        <FiSave /> Save GRN
                     </button>
                 </div>
             </div>
 
-            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-4 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-5 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier</label>
                     <select
@@ -180,6 +177,18 @@ const GRNCreate: React.FC = () => {
                         placeholder="Optional PO#"
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Status</label>
+                    <select
+                        value={formData.status}
+                        onChange={e => setFormData({ ...formData, status: Number(e.target.value) })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value={1}>Pending</option>
+                        <option value={2}>Partial Delivered</option>
+                        <option value={3}>Delivered</option>
+                    </select>
                 </div>
             </div>
 

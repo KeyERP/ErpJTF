@@ -115,8 +115,12 @@ class BaseModel {
       }
 
       for (const [key, value] of Object.entries(filters)) {
-        conditions.push(`t.\`${key}\` = ?`);
-        values.push(value);
+        if (value === null) {
+          conditions.push(`t.\`${key}\` IS NULL`);
+        } else {
+          conditions.push(`t.\`${key}\` = ?`);
+          values.push(value);
+        }
       }
 
       if (conditions.length > 0) {

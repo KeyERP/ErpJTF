@@ -8,5 +8,6 @@ router.use(verifyToken);
 router.post("/", grnController.createGRN);
 router.get("/", grnController.getAllGRNs);
 router.get("/:id", grnController.getGRNById);
+router.put("/:id/status", grnController.updateGRNStatus);
 
 module.exports = router;

@@ -16,11 +16,11 @@ const ReportsService = {
                 // Filters: startDate, endDate
                 let query = `
                     SELECT 
-                        DATE(invoice_date) as date, 
+                        DATE_FORMAT(invoice_date, '%Y-%m-%d') as date, 
                         COUNT(id) as total_invoices, 
-                        SUM(grand_total) as total_revenue,
-                        SUM(vat_amount) as total_vat,
-                        SUM(sub_total) as total_net
+                        ROUND(COALESCE(SUM(grand_total), 0), 2) + 0 as total_revenue,
+                        ROUND(COALESCE(SUM(vat_amount), 0), 2) + 0 as total_vat,
+                        ROUND(COALESCE(SUM(sub_total), 0), 2) + 0 as total_net
                     FROM invoice 
                     WHERE deleted_at IS NULL
                 `;
@@ -35,7 +35,7 @@ const ReportsService = {
                     params.push(endDate);
                 }
 
-                query += ` GROUP BY DATE(invoice_date) ORDER BY date DESC`;
+                query += ` GROUP BY DATE_FORMAT(invoice_date, '%Y-%m-%d') ORDER BY date DESC`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
