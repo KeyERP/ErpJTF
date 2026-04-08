@@ -2,7 +2,7 @@ import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
 // When using USB debugging, we use localhost with 'adb reverse tcp:8000 tcp:8000'
-const API_BASE_URL = 'http://localhost:8000/api'; 
+const API_BASE_URL = 'http://192.168.2.9:8000/api';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -25,3 +25,4 @@ apiClient.interceptors.request.use(
 );
 
 export default apiClient;
+

@@ -317,3 +317,72 @@ exports.updateCatalogItem = async (req, res) => {
         res.status(500).json({ error: "Failed to update catalog item" });
     }
 };
+
+exports.getOrderTracking = async (req, res) => {
+    try {
+        const customerId = req.user.customer_id;
+        if (!customerId) return res.status(403).json({ error: "Access denied. Not a customer." });
+
+        const query = `
+            SELECT 
+                r.id as request_id, 
+                r.request_number, 
+                r.status as request_status, 
+                r.created_at as request_date,
+                i.id as invoice_id,
+                i.invoice_number,
+                i.invoice_date,
+                i.status as invoice_status,
+                d.id as do_id,
+                d.do_number,
+                d.do_date,
+                d.status as do_status,
+                dn.id as dn_id,
+                dn.dn_number,
+                dn.dn_date,
+                dn.created_at as dn_date_actual
+            FROM crm_purchase_requests r
+            LEFT JOIN invoice i ON r.sales_order_id = i.id
+            LEFT JOIN delivery_orders d ON i.id = d.invoice_id
+            LEFT JOIN dispatch_notes dn ON d.dispatch_note_id = dn.id
+            WHERE r.customer_id = ? AND r.deleted_at IS NULL
+            ORDER BY r.created_at DESC
+        `;
+
+        const [rows] = await db.query(query, [customerId]);
+        
+        // Finalize status mapping for UI
+        const trackingData = rows.map(row => {
+            let currentStatus = "Request Sent";
+            let step = 1;
+
+            if (row.request_status === "Declined") {
+                currentStatus = "Request Declined";
+                step = -1; // Specific step for declined
+            } else if (row.dn_id) {
+                currentStatus = "Items Dispatched";
+                step = 4;
+            } else if (row.do_id) {
+                currentStatus = "Delivery Order Created";
+                step = 3;
+            } else if (row.invoice_id) {
+                currentStatus = "Invoice Created";
+                step = 2;
+            } else if (row.request_status === "Approved") {
+                currentStatus = "Request Approved";
+                step = 1.5;
+            }
+
+            return {
+                ...row,
+                display_status: currentStatus,
+                step: step
+            };
+        });
+
+        res.json(trackingData);
+    } catch (error) {
+        console.error("Error fetching order tracking:", error);
+        res.status(500).json({ error: "Failed to fetch order tracking" });
+    }
+};

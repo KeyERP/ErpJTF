@@ -1,34 +1,75 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
-import { LogOut, User, LayoutGrid } from 'lucide-react-native';
+import { LogOut, User, LayoutGrid, Package, ChevronRight } from 'lucide-react-native';
+import { tokens } from '../../theme';
 
 export default function DashboardScreen({ navigation }: any) {
   const { user, logout } = useAuth();
+  const colors = tokens('dark');
+
+  const menuItems = [
+    {
+      icon: <LayoutGrid size={26} color={colors.greenAccent[400]} />,
+      label: 'CRM Catalog',
+      subtitle: 'Browse available products',
+      route: 'Catalog',
+      accent: colors.greenAccent[700],
+    },
+    {
+      icon: <Package size={26} color={colors.blueAccent[400]} />,
+      label: 'Order Tracking',
+      subtitle: 'Track your orders & deliveries',
+      route: 'OrderTracking',
+      accent: colors.blueAccent[700],
+    },
+  ];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerCard}>
-        <View style={styles.avatar}>
-          <User size={32} color="#2563eb" />
+    <View style={[styles.container, { backgroundColor: colors.primary[500] }]}>
+      {/* Header */}
+      <View style={[styles.headerCard, { backgroundColor: colors.primary[400] }]}>
+        <View style={[styles.avatar, { backgroundColor: colors.blueAccent[800] }]}>
+          <User size={32} color={colors.blueAccent[300]} />
         </View>
-        <Text style={styles.welcomeText}>Welcome, {user?.name || 'User'}!</Text>
-        <Text style={styles.roleText}>{user?.role ? user.role.toUpperCase() : 'USER'}</Text>
+        <Text style={[styles.welcomeText, { color: colors.grey[100] }]}>
+          Welcome, {user?.name || 'User'}!
+        </Text>
+        <View style={[styles.roleBadge, { backgroundColor: colors.greenAccent[700] }]}>
+          <Text style={[styles.roleText, { color: colors.greenAccent[200] }]}>
+            {user?.role ? user.role.toUpperCase() : 'USER'}
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.grid}>
-        <TouchableOpacity 
-          style={styles.gridItem}
-          onPress={() => navigation.navigate('Catalog')}
-        >
-          <LayoutGrid size={24} color="#3b82f6" />
-          <Text style={styles.gridText}>CRM Catalog</Text>
-        </TouchableOpacity>
-      </View>
-      
-      <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-        <LogOut size={20} color="#ef4444" style={styles.logoutIcon} />
-        <Text style={styles.logoutText}>Logout</Text>
+      <Text style={[styles.sectionTitle, { color: colors.grey[300] }]}>Quick Access</Text>
+
+      <ScrollView style={styles.grid} showsVerticalScrollIndicator={false}>
+        {menuItems.map((item) => (
+          <TouchableOpacity
+            key={item.route}
+            style={[styles.gridItem, { backgroundColor: colors.primary[400] }]}
+            onPress={() => navigation.navigate(item.route)}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.iconBox, { backgroundColor: item.accent }]}>
+              {item.icon}
+            </View>
+            <View style={styles.gridTextContainer}>
+              <Text style={[styles.gridText, { color: colors.grey[100] }]}>{item.label}</Text>
+              <Text style={[styles.gridSubText, { color: colors.grey[400] }]}>{item.subtitle}</Text>
+            </View>
+            <ChevronRight size={20} color={colors.grey[500]} />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <TouchableOpacity
+        style={[styles.logoutButton, { backgroundColor: colors.redAccent[800] }]}
+        onPress={logout}
+      >
+        <LogOut size={20} color={colors.redAccent[300]} style={styles.logoutIcon} />
+        <Text style={[styles.logoutText, { color: colors.redAccent[300] }]}>Logout</Text>
       </TouchableOpacity>
     </View>
   );
@@ -37,82 +78,97 @@ export default function DashboardScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9fafb', // gray-50
     padding: 20,
   },
   headerCard: {
-    backgroundColor: '#ffffff',
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     marginBottom: 24,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#eff6ff', // blue-50
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   welcomeText: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#1f2937', // gray-800
-    marginBottom: 4,
+    marginBottom: 8,
+  },
+  roleBadge: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 20,
   },
   roleText: {
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  sectionTitle: {
+    fontSize: 13,
     fontWeight: '600',
-    color: '#6b7280', // gray-500
+    textTransform: 'uppercase',
     letterSpacing: 1,
+    marginBottom: 12,
   },
   grid: {
     flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
   },
   gridItem: {
-    width: '100%',
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 14,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  iconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  gridTextContainer: {
+    flex: 1,
   },
   gridText: {
-    marginTop: 12,
     fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
+    fontWeight: '700',
+    marginBottom: 3,
+  },
+  gridSubText: {
+    fontSize: 13,
   },
   logoutButton: {
     flexDirection: 'row',
-    backgroundColor: '#fee2e2', // red-100
     borderRadius: 12,
     height: 56,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 10,
   },
   logoutIcon: {
     marginRight: 10,
   },
   logoutText: {
-    color: '#ef4444', // red-500
     fontSize: 16,
     fontWeight: 'bold',
   },
 });
+
