@@ -26,6 +26,12 @@ const InventoryReports: React.FC = () => {
     const [customerData, setCustomerData] = useState<any[]>([]);
     const [locationData, setLocationData] = useState<any[]>([]);
     const [valuationData, setValuationData] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
+
+    // Activity Pagination State
+    const [activityPage, setActivityPage] = useState(1);
+    const [activityTotal, setActivityTotal] = useState(0);
+    const activityLimit = 10;
 
     const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'];
 
@@ -54,12 +60,17 @@ const InventoryReports: React.FC = () => {
     };
 
     const fetchReports = async () => {
+        setLoading(true);
+        // Reset page to 1 on full refresh
+        setActivityPage(1);
         try {
             const query = new URLSearchParams({
                 startDate: dateRange.start,
                 endDate: dateRange.end,
                 itemId: filters.itemId,
-                locationId: filters.locationId
+                locationId: filters.locationId,
+                page: '1',
+                limit: activityLimit.toString()
             }).toString();
 
             const [activity, fast, slow, customers, locs, valuation] = await Promise.all([
@@ -73,31 +84,64 @@ const InventoryReports: React.FC = () => {
 
             if (activity.ok) {
                 const res = await activity.json();
-                setActivityData(res.success && Array.isArray(res.data) ? res.data : []);
+                setActivityData(res.data || []);
+                setActivityTotal(res.meta?.total || 0);
             }
             if (fast.ok) {
                 const res = await fast.json();
-                setFastMoving(res.success && Array.isArray(res.data) ? res.data : []);
+                setFastMoving(res.data || []);
             }
             if (slow.ok) {
                 const res = await slow.json();
-                setSlowMoving(res.success && Array.isArray(res.data) ? res.data : []);
+                setSlowMoving(res.data || []);
             }
             if (customers.ok) {
                 const res = await customers.json();
-                setCustomerData(res.success && Array.isArray(res.data) ? res.data : []);
+                setCustomerData(res.data || []);
             }
             if (locs.ok) {
                 const res = await locs.json();
-                setLocationData(res.success && Array.isArray(res.data) ? res.data : []);
+                setLocationData(res.data || []);
             }
             if (valuation.ok) {
                 const res = await valuation.json();
-                setValuationData(res.success && Array.isArray(res.data) ? res.data : []);
+                setValuationData(res.data || []);
             }
         } catch (err) {
             toast.error("Failed to load report data");
+        } finally {
+            setLoading(false);
         }
+    };
+
+    const fetchActivityOnly = async (page: number) => {
+        setLoading(true);
+        try {
+            const query = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end,
+                itemId: filters.itemId,
+                locationId: filters.locationId,
+                page: page.toString(),
+                limit: activityLimit.toString()
+            }).toString();
+
+            const res = await authenticatedFetch(`/api/reports/inventory/activity_history?${query}`);
+            if (res.ok) {
+                const result = await res.json();
+                setActivityData(result.data || []);
+                setActivityTotal(result.meta?.total || 0);
+            }
+        } catch (err) {
+            toast.error("Failed to update activity list");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handlePageChange = (newPage: number) => {
+        setActivityPage(newPage);
+        fetchActivityOnly(newPage);
     };
 
     const handleExport = (format: 'excel' | 'pdf') => {
@@ -108,7 +152,7 @@ const InventoryReports: React.FC = () => {
             locationId: filters.locationId,
             format
         }).toString();
-        window.open(`http://localhost:8000/api/reports/inventory/activity_history?${queryParams}`, '_blank');
+        window.open(`/api/reports/inventory/activity_history?${queryParams}`, '_blank');
     };
 
     // Helper for Valuation by Warehouse
@@ -172,9 +216,10 @@ const InventoryReports: React.FC = () => {
                     <div className="flex gap-2 w-full lg:w-auto">
                         <button
                             onClick={fetchReports}
-                            className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/25 transition-all active:scale-95"
+                            disabled={loading}
+                            className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/25 transition-all active:scale-95 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
                         >
-                            <FiActivity /> Update
+                            <FiActivity className={loading ? 'animate-spin' : ''} /> {loading ? 'Updating...' : 'Update'}
                         </button>
                         <button
                             onClick={() => handleExport('excel')}
@@ -417,6 +462,34 @@ const InventoryReports: React.FC = () => {
                         </tbody>
                     </table>
                 </div>
+
+                {/* Pagination Controls */}
+                {!loading && activityTotal > activityLimit && (
+                    <div className={`px-6 py-4 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'} flex items-center justify-between`}>
+                        <div className={`text-xs font-bold uppercase ${theme.textSecondary} opacity-50`}>
+                            Showing {(activityPage - 1) * activityLimit + 1} to {Math.min(activityPage * activityLimit, activityTotal)} of {activityTotal}
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => handlePageChange(activityPage - 1)}
+                                disabled={activityPage === 1}
+                                className={`px-4 py-1.5 rounded-xl border text-[11px] font-bold uppercase transition-all ${isDark ? 'border-slate-700 hover:bg-slate-800 disabled:opacity-20' : 'border-gray-200 hover:bg-gray-50 disabled:opacity-50'} disabled:cursor-not-allowed`}
+                            >
+                                Previous
+                            </button>
+                            <div className={`flex items-center px-4 rounded-xl text-[11px] font-black ${isDark ? 'bg-slate-800 text-blue-400' : 'bg-blue-50 text-blue-600'}`}>
+                                Page {activityPage} of {Math.ceil(activityTotal / activityLimit)}
+                            </div>
+                            <button
+                                onClick={() => handlePageChange(activityPage + 1)}
+                                disabled={activityPage >= Math.ceil(activityTotal / activityLimit)}
+                                className={`px-4 py-1.5 rounded-xl border text-[11px] font-bold uppercase transition-all ${isDark ? 'border-slate-700 hover:bg-slate-800 disabled:opacity-20' : 'border-gray-200 hover:bg-gray-50 disabled:opacity-50'} disabled:cursor-not-allowed`}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

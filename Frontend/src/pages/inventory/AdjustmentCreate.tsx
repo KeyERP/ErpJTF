@@ -82,8 +82,21 @@ const AdjustmentCreate: React.FC = () => {
     };
 
     const handleSave = async (isApprove = false) => {
+        // Validation
         if (!formData.warehouse_id) {
             toast.error("Please select a warehouse");
+            return;
+        }
+
+        const validItems = items.filter(i => i.item_id);
+        if (validItems.length === 0) {
+            toast.error("Please add at least one stock item to adjust");
+            return;
+        }
+
+        const invalidQty = validItems.some(i => i.quantity === 0);
+        if (invalidQty) {
+            toast.error("Adjustment quantity cannot be zero");
             return;
         }
 
@@ -91,7 +104,7 @@ const AdjustmentCreate: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id),
+                items: validItems,
             };
 
             const res = await authenticatedFetch('/api/inventory/adjustment', {
@@ -101,7 +114,7 @@ const AdjustmentCreate: React.FC = () => {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error("Failed to save Adjustment");
+            if (!res.ok) throw new Error(data.message || data.error || "Failed to save Adjustment");
 
             if (isApprove && data.adjustmentId) {
                 const approveRes = await authenticatedFetch(`/api/inventory/adjustment/${data.adjustmentId}/approve`, {
@@ -141,33 +154,33 @@ const AdjustmentCreate: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.warehouse_id}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Warehouse</option>
                         {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Date</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Adjustment Date <span className="text-red-500">*</span></label>
                     <input
                         type="date"
                         value={formData.date}
                         onChange={e => setFormData({ ...formData, date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Reason / Code</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Reason / Code <span className="text-red-500">*</span></label>
                     <input
                         type="text"
                         value={formData.reason_code}
                         onChange={e => setFormData({ ...formData, reason_code: e.target.value })}
                         placeholder="e.g. Damage, Audit Discrepancy"
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
             </div>
@@ -199,7 +212,12 @@ const AdjustmentCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2">
-                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        value={item.quantity} 
+                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Lot#" className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
