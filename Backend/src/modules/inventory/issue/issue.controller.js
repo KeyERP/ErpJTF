@@ -83,8 +83,32 @@ exports.approveIssue = async (req, res) => {
 
 exports.getAllIssues = async (req, res) => {
     try {
-        const issues = await issueModel.findAll();
-        res.status(200).json(issues);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        // 1. Get Total Count
+        const [countRes] = await db.query(`SELECT COUNT(*) as total FROM inventory_issues`);
+        const total = countRes[0].total;
+
+        // 2. Get Paginated Data with Warehouse Name
+        const [issues] = await db.query(`
+            SELECT i.*, w.warehouse_name 
+            FROM inventory_issues i
+            LEFT JOIN warehouses w ON i.warehouse_id = w.id
+            ORDER BY i.created_at DESC
+            LIMIT ? OFFSET ?
+        `, [limit, offset]);
+
+        res.status(200).json({
+            data: issues,
+            meta: {
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         console.error("Error fetching issues:", error);
         res.status(500).json({ error: "Failed to fetch issues" });

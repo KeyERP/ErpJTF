@@ -48,8 +48,8 @@ const ReportsService = {
                 const query = `
                     SELECT 
                         si.id, si.description as item_name, si.stock_number as item_code, 
-                        sb.qty_on_hand as quantity, si.cost_price as price, 
-                        (sb.qty_on_hand * si.cost_price) as total_value,
+                        sb.qty_on_hand as quantity, COALESCE(si.cost_price, 0) as price, 
+                        (sb.qty_on_hand * COALESCE(si.cost_price, 0)) as total_value,
                         w.warehouse_name
                     FROM stock_balances sb
                     JOIN stock_items si ON sb.item_id = si.id
@@ -61,12 +61,44 @@ const ReportsService = {
             }
 
             if (reportType === 'activity_history') {
+                const params = [];
+                let whereClause = ' WHERE 1=1';
+                
+                if (filters.itemId) {
+                    whereClause += ` AND st.item_id = ?`;
+                    params.push(filters.itemId);
+                }
+                if (filters.locationId) {
+                    whereClause += ` AND COALESCE(st.to_location_id, st.from_location_id) = ?`;
+                    params.push(filters.locationId);
+                }
+                if (startDate) {
+                    whereClause += ` AND st.txn_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    whereClause += ` AND st.txn_date <= ?`;
+                    params.push(endDate);
+                }
+
+                // 1. Get Total Count for Pagination
+                const countQuery = `SELECT COUNT(*) as total FROM stock_transactions st ${whereClause}`;
+                const [countRows] = await db.query(countQuery, params);
+                const total = countRows[0].total;
+
+                // 2. Main Query
                 let query = `
                     SELECT 
                         st.txn_date as date,
                         st.reference_doc_id as doc_no,
                         st.txn_type as transaction_type,
-                        st.quantity,
+                        CASE 
+                            WHEN st.txn_type = 'ISSUE' THEN -ABS(st.quantity)
+                            WHEN st.txn_type = 'GRN' THEN ABS(st.quantity)
+                            WHEN st.txn_type = 'ADJUSTMENT' AND st.to_warehouse_id IS NOT NULL THEN ABS(st.quantity)
+                            WHEN st.txn_type = 'ADJUSTMENT' AND st.from_warehouse_id IS NOT NULL THEN -ABS(st.quantity)
+                            ELSE st.quantity 
+                        END as quantity,
                         st.lot_number,
                         st.serial_number,
                         si.description as item_name,
@@ -76,17 +108,40 @@ const ReportsService = {
                     JOIN stock_items si ON st.item_id = si.id
                     LEFT JOIN warehouses w ON COALESCE(st.to_warehouse_id, st.from_warehouse_id) = w.id
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
-                    WHERE 1=1
+                    ${whereClause}
+                    ORDER BY st.txn_date DESC
+                `;
+
+                // Handle Pagination for UI only (skip for exports)
+                if (filters.format !== 'excel' && filters.format !== 'pdf') {
+                    const page = parseInt(filters.page) || 1;
+                    const limit = parseInt(filters.limit) || 10;
+                    const offset = (page - 1) * limit;
+                    query += ` LIMIT ? OFFSET ?`;
+                    params.push(limit, offset);
+                    
+                    const [rows] = await db.query(query, params);
+                    return { data: rows, total };
+                } else {
+                    // Export Limit (prevent server crash on huge datasets, but give enough data)
+                    query += ` LIMIT 5000`; 
+                    const [rows] = await db.query(query, params);
+                    return rows;
+                }
+            }
+
+            if (reportType === 'fast_moving' || reportType === 'slow_moving') {
+                const order = reportType === 'fast_moving' ? 'DESC' : 'ASC';
+                let query = `
+                    SELECT 
+                        si.description as item_name,
+                        si.stock_number as item_code,
+                        SUM(st.quantity) as total_issued
+                    FROM stock_transactions st
+                    JOIN stock_items si ON st.item_id = si.id
+                    WHERE st.txn_type = 'ISSUE'
                 `;
                 const params = [];
-                if (filters.itemId) {
-                    query += ` AND st.item_id = ?`;
-                    params.push(filters.itemId);
-                }
-                if (filters.locationId) {
-                    query += ` AND COALESCE(st.to_location_id, st.from_location_id) = ?`;
-                    params.push(filters.locationId);
-                }
                 if (startDate) {
                     query += ` AND st.txn_date >= ?`;
                     params.push(startDate);
@@ -95,31 +150,17 @@ const ReportsService = {
                     query += ` AND st.txn_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` ORDER BY st.txn_date DESC LIMIT 500`;
-                const [rows] = await db.query(query, params);
-                return rows;
-            }
-
-            if (reportType === 'fast_moving' || reportType === 'slow_moving') {
-                const order = reportType === 'fast_moving' ? 'DESC' : 'ASC';
-                const query = `
-                    SELECT 
-                        si.description as item_name,
-                        si.stock_number as item_code,
-                        SUM(st.quantity) as total_issued
-                    FROM stock_transactions st
-                    JOIN stock_items si ON st.item_id = si.id
-                    WHERE st.txn_type = 'ISSUE'
+                query += `
                     GROUP BY st.item_id
                     ORDER BY total_issued ${order}
                     LIMIT 10
                 `;
-                const [rows] = await db.query(query);
+                const [rows] = await db.query(query, params);
                 return rows;
             }
 
             if (reportType === 'customer_issuance') {
-                const query = `
+                let query = `
                     SELECT 
                         c.customer_name as label,
                         SUM(ii.quantity) as value
@@ -127,26 +168,48 @@ const ReportsService = {
                     JOIN inventory_issue_items ii ON i.id = ii.issue_id
                     JOIN customers c ON i.to_customer_id = c.id
                     WHERE i.status = 2
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND i.issue_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND i.issue_date <= ?`;
+                    params.push(endDate);
+                }
+                query += `
                     GROUP BY i.to_customer_id
                     ORDER BY value DESC
                     LIMIT 10
                 `;
-                const [rows] = await db.query(query);
+                const [rows] = await db.query(query, params);
                 return rows;
             }
 
             if (reportType === 'location_issuance') {
-                const query = `
+                let query = `
                     SELECT 
                         COALESCE(l.location_code, 'Unassigned') as label,
                         SUM(st.quantity) as value
                     FROM stock_transactions st
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     WHERE st.txn_type = 'ISSUE'
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND st.txn_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND st.txn_date <= ?`;
+                    params.push(endDate);
+                }
+                query += `
                     GROUP BY l.id
                     ORDER BY value DESC
                 `;
-                const [rows] = await db.query(query);
+                const [rows] = await db.query(query, params);
                 return rows;
             }
         }

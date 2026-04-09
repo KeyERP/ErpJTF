@@ -130,8 +130,21 @@ const IssueCreate: React.FC = () => {
     };
 
     const handleSave = async (isApprove = false) => {
+        // Validation
         if (!formData.warehouse_id) {
-            toast.error("Please select a warehouse");
+            toast.error("Please select a source warehouse");
+            return;
+        }
+
+        const validItems = items.filter(i => i.item_id);
+        if (validItems.length === 0) {
+            toast.error("Please add at least one item to issue");
+            return;
+        }
+
+        const invalidQty = validItems.some(i => i.quantity <= 0);
+        if (invalidQty) {
+            toast.error("All items must have a quantity greater than zero");
             return;
         }
 
@@ -139,7 +152,7 @@ const IssueCreate: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id),
+                items: validItems,
             };
 
             const res = await authenticatedFetch('/api/inventory/issue', {
@@ -149,7 +162,7 @@ const IssueCreate: React.FC = () => {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error("Failed to save Issue");
+            if (!res.ok) throw new Error(data.error || data.message || "Failed to save Issue");
 
             if (isApprove && data.issueId) {
                 const approveRes = await authenticatedFetch(`/api/inventory/issue/${data.issueId}/approve`, {
@@ -190,7 +203,7 @@ const IssueCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Source Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Source Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.warehouse_id}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
@@ -201,20 +214,20 @@ const IssueCreate: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Date</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Date <span className="text-red-500">*</span></label>
                     <input
                         type="date"
                         value={formData.issue_date}
                         onChange={e => setFormData({ ...formData, issue_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Type</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Type <span className="text-red-500">*</span></label>
                     <select
                         value={formData.issue_type}
                         onChange={e => setFormData({ ...formData, issue_type: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="INTERNAL">Internal Use</option>
                         <option value="SALES">Sales Dispatch</option>
@@ -223,13 +236,13 @@ const IssueCreate: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Request Number</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Request Number</label>
                     <input
                         type="text"
                         placeholder="Manual unique ID"
                         value={formData.request_number}
                         onChange={e => setFormData({ ...formData, request_number: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`}
                     />
                 </div>
                 <div>
@@ -283,7 +296,13 @@ const IssueCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2 px-2">
-                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        min="1"
+                                        value={item.quantity} 
+                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2 px-2">
                                     <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Auto-Allocated or Manual" className={`w-full p-2 border rounded-lg outline-none font-mono text-sm ${item.allocation_status === 'AUTO' ? 'bg-blue-900/10 border-blue-800/50 text-blue-400' : isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
