@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiCheck } from 'react-icons/fi';
 
@@ -36,8 +37,8 @@ const FGRNCreate: React.FC = () => {
         const fetchData = async () => {
             try {
                 const [iidRes, whRes] = await Promise.all([
-                    fetch('/api/production/internal-issues'),
-                    fetch('/api/master/warehouses')
+                    authenticatedFetch('/api/production/internal-issues'),
+                    authenticatedFetch('/api/master/warehouses')
                 ]);
                 if (iidRes.ok) setIids(await iidRes.json());
                 if (whRes.ok) {
@@ -62,7 +63,7 @@ const FGRNCreate: React.FC = () => {
 
             // Fetch JO details to find the Finished Good item
             try {
-                const res = await fetch(`/api/production/job-orders/${iid.job_order_id}`);
+                const res = await authenticatedFetch(`/api/production/job-orders/${iid.job_order_id}`);
                 const jo = await res.json();
                 if (jo) {
                     setItems([{
@@ -94,7 +95,7 @@ const FGRNCreate: React.FC = () => {
 
         setLoading(true);
         try {
-            const res = await fetch('/api/production/fgrns', {
+            const res = await authenticatedFetch('/api/production/fgrns', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

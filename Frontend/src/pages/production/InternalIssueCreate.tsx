@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiCheck } from 'react-icons/fi';
 
@@ -37,8 +38,8 @@ const InternalIssueCreate: React.FC = () => {
         const fetchData = async () => {
             try {
                 const [mrRes, whRes] = await Promise.all([
-                    fetch('/api/production/material-requests'),
-                    fetch('/api/master/warehouses')
+                    authenticatedFetch('/api/production/material-requests'),
+                    authenticatedFetch('/api/master/warehouses')
                 ]);
                 if (mrRes.ok) setMrs(await mrRes.json());
                 if (whRes.ok) {
@@ -63,7 +64,7 @@ const InternalIssueCreate: React.FC = () => {
 
             // Fetch MR items
             try {
-                const res = await fetch(`/api/production/material-requests/${mr.id}`);
+                const res = await authenticatedFetch(`/api/production/material-requests/${mr.id}`);
                 const data = await res.json();
                 if (data.items) {
                     setItems(data.items.map((item: any) => ({
@@ -97,7 +98,7 @@ const InternalIssueCreate: React.FC = () => {
 
         setLoading(true);
         try {
-            const res = await fetch('/api/production/internal-issues', {
+            const res = await authenticatedFetch('/api/production/internal-issues', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

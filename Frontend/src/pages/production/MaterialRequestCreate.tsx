@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiPlus, FiTrash2, FiCheck } from 'react-icons/fi';
 
@@ -35,8 +36,8 @@ const MaterialRequestCreate: React.FC = () => {
         const fetchData = async () => {
             try {
                 const [joRes, stockRes] = await Promise.all([
-                    fetch('/api/production/job-orders'),
-                    fetch('/api/master/stock-items')
+                    authenticatedFetch('/api/production/job-orders'),
+                    authenticatedFetch('/api/master/stock-items')
                 ]);
                 if (joRes.ok) setJobOrders(await joRes.json());
                 if (stockRes.ok) {
@@ -92,7 +93,7 @@ const MaterialRequestCreate: React.FC = () => {
                 items: items.filter(i => i.stock_item_id)
             };
 
-            const res = await fetch('/api/production/material-requests', {
+            const res = await authenticatedFetch('/api/production/material-requests', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)

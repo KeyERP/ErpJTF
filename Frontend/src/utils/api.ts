@@ -19,14 +19,10 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
     const response = await fetch(url, config);
 
     if (response.status === 401) {
-        // Token expired or invalid
-        // Optional: clear local storage and redirect
-        // localStorage.removeItem('token');
-        // localStorage.removeItem('user');
-        // window.location.href = '/login'; 
-        // For now, let's just let the component handle the error or maybe dispatch an event.
-        // But to be helpful, let's log it.
-        console.warn("Unauthorized access - 401");
+        // Token expired or invalid - clear session and redirect to login
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
     }
 
     return response;

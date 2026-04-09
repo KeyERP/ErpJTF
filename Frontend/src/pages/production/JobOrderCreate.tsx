@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiCheck } from 'react-icons/fi';
 
@@ -26,7 +27,7 @@ const JobOrderCreate: React.FC = () => {
     useEffect(() => {
         const fetchStockItems = async () => {
             try {
-                const res = await fetch('/api/master/stock-items');
+                const res = await authenticatedFetch('/api/master/stock-items');
                 if (res.ok) {
                     const data = await res.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
@@ -57,7 +58,7 @@ const JobOrderCreate: React.FC = () => {
 
         setLoading(true);
         try {
-            const res = await fetch('/api/production/job-orders', {
+            const res = await authenticatedFetch('/api/production/job-orders', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FiPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 
 const InternalIssues: React.FC = () => {
@@ -13,7 +14,7 @@ const InternalIssues: React.FC = () => {
 
     const fetchIssues = async () => {
         try {
-            const response = await fetch('/api/production/internal-issues');
+            const response = await authenticatedFetch('/api/production/internal-issues');
             const data = await response.json();
             setIssues(data);
         } catch (error) {

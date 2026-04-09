@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FiPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 
 const FGRN: React.FC = () => {
@@ -13,7 +14,7 @@ const FGRN: React.FC = () => {
 
     const fetchFgrns = async () => {
         try {
-            const response = await fetch('/api/production/fgrns');
+            const response = await authenticatedFetch('/api/production/fgrns');
             const data = await response.json();
             setFgrns(data);
         } catch (error) {

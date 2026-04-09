@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FiPlus } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 
 const MaterialRequests: React.FC = () => {
@@ -13,7 +14,7 @@ const MaterialRequests: React.FC = () => {
 
     const fetchMrs = async () => {
         try {
-            const response = await fetch('/api/production/material-requests');
+            const response = await authenticatedFetch('/api/production/material-requests');
             const data = await response.json();
             setMrs(data);
         } catch (error) {
