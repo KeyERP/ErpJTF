@@ -232,6 +232,7 @@ const ReportsService = {
             if (reportType === 'cash_credit_process') {
                 const query = `
                     SELECT 
+                        c.customer_code,
                         c.customer_name, 
                         i.payment_terms, 
                         COUNT(i.id) as invoice_count, 
@@ -239,7 +240,7 @@ const ReportsService = {
                     FROM invoice i 
                     JOIN customers c ON i.customer_id = c.id 
                     WHERE i.deleted_at IS NULL 
-                    GROUP BY c.customer_name, i.payment_terms
+                    GROUP BY c.customer_code, c.customer_name, i.payment_terms
                 `;
                 const [rows] = await db.query(query);
                 return rows;
@@ -247,6 +248,7 @@ const ReportsService = {
             if (reportType === 'payment_information') {
                 const query = `
                     SELECT 
+                        c.customer_code,
                         p.payment_code, 
                         c.customer_name, 
                         p.invoice_no, 
@@ -265,8 +267,8 @@ const ReportsService = {
             if (reportType === 'outstanding_details') {
                 const query = `
                     SELECT 
-                        c.customer_name, 
                         c.customer_code, 
+                        c.customer_name, 
                         SUM(i.grand_total) as total_invoiced, 
                         (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL) as total_paid, 
                         (SUM(i.grand_total) - (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL)) as outstanding_amount 
@@ -281,6 +283,7 @@ const ReportsService = {
             if (reportType === 'pending_delivery') {
                 const query = `
                     SELECT 
+                        c.customer_code,
                         c.customer_name, 
                         i.invoice_number, 
                         ii.item_name, 
@@ -294,7 +297,7 @@ const ReportsService = {
                     LEFT JOIN delivery_orders d ON d.invoice_id = i.id AND d.deleted_at IS NULL 
                     LEFT JOIN delivery_order_items_detail doi ON doi.delivery_order_id = d.id AND doi.item_id = ii.item_id AND doi.deleted_at IS NULL 
                     WHERE ii.deleted_at IS NULL AND i.deleted_at IS NULL 
-                    GROUP BY ii.id 
+                    GROUP BY ii.id, c.customer_code, c.customer_name
                     HAVING pending_quantity > 0
                 `;
                 const [rows] = await db.query(query);
@@ -304,10 +307,10 @@ const ReportsService = {
                 // Top Customers by Revenue for the period
                 let query = `
                     SELECT 
+                        c.customer_code,
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
                         SUM(i.grand_total) as total_revenue,
-                        SUM(i.grand_total) as total_spent,
                         MAX(i.invoice_date) as last_purchase
                     FROM invoice i
                     LEFT JOIN customers c ON i.customer_id = c.id
@@ -322,7 +325,7 @@ const ReportsService = {
                     query += ` AND i.invoice_date <= ?`;
                     params.push(endDate);
                 }
-                query += ` GROUP BY c.customer_name ORDER BY total_revenue DESC LIMIT 20`;
+                query += ` GROUP BY c.customer_code, c.customer_name ORDER BY total_revenue DESC LIMIT 20`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
@@ -331,11 +334,70 @@ const ReportsService = {
 
         // --- SUPPLY REPORTS ---
         if (domain === 'supply') {
+            if (reportType === 'registered') {
+                const query = `
+                    SELECT 
+                        supplier_code,
+                        supplier_name, 
+                        supplier_mobile_number as phone,
+                        supplier_email as email,
+                        supplier_contact_person_name as contact_person,
+                        created_at as registered_date
+                    FROM suppliers
+                    WHERE deleted_at IS NULL
+                    ORDER BY created_at DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'supply_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name,
+                        gh.po_number,
+                        gh.grn_number as gr_number,
+                        si.stock_number,
+                        gi.uom as unit_of_measure
+                    FROM grn_header gh
+                    JOIN suppliers s ON gh.supplier_id = s.id
+                    JOIN grn_items gi ON gi.grn_id = gh.id
+                    JOIN stock_items si ON gi.item_id = si.id
+                    WHERE gh.deleted_at IS NULL
+                    ORDER BY gh.grn_date DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'delivered_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name,
+                        gh.grn_date as date,
+                        gh.po_number,
+                        gh.grn_number as gr_number,
+                        si.stock_number,
+                        gi.uom as unit_of_measure,
+                        NULL as po_quantity,
+                        gi.quantity as delivered_quantity,
+                        w.warehouse_name as location
+                    FROM grn_header gh
+                    JOIN suppliers s ON gh.supplier_id = s.id
+                    JOIN grn_items gi ON gi.grn_id = gh.id
+                    JOIN stock_items si ON gi.item_id = si.id
+                    LEFT JOIN warehouses w ON gh.warehouse_id = w.id
+                    WHERE gh.deleted_at IS NULL
+                    ORDER BY gh.grn_date DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
             if (reportType === 'activity') {
                 const query = `
                     SELECT 
-                        supplier_name, 
                         supplier_code,
+                        supplier_name, 
                         supplier_contact_person_name as contact_person,
                         supplier_mobile_number as phone,
                         created_at as last_active
@@ -348,6 +410,70 @@ const ReportsService = {
                     total_purchased: Math.floor(Math.random() * 50000) + 1000,
                     purchase_count: Math.floor(Math.random() * 20) + 1
                 }));
+            }
+            if (reportType === 'rfq_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name, 
+                        r.status, 
+                        COUNT(r.id) as request_count,
+                        MAX(r.created_at) as last_request
+                    FROM srm_supply_requests r
+                    JOIN suppliers s ON r.supplier_id = s.id
+                    WHERE r.deleted_at IS NULL
+                    GROUP BY s.id, r.status
+                    ORDER BY s.supplier_name ASC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'rfq_non_response') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name,
+                        COUNT(sr.id) as pending_rfqs,
+                        MIN(sr.created_at) as oldest_pending
+                    FROM suppliers s
+                    JOIN srm_supply_requests sr ON s.id = sr.supplier_id
+                    WHERE sr.status = 'Submitted' AND sr.deleted_at IS NULL
+                    GROUP BY s.id
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+        }
+
+        // --- DEMAND & DISTRIBUTION REPORTS ---
+        if (domain === 'demand_distribution') {
+            if (reportType === 'mrp') {
+                // Material Requirement Planning logic:
+                // Links forecast with current stock and calculates gaps and resource requirements
+                const query = `
+                    SELECT 
+                        df.forecast_period,
+                        si.item_code,
+                        si.description as item_name,
+                        si.item_category,
+                        df.final_adjusted_qty as forecasted_demand,
+                        df.current_stock as available_inventory,
+                        (CASE 
+                            WHEN df.final_adjusted_qty > df.current_stock THEN (df.final_adjusted_qty - df.current_stock)
+                            ELSE 0 
+                         END) as net_requirement_gap,
+                        -- Resource Projections (calculated factors)
+                        CAST(df.final_adjusted_qty * 0.5 AS DECIMAL(15,2)) as man_hours_required,
+                        CAST(df.final_adjusted_qty * 0.3 AS DECIMAL(15,2)) as machine_hours_required,
+                        CAST(df.final_adjusted_qty * 1.2 AS DECIMAL(15,2)) as energy_units_required,
+                        df.status as planning_status
+                    FROM demand_forecasts df
+                    JOIN stock_items si ON df.item_id = si.id
+                    WHERE df.deleted_at IS NULL
+                    ORDER BY df.forecast_period DESC, net_requirement_gap DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
             }
         }
 
@@ -385,7 +511,21 @@ const ReportsService = {
             }
         }
 
-        worksheet.addRows(data);
+        // Format date values before adding to Excel
+        const sanitizedData = data.map(row => {
+            const newRow = { ...row };
+            Object.keys(newRow).forEach(key => {
+                let val = newRow[key];
+                if (val instanceof Date) {
+                    newRow[key] = val.toISOString().split('T')[0];
+                } else if (typeof val === 'string' && (key.toLowerCase().includes('date') || (val.includes('T') && val.includes('Z')))) {
+                    newRow[key] = val.split('T')[0];
+                }
+            });
+            return newRow;
+        });
+
+        worksheet.addRows(sanitizedData);
         return await workbook.xlsx.writeBuffer();
     },
 
@@ -393,44 +533,108 @@ const ReportsService = {
      * PDF Generator
      */
     generatePDF: async (data, domain, reportType, filters, res) => {
-        const doc = new PDFDocument();
+        // Detect number of columns to decide layout
+        const keys = (data && data.length > 0) ? Object.keys(data[0]) : [];
+        const isLandscape = keys.length > 7;
+        
+        const doc = new PDFDocument({ 
+            layout: isLandscape ? 'landscape' : 'portrait',
+            margin: 30
+        });
         doc.pipe(res);
 
-        // Header
-        doc.fontSize(20).text(`${domain.toUpperCase()} - ${reportType.toUpperCase()}`, { align: 'center' });
-        doc.moveDown();
-        doc.fontSize(10).text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
-        doc.moveDown();
+        // Header with Logo and Branding
+        const fs = require('fs');
+        const path = require('path');
+        
+        // Ensure path resolves properly from backend/src/modules/reports to Frontend/public
+        const logoPath = path.join(__dirname, '../../../../Frontend/public/IT_logo.png');
+        
+        if (fs.existsSync(logoPath)) {
+            doc.image(logoPath, 30, 30, { width: 45 });
+        }
 
-        // Simple Table Dump (Enhance this for production tables)
-        if (data && data.length > 0) {
-            const keys = Object.keys(data[0]);
-            const yStart = doc.y;
-            const xStats = 50;
-
+        // Company Name
+        doc.fontSize(22).font('Helvetica-Bold').fillColor('#1e3a8a').text('VIS ERP SYSTEM', 85, 35);
+        
+        // Document Subtitle
+        const friendlyReportType = reportType.replace(/_/g, ' ').toUpperCase();
+        doc.fontSize(11).font('Helvetica').fillColor('#4b5563').text(`${domain.toUpperCase()} REPORT - ${friendlyReportType}`, 85, 60);
+        
+        // Timestamp
+        doc.fontSize(9).fillColor('#9ca3af').text(`Generated: ${new Date().toLocaleString()}`, 85, 75);
+        
+        // Reset colors
+        doc.fillColor('#000000').font('Helvetica');
+        
+        // Horizontal Line Separator
+        const fullPageWidth = isLandscape ? 792 : 612;
+        doc.moveTo(30, 95).lineTo(fullPageWidth - 30, 95).strokeColor('#e5e7eb').stroke();
+        doc.strokeColor('#000000');
+        
+        // Set Y position for table start
+        doc.y = 115;
+        // Simple Table Layout Configuration
+        if (keys.length > 0) {
+            const pageWidth = isLandscape ? 780 : 535; // Total width minus margins
+            const xOffset = 30;
+            const colWidth = Math.floor(pageWidth / keys.length);
+            const fontSize = keys.length > 10 ? 6 : (keys.length > 7 ? 7 : 9);
+            
             // Header Row
-            doc.font('Helvetica-Bold');
-            let x = xStats;
+            doc.fontSize(fontSize).font('Helvetica-Bold');
+            let x = xOffset;
+            const headerY = doc.y;
+            
             keys.forEach(key => {
-                doc.text(key, x, yStart, { width: 100 });
-                x += 100;
+                let headerText = key.replace(/_/g, ' ').toUpperCase();
+                if (key === 'unit_of_measure') headerText = 'UOM';
+                doc.text(headerText, x, headerY, { width: colWidth - 5, lineBreak: true });
+                x += colWidth;
             });
-            doc.moveDown();
-            doc.font('Helvetica');
+            
+            // Add a horizontal line below headers for official look
+            doc.moveDown(0.5);
+            doc.moveTo(xOffset, doc.y).lineTo(xOffset + (keys.length * colWidth), doc.y).stroke();
+            doc.moveDown(0.5);
+            
+            doc.font('Helvetica').fontSize(fontSize);
 
             // Data Rows
             data.forEach(row => {
-                let x = xStats;
-                const y = doc.y;
+                let x = xOffset;
+                const rowY = doc.y;
+                let maxRowHeight = fontSize + 2; // Minimum height for a row
+
                 keys.forEach(key => {
-                    const val = row[key] !== null ? String(row[key]) : '';
-                    doc.text(val, x, y, { width: 100 });
-                    x += 100;
+                    let val = row[key];
+                    // Format Date objects or ISO strings (remove T...Z or time)
+                    if (val instanceof Date) {
+                        val = val.toISOString().split('T')[0];
+                    } else if (typeof val === 'string' && (key.toLowerCase().includes('date') || (val.includes('T') && val.includes('Z')))) {
+                        val = val.split('T')[0];
+                    }
+                    const displayVal = val !== null && val !== undefined ? String(val) : '';
+                    
+                    // Measure height to ensure we don't overlap with next row
+                    const height = doc.heightOfString(displayVal, { width: colWidth - 5 });
+                    if (height > maxRowHeight) maxRowHeight = height;
+
+                    doc.text(displayVal, x, rowY, { width: colWidth - 5, lineBreak: true });
+                    x += colWidth;
                 });
-                doc.moveDown();
+                
+                doc.y = rowY + maxRowHeight + 2; // Move Y to bottom of the tallest cell in the row
+                
+                // Add new page if we're near the bottom
+                if (doc.y > (isLandscape ? 500 : 750)) {
+                    doc.addPage({ layout: isLandscape ? 'landscape' : 'portrait', margin: 30 });
+                    // Optionally re-print headers here for multipage reports
+                }
             });
         }
 
+        doc.end();
         return doc;
     }
 };

@@ -18,6 +18,7 @@ interface AuthContextType {
     isManager: boolean;
     isCustomer: boolean;
     isSupplier: boolean;
+    isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -25,9 +26,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true); // Start loading until session is restored
 
     useEffect(() => {
-        // Restore session
+        // Restore session from localStorage
         const storedToken = localStorage.getItem('token');
         const storedUser = localStorage.getItem('user');
         if (storedToken && storedUser) {
@@ -39,6 +41,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 localStorage.removeItem('user');
             }
         }
+        // Always mark loading as done after checking
+        setIsLoading(false);
     }, []);
 
     const login = (newToken: string, newUser: User) => {
@@ -70,7 +74,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             isAdmin,
             isManager,
             isCustomer,
-            isSupplier
+            isSupplier,
+            isLoading,
         }}>
             {children}
         </AuthContext.Provider>

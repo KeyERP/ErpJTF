@@ -125,6 +125,7 @@ const Supplier: React.FC = () => {
       </div>
 
       <DataTable
+        title="Supplier List"
         columns={columns}
         rows={rows}
         loading={loading}

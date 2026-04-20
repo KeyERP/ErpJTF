@@ -219,6 +219,7 @@ const Employee: React.FC = () => {
       </div>
 
       <DataTable
+        title="Employee List"
         columns={columns}
         rows={rows}
         loading={loading}

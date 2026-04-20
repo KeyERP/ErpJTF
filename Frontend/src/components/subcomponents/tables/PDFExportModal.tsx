@@ -21,6 +21,7 @@ interface PDFExportModalProps {
     onClose: () => void;
     columns: { field: string; headerName: string }[];
     data: any[];
+    title?: string;
 }
 
 const PDFExportModal: React.FC<PDFExportModalProps> = ({
@@ -28,6 +29,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
     onClose,
     columns,
     data,
+    title = 'Data Export'
 }) => {
     const { currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -46,32 +48,35 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
     };
 
     const handlePrint = async () => {
-        const orientation = selectedColumns.length > 4 ? 'landscape' : 'portrait';
+        const orientation = selectedColumns.length > 5 ? 'landscape' : 'portrait';
         const doc = new jsPDF({ orientation });
 
         const now = new Date();
         const dateStr = now.toLocaleDateString();
         const timeStr = now.toLocaleTimeString();
 
-        if (isDark) {
-            doc.setFillColor(15, 23, 42); // slate-900 like background
-            doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
-            doc.setTextColor(255, 255, 255);
-        }
-
-        // Standardized Header with QR
+        // Standardized Header with QR - Always use light mode for printing
         const startY = await addStandardHeader(doc, {
-            docType: 'Data Export',
-            docNumber: `EXP-${now.getTime()}`,
+            docType: title,
+            docNumber: `MSR-${now.getTime()}`,
             date: `${dateStr} ${timeStr}`,
-            customerName: 'Internal System Export',
             itemsCount: data.length
-        }, isDark);
+        }, false); // Force light mode branding
 
         // Table Generation
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
-        const tableHeaders = tableColumns.map(col => col.headerName);
-        const tableData = data.map(row => tableColumns.map(col => row[col.field]));
+        const tableHeaders = tableColumns.map(col => col.headerName.toUpperCase());
+        const tableData = data.map(row => tableColumns.map(col => {
+            const val = row[col.field];
+            if (val === null || val === undefined) return '-';
+            if (typeof val === 'string' && val.includes('T') && val.includes('Z')) return val.split('T')[0];
+            return String(val);
+        }));
+
+        // Aggressive Font Scaling for high-column counts
+        const colCount = selectedColumns.length;
+        const dynamicFontSize = colCount > 20 ? 4 : colCount > 15 ? 5 : colCount > 10 ? 6 : 8;
+        const dynamicPadding = colCount > 15 ? 0.5 : 1.5;
 
         autoTable(doc, {
             head: [tableHeaders],
@@ -79,25 +84,27 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             startY: startY,
             theme: 'grid',
             headStyles: {
-                fillColor: isDark ? [30, 41, 59] : [33, 150, 243], // slate-800 or brand blue
+                fillColor: [59, 130, 246], // blue-600
                 textColor: [255, 255, 255],
-                fontSize: 10,
-                fontStyle: 'bold'
+                fontSize: dynamicFontSize,
+                fontStyle: 'bold',
+                halign: 'center'
             },
             styles: {
-                fontSize: 9,
-                cellPadding: 3,
-                textColor: isDark ? [226, 232, 240] : [30, 41, 59], // slate-200 or slate-800
-                fillColor: isDark ? [15, 23, 42] : [255, 255, 255], // slate-900 or white
-                lineColor: isDark ? [51, 65, 85] : [200, 200, 200], // slate-700 or light gray
+                fontSize: dynamicFontSize,
+                cellPadding: dynamicPadding,
+                textColor: [30, 41, 59], // Slate-800
+                valign: 'middle',
+                overflow: 'linebreak'
             },
             alternateRowStyles: {
-                fillColor: isDark ? [30, 41, 59] : [245, 245, 245] // slate-800 or very light gray
-            }
+                fillColor: [249, 250, 251]
+            },
+            margin: { left: 10, right: 10 } // Slightly smaller margins to gain space
         });
 
         // Save/Open
-        doc.save(`export_${now.getTime()}.pdf`);
+        doc.save(`master_data_${now.getTime()}.pdf`);
         onClose();
     };
 
