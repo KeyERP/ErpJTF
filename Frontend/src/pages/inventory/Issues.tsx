@@ -59,11 +59,6 @@ const Issues: React.FC = () => {
         }
     };
 
-    const handlePageChange = (newPage: number) => {
-        if (newPage >= 1 && newPage <= pagination.totalPages) {
-            setPagination(prev => ({ ...prev, page: newPage }));
-        }
-    };
 
     return (
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
