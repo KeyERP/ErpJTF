@@ -78,7 +78,7 @@ const ReportsService = {
             if (reportType === 'cash_credit_process') {
                 const query = `
                     SELECT 
-                        c.customer_code as customer_id,
+                        c.customer_code,
                         c.customer_name, 
                         i.payment_terms, 
                         COUNT(i.id) as invoice_count, 
@@ -94,7 +94,7 @@ const ReportsService = {
             if (reportType === 'payment_information') {
                 const query = `
                     SELECT 
-                        c.customer_code as customer_id,
+                        c.customer_code,
                         p.payment_code, 
                         c.customer_name, 
                         p.invoice_no, 
@@ -113,8 +113,8 @@ const ReportsService = {
             if (reportType === 'outstanding_details') {
                 const query = `
                     SELECT 
-                        c.customer_name, 
                         c.customer_code, 
+                        c.customer_name, 
                         SUM(i.grand_total) as total_invoiced, 
                         (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL) as total_paid, 
                         (SUM(i.grand_total) - (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL)) as outstanding_amount 
@@ -129,7 +129,7 @@ const ReportsService = {
             if (reportType === 'pending_delivery') {
                 const query = `
                     SELECT 
-                        c.customer_code as customer_id,
+                        c.customer_code,
                         c.customer_name, 
                         i.invoice_number, 
                         ii.item_name, 
@@ -153,7 +153,7 @@ const ReportsService = {
                 // Top Customers by Revenue for the period
                 let query = `
                     SELECT 
-                        c.customer_code as customer_id,
+                        c.customer_code,
                         c.customer_name, 
                         COUNT(i.id) as total_invoices, 
                         SUM(i.grand_total) as total_revenue,
@@ -199,6 +199,7 @@ const ReportsService = {
             if (reportType === 'supply_status') {
                 const query = `
                     SELECT 
+                        s.supplier_code,
                         s.supplier_name,
                         gh.po_number,
                         gh.grn_number as gr_number,
@@ -217,6 +218,7 @@ const ReportsService = {
             if (reportType === 'delivered_status') {
                 const query = `
                     SELECT 
+                        s.supplier_code,
                         s.supplier_name,
                         gh.grn_date as date,
                         gh.po_number,
@@ -240,8 +242,8 @@ const ReportsService = {
             if (reportType === 'activity') {
                 const query = `
                     SELECT 
-                        supplier_name, 
                         supplier_code,
+                        supplier_name, 
                         supplier_contact_person_name as contact_person,
                         supplier_mobile_number as phone,
                         created_at as last_active
@@ -254,6 +256,70 @@ const ReportsService = {
                     total_purchased: Math.floor(Math.random() * 50000) + 1000,
                     purchase_count: Math.floor(Math.random() * 20) + 1
                 }));
+            }
+            if (reportType === 'rfq_status') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name, 
+                        r.status, 
+                        COUNT(r.id) as request_count,
+                        MAX(r.created_at) as last_request
+                    FROM srm_supply_requests r
+                    JOIN suppliers s ON r.supplier_id = s.id
+                    WHERE r.deleted_at IS NULL
+                    GROUP BY s.id, r.status
+                    ORDER BY s.supplier_name ASC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+            if (reportType === 'rfq_non_response') {
+                const query = `
+                    SELECT 
+                        s.supplier_code,
+                        s.supplier_name,
+                        COUNT(sr.id) as pending_rfqs,
+                        MIN(sr.created_at) as oldest_pending
+                    FROM suppliers s
+                    JOIN srm_supply_requests sr ON s.id = sr.supplier_id
+                    WHERE sr.status = 'Submitted' AND sr.deleted_at IS NULL
+                    GROUP BY s.id
+                `;
+                const [rows] = await db.query(query);
+                return rows;
+            }
+        }
+
+        // --- DEMAND & DISTRIBUTION REPORTS ---
+        if (domain === 'demand_distribution') {
+            if (reportType === 'mrp') {
+                // Material Requirement Planning logic:
+                // Links forecast with current stock and calculates gaps and resource requirements
+                const query = `
+                    SELECT 
+                        df.forecast_period,
+                        si.item_code,
+                        si.description as item_name,
+                        si.item_category,
+                        df.final_adjusted_qty as forecasted_demand,
+                        df.current_stock as available_inventory,
+                        (CASE 
+                            WHEN df.final_adjusted_qty > df.current_stock THEN (df.final_adjusted_qty - df.current_stock)
+                            ELSE 0 
+                         END) as net_requirement_gap,
+                        -- Resource Projections (calculated factors)
+                        CAST(df.final_adjusted_qty * 0.5 AS DECIMAL(15,2)) as man_hours_required,
+                        CAST(df.final_adjusted_qty * 0.3 AS DECIMAL(15,2)) as machine_hours_required,
+                        CAST(df.final_adjusted_qty * 1.2 AS DECIMAL(15,2)) as energy_units_required,
+                        df.status as planning_status
+                    FROM demand_forecasts df
+                    JOIN stock_items si ON df.item_id = si.id
+                    WHERE df.deleted_at IS NULL
+                    ORDER BY df.forecast_period DESC, net_requirement_gap DESC
+                `;
+                const [rows] = await db.query(query);
+                return rows;
             }
         }
 

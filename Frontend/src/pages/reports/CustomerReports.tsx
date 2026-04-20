@@ -27,6 +27,10 @@ const CustomerReports: React.FC = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
 
     const fetchData = useCallback(() => {
         setIsLoading(true);
@@ -145,42 +149,75 @@ const CustomerReports: React.FC = () => {
         }
 
         const keys = Object.keys(data[0]);
+        const totalPages = Math.ceil(data.length / itemsPerPage);
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const paginatedData = data.slice(startIndex, startIndex + itemsPerPage);
+
+        const formatHeader = (key: string) => {
+            if (key === 'total_revenue') return 'Sales Value';
+            return key.replace(/_/g, ' ').toUpperCase();
+        };
 
         return (
 
 
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
-                    <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Dataset: {TABS.find(t => t.id === activeTab)?.label}</h3>
-                    <span className={`text-[10px] font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-widest`}>
-                        {data.length} Results
-                    </span>
+                    <h3 className={`text-xl font-black tracking-tight ${theme.textPrimary}`}>{TABS.find(t => t.id === activeTab)?.label}</h3>
+                    <div className="flex items-center gap-4">
+                        <span className={`text-[10px] font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-widest`}>
+                            {data.length} Results
+                        </span>
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1">
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className={`p-1 rounded-md transition-colors ${currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-500/10 text-blue-500'}`}
+                                >
+                                    ‹
+                                </button>
+                                <span className={`text-[10px] font-extrabold ${theme.textSecondary}`}>
+                                    {currentPage} / {totalPages}
+                                </span>
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={currentPage === totalPages}
+                                    className={`p-1 rounded-md transition-colors ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-500/10 text-blue-500'}`}
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                        <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
+                        <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-black text-[12px] uppercase tracking-widest border-b border-inherit`}>
                             <tr>
                                 {keys.map(k => (
-                                    <th key={k} className="px-8 py-5 whitespace-nowrap">
-                                        {k.replace(/_/g, ' ')}
+                                    <th key={k} className={`px-8 py-6 whitespace-nowrap ${k.includes('count') || k.includes('amount') || k.includes('revenue') ? 'text-right' : 'text-left'}`}>
+                                        {formatHeader(k)}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                            {data.map((row, i) => (
-                                <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
+                            {paginatedData.map((row, i) => (
+                                <tr key={i} className={`group hover:bg-blue-500/5 transition-all duration-200 cursor-default`}>
                                     {keys.map(k => {
                                         const value = row[k];
-                                        const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal');
+                                        const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal') || k.toLowerCase().includes('limit');
                                         const isDate = k.toLowerCase().includes('date') || (typeof value === 'string' && value.includes('T') && value.includes('Z'));
                                         
                                         const displayValue = value === null ? '-' : 
                                             (typeof value === 'number' && isCurrency) ? `$${Number(value).toLocaleString()}` : 
                                             (isDate && typeof value === 'string') ? value.split('T')[0] : value;
                                         
+                                        const isNumeric = typeof value === 'number' || k.includes('count');
+
                                         return (
-                                            <td key={k} className={`px-8 py-4 whitespace-nowrap ${theme.textPrimary} ${typeof value === 'number' ? 'font-mono text-right' : 'font-medium'}`}>
+                                            <td key={k} className={`px-8 py-5 whitespace-nowrap ${theme.textPrimary} text-sm ${isNumeric ? 'font-black text-right' : 'font-medium'}`}>
                                                 {displayValue}
                                             </td>
                                         );
@@ -294,7 +331,7 @@ const CustomerReports: React.FC = () => {
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
-                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>High-Value Customers</h3>
+                            <h3 className={`text-2xl font-black tracking-tight ${theme.textPrimary}`}>Customer Wise Sales Value</h3>
                             <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top clientele ranked by total lifetime value</p>
                         </div>
                     </div>

@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ override: true });
 
 module.exports = {
     jwtSecret: process.env.JWT_SECRET || "super_secret_jwt_key_123!@#",

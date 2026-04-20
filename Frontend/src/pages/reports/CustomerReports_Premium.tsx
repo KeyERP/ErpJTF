@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
@@ -94,7 +94,7 @@ const CustomerReports: React.FC = () => {
         return (
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
-                    <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Dataset: {TABS.find(t => t.id === activeTab)?.label}</h3>
+                    <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>{TABS.find(t => t.id === activeTab)?.label}</h3>
                     <span className={`text-[10px] font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-widest`}>
                         {data.length} Results
                     </span>

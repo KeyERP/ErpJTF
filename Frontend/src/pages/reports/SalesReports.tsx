@@ -15,6 +15,10 @@ const SalesReports: React.FC = () => {
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
     const [data, setData] = useState<any[]>([]);
 
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
+
     useEffect(() => {
         setData([
             { date: '2024-01-01', total_revenue: 4000, total_net: 3200, total_vat: 800 },
@@ -236,27 +240,53 @@ const SalesReports: React.FC = () => {
 
             {/* Modern Table */}
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
-                <div className="p-6 border-b border-inherit bg-slate-500/5">
-                    <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Transaction History</h3>
+                <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
+                    <h3 className={`text-xl font-black tracking-tight ${theme.textPrimary}`}>Transaction History</h3>
+                    <div className="flex items-center gap-4">
+                        <span className={`text-[10px] font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 uppercase tracking-widest`}>
+                            {data.length} Results
+                        </span>
+                        {Math.ceil(data.length / itemsPerPage) > 1 && (
+                            <div className="flex items-center gap-1">
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className={`p-1 rounded-md transition-colors ${currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-500/10 text-blue-500'}`}
+                                >
+                                    ‹
+                                </button>
+                                <span className={`text-[10px] font-extrabold ${theme.textSecondary}`}>
+                                    {currentPage} / {Math.ceil(data.length / itemsPerPage)}
+                                </span>
+                                <button 
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(data.length / itemsPerPage), p + 1))}
+                                    disabled={currentPage === Math.ceil(data.length / itemsPerPage)}
+                                    className={`p-1 rounded-md transition-colors ${currentPage === Math.ceil(data.length / itemsPerPage) ? 'opacity-30 cursor-not-allowed' : 'hover:bg-blue-500/10 text-blue-500'}`}
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                        <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
+                        <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-black text-[12px] uppercase tracking-widest border-b border-inherit`}>
                             <tr>
-                                <th className="px-8 py-5">Accounting Date</th>
-                                <th className="px-8 py-5 text-right">Gross Revenue</th>
-                                <th className="px-8 py-5 text-right">Tax (VAT)</th>
-                                <th className="px-8 py-5 text-right">Net Liquidity</th>
-                                <th className="px-8 py-5 text-center">Status</th>
+                                <th className="px-8 py-6">Accounting Date</th>
+                                <th className="px-8 py-6 text-right">Gross Revenue</th>
+                                <th className="px-8 py-6 text-right">Tax (VAT)</th>
+                                <th className="px-8 py-6 text-right">Net Liquidity</th>
+                                <th className="px-8 py-6 text-center">Status</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-                            {data.map((row, i) => (
-                                <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
+                            {data.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((row, i) => (
+                                <tr key={i} className={`group hover:bg-blue-500/5 transition-all duration-200 cursor-default`}>
                                     <td className={`px-8 py-5 font-bold ${theme.textPrimary}`}>{row.date}</td>
-                                    <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>${row.total_revenue.toLocaleString()}</td>
-                                    <td className={`px-8 py-5 text-right font-medium text-purple-500`}>${row.total_vat.toLocaleString()}</td>
-                                    <td className={`px-8 py-5 text-right font-medium text-emerald-500`}>${row.total_net.toLocaleString()}</td>
+                                    <td className={`px-8 py-5 text-right font-black ${theme.textPrimary}`}>${row.total_revenue.toLocaleString()}</td>
+                                    <td className={`px-8 py-5 text-right font-black text-purple-500`}>${row.total_vat.toLocaleString()}</td>
+                                    <td className={`px-8 py-5 text-right font-black text-emerald-500`}>${row.total_net.toLocaleString()}</td>
                                     <td className="px-8 py-5 text-center">
                                         <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 uppercase tracking-widest">
                                             Processed

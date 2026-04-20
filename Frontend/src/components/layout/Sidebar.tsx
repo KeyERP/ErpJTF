@@ -39,6 +39,7 @@ const Sidebar: React.FC = () => {
   const [isSalesOpen, setIsSalesOpen] = useState(false);
   const [isSupplyOpen, setIsSupplyOpen] = useState(false);
   const [isCrmOpen, setIsCrmOpen] = useState(false);
+  const [isSrmOpen, setIsSrmOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
   const [isDemandOpen, setIsDemandOpen] = useState(false);
   const [isProductionOpen, setIsProductionOpen] = useState(false);
@@ -124,6 +125,19 @@ const Sidebar: React.FC = () => {
                           {activeIndicator(isActive)}
                           <FiShoppingCart className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
                           <span className="font-semibold text-sm">Product Catalog</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )}
+                {user?.role === 'supplier' && (
+                  <li>
+                    <NavLink to="/srm/catalog" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiShoppingCart className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Supplier Catalog</span>
                         </>
                       )}
                     </NavLink>
@@ -325,6 +339,55 @@ const Sidebar: React.FC = () => {
                           { to: "/crm/catalog", label: "Catalog", icon: FiGrid },
                           { to: "/crm/requests", label: "Requests", icon: FiList },
                           { to: "/crm/price-rules", label: "Price Rules", icon: FiPercent },
+                        ].map((item) => (
+                          <li key={item.to}>
+                            <NavLink
+                              to={item.to}
+                              className={({ isActive }) => `
+                                 flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                                 ${isActive
+                                  ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                  : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                }
+                               `}
+                            >
+                              <item.icon className="text-xs" />
+                              {item.label}
+                            </NavLink>
+                          </li>
+                        ))}
+                      </motion.ul>
+                    )}
+                  </AnimatePresence>
+                </li>
+
+                {/* SRM Group */}
+                <li>
+                  <button
+                    onClick={() => setIsSrmOpen(!isSrmOpen)}
+                    className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                      bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                    `}
+                  >
+                    <div className="flex items-center gap-3">
+                      <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
+                      <span className="font-semibold text-sm">SRM</span>
+                    </div>
+                    <FiChevronRight className={`transition-transform duration-300 ${isSrmOpen ? 'rotate-90' : ''}`} />
+                  </button>
+
+                  <AnimatePresence>
+                    {isSrmOpen && (
+                      <motion.ul
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="ml-6 mt-1 space-y-1 overflow-hidden"
+                      >
+                        {[
+                          { to: "/srm/catalog", label: "Supplier Catalog", icon: FiGrid },
+                          { to: "/srm/requests", label: "Shortage Supplies", icon: FiList },
+                          { to: "/srm/price-rules", label: "Supplier Pricing", icon: FiPercent },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink

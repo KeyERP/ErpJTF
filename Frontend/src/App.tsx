@@ -30,6 +30,10 @@ import Catalog from './pages/crm/Catalog';
 import Requests from './pages/crm/Requests';
 import PriceRules from './pages/crm/PriceRules';
 
+import SRMCatalog from './pages/srm/Catalog';
+import SRMRequests from './pages/srm/Requests';
+import SRMPriceRules from './pages/srm/PriceRules';
+
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
 import ForecastReview from './pages/demand-forecasting/ForecastReview';
@@ -57,8 +61,30 @@ import Warehouse from './pages/master/warehouse';
 import Section from './pages/master/section';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
+// Shows a full-screen spinner while auth state loads from localStorage
+const AuthLoader = () => (
+  <div style={{
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100vh',
+    background: '#0f172a'
+  }}>
+    <div style={{
+      width: 40,
+      height: 40,
+      border: '3px solid #334155',
+      borderTop: '3px solid #3b82f6',
+      borderRadius: '50%',
+      animation: 'spin 0.7s linear infinite'
+    }} />
+    <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+  </div>
+);
+
 const RequireAuth = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return <AuthLoader />;
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };
 
@@ -66,9 +92,6 @@ const RequireAdmin = ({ children }: { children: React.ReactElement }) => {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
 };
-
-
-
 
 const DashboardSelector = () => {
   const { isAdmin, isManager } = useAuth();
@@ -82,8 +105,6 @@ const App: React.FC = () => {
       .then(data => console.log("Backend response:", data))
       .catch(err => console.error("API error:", err));
   }, []);
-
-
 
   return (
     <AuthProvider>
@@ -126,6 +147,10 @@ const App: React.FC = () => {
               <Route path="/crm/catalog" element={<Catalog />} />
               <Route path="/crm/requests" element={<Requests />} />
               <Route path="/crm/price-rules" element={<PriceRules />} />
+              
+              <Route path="/srm/catalog" element={<SRMCatalog />} />
+              <Route path="/srm/requests" element={<SRMRequests />} />
+              <Route path="/srm/price-rules" element={<SRMPriceRules />} />
               <Route path="/inventory/balances" element={<StockBalanceList />} />
               <Route path="/inventory/grn" element={<GRN />} />
               <Route path="/inventory/grn/create" element={<GRNCreate />} />
