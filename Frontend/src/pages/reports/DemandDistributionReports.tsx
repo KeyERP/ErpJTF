@@ -213,7 +213,7 @@ const DemandDistributionReports: React.FC = () => {
                         </div>
                     </div>
                     <div className="h-96">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <BarChart data={data.slice(0, 10)}>
                                 <XAxis dataKey="item_code" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
@@ -230,7 +230,7 @@ const DemandDistributionReports: React.FC = () => {
                     <h3 className={`text-2xl font-black tracking-tighter uppercase mb-2 ${theme.textPrimary}`}>Stock Mix</h3>
                     <p className={`text-xs ${theme.textSecondary} font-bold opacity-50 mb-10`}>FG vs Raw Material Arrangement Ratio</p>
                     <div className="h-64">
-                         <ResponsiveContainer width="100%" height="100%">
+                         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <PieChart>
                                 <Pie 
                                     data={[

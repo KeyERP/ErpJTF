@@ -239,7 +239,7 @@ const CustomerReports: React.FC = () => {
                         </div>
                     </div>
                     <div className="h-[450px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <BarChart data={data} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
                                 <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val/1000}k`} />
                                 <YAxis dataKey="customer_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />

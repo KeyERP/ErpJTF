@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/fi';
 import {
@@ -107,7 +107,7 @@ const SupplyReports: React.FC = () => {
                     </div>
                 </div>
                 <div className="h-96">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                         <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="supplier_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} dy={10} />
                             <YAxis 
