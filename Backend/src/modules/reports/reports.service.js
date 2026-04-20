@@ -136,7 +136,7 @@ const ReportsService = {
                     SELECT 
                         si.description as item_name,
                         si.stock_number as item_code,
-                        SUM(st.quantity) + 0 as total_issued
+                        SUM(st.quantity) as total_issued
                     FROM stock_transactions st
                     JOIN stock_items si ON st.item_id = si.id
                     WHERE st.txn_type = 'ISSUE'
@@ -163,7 +163,7 @@ const ReportsService = {
                 let query = `
                     SELECT 
                         COALESCE(c.customer_name, 'Internal / No Customer') as label,
-                        SUM(ii.quantity) + 0 as value
+                        SUM(ii.quantity) as value
                     FROM inventory_issues i
                     JOIN inventory_issue_items ii ON i.id = ii.issue_id
                     LEFT JOIN customers c ON i.to_customer_id = c.id
@@ -179,7 +179,7 @@ const ReportsService = {
                     params.push(endDate);
                 }
                 query += `
-                    GROUP BY label
+                    GROUP BY i.to_customer_id
                     ORDER BY value DESC
                     LIMIT 10
                 `;
@@ -191,7 +191,7 @@ const ReportsService = {
                 let query = `
                     SELECT 
                         COALESCE(l.location_code, 'Unassigned') as label,
-                        SUM(st.quantity) + 0 as value
+                        SUM(st.quantity) as value
                     FROM stock_transactions st
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     WHERE st.txn_type = 'ISSUE'
@@ -206,7 +206,7 @@ const ReportsService = {
                     params.push(endDate);
                 }
                 query += `
-                    GROUP BY label
+                    GROUP BY l.id
                     ORDER BY value DESC
                 `;
                 const [rows] = await db.query(query, params);
