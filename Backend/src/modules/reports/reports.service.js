@@ -136,7 +136,7 @@ const ReportsService = {
                     SELECT 
                         si.description as item_name,
                         si.stock_number as item_code,
-                        SUM(st.quantity) as total_issued
+                        SUM(st.quantity) + 0 as total_issued
                     FROM stock_transactions st
                     JOIN stock_items si ON st.item_id = si.id
                     WHERE st.txn_type = 'ISSUE'
@@ -162,11 +162,11 @@ const ReportsService = {
             if (reportType === 'customer_issuance') {
                 let query = `
                     SELECT 
-                        c.customer_name as label,
-                        SUM(ii.quantity) as value
+                        COALESCE(c.customer_name, 'Internal / No Customer') as label,
+                        SUM(ii.quantity) + 0 as value
                     FROM inventory_issues i
                     JOIN inventory_issue_items ii ON i.id = ii.issue_id
-                    JOIN customers c ON i.to_customer_id = c.id
+                    LEFT JOIN customers c ON i.to_customer_id = c.id
                     WHERE i.status = 2
                 `;
                 const params = [];
@@ -179,7 +179,7 @@ const ReportsService = {
                     params.push(endDate);
                 }
                 query += `
-                    GROUP BY i.to_customer_id
+                    GROUP BY label
                     ORDER BY value DESC
                     LIMIT 10
                 `;
@@ -191,7 +191,7 @@ const ReportsService = {
                 let query = `
                     SELECT 
                         COALESCE(l.location_code, 'Unassigned') as label,
-                        SUM(st.quantity) as value
+                        SUM(st.quantity) + 0 as value
                     FROM stock_transactions st
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     WHERE st.txn_type = 'ISSUE'
@@ -206,7 +206,7 @@ const ReportsService = {
                     params.push(endDate);
                 }
                 query += `
-                    GROUP BY l.id
+                    GROUP BY label
                     ORDER BY value DESC
                 `;
                 const [rows] = await db.query(query, params);

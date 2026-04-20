@@ -47,9 +47,9 @@ const Issues: React.FC = () => {
 
     const getStatusBadge = (status: number) => {
         switch (status) {
-            case 1: return <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs flex items-center gap-1 w-fit"><FiClock /> Draft</span>;
-            case 2: return <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs flex items-center gap-1 w-fit"><FiCheckCircle /> Approved</span>;
-            default: return <span className="px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs w-fit">Unknown</span>;
+            case 1: return <span className="px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"><FiClock /> Draft</span>;
+            case 2: return <span className="px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"><FiCheckCircle /> Approved</span>;
+            default: return <span className="px-2 py-1 rounded-full text-xs font-bold w-fit bg-gray-50 text-gray-600 border border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700">Unknown</span>;
         }
     };
 

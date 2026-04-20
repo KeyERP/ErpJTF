@@ -54,15 +54,15 @@ const GRN: React.FC = () => {
                 
                 if (val === 1 || normalizedVal === '1' || normalizedVal === 'pending' || normalizedVal === 'draft') {
                     statusText = 'Pending';
-                    bgClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300';
+                    bgClass = 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
                     Icon = FiClock;
                 } else if (val === 2 || normalizedVal === '2' || normalizedVal === 'partial delivered' || normalizedVal === 'partial_delivered') {
                     statusText = 'Partial Delivered';
-                    bgClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+                    bgClass = 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20';
                     Icon = FiTruck;
                 } else if (val === 3 || normalizedVal === '3' || normalizedVal === 'delivered' || normalizedVal === 'approved') {
                     statusText = 'Delivered';
-                    bgClass = 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300';
+                    bgClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20';
                     Icon = FiCheckCircle;
                 } else {
                     statusText = typeof val === 'string' ? val.charAt(0).toUpperCase() + val.slice(1) : String(val);

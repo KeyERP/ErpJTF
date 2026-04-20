@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1775732690742,
+    "supplier_id": 5,
+    "items": [
+      {
+        "item_id": 1,
+        "description": "the way",
+        "quantity": 1,
+        "price": 31100,
+        "unit": "Units"
+      },
+      {
+        "item_id": 8,
+        "description": "Candy",
+        "quantity": 1,
+        "price": 9900,
+        "unit": "Units"
+      }
+    ],
+    "notes": "",
+    "total_amount": 41000,
+    "status": "Pending",
+    "created_at": "2026-04-09T11:04:50.742Z"
+  }
+]

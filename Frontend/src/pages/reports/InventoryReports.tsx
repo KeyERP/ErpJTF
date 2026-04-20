@@ -253,7 +253,7 @@ const InventoryReports: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                     <div className="h-[350px]">
                         <p className={`text-sm font-bold mb-4 opacity-70 ${theme.textPrimary}`}>Valuation by Warehouse</p>
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <BarChart data={getValuationByWarehouse()}>
                                 <defs>
                                     <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
@@ -306,7 +306,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Fast Moving Items</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <BarChart data={fastMoving} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
@@ -328,7 +328,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Slow Moving Items</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <BarChart data={slowMoving} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
@@ -353,7 +353,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Customer-wise Issuance</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <PieChart>
                                 <Pie
                                     data={customerData}
@@ -364,6 +364,7 @@ const InventoryReports: React.FC = () => {
                                     fill="#8884d8"
                                     paddingAngle={5}
                                     dataKey="value"
+                                    nameKey="label"
                                 >
                                     {customerData.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -383,7 +384,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Location-wise Issuance</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                             <PieChart>
                                 <Pie
                                     data={locationData}
@@ -394,6 +395,7 @@ const InventoryReports: React.FC = () => {
                                     fill="#8884d8"
                                     paddingAngle={5}
                                     dataKey="value"
+                                    nameKey="label"
                                 >
                                     {locationData.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[(index + 2) % COLORS.length]} />
@@ -438,9 +440,9 @@ const InventoryReports: React.FC = () => {
                                     <td className={`px-6 py-4 ${theme.textPrimary}`}>{row.item_name}</td>
                                     <td className="px-6 py-4">
                                         <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-all
-                                            ${row.transaction_type === 'GRN' ? 'bg-emerald-500/10 text-emerald-500' : 
-                                              row.transaction_type === 'ISSUE' ? 'bg-blue-500/10 text-blue-500' : 
-                                              'bg-amber-500/10 text-amber-500'}`}
+                                            ${row.transaction_type === 'GRN' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-500 dark:border-emerald-500/20' : 
+                                              row.transaction_type === 'ISSUE' ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-500 dark:border-blue-500/20' : 
+                                              'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-500 dark:border-amber-500/20'}`}
                                         >
                                             {row.transaction_type}
                                         </span>

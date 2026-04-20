@@ -24,6 +24,7 @@ const IssueCreate: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [customers, setCustomers] = useState<any[]>([]);
     const [pickingStrategy, setPickingStrategy] = useState('FIFO');
 
 
@@ -44,13 +45,15 @@ const IssueCreate: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [whRes, stockRes] = await Promise.all([
+                const [whRes, stockRes, custRes] = await Promise.all([
                     authenticatedFetch('/api/master/warehouses'),
                     authenticatedFetch('/api/master/stock-items'),
+                    authenticatedFetch('/api/master/customers'),
                 ]);
 
                 if (whRes.ok) setWarehouses(await whRes.json().then(d => Array.isArray(d) ? d : d.data || []));
                 if (stockRes.ok) setStockItems(await stockRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+                if (custRes.ok) setCustomers(await custRes.json().then(d => Array.isArray(d) ? d : d.data || []));
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -245,6 +248,19 @@ const IssueCreate: React.FC = () => {
                         className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`}
                     />
                 </div>
+                {formData.issue_type === 'SALES' && (
+                    <div>
+                        <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Customer <span className="text-red-500">*</span></label>
+                        <select
+                            value={formData.to_customer_id}
+                            onChange={e => setFormData({ ...formData, to_customer_id: e.target.value })}
+                            className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Customer</option>
+                            {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+                        </select>
+                    </div>
+                )}
                 <div>
                     <label className={`block text-xs font-semibold uppercase mb-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Advanced Picking Strategy</label>
                     <div className="flex gap-2">
