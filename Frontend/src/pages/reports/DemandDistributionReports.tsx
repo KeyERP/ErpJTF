@@ -8,6 +8,7 @@ import {
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addStandardHeader } from '@/utils/pdfHeader';
+import { authenticatedFetch } from '../../utils/api';
 
 const TABS = [
     { id: 'mrp', label: 'Material Requirement Planning (MRP)' },
@@ -25,20 +26,19 @@ const DemandDistributionReports: React.FC = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 8;
 
-    const fetchData = useCallback(() => {
+    const fetchData = useCallback(async () => {
         setIsLoading(true);
-        const url = `http://localhost:8000/api/reports/demand_distribution/${activeTab}`;
-        
-        fetch(url)
-            .then(res => res.json())
-            .then(result => {
+        try {
+            const res = await authenticatedFetch(`/api/reports/demand_distribution/${activeTab}`);
+            if (res.ok) {
+                const result = await res.json();
                 setData(result.data || []);
-                setIsLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setIsLoading(false);
-            });
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+        }
     }, [activeTab]);
 
     useEffect(() => {
@@ -213,7 +213,7 @@ const DemandDistributionReports: React.FC = () => {
                         </div>
                     </div>
                     <div className="h-96">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={data.slice(0, 10)}>
                                 <XAxis dataKey="item_code" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
@@ -230,7 +230,7 @@ const DemandDistributionReports: React.FC = () => {
                     <h3 className={`text-2xl font-black tracking-tighter uppercase mb-2 ${theme.textPrimary}`}>Stock Mix</h3>
                     <p className={`text-xs ${theme.textSecondary} font-bold opacity-50 mb-10`}>FG vs Raw Material Arrangement Ratio</p>
                     <div className="h-64">
-                         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <PieChart>
                                 <Pie 
                                     data={[

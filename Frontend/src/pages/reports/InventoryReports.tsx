@@ -253,7 +253,7 @@ const InventoryReports: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                     <div className="h-[350px]">
                         <p className={`text-sm font-bold mb-4 opacity-70 ${theme.textPrimary}`}>Valuation by Warehouse</p>
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={getValuationByWarehouse()}>
                                 <defs>
                                     <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
@@ -306,7 +306,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Fast Moving Items</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={fastMoving} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
@@ -328,7 +328,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Slow Moving Items</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={slowMoving} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
@@ -353,7 +353,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Customer-wise Issuance</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <PieChart>
                                 <Pie
                                     data={customerData}
@@ -384,7 +384,7 @@ const InventoryReports: React.FC = () => {
                         <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Location-wise Issuance</h3>
                     </div>
                     <div className="h-[300px]">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <PieChart>
                                 <Pie
                                     data={locationData}

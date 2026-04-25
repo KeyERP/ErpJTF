@@ -4,6 +4,7 @@ import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/f
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
+import { authenticatedFetch } from '../../utils/api';
 
 const SupplyReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -12,11 +13,18 @@ const SupplyReports: React.FC = () => {
     const [data, setData] = useState<any[]>([]);
 
     useEffect(() => {
-        // Fetch Supply Data
-        fetch('http://localhost:8000/api/reports/supply/activity')
-            .then(res => res.json())
-            .then(data => setData(data.data || []))
-            .catch(err => console.error(err));
+        const fetchSupplyData = async () => {
+            try {
+                const res = await authenticatedFetch('/api/reports/supply/activity');
+                if (res.ok) {
+                    const json = await res.json();
+                    setData(json.data || []);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchSupplyData();
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {
@@ -107,7 +115,7 @@ const SupplyReports: React.FC = () => {
                     </div>
                 </div>
                 <div className="h-96">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                         <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="supplier_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} dy={10} />
                             <YAxis 

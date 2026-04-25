@@ -47,6 +47,14 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         );
     };
 
+    const handleSelectAll = () => {
+        setSelectedColumns(columns.map((col) => col.field));
+    };
+
+    const handleDeselectAll = () => {
+        setSelectedColumns([]);
+    };
+
     const handlePrint = async () => {
         const orientation = selectedColumns.length > 5 ? 'landscape' : 'portrait';
         const doc = new jsPDF({ orientation });
@@ -123,11 +131,33 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
                 }
             }}
         >
-            <DialogTitle sx={{ color: colors.grey[100] }}>
-                Select Columns to Print
+            <DialogTitle sx={{ color: colors.grey[100], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="h6">Select Columns to Print</Typography>
             </DialogTitle>
             <DialogContent className="custom-scrollbar" sx={{ overflowY: 'auto', maxHeight: '400px' }}>
-                <Box display="flex" flexDirection="column" gap={1} mt={1}>
+                <Box display="flex" justifyContent="space-between" mb={2} mt={1}>
+                    <Button 
+                        size="small" 
+                        onClick={handleSelectAll}
+                        sx={{ 
+                            color: colors.greenAccent[400],
+                            '&:hover': { backgroundColor: 'rgba(76, 175, 80, 0.1)' }
+                        }}
+                    >
+                        Select All
+                    </Button>
+                    <Button 
+                        size="small" 
+                        onClick={handleDeselectAll}
+                        sx={{ 
+                            color: colors.redAccent[400],
+                            '&:hover': { backgroundColor: 'rgba(244, 67, 54, 0.1)' }
+                        }}
+                    >
+                        Deselect All
+                    </Button>
+                </Box>
+                <Box display="flex" flexDirection="column" gap={1}>
                     {columns.map((col) => (
                         <FormControlLabel
                             key={col.field}

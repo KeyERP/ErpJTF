@@ -16,6 +16,7 @@ interface DOItem {
     quantity: number;
     uom: string;
     invoice_item_id?: number; // linked invoice line
+    balance_order_item_id?: number; // linked balance order line
     pending_qty?: number;     // for UI validation
 }
 
@@ -35,6 +36,7 @@ const DeliveryOrder: React.FC = () => {
     const [savedDoId, setSavedDoId] = useState<number | string | null>(null);
     const [invoices, setInvoices] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
+    const [balanceOrders, setBalanceOrders] = useState<any[]>([]);
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
 
 
@@ -43,6 +45,7 @@ const DeliveryOrder: React.FC = () => {
         warehouse_id: '' as string | number,
         invoice_id: '' as string | number,
         dispatch_note_id: '' as string | number,
+        balance_order_id: '' as string | number,
         do_date: new Date().toISOString().split('T')[0],
         do_number: '',
         ref_number: '',
@@ -72,6 +75,8 @@ const DeliveryOrder: React.FC = () => {
                 if (whRes.ok) setWarehouses((await whRes.json()).data || []);
                 if (invRes.ok) setInvoices((await invRes.json()).data || []);
                 if (dnRes.ok) setDispatchNotes((await dnRes.json()).data || []);
+                const boRes = await authenticatedFetch('/api/sales/balance-orders');
+                if (boRes.ok) setBalanceOrders((await boRes.json()).data || []);
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -139,11 +144,43 @@ const DeliveryOrder: React.FC = () => {
         }
     };
 
+    // Load from Balance Order
+    const loadBOData = async (boId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/balance-orders/pending/${boId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFormData(prev => ({
+                    ...prev,
+                    invoice_id: data.invoice_id || '',
+                    dispatch_note_id: '',
+                    balance_order_id: data.id,
+                    ref_number: `BO: ${data.bo_number}`
+                }));
+
+                const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    quantity: it.pending_qty,
+                    uom: it.uom,
+                    balance_order_item_id: it.id,
+                    pending_qty: it.pending_qty
+                }));
+                setItems(pendingItems);
+                toast.success("Loaded pending items from Balance Order");
+            }
+        } catch (err) {
+            toast.error("Failed to load balance order items");
+        }
+    };
+
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');
         const dnId = searchParams.get('dn_id');
+        const boId = searchParams.get('bo_id');
         if (invoiceId) loadInvoiceData(invoiceId);
         else if (dnId) loadDNData(dnId);
+        else if (boId) loadBOData(boId);
     }, [searchParams]);
 
     const handleItemChange = (index: number, field: keyof DOItem, value: any) => {
@@ -310,6 +347,16 @@ const DeliveryOrder: React.FC = () => {
                                 <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
                             ))}
                         </select>
+                        <select
+                            value={String(formData.balance_order_id)}
+                            onChange={e => e.target.value ? loadBOData(e.target.value) : setFormData({ ...formData, balance_order_id: '' })}
+                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Balance Order</option>
+                            {balanceOrders.map(bo => (
+                                <option key={bo.id} value={bo.id}>{bo.bo_number} (BO)</option>
+                            ))}
+                        </select>
                     </div>
                 </div>
                 <div>
@@ -317,8 +364,8 @@ const DeliveryOrder: React.FC = () => {
                     <select
                         value={String(formData.customer_id)}
                         onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
-                        disabled={!!formData.invoice_id}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70' : ''}`}
+                        disabled={!!formData.invoice_id || !!formData.balance_order_id}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id || formData.balance_order_id ? 'opacity-70' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
@@ -378,9 +425,9 @@ const DeliveryOrder: React.FC = () => {
                                 <td className="py-2">
                                     <select
                                         value={item.item_id}
-                                        disabled={!!formData.invoice_id}
+                                        disabled={!!formData.invoice_id || !!formData.balance_order_id}
                                         onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id ? 'opacity-70' : ''}`}
+                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id || formData.balance_order_id ? 'opacity-70' : ''}`}
                                     >
 
                                         <option value="">Select Item</option>
@@ -415,7 +462,7 @@ const DeliveryOrder: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2 text-center">
-                                    {!formData.invoice_id && (
+                                    {(!formData.invoice_id && !formData.balance_order_id) && (
                                         <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
                                             <FiTrash2 />
                                         </button>
@@ -425,7 +472,7 @@ const DeliveryOrder: React.FC = () => {
                         ))}
                     </tbody>
                 </table>
-                {!formData.invoice_id && (
+                {(!formData.invoice_id && !formData.balance_order_id) && (
                     <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
                         <FiPlus /> Add Item
                     </button>

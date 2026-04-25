@@ -18,7 +18,7 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData, isDark: bo
 
     // 1. Add Logo
     try {
-        const logoUrl = '/IT_logo.png';
+        const logoUrl = data.docType === 'Credit Note' ? '/credit_note_logo.png' : '/IT_logo.png';
         const img = new Image();
         img.src = logoUrl;
         await new Promise((resolve) => {
