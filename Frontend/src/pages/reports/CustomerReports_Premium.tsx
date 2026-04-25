@@ -254,7 +254,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-                                <Bar dataKey="total_spent" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}

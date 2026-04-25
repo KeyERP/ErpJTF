@@ -22,6 +22,28 @@ const columns = [
   { id: 'customer_credit_limit', label: 'Credit Limit', type: 'number' as const },
   { id: 'customer_credit_period', label: 'Credit Period', type: 'string' as const },
   { id: 'customer_status', label: 'Status', type: 'number' as const, required: true },
+  {
+    id: 'distributor_action',
+    label: 'Distributor Status',
+    render: (val: any, row: any) => {
+      const isDist = row.is_distributor === 1;
+      return (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent('toggle-distributor', { detail: row }));
+          }}
+          className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${
+            isDist 
+              ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20' 
+              : 'bg-slate-500/10 text-slate-500 hover:bg-blue-500 hover:text-white'
+          }`}
+        >
+          {isDist ? 'Is Distributor' : 'Assign Distributor'}
+        </button>
+      );
+    }
+  },
 ];
 
 const Customer: React.FC = () => {
@@ -29,6 +51,32 @@ const Customer: React.FC = () => {
   const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const handleToggleDistributor = async (customer: any) => {
+    try {
+      setLoading(true);
+      const res = await authenticatedFetch(`/api/distribution/assign/${customer.id}`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        toast.success(`${customer.customer_name} is now a distributor!`);
+        fetchCustomers();
+      } else {
+        const data = await res.json();
+        throw new Error(data.message || 'Failed to assign');
+      }
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const handler = (e: any) => handleToggleDistributor(e.detail);
+    window.addEventListener('toggle-distributor', handler);
+    return () => window.removeEventListener('toggle-distributor', handler);
+  }, [rows]);
 
   const fetchCustomers = async () => {
     setLoading(true);

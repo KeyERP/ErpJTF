@@ -303,6 +303,7 @@ const Sidebar: React.FC = () => {
                           { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiList },
                           { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList },
                           { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw },
+                          { to: "/distribution", label: "Distribution MGMT", icon: FiTruck },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink
