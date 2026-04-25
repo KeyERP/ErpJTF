@@ -56,6 +56,14 @@ const DeliveryOrderController = {
                             [item.quantity, item.dispatch_note_item_id]
                         );
                     }
+                    
+                    // b3) If linked to a balance order, update delivered quantity
+                    if (item.balance_order_item_id) {
+                        await connection.query(
+                            "UPDATE balance_order_items SET delivered_qty = delivered_qty + ? WHERE id = ?",
+                            [item.quantity, item.balance_order_item_id]
+                        );
+                    }
 
                     // c) Record Stock Movement (Stock Out)
                     // If created from Dispatch Note, stock was already moved OUT during DN creation. 
@@ -159,6 +167,25 @@ const DeliveryOrderController = {
                 await connection.query(
                     "UPDATE dispatch_notes SET status = ? WHERE id = ?",
                     [dnNewStatus, doData.dispatch_note_id]
+                );
+            }
+
+            // 5. Update Balance Order Status if linked
+            if (doData.balance_order_id) {
+                const [boRemaining] = await connection.query(
+                    "SELECT SUM(quantity - delivered_qty) as total_pending FROM balance_order_items WHERE balance_order_id = ?",
+                    [doData.balance_order_id]
+                );
+
+                const boTotalPending = boRemaining[0].total_pending || 0;
+                let boNewStatus = 'Partial';
+                if (boTotalPending <= 0) {
+                    boNewStatus = 'Fulfilled';
+                }
+
+                await connection.query(
+                    "UPDATE balance_orders SET status = ? WHERE id = ?",
+                    [boNewStatus, doData.balance_order_id]
                 );
             }
 

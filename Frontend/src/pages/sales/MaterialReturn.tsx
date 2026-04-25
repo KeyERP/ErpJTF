@@ -25,6 +25,7 @@ const MaterialReturn: React.FC = () => {
     const [customers, setCustomers] = useState<any[]>([]);
     const [savedId, setSavedId] = useState<number | string | null>(null);
     const [viewerOpen, setViewerOpen] = useState(false);
+    const [warehouses, setWarehouses] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
@@ -32,6 +33,7 @@ const MaterialReturn: React.FC = () => {
         do_id: '' as string | number,
         return_date: new Date().toISOString().split('T')[0],
         return_number: '',
+        warehouse_id: '' as string | number,
         remarks: ''
     });
 
@@ -40,6 +42,9 @@ const MaterialReturn: React.FC = () => {
     useEffect(() => {
         authenticatedFetch('/api/master/customers').then(res => res.json()).then(data => {
             setCustomers(Array.isArray(data) ? data : data.data || []);
+        });
+        authenticatedFetch('/api/master/warehouses').then(res => res.json()).then(data => {
+            setWarehouses(data.data || []);
         });
     }, []);
 
@@ -125,6 +130,17 @@ const MaterialReturn: React.FC = () => {
                 <div>
                     <label className="block text-sm font-medium mb-1">Return Date</label>
                     <input type="date" value={formData.return_date} onChange={e => setFormData({ ...formData, return_date: e.target.value })} className="w-full p-2 border rounded-lg dark:bg-gray-800" />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium mb-1">Return To Location</label>
+                    <select 
+                        value={String(formData.warehouse_id)} 
+                        onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })} 
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value="">Select Warehouse</option>
+                        {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
+                    </select>
                 </div>
                 <div>
                     <label className="block text-sm font-medium mb-1">Remarks</label>

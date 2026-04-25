@@ -405,15 +405,18 @@ const InvoiceCreate: React.FC = () => {
         doc.setFontSize(10);
         doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
         doc.text(`Date: ${formData.invoice_date}`, 14, startY + 5);
+        doc.setFont("helvetica", "bold");
         doc.text(`Invoice #:${formData.invoice_number || 'NEW'}`, 14, startY + 10);
+        doc.setFont("helvetica", "normal");
 
         if (formData.invoice_type === 'Tax Invoice') {
             doc.text(`TIN: ${cust?.tin_number || 'N/A'}`, 14, startY + 15);
             doc.text(`Place of Supply: ${formData.place_of_supply || 'N/A'}`, 100, startY + 15);
         }
 
-        const tableColumn = ["Item", "Qty", "Unit", "Price", "Disc %", "Total"];
-        const tableRows = items.filter(i => i.item_id).map(item => [
+        const tableColumn = ["#", "Item", "Qty", "Unit", "Price", "Disc %", "Total"];
+        const tableRows = items.filter(i => i.item_id).map((item, index) => [
+            index + 1,
             item.item_name,
             item.quantity,
             item.uom,
@@ -432,23 +435,27 @@ const InvoiceCreate: React.FC = () => {
         });
 
         const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);
-        doc.text(`Subtotal: ${subTotal.toFixed(2)}`, 14, finalY + 10);
-        doc.text(`Discount: ${globalDiscount.toFixed(2)}`, 14, finalY + 15);
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const rightMargin = 14;
+        const alignX = pageWidth - rightMargin;
+
+        doc.text(`Subtotal: ${subTotal.toFixed(2)}`, alignX, finalY + 10, { align: 'right' });
+        doc.text(`Discount: ${globalDiscount.toFixed(2)}`, alignX, finalY + 15, { align: 'right' });
         if (formData.include_vat) {
-            doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, 14, finalY + 20);
+            doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, alignX, finalY + 20, { align: 'right' });
         }
 
         let currentY = finalY + 25;
         appliedTaxes.forEach(tax => {
             const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${amt.toFixed(2)}`, 14, currentY);
+            doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${amt.toFixed(2)}`, alignX, currentY, { align: 'right' });
             currentY += 5;
         });
 
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(33, 150, 243);
-        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, currentY + 5);
+        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, alignX, currentY + 5, { align: 'right' });
         doc.setTextColor(0, 0, 0);
 
         // Amount in words
@@ -480,7 +487,10 @@ const InvoiceCreate: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>{formData.invoice_type || 'Create'} Invoice</h1>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>
+                        {formData.invoice_type || 'Create'} Invoice 
+                        {formData.invoice_number && <span className="ml-2 opacity-50 font-black">#{formData.invoice_number}</span>}
+                    </h1>
                 </div>
                 <div className="flex gap-2">
                     {formData.status === 1 && (
@@ -646,6 +656,7 @@ const InvoiceCreate: React.FC = () => {
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
+                            <th className="py-2 w-12">#</th>
                             <th className="py-2 min-w-[200px]">Item</th>
                             <th className="py-2 w-24">Qty</th>
                             <th className="py-2 w-24">Unit</th>
@@ -658,6 +669,9 @@ const InvoiceCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+                                <td className={`py-2 text-sm font-bold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                    {index + 1}
+                                </td>
                                 <td className="py-2">
                                     <select
                                         value={item.item_id}
@@ -808,8 +822,8 @@ const InvoiceCreate: React.FC = () => {
                         </div>
                     )}
 
-                    <div className={`border-t pt-3 flex justify-between text-xl font-bold ${isDark ? 'border-gray-700 text-blue-400' : 'border-gray-200 text-blue-600'}`}>
-                        <span>Grand Total:</span>
+                    <div className={`border-t pt-3 flex justify-end gap-10 text-xl font-bold ${isDark ? 'border-gray-700 text-blue-400' : 'border-gray-200 text-blue-600'}`}>
+                        <span className="opacity-70">Grand Total:</span>
                         <span>{grandTotal.toFixed(2)}</span>
                     </div>
 
