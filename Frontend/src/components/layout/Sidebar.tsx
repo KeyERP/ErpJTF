@@ -498,7 +498,6 @@ const Sidebar: React.FC = () => {
                         className="ml-6 mt-1 space-y-1 overflow-hidden"
                       >
                         {[
-                          { to: "/production-planning", label: "Dashboard", icon: FiGrid },
                           { to: "/production/job-orders", label: "Job Orders", icon: FiList },
                           { to: "/production/material-requests", label: "Material Requests", icon: FiArchive },
                           { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut },

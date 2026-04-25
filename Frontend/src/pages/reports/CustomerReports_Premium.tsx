@@ -5,6 +5,7 @@ import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
+import { authenticatedFetch } from '../../utils/api';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -25,22 +26,23 @@ const CustomerReports: React.FC = () => {
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const fetchData = () => {
+    const fetchData = async () => {
         setIsLoading(true);
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?`;
-        if (startDate) url += `startDate=${startDate}&`;
-        if (endDate) url += `endDate=${endDate}`;
-
-        fetch(url)
-            .then(res => res.json())
-            .then(result => {
+        try {
+            const query = new URLSearchParams();
+            if (startDate) query.append('startDate', startDate);
+            if (endDate) query.append('endDate', endDate);
+            
+            const res = await authenticatedFetch(`/api/reports/customer/${activeTab}?${query.toString()}`);
+            if (res.ok) {
+                const result = await res.json();
                 setData(result.data || []);
-                setIsLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setIsLoading(false);
-            });
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -48,10 +50,10 @@ const CustomerReports: React.FC = () => {
     }, [activeTab, startDate, endDate]);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?format=${format}`;
-        if (startDate) url += `&startDate=${startDate}`;
-        if (endDate) url += `&endDate=${endDate}`;
-        window.open(url, '_blank');
+        const queryParams = new URLSearchParams({ format });
+        if (startDate) queryParams.set('startDate', startDate);
+        if (endDate) queryParams.set('endDate', endDate);
+        window.open(`http://localhost:8000/api/reports/customer/${activeTab}?${queryParams.toString()}`, '_blank');
     };
 
     const applyDateFilter = (type: 'daily' | 'weekly' | 'monthly' | 'annually') => {
@@ -239,7 +241,7 @@ const CustomerReports: React.FC = () => {
                         </div>
                     </div>
                     <div className="h-[450px] w-full">
-                        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={data} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
                                 <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val/1000}k`} />
                                 <YAxis dataKey="customer_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
@@ -254,7 +256,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-                                <Bar dataKey="total_spent" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
