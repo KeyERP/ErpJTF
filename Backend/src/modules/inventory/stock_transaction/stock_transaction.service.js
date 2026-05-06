@@ -6,8 +6,9 @@ class StockTransactionService {
     /**
      * Process a stock transaction: log it and update the balance.
      * @param {Object} data - { txn_type, item_id, from_warehouse_id, to_warehouse_id, from_location_id, to_location_id, quantity, lot_number, serial_number, reference_doc_type, reference_doc_id, created_by }
+     * @param {Object} options - { connection }
      */
-    async createTransaction(data) {
+    async createTransaction(data, options = {}) {
         const {
             txn_type,
             item_id,
@@ -38,7 +39,7 @@ class StockTransactionService {
             reference_doc_id,
             created_by,
             txn_date: new Date()
-        });
+        }, options);
 
         // 2. Update Balances
         // Subtract from source
@@ -51,7 +52,7 @@ class StockTransactionService {
                 lot_number,
                 serial_number,
                 operation: 'subtract'
-            });
+            }, options);
         }
 
         // Add to destination
@@ -64,11 +65,11 @@ class StockTransactionService {
                 lot_number,
                 serial_number,
                 operation: 'add'
-            });
+            }, options);
         }
     }
 
-    async _updateBalance({ warehouse_id, location_id, item_id, quantity, lot_number, serial_number, operation }) {
+    async _updateBalance({ warehouse_id, location_id, item_id, quantity, lot_number, serial_number, operation }, options = {}) {
         // Build query criteria for advanced tracking
         const criteria = { 
             warehouse_id, 
@@ -78,14 +79,14 @@ class StockTransactionService {
             serial_number: serial_number || null
         };
 
-        const balance = await stockBalanceModel.findOne(criteria);
+        const balance = await stockBalanceModel.findOne(criteria, options);
 
         if (balance) {
             const currentQty = parseFloat(balance.qty_on_hand) || 0;
             const change = parseFloat(quantity);
             const newQty = operation === 'add' ? currentQty + change : currentQty - change;
 
-            await stockBalanceModel.update(balance.id, { qty_on_hand: newQty });
+            await stockBalanceModel.update(balance.id, { qty_on_hand: newQty }, options);
         } else {
             if (operation === 'subtract') {
                 throw new Error(`Insufficient stock for Item ${item_id} at Warehouse ${warehouse_id} (Lot: ${lot_number || 'N/A'})`);
@@ -95,7 +96,7 @@ class StockTransactionService {
                 ...criteria,
                 qty_on_hand: quantity,
                 qty_reserved: 0
-            });
+            }, options);
         }
     }
 }

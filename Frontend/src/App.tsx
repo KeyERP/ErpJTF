@@ -32,6 +32,9 @@ import PriceRules from './pages/crm/PriceRules';
 
 import SupplierCatalog from './pages/srm/SupplierCatalog';
 import SupplierOffers from './pages/srm/SupplierOffers';
+import AdminSrm from './pages/srm/AdminSrm';
+import PurchaseOrderList from './pages/srm/PurchaseOrderList';
+import PurchaseOrderCreate from './pages/srm/PurchaseOrderCreate';
 
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
@@ -146,6 +149,9 @@ const App: React.FC = () => {
               <Route path="/crm/price-rules" element={<PriceRules />} />
               <Route path="/srm/catalog" element={<SupplierCatalog />} />
               <Route path="/srm/offers" element={<SupplierOffers />} />
+              <Route path="/srm/management" element={<RequireAdmin><AdminSrm /></RequireAdmin>} />
+              <Route path="/srm/pos" element={<RequireAdmin><PurchaseOrderList /></RequireAdmin>} />
+              <Route path="/srm/pos/create" element={<RequireAdmin><PurchaseOrderCreate /></RequireAdmin>} />
               <Route path="/inventory/balances" element={<StockBalanceList />} />
               <Route path="/inventory/grn" element={<GRN />} />
               <Route path="/inventory/grn/create" element={<GRNCreate />} />
