@@ -106,7 +106,17 @@ const MaterialReturnController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
-            const [returns] = await db.query("SELECT * FROM material_returns WHERE id = ?", [id]);
+            const [returns] = await db.query(`
+                SELECT r.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel
+                FROM material_returns r
+                LEFT JOIN invoice i ON r.invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE r.id = ?
+            `, [id]);
+            
             if (returns.length === 0) {
                 return res.status(404).json({ message: "Material Return not found" });
             }

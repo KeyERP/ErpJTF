@@ -218,7 +218,17 @@ const DeliveryOrderController = {
         try {
             const { id } = req.params;
 
-            const [orders] = await db.query("SELECT * FROM delivery_orders WHERE id = ?", [id]);
+            const [orders] = await db.query(`
+                SELECT d.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel
+                FROM delivery_orders d
+                LEFT JOIN invoice i ON d.invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE d.id = ?
+            `, [id]);
+            
             if (orders.length === 0) {
                 return res.status(404).json({ message: "Delivery Order not found" });
             }
@@ -226,7 +236,7 @@ const DeliveryOrderController = {
 
             // Fetch items with names
             const [items] = await db.query(`
-                SELECT d.*, s.description as item_name 
+                SELECT d.*, s.description as item_name, s.stock_number 
                 FROM delivery_order_items_detail d
                 LEFT JOIN stock_items s ON d.item_id = s.id
                 WHERE d.delivery_order_id = ?

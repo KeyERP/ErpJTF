@@ -348,7 +348,16 @@ const InvoiceController = {
         try {
             const { id } = req.params;
 
-            const [invoices] = await db.query("SELECT * FROM invoice WHERE id = ?", [id]);
+            const [invoices] = await db.query(`
+                SELECT i.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel
+                FROM invoice i
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE i.id = ?
+            `, [id]);
+            
             if (invoices.length === 0) {
                 return res.status(404).json({ message: "Invoice not found" });
             }

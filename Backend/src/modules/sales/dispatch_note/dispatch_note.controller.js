@@ -57,11 +57,24 @@ const DispatchNoteController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
-            const [notes] = await db.query("SELECT * FROM dispatch_notes WHERE id = ?", [id]);
+            const [notes] = await db.query(`
+                SELECT dn.*, w.warehouse_name, w.description as warehouse_location,
+                       e.employee_fullname as employee_name, e.employee_mobile_number as employee_phone
+                FROM dispatch_notes dn
+                LEFT JOIN warehouses w ON dn.warehouse_id = w.id
+                LEFT JOIN employees e ON dn.employee_id = e.id
+                WHERE dn.id = ?
+            `, [id]);
+            
             if (notes.length === 0) {
                 return res.status(404).json({ message: "Dispatch Note not found" });
             }
             const note = notes[0];
+            
+            // Map warehouse/employee info to customer fields for PDF uniformity
+            note.customer_name = note.employee_name || note.warehouse_name;
+            note.customer_address = note.warehouse_location;
+            note.customer_tel = note.employee_phone;
 
             const [items] = await db.query(`
                 SELECT d.*, s.description as item_name, (d.quantity - d.delivered_qty) as pending_qty

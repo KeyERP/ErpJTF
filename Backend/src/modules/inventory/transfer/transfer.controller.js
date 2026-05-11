@@ -124,8 +124,25 @@ exports.getAllTransfers = async (req, res) => {
 exports.getTransferById = async (req, res) => {
     try {
         const { id } = req.params;
-        const transfer = await transferModel.findById(id);
-        if (!transfer) return res.status(404).json({ error: "Transfer not found" });
+        const [transfers] = await db.query(`
+            SELECT t.*, 
+                   fw.warehouse_name as from_warehouse_name, fw.description as from_warehouse_location,
+                   tw.warehouse_name as to_warehouse_name, tw.description as to_warehouse_location
+            FROM stock_transfers t
+            LEFT JOIN warehouses fw ON t.from_warehouse_id = fw.id
+            LEFT JOIN warehouses tw ON t.to_warehouse_id = tw.id
+            WHERE t.id = ?
+        `, [id]);
+        
+        if (transfers.length === 0) return res.status(404).json({ error: "Transfer not found" });
+        const transfer = transfers[0];
+        
+        // Map to uniform fields for PDF
+        transfer.supplier_name = transfer.from_warehouse_name;
+        transfer.supplier_address = transfer.from_warehouse_location;
+        
+        transfer.customer_name = transfer.to_warehouse_name;
+        transfer.customer_address = transfer.to_warehouse_location;
 
         const [items] = await db.query(`
             SELECT ti.*, s.description as item_name 

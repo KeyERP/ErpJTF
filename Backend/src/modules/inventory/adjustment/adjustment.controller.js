@@ -99,8 +99,19 @@ exports.getAllAdjustments = async (req, res) => {
 exports.getAdjustmentById = async (req, res) => {
     try {
         const { id } = req.params;
-        const adjustment = await adjustmentModel.findById(id);
-        if (!adjustment) return res.status(404).json({ error: "Adjustment not found" });
+        const [adjustments] = await db.query(`
+            SELECT a.*, w.warehouse_name, w.description as warehouse_location
+            FROM stock_adjustments a
+            LEFT JOIN warehouses w ON a.warehouse_id = w.id
+            WHERE a.id = ?
+        `, [id]);
+        
+        if (adjustments.length === 0) return res.status(404).json({ error: "Adjustment not found" });
+        const adjustment = adjustments[0];
+        
+        // Map to uniform fields
+        adjustment.customer_name = adjustment.warehouse_name;
+        adjustment.customer_address = adjustment.warehouse_location;
 
         const [items] = await db.query(`
             SELECT ai.*, s.description as item_name 
