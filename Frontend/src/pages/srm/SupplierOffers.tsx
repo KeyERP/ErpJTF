@@ -16,20 +16,20 @@ const SupplierOffers: React.FC = () => {
     const { currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
 
-    const [offers, setOffers] = useState<any[]>([]);
+    const [requests, setRequests] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchOffers();
+        fetchRequests();
     }, []);
 
-    const fetchOffers = async () => {
+    const fetchRequests = async () => {
         setLoading(true);
         try {
-            const data = await srmService.getMyOffers();
-            setOffers(data);
+            const data = await srmService.getRequests();
+            setRequests(data);
         } catch (err: any) {
-            toast.error("Failed to load your offers");
+            toast.error("Failed to load your requests");
         } finally {
             setLoading(false);
         }
@@ -38,8 +38,9 @@ const SupplierOffers: React.FC = () => {
     const getStatusColor = (status: string) => {
         switch (status?.toLowerCase()) {
             case 'pending': return 'bg-amber-500/10 text-amber-500 border-amber-500/20';
-            case 'approved': return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
+            case 'approved': return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
             case 'rejected': return 'bg-rose-500/10 text-rose-500 border-rose-500/20';
+            case 'converted': return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
             default: return 'bg-slate-500/10 text-slate-500 border-slate-500/20';
         }
     };
@@ -49,6 +50,7 @@ const SupplierOffers: React.FC = () => {
             case 'pending': return <FiClock />;
             case 'approved': return <FiCheckCircle />;
             case 'rejected': return <FiXCircle />;
+            case 'converted': return <FiCheckCircle />;
             default: return <FiFileText />;
         }
     };
@@ -66,14 +68,14 @@ const SupplierOffers: React.FC = () => {
                         <div key={i} className={`h-24 rounded-3xl animate-pulse ${isDark ? 'bg-gray-800' : 'bg-gray-200'}`} />
                     ))}
                 </div>
-            ) : offers.length > 0 ? (
+            ) : requests.length > 0 ? (
                 <div className="grid grid-cols-1 gap-6">
-                    {offers.map((offer, index) => (
+                    {requests.map((request, index) => (
                         <motion.div
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            key={offer.id}
+                            key={request.id}
                             className={`p-6 rounded-[2rem] border transition-all hover:shadow-xl ${isDark ? 'bg-gray-800/40 border-slate-700/50' : 'bg-white border-slate-100 shadow-sm'}`}
                         >
                             <div className="flex flex-col md:flex-row justify-between gap-6">
@@ -83,15 +85,15 @@ const SupplierOffers: React.FC = () => {
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-3 mb-1">
-                                            <h3 className={`text-lg font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Offer #{offer.id.toString().slice(-6)}</h3>
-                                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border flex items-center gap-1.5 ${getStatusColor(offer.status)}`}>
-                                                {getStatusIcon(offer.status)}
-                                                {offer.status}
+                                            <h3 className={`text-lg font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Request {request.request_number}</h3>
+                                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border flex items-center gap-1.5 ${getStatusColor(request.status)}`}>
+                                                {getStatusIcon(request.status)}
+                                                {request.status}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-4 text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                            <span className="flex items-center gap-1"><FiCalendar /> {new Date(offer.created_at).toLocaleDateString()}</span>
-                                            <span className="flex items-center gap-1"><FiPackage /> {offer.items?.length || 0} Items</span>
+                                            <span className="flex items-center gap-1"><FiCalendar /> {new Date(request.created_at).toLocaleDateString()}</span>
+                                            <span className="flex items-center gap-1"><FiPackage /> {request.items?.length || 0} Items</span>
                                         </div>
                                     </div>
                                 </div>
@@ -99,7 +101,7 @@ const SupplierOffers: React.FC = () => {
                                 <div className="flex items-center gap-8 px-6 border-l border-dashed border-slate-700/30">
                                     <div className="text-right">
                                         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Total Valuation</span>
-                                        <span className={`text-2xl font-black ${isDark ? 'text-white' : 'text-blue-600'}`}>LKR {offer.total_amount?.toLocaleString()}</span>
+                                        <span className={`text-2xl font-black ${isDark ? 'text-white' : 'text-blue-600'}`}>LKR {request.total_amount?.toLocaleString()}</span>
                                     </div>
                                     <button className={`p-4 rounded-2xl transition-all active:scale-95 ${isDark ? 'bg-slate-700/50 text-slate-400 hover:text-white' : 'bg-slate-50 text-slate-500 hover:bg-white hover:shadow-md'}`}>
                                         <FiFileText size={20} />
@@ -107,21 +109,21 @@ const SupplierOffers: React.FC = () => {
                                 </div>
                             </div>
 
-                            {offer.notes && (
+                            {request.notes && (
                                 <div className={`mt-6 p-4 rounded-2xl text-xs font-medium italic ${isDark ? 'bg-slate-900/50 text-slate-400' : 'bg-slate-50 text-slate-500'}`}>
-                                    "{offer.notes}"
+                                    "{request.notes}"
                                 </div>
                             )}
 
                             <div className="mt-6 flex flex-wrap gap-2">
-                                {offer.items?.slice(0, 3).map((item: any, idx: number) => (
+                                {request.items?.slice(0, 3).map((item: any, idx: number) => (
                                     <span key={idx} className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-widest uppercase ${isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
                                         {item.description} (x{item.quantity})
                                     </span>
                                 ))}
-                                {offer.items?.length > 3 && (
+                                {request.items?.length > 3 && (
                                     <span className="px-3 py-1.5 rounded-lg text-[9px] font-black tracking-widest uppercase bg-blue-500/10 text-blue-500">
-                                        +{offer.items.length - 3} More
+                                        +{request.items.length - 3} More
                                     </span>
                                 )}
                             </div>

@@ -27,8 +27,22 @@ const NumberingService = {
         // Actually, for simple implementation: Lock table, get max, increment, insert.
 
         // Let's use the provided connection to lock.
-        const tableName = type === 'invoice' ? 'invoice' : 'credit_notes'; // Mapping
-        const fieldName = type === 'invoice' ? 'invoice_number' : 'cn_number';
+        const mapping = {
+            'invoice': { table: 'invoice', field: 'invoice_number' },
+            'credit_note': { table: 'credit_notes', field: 'credit_note_no' },
+            'srm_request': { table: 'srm2_requests', field: 'request_number' },
+            'purchase_order': { table: 'srm2_purchase_orders', field: 'po_number' },
+            'forecast_request': { table: 'forecast_requests', field: 'request_number' },
+            'material_request': { table: 'production_material_requests', field: 'mr_number' },
+            'internal_issue': { table: 'production_internal_issues', field: 'iid_number' },
+            'job_order': { table: 'production_job_orders', field: 'jo_number' },
+            'fgrn': { table: 'production_fgrns', field: 'fgrn_number' },
+            'demand_request': { table: 'dd_requests', field: 'request_number' }
+        };
+
+        const config = mapping[type] || mapping['invoice'];
+        const tableName = config.table;
+        const fieldName = config.field;
 
         const [rows] = await connection.query(
             `SELECT ${fieldName} FROM ${tableName} 

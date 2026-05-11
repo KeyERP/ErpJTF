@@ -32,11 +32,18 @@ import PriceRules from './pages/crm/PriceRules';
 
 import SupplierCatalog from './pages/srm/SupplierCatalog';
 import SupplierOffers from './pages/srm/SupplierOffers';
+import AdminSrm from './pages/srm/AdminSrm';
+import PurchaseOrderList from './pages/srm/PurchaseOrderList';
+import PurchaseOrderCreate from './pages/srm/PurchaseOrderCreate';
 
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
+import ForecastCreate from './pages/demand-forecasting/ForecastCreate';
 import ForecastReview from './pages/demand-forecasting/ForecastReview';
 import ForecastApprovals from './pages/demand-forecasting/ForecastApprovals';
+import DemandRequestList from './pages/demand-distribution/DemandRequestList';
+import DemandRequestCreate from './pages/demand-distribution/DemandRequestCreate';
+import DistributionTracking from './pages/demand-distribution/DistributionTracking';
 import ProductionPlanning from './pages/production-planning';
 import JobOrders from './pages/production/JobOrders';
 import MaterialRequests from './pages/production/MaterialRequests';
@@ -117,8 +124,12 @@ const App: React.FC = () => {
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<DashboardSelector />} />
               <Route path="/demand-forecasting/entry" element={<ForecastEntry />} />
+              <Route path="/demand-forecasting/entry/new" element={<ForecastCreate />} />
               <Route path="/demand-forecasting/review" element={<ForecastReview />} />
               <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />
+              <Route path="/demand-distribution/requests" element={<DemandRequestList />} />
+              <Route path="/demand-distribution/requests/new" element={<DemandRequestCreate />} />
+              <Route path="/demand-distribution/tracking" element={<DistributionTracking />} />
               <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/production/job-orders" element={<JobOrders />} />
               <Route path="/production/material-requests" element={<MaterialRequests />} />
@@ -149,6 +160,9 @@ const App: React.FC = () => {
               <Route path="/crm/price-rules" element={<PriceRules />} />
               <Route path="/srm/catalog" element={<SupplierCatalog />} />
               <Route path="/srm/offers" element={<SupplierOffers />} />
+              <Route path="/srm/management" element={<RequireAdmin><AdminSrm /></RequireAdmin>} />
+              <Route path="/srm/pos" element={<RequireAdmin><PurchaseOrderList /></RequireAdmin>} />
+              <Route path="/srm/pos/create" element={<RequireAdmin><PurchaseOrderCreate /></RequireAdmin>} />
               <Route path="/inventory/balances" element={<StockBalanceList />} />
               <Route path="/inventory/grn" element={<GRN />} />
               <Route path="/inventory/grn/create" element={<GRNCreate />} />

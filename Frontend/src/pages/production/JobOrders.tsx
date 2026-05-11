@@ -70,12 +70,13 @@ const JobOrders: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold">Quantity</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
                                 <th className="px-6 py-4 font-semibold">Created At</th>
+                                <th className="px-6 py-4 font-semibold text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-10 text-center">
+                                    <td colSpan={6} className="px-6 py-10 text-center">
                                         <div className="flex justify-center flex-col items-center gap-2">
                                             <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                                             <span className={theme.textSecondary}>Loading Job Orders...</span>
@@ -84,12 +85,12 @@ const JobOrders: React.FC = () => {
                                 </tr>
                             ) : jobOrders.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-10 text-center text-gray-500">No Job Orders found.</td>
+                                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500">No Job Orders found.</td>
                                 </tr>
                             ) : (
                                 jobOrders.map((jo) => (
-                                    <tr key={jo.id}>
-                                        <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400">{jo.jo_number}</td>
+                                    <tr key={jo.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer">
+                                        <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400 group-hover:underline">{jo.jo_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.item_name}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.quantity} {jo.uom}</td>
                                         <td className="px-6 py-4">
@@ -102,6 +103,17 @@ const JobOrders: React.FC = () => {
                                             </span>
                                         </td>
                                         <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(jo.created_at).toLocaleDateString()}</td>
+                                        <td className="px-6 py-4 text-right">
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate(`/production/fgrn/create?jo_id=${jo.id}`);
+                                                }}
+                                                className="text-blue-600 hover:text-blue-700 font-bold text-sm flex items-center gap-1 ml-auto"
+                                            >
+                                                Receive Goods
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}

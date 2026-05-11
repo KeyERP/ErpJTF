@@ -21,4 +21,9 @@ router.put('/review', ForecastController.reviewForecasts);
 // Approve forecasts (convert to procurement/production)
 router.post('/approve', ForecastController.approveForecasts);
 
+// --- SEPARATED REQUEST WORKFLOW ---
+router.get('/requests', ForecastController.getAllRequests);
+router.post('/requests', ForecastController.createRequest);
+router.post('/requests/:id/approve', ForecastController.approveRequest);
+
 module.exports = router;

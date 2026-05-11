@@ -45,7 +45,8 @@ class BaseModel {
 
   // ---------- CRUD Operations ----------
 
-  async findAll() {
+  async findAll(options = {}) {
+    const conn = options.connection || db;
     try {
       const selectFields = [`t.*`];
       const joins = [];
@@ -73,7 +74,7 @@ class BaseModel {
         query += ` WHERE t.deleted_at IS NULL`;
       }
 
-      const [rows] = await db.query(query);
+      const [rows] = await conn.query(query);
       return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
     } catch (err) {
       console.warn(`[BaseModel] DB Error in findAll (${this.table}):`, err.message);
@@ -83,7 +84,8 @@ class BaseModel {
     }
   }
 
-  async findWhere(filters = {}) {
+  async findWhere(filters = {}, options = {}) {
+    const conn = options.connection || db;
     try {
       const selectFields = [`t.*`];
       const joins = [];
@@ -127,7 +129,7 @@ class BaseModel {
         query += ` WHERE ${conditions.join(" AND ")}`;
       }
 
-      const [rows] = await db.query(query, values);
+      const [rows] = await conn.query(query, values);
       return rows.map((r) => this._omitFields(this._normalizeFromDb(r)));
     } catch (err) {
       console.error(`[BaseModel] DB Error in findWhere (${this.table}):`, err.message);
@@ -135,12 +137,13 @@ class BaseModel {
     }
   }
 
-  async findOne(filters = {}) {
-    const results = await this.findWhere(filters);
+  async findOne(filters = {}, options = {}) {
+    const results = await this.findWhere(filters, options);
     return results.length > 0 ? results[0] : null;
   }
 
-  async findById(id) {
+  async findById(id, options = {}) {
+    const conn = options.connection || db;
     try {
       const selectFields = [`t.*`];
       const joins = [];
@@ -171,7 +174,7 @@ class BaseModel {
 
       query += ` LIMIT 1`;
 
-      const [rows] = await db.query(query, [id]);
+      const [rows] = await conn.query(query, [id]);
       return rows[0] ? this._omitFields(this._normalizeFromDb(rows[0])) : null;
     } catch (err) {
       console.warn(`[BaseModel] DB Error in findById (${this.table}):`, err.message);
@@ -181,19 +184,20 @@ class BaseModel {
     }
   }
 
-  async create(data) {
+  async create(data, options = {}) {
+    const conn = options.connection || db;
     const payload = this._normalizeForDb(data);
 
     // Auto-generate field if configured
     if (this.autoGen && (!payload[this.autoGen.field] || payload[this.autoGen.field] === 'AUTO-GENERATED')) {
-      payload[this.autoGen.field] = await this._generateNextCode();
+      payload[this.autoGen.field] = await this._generateNextCode(options);
     }
 
     try {
-      const [result] = await db.query(`INSERT INTO \`${this.table}\` SET ?`, payload);
+      const [result] = await conn.query(`INSERT INTO \`${this.table}\` SET ?`, payload);
       const insertedId = result?.insertId;
       if (!insertedId) return payload;
-      const created = await this.findById(insertedId);
+      const created = await this.findById(insertedId, options);
       return created || { [this.pk]: insertedId, ...payload };
     } catch (err) {
       console.error(`[BaseModel] DB Error in create (${this.table}):`, err.message);
@@ -202,13 +206,14 @@ class BaseModel {
     }
   }
 
-  async _generateNextCode() {
+  async _generateNextCode(options = {}) {
+    const conn = options.connection || db;
     if (!this.autoGen) return null;
     const { field, prefix = "", padding = 0 } = this.autoGen;
 
     try {
       // Find the highest existing value for the auto-gen field
-      const [rows] = await db.query(
+      const [rows] = await conn.query(
         `SELECT \`${field}\` FROM \`${this.table}\` ORDER BY \`${this.pk}\` DESC LIMIT 1`
       );
 
@@ -228,18 +233,20 @@ class BaseModel {
     }
   }
 
-  async update(id, data) {
+  async update(id, data, options = {}) {
+    const conn = options.connection || db;
     const payload = this._normalizeForDb(data);
     try {
-      await db.query(`UPDATE \`${this.table}\` SET ? WHERE \`${this.pk}\` = ?`, [payload, id]);
-      return this.findById(id);
+      await conn.query(`UPDATE \`${this.table}\` SET ? WHERE \`${this.pk}\` = ?`, [payload, id]);
+      return this.findById(id, options);
     } catch (err) {
       console.error(`[BaseModel] DB Error in update (${this.table}):`, err.message);
       throw err;
     }
   }
 
-  async softDelete(id, userId = null) {
+  async softDelete(id, userId = null, options = {}) {
+    const conn = options.connection || db;
     try {
       // Try DB first
       const updates = [`is_active = 0`, `deleted_at = NOW()`];
@@ -252,7 +259,7 @@ class BaseModel {
 
       params.push(id);
 
-      await db.query(`UPDATE \`${this.table}\` SET ${updates.join(', ')} WHERE \`${this.pk}\` = ?`, params);
+      await conn.query(`UPDATE \`${this.table}\` SET ${updates.join(', ')} WHERE \`${this.pk}\` = ?`, params);
       return true;
     } catch (err) {
       console.error(`[BaseModel] DB Error in softDelete (${this.table}):`, err.message);

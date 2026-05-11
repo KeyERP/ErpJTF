@@ -15,8 +15,8 @@ exports.createFGRN = async (req, res) => {
             const [mrItem] = await db.query(`
                 SELECT mri.quantity 
                 FROM production_material_request_items mri
-                JOIN production_material_requests mr ON mri.mr_id = mr.id
-                WHERE mr.job_order_id = ? AND mri.stock_item_id = ?
+                JOIN production_job_orders jo ON mri.mr_id = jo.mr_id
+                WHERE jo.id = ? AND mri.stock_item_id = ?
                 LIMIT 1
             `, [job_order_id, item.stock_item_id]);
 
