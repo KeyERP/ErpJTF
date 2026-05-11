@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -18,9 +18,11 @@ const FGRNCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
+    const [searchParams] = useSearchParams();
+    const preselectedJOId = searchParams.get('jo_id');
 
     const [loading, setLoading] = useState(false);
-    const [iids, setIids] = useState<any[]>([]);
+    const [jobOrders, setJobOrders] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
@@ -36,11 +38,22 @@ const FGRNCreate: React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [iidRes, whRes] = await Promise.all([
-                    authenticatedFetch('/api/production/internal-issues'),
+                const [joRes, whRes] = await Promise.all([
+                    authenticatedFetch('/api/production/job-orders'),
                     authenticatedFetch('/api/master/warehouses')
                 ]);
-                if (iidRes.ok) setIids(await iidRes.json());
+                if (joRes.ok) {
+                    const joData = await joRes.json();
+                    setJobOrders(joData);
+
+                    // Handle pre-selection if jo_id is in URL
+                    if (preselectedJOId) {
+                        const jo = joData.find((j: any) => j.id == preselectedJOId);
+                        if (jo) {
+                            handleJOChange(preselectedJOId, joData);
+                        }
+                    }
+                }
                 if (whRes.ok) {
                     const data = await whRes.json();
                     setWarehouses(Array.isArray(data) ? data : data.data || []);
@@ -50,34 +63,25 @@ const FGRNCreate: React.FC = () => {
             }
         };
         fetchData();
-    }, []);
+    }, [preselectedJOId]);
 
-    const handleIIDChange = async (iidId: string) => {
-        const iid = iids.find(i => i.id == iidId);
-        if (iid) {
-            setFormData({
-                ...formData,
-                iid_id: iid.id,
-                job_order_id: iid.job_order_id
-            });
+    const handleJOChange = async (joId: string, joList = jobOrders) => {
+        const jo = joList.find(j => j.id == joId);
+        if (jo) {
+            setFormData(prev => ({
+                ...prev,
+                job_order_id: jo.id,
+                iid_id: jo.iid_id || ''
+            }));
 
-            // Fetch JO details to find the Finished Good item
-            try {
-                const res = await authenticatedFetch(`/api/production/job-orders/${iid.job_order_id}`);
-                const jo = await res.json();
-                if (jo) {
-                    setItems([{
-                        stock_item_id: jo.stock_item_id,
-                        description: jo.item_name,
-                        uom: jo.uom,
-                        quantity_produced: jo.quantity, // Default to full JO quantity
-                        serial_no: '',
-                        lot_no: ''
-                    }]);
-                }
-            } catch (err) {
-                toast.error("Failed to fetch Job Order details");
-            }
+            setItems([{
+                stock_item_id: jo.stock_item_id,
+                description: jo.item_name,
+                uom: jo.uom,
+                quantity_produced: jo.quantity,
+                serial_no: '',
+                lot_no: ''
+            }]);
         }
     };
 
@@ -137,14 +141,14 @@ const FGRNCreate: React.FC = () => {
             <div className={`p-8 rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 border mb-8 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
                 <div className="space-y-4">
                     <div>
-                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Internal Issue (IID)</label>
+                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Job Order (JO)</label>
                         <select
-                            value={formData.iid_id}
-                            onChange={e => handleIIDChange(e.target.value)}
+                            value={formData.job_order_id}
+                            onChange={e => handleJOChange(e.target.value)}
                             className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
                         >
-                            <option value="">Select IID</option>
-                            {iids.map(iid => <option key={iid.id} value={iid.id}>{iid.iid_number} (JO: {iid.jo_number})</option>)}
+                            <option value="">Select Job Order</option>
+                            {jobOrders.map(jo => <option key={jo.id} value={jo.id}>{jo.jo_number} (Item: {jo.item_name})</option>)}
                         </select>
                     </div>
                     <div>
@@ -196,7 +200,7 @@ const FGRNCreate: React.FC = () => {
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={4} className="px-6 py-10 text-center text-gray-500">Select an Internal Issue to fetch items.</td>
+                                    <td colSpan={4} className="px-6 py-10 text-center text-gray-500">Select a Job Order to fetch items.</td>
                                 </tr>
                             ) : (
                                 items.map((item, index) => (

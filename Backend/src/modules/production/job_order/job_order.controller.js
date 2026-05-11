@@ -3,8 +3,16 @@ const db = require("../../../config/db");
 
 exports.createJobOrder = async (req, res) => {
     try {
-        const { demand_source, reference_no, stock_item_id, quantity, uom, start_date, end_date, remarks } = req.body;
+        const { demand_source, reference_no, stock_item_id, quantity, uom, start_date, end_date, remarks, iid_id } = req.body;
         const userId = req.user ? req.user.id : null;
+
+        let mr_id = null;
+        if (iid_id) {
+            const [iidRows] = await db.query("SELECT mr_id FROM production_internal_issues WHERE id = ?", [iid_id]);
+            if (iidRows.length > 0) {
+                mr_id = iidRows[0].mr_id;
+            }
+        }
 
         const jo = await jobOrderModel.create({
             demand_source,
@@ -15,6 +23,8 @@ exports.createJobOrder = async (req, res) => {
             start_date,
             end_date,
             remarks,
+            iid_id,
+            mr_id,
             status: 'Draft',
             created_by: userId
         });

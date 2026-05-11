@@ -81,8 +81,8 @@ const MaterialRequestCreate: React.FC = () => {
     };
 
     const handleSave = async () => {
-        if (!formData.job_order_id || items.some(i => !i.stock_item_id)) {
-            toast.error("Please select a Job Order and all items");
+        if (items.some(i => !i.stock_item_id)) {
+            toast.error("Please select all items");
             return;
         }
 

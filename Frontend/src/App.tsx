@@ -38,8 +38,12 @@ import PurchaseOrderCreate from './pages/srm/PurchaseOrderCreate';
 
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
+import ForecastCreate from './pages/demand-forecasting/ForecastCreate';
 import ForecastReview from './pages/demand-forecasting/ForecastReview';
 import ForecastApprovals from './pages/demand-forecasting/ForecastApprovals';
+import DemandRequestList from './pages/demand-distribution/DemandRequestList';
+import DemandRequestCreate from './pages/demand-distribution/DemandRequestCreate';
+import DistributionTracking from './pages/demand-distribution/DistributionTracking';
 import ProductionPlanning from './pages/production-planning';
 import JobOrders from './pages/production/JobOrders';
 import MaterialRequests from './pages/production/MaterialRequests';
@@ -117,8 +121,12 @@ const App: React.FC = () => {
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<DashboardSelector />} />
               <Route path="/demand-forecasting/entry" element={<ForecastEntry />} />
+              <Route path="/demand-forecasting/entry/new" element={<ForecastCreate />} />
               <Route path="/demand-forecasting/review" element={<ForecastReview />} />
               <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />
+              <Route path="/demand-distribution/requests" element={<DemandRequestList />} />
+              <Route path="/demand-distribution/requests/new" element={<DemandRequestCreate />} />
+              <Route path="/demand-distribution/tracking" element={<DistributionTracking />} />
               <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/production/job-orders" element={<JobOrders />} />
               <Route path="/production/material-requests" element={<MaterialRequests />} />

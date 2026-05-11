@@ -69,12 +69,13 @@ const MaterialRequests: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold">Job Order</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
                                 <th className="px-6 py-4 font-semibold">Created At</th>
+                                <th className="px-6 py-4 font-semibold text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={4} className="px-6 py-10 text-center">
+                                    <td colSpan={5} className="px-6 py-10 text-center">
                                         <div className="flex justify-center flex-col items-center gap-2">
                                             <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                                             <span className={theme.textSecondary}>Loading Material Requests...</span>
@@ -83,13 +84,13 @@ const MaterialRequests: React.FC = () => {
                                 </tr>
                             ) : mrs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={4} className="px-6 py-10 text-center text-gray-500">No Material Requests found.</td>
+                                    <td colSpan={5} className="px-6 py-10 text-center text-gray-500">No Material Requests found.</td>
                                 </tr>
                             ) : (
                                 mrs.map((mr) => (
                                     <tr key={mr.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
                                         <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400 group-hover:underline">{mr.mr_number}</td>
-                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{mr.jo_number}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{mr.jo_number || 'N/A'}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                                                 mr.status === 'Approved' ? 'bg-green-500/10 text-green-500' :
@@ -100,6 +101,17 @@ const MaterialRequests: React.FC = () => {
                                             </span>
                                         </td>
                                         <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(mr.created_at).toLocaleDateString()}</td>
+                                        <td className="px-6 py-4 text-right">
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    navigate(`/production/internal-issues/create?mr_id=${mr.id}`);
+                                                }}
+                                                className="text-orange-600 hover:text-orange-700 font-bold text-sm flex items-center gap-1 ml-auto"
+                                            >
+                                                Issue Materials
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))
                             )}
