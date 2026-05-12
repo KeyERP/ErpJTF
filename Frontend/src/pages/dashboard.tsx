@@ -143,50 +143,74 @@ const Dashboard: React.FC = () => {
 
       {/* 1. Invoice Summary Cards */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-blue-100 text-sm">Total Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">1,284</h3>
+        {/* Total Invoices Card */}
+        <motion.div 
+          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#00A8E8] via-[#309CBA] to-[#005F73] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(48,156,186,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Total Invoices</p>
+                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">1,284</h3>
+              </div>
+              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
+                <FiDollarSign className="text-3xl" />
+              </div>
             </div>
-            <div className="p-2 bg-white/20 rounded-lg">
-              <FiDollarSign className="text-xl" />
+            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
+              <FiTrendingUp className="mr-2 text-lg" /> +12.5% INCREMENT
             </div>
           </div>
-          <div className="mt-4 flex items-center text-sm text-blue-100">
-            <FiTrendingUp className="mr-1" /> +12% from last month
-          </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl p-6 text-white shadow-lg">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-green-100 text-sm">Paid Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">$42,593</h3>
+        {/* Paid Invoices Card */}
+        <motion.div 
+          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#00D97E] via-[#30BA81] to-[#006D41] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(48,186,129,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Paid Invoices</p>
+                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">$42,593</h3>
+              </div>
+              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
+                <FiActivity className="text-3xl" />
+              </div>
             </div>
-            <div className="p-2 bg-white/20 rounded-lg">
-              <FiActivity className="text-xl" />
+            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
+              <FiTrendingUp className="mr-2 text-lg" /> +8.2% GROWTH
             </div>
           </div>
-          <div className="mt-4 flex items-center text-sm text-green-100">
-            <FiTrendingUp className="mr-1" /> +8% from last month
-          </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-gradient-to-r from-red-500 to-pink-600 rounded-2xl p-6 text-white shadow-lg">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-red-100 text-sm">Overdue Invoices</p>
-              <h3 className="text-3xl font-bold mt-1">$3,102</h3>
+        {/* Overdue Invoices Card */}
+        <motion.div 
+          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#FF2E63] via-[#BA305C] to-[#750021] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(186,48,92,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
+          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Overdue Invoices</p>
+                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">$3,102</h3>
+              </div>
+              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
+                <FiAlertCircle className="text-3xl" />
+              </div>
             </div>
-            <div className="p-2 bg-white/20 rounded-lg">
-              <FiAlertCircle className="text-xl" />
+            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
+              <FiTrendingDown className="mr-2 text-lg" /> -2.1% REDUCTION
             </div>
           </div>
-          <div className="mt-4 flex items-center text-sm text-red-100">
-            <FiTrendingDown className="mr-1" /> -2% from last month
-          </div>
-        </div>
+        </motion.div>
       </motion.div>
 
       {/* 2. Charts Section */}
