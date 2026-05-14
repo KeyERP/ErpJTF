@@ -59,17 +59,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     const generatePDF = async (shouldSave = true) => {
         if (!data) return null;
         const doc = new jsPDF('p', 'mm', 'a4');
-        const isDark = currentTheme === 'theme_dark_pro';
-
-        if (isDark) {
-            doc.setFillColor(15, 23, 42); // slate-900 background
-            doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
-            doc.setTextColor(255, 255, 255);
-        }
 
         // Use the modern "Janatha Style" format for all documents
-        await generateModernFormat(doc, data, isDark);
-        
+        // isDark is ignored for PDF generation to ensure print-friendly output
+        await generateModernFormat(doc, data, false);
+
         if (shouldSave) {
             doc.save(`${docType}_${docId}.pdf`);
         }
@@ -82,8 +76,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         let currentY = 15;
 
         // Colors
-        const primaryRed = [220, 38, 38];
-        const headerYellow = [255, 235, 156];
+        const primaryBlue = [29, 78, 216];
+        const headerLightBlue = [219, 234, 254];
 
         // Logo & Company Header
         try {
@@ -102,12 +96,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         // Company Details (Center)
         doc.setFontSize(24);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.text("VIS ERP SYSTEM", pageWidth / 2, 20, { align: 'center' });
 
         // ISO & VAT (Top right)
         doc.setFontSize(10);
-        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.text("ISO 9001: 2015", pageWidth - 14, 15, { align: "right" });
         doc.text("VAT NO: 174022291 - 7000", pageWidth - 14, 20, { align: "right" });
 
@@ -134,12 +128,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             'Stock Adjustment': 'ADJUSTMENT NO',
             'Stock Transfer': 'TRANSFER NO'
         }[docType] || 'DOCUMENT NO';
-        
-        doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.setLineWidth(0.3);
         doc.rect(startX, currentY, pageWidth - 28, 10);
         doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 10);
-        
+
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
         doc.text(`DATE : ${data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || 'N/A'}`, startX + 2, currentY + 6);
@@ -187,7 +181,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         } else {
             // Sales Docs (Invoice, DO, BO, Return, Credit Note, Dispatch Note)
             leftTitle = "Supplier's Details";
-            leftDetails = companyInfo;
+            leftDetails = { ...companyInfo, tin: data.supplier_tin || companyInfo.tin };
             rightTitle = "Purchaser's Details";
             rightDetails = {
                 tin: data.purchaser_tin || data.customer_tin || '',
@@ -202,7 +196,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             doc.setFontSize(8);
             doc.setFont("helvetica", "bold");
             doc.text(title, x + (pageWidth / 2 - startX) / 2, y + 4, { align: "center" });
-            
+
             const subY = y + 9;
             const drawRow = (label: string, value: string, rowY: number) => {
                 doc.setFont("helvetica", "bold");
@@ -217,7 +211,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             nextY = drawRow("TIN", details.tin, nextY);
             nextY = drawRow("Name", details.name, nextY);
             nextY = drawRow("Address", details.address, nextY);
-            
+
             const emailTelY = y + 30;
             drawRow("Email", details.email, emailTelY);
             drawRow("Tel No", details.tel, emailTelY + 5);
@@ -233,7 +227,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
         doc.setFont("helvetica", "bold");
         doc.text(`Date of Delivery : ${data.date_of_delivery || data.delivery_date || data.grn_date || data.invoice_date || ''}`, startX + 2, currentY + 5);
-        doc.text(`Place of Supply : ${data.place_of_supply || 'Mathugama'}`, pageWidth / 2 + 2, currentY + 5);
+        doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5);
 
         currentY += 8;
 
@@ -261,11 +255,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             body: tableRows,
             startY: currentY,
             theme: 'grid',
-            headStyles: { 
-                fillColor: headerYellow,
-                textColor: primaryRed,
+            headStyles: {
+                fillColor: headerLightBlue,
+                textColor: primaryBlue,
                 fontStyle: 'bold',
-                lineColor: primaryRed,
+                lineColor: primaryBlue,
                 lineWidth: 0.1,
                 halign: 'center'
             },
@@ -274,7 +268,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 cellPadding: 2,
                 textColor: [30, 41, 59],
                 fillColor: [255, 255, 255],
-                lineColor: primaryRed,
+                lineColor: primaryBlue,
                 lineWidth: 0.1
             },
             columnStyles: {
@@ -294,28 +288,28 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         // Footer Section
         const footerStartY = Math.max(currentY + 5, doc.internal.pageSize.getHeight() - 60);
-        
-        doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.rect(startX, footerStartY, pageWidth - 28, 35);
-        
+
         doc.setFontSize(7);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(150, 150, 0);
         doc.text(`CHEQUES TO BE DRAWN IN FAVOUR OF "VIS ERP SYSTEM" AND CROSSED "A/C PAYEE" ONLY.`, startX + 2, footerStartY + 5);
-        
+
         doc.line(startX, footerStartY + 7, pageWidth - 14, footerStartY + 7);
-        
+
         doc.setTextColor(50, 50, 50);
         doc.setFont("helvetica", "normal");
         doc.text(`AMOUNT IN WORDS: ${data.amount_in_words || ''}`, startX + 2, footerStartY + 12);
         doc.text(`MODE OF PAYMENT: ${data.payment_mode || 'Credit'}`, startX + 2, footerStartY + 18);
-        
+
         doc.line(startX, footerStartY + 23, pageWidth - 14, footerStartY + 23);
-        
+
         doc.setFontSize(6);
         doc.text(`USER ID & TIME: ${data.created_by || 'ADMIN'} ${new Date().toLocaleString()}`, startX + 2, footerStartY + 28);
         doc.text(`SALES CODE: ${data.sales_code || 'SC-001'}`, startX + 70, footerStartY + 28);
-        
+
         doc.setFontSize(8);
         doc.setFont("helvetica", "bold");
         doc.text("Approved by", pageWidth - 20, footerStartY + 28, { align: "right" });
@@ -323,15 +317,15 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         // Bottom contact bar
         const bottomY = doc.internal.pageSize.getHeight() - 10;
-        doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.setLineWidth(1.5);
         doc.line(startX, bottomY - 5, pageWidth - 14, bottomY - 5);
-        
+
         doc.setFontSize(8);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
-        doc.text("+94-34 2293569 / +94-34 2293591", 40, bottomY);
-        doc.text("+94-34 2293569", 110, bottomY);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("+94-773732310", 40, bottomY);
+        doc.text("+94-773732310", 110, bottomY);
         doc.text("sales@vis-erp.lk", 170, bottomY);
     };
 
@@ -388,12 +382,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             }
         } else {
             // Default for others
-            if (statusVal === 1) { 
-                text = 'ACTIVE'; 
-                colorClass = 'bg-green-500/10 text-green-500'; 
-            } else { 
-                text = 'PENDING'; 
-                colorClass = 'bg-yellow-500/10 text-yellow-500'; 
+            if (statusVal === 1) {
+                text = 'ACTIVE';
+                colorClass = 'bg-green-500/10 text-green-500';
+            } else {
+                text = 'PENDING';
+                colorClass = 'bg-yellow-500/10 text-yellow-500';
             }
         }
 

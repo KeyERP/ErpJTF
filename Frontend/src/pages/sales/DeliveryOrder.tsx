@@ -289,7 +289,7 @@ const DeliveryOrder: React.FC = () => {
             startY: startY + 25,
             theme: 'grid',
             styles: { fontSize: 9 },
-            headStyles: { fillColor: [33, 150, 243] }
+            headStyles: { fillColor: [29, 78, 216] }
         });
 
         const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);

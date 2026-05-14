@@ -538,6 +538,7 @@ const ReportsService = {
         const isLandscape = keys.length > 7;
         
         const doc = new PDFDocument({ 
+            size: 'A4',
             layout: isLandscape ? 'landscape' : 'portrait',
             margin: 30
         });

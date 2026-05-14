@@ -56,7 +56,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
 
     const handlePrint = async () => {
         const orientation = selectedColumns.length > 5 ? 'landscape' : 'portrait';
-        const doc = new jsPDF({ orientation });
+        const doc = new jsPDF({ orientation, format: 'a4' });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
         const startX = 14;
