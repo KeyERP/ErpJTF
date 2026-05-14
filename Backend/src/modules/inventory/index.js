@@ -100,4 +100,22 @@ router.post('/balances', verifyToken, async (req, res) => {
     }
 });
 
+// Add serials endpoint
+router.get('/serials', verifyToken, async (req, res) => {
+    try {
+        const { item_id } = req.query;
+        let query = "SELECT serial_number, item_id, lot_number FROM stock_balances WHERE serial_number IS NOT NULL AND serial_number <> '' AND qty_on_hand > 0";
+        let params = [];
+        if (item_id) {
+            query += " AND item_id = ?";
+            params.push(item_id);
+        }
+        const [rows] = await db.query(query, params);
+        res.json({ success: true, data: rows });
+    } catch (error) {
+        console.error("Error fetching serials:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 module.exports = router;

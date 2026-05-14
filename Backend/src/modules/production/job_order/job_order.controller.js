@@ -3,7 +3,7 @@ const db = require("../../../config/db");
 
 exports.createJobOrder = async (req, res) => {
     try {
-        const { demand_source, reference_no, stock_item_id, quantity, uom, start_date, end_date, remarks, iid_id } = req.body;
+        const { demand_source, reference_no, stock_item_id, quantity, weight, uom, start_date, end_date, remarks, iid_id } = req.body;
         const userId = req.user ? req.user.id : null;
 
         let mr_id = null;
@@ -19,6 +19,7 @@ exports.createJobOrder = async (req, res) => {
             reference_no,
             stock_item_id,
             quantity,
+            weight,
             uom,
             start_date,
             end_date,

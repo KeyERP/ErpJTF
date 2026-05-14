@@ -8,6 +8,7 @@ import { authenticatedFetch } from '../../utils/api';
 interface ForecastData {
     id: number;
     item_name: string;
+    uom: string;
     warehouse_name: string;
     forecast_period: string;
     system_suggested_qty: number;
@@ -120,6 +121,7 @@ const ForecastReview: React.FC = () => {
                         }`}>
                             <tr>
                                 <th className="px-6 py-4 font-semibold">Item & Warehouse</th>
+                                <th className="px-6 py-4 font-semibold">UOM</th>
                                 <th className="px-6 py-4 font-semibold text-right text-blue-500">Sys Suggested Qty</th>
                                 <th className="px-6 py-4 font-semibold text-right text-orange-500">Planner Manual Qty</th>
                                 <th className="px-6 py-4 font-semibold text-right">Sum Total</th>
@@ -132,6 +134,11 @@ const ForecastReview: React.FC = () => {
                                     <td className="px-6 py-4">
                                         <div className="font-bold">{forecast.item_name}</div>
                                         <div className="text-xs opacity-70">Warehouse: {forecast.warehouse_name}</div>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
+                                            {forecast.uom || 'N/A'}
+                                        </span>
                                     </td>
                                     <td className="px-6 py-4 text-right font-medium text-blue-500/80">{forecast.system_suggested_qty}</td>
                                     <td className="px-6 py-4 text-right font-medium text-orange-500/80">{forecast.planner_manual_qty}</td>
@@ -154,7 +161,7 @@ const ForecastReview: React.FC = () => {
                             ))}
                             {forecasts.length === 0 && !isLoading && (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                                         <div className="flex flex-col items-center gap-2">
                                             <FiAlertCircle className="text-3xl" />
                                             <p>No draft forecasts available. Please save some drafts in Forecast Entry first.</p>

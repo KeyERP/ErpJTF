@@ -21,6 +21,7 @@ const JobOrderCreate: React.FC = () => {
         iid_id: '' as string | number,
         stock_item_id: '' as string | number,
         quantity: 0,
+        weight: '' as string | number,
         uom: '',
         start_date: new Date().toISOString().split('T')[0],
         end_date: '',
@@ -192,6 +193,16 @@ const JobOrderCreate: React.FC = () => {
                                 className={`w-full p-3 border rounded-xl bg-opacity-50 cursor-not-allowed ${isDark ? 'bg-slate-800 border-slate-700 text-slate-500' : 'bg-gray-100 border-gray-200 text-gray-500'}`}
                             />
                         </div>
+                    </div>
+
+                    <div>
+                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Total Weight (Optional)</label>
+                        <input
+                            type="number"
+                            value={formData.weight}
+                            onChange={e => setFormData({ ...formData, weight: e.target.value === '' ? '' : parseFloat(e.target.value) })}
+                            className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
+                        />
                     </div>
                 </div>
 

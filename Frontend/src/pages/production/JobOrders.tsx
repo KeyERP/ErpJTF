@@ -68,6 +68,7 @@ const JobOrders: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold">JO Number</th>
                                 <th className="px-6 py-4 font-semibold">Stock Item</th>
                                 <th className="px-6 py-4 font-semibold">Quantity</th>
+                                <th className="px-6 py-4 font-semibold">Weight</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
                                 <th className="px-6 py-4 font-semibold">Created At</th>
                                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
@@ -93,6 +94,7 @@ const JobOrders: React.FC = () => {
                                         <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400 group-hover:underline">{jo.jo_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.item_name}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.quantity} {jo.uom}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.weight ? `${jo.weight} kg` : '-'}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                                                 jo.status === 'Completed' ? 'bg-green-500/10 text-green-500' :
