@@ -17,9 +17,25 @@ export interface DashboardStats {
         name: string;
         units: number;
     }[];
+    slow_items?: {
+        name: string;
+        units: number;
+    }[];
+    customer_stats?: {
+        name: string;
+        value: number;
+    }[];
     sales_trend: {
         name: string; // e.g. "Mon" or date
         sales: number;
+    }[];
+    monthly_sales_trend?: {
+        name: string;
+        sales: number;
+    }[];
+    daily_activities?: {
+        time: string;
+        action: string;
     }[];
 }
 
