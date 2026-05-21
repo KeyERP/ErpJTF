@@ -14,6 +14,7 @@ interface Column {
   options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
+  onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
 }
 
 interface Row {
@@ -59,6 +60,7 @@ export default function DataTable({
   onDelete,
   onSave,
   rowsPerPageOptions = [5, 10, 25],
+  title = 'Data Export',
   formColumnsFilter = () => true,
 }: DataTableProps) {
   const { currentTheme } = useTheme();
@@ -444,6 +446,7 @@ export default function DataTable({
         onClose={() => setIsExportModalOpen(false)}
         columns={columns.map(c => ({ field: c.id, headerName: c.label }))}
         data={filteredRows}
+        title={title}
       />
 
 

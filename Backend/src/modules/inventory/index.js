@@ -42,6 +42,7 @@ router.get('/balances', verifyToken, async (req, res) => {
             SELECT 
                 sb.*, 
                 si.description as item_name, 
+                si.stock_number,
                 w.warehouse_name 
             FROM stock_balances sb
             JOIN stock_items si ON sb.item_id = si.id
@@ -58,16 +59,18 @@ router.get('/balances', verifyToken, async (req, res) => {
 // Add or update balances endpoint
 router.post('/balances', verifyToken, async (req, res) => {
     try {
-        const { item_name, warehouse_name, qty_on_hand = 0, qty_reserved = 0 } = req.body;
+        const { item_name, stock_number, warehouse_name, qty_on_hand = 0, qty_reserved = 0 } = req.body;
 
-        if (!item_name || !warehouse_name) {
-            return res.status(400).json({ success: false, message: "Item Name and Warehouse Name are required." });
+        if ((!item_name && !stock_number) || !warehouse_name) {
+            return res.status(400).json({ success: false, message: "Item Name or Stock Number, and Warehouse Name are required." });
         }
 
         // Look up item_id
-        const [[item]] = await db.query('SELECT id FROM stock_items WHERE description = ? OR stock_number = ? LIMIT 1', [item_name, item_name]);
+        const searchDesc = item_name || stock_number || '';
+        const searchStock = stock_number || item_name || '';
+        const [[item]] = await db.query('SELECT id FROM stock_items WHERE description = ? OR stock_number = ? LIMIT 1', [searchDesc, searchStock]);
         if (!item) {
-            return res.status(400).json({ success: false, message: `Stock Item not found: ${item_name}` });
+            return res.status(400).json({ success: false, message: `Stock Item not found: ${searchDesc}` });
         }
 
         // Look up warehouse_id

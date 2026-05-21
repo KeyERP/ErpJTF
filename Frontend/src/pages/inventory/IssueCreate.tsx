@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCheck, FiCpu, FiAlertTriangle } from 'react-icons/fi';
+import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCpu, FiAlertTriangle } from 'react-icons/fi';
 
 interface IssueItem {
     item_id: number | '';
@@ -24,7 +24,9 @@ const IssueCreate: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [customers, setCustomers] = useState<any[]>([]);
     const [pickingStrategy, setPickingStrategy] = useState('FIFO');
+
 
     const [formData, setFormData] = useState({
         warehouse_id: '' as string | number,
@@ -33,6 +35,7 @@ const IssueCreate: React.FC = () => {
         to_department_id: '',
         to_customer_id: '',
         status: 1, // 1: Draft
+        request_number: '',
     });
 
     const [items, setItems] = useState<IssueItem[]>([
@@ -42,13 +45,15 @@ const IssueCreate: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [whRes, stockRes] = await Promise.all([
+                const [whRes, stockRes, custRes] = await Promise.all([
                     authenticatedFetch('/api/master/warehouses'),
                     authenticatedFetch('/api/master/stock-items'),
+                    authenticatedFetch('/api/master/customers'),
                 ]);
 
                 if (whRes.ok) setWarehouses(await whRes.json().then(d => Array.isArray(d) ? d : d.data || []));
                 if (stockRes.ok) setStockItems(await stockRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+                if (custRes.ok) setCustomers(await custRes.json().then(d => Array.isArray(d) ? d : d.data || []));
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -105,10 +110,7 @@ const IssueCreate: React.FC = () => {
                 const { success, data } = await res.json();
 
                 if (success && data.picks && data.picks.length > 0) {
-                    // If multiple picks suggested, we could split the line, 
-                    // but for simplicity we'll take the primary ones.
-                    // Real ERP would split lines if multiple lots needed.
-                    data.picks.forEach((pick: any, idx: number) => {
+                    data.picks.forEach((pick: any) => {
                         newItems.push({
                             ...item,
                             quantity: pick.qty_to_pick,
@@ -131,8 +133,21 @@ const IssueCreate: React.FC = () => {
     };
 
     const handleSave = async (isApprove = false) => {
+        // Validation
         if (!formData.warehouse_id) {
-            toast.error("Please select a warehouse");
+            toast.error("Please select a source warehouse");
+            return;
+        }
+
+        const validItems = items.filter(i => i.item_id);
+        if (validItems.length === 0) {
+            toast.error("Please add at least one item to issue");
+            return;
+        }
+
+        const invalidQty = validItems.some(i => i.quantity <= 0);
+        if (invalidQty) {
+            toast.error("All items must have a quantity greater than zero");
             return;
         }
 
@@ -140,7 +155,7 @@ const IssueCreate: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id),
+                items: validItems,
             };
 
             const res = await authenticatedFetch('/api/inventory/issue', {
@@ -150,7 +165,7 @@ const IssueCreate: React.FC = () => {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error("Failed to save Issue");
+            if (!res.ok) throw new Error(data.error || data.message || "Failed to save Issue");
 
             if (isApprove && data.issueId) {
                 const approveRes = await authenticatedFetch(`/api/inventory/issue/${data.issueId}/approve`, {
@@ -182,11 +197,8 @@ const IssueCreate: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Material Issue</h1>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-all font-medium">
-                        <FiSave size={18} /> Save Draft
-                    </button>
-                    <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all font-bold shadow-lg shadow-blue-900/20">
-                        <FiCheck size={18} /> APPROVE & POST
+                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all font-bold shadow-lg shadow-blue-900/20">
+                        <FiSave size={18} /> Save as Draft
                     </button>
                 </div>
             </div>
@@ -194,7 +206,7 @@ const IssueCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Source Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Source Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.warehouse_id}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
@@ -205,20 +217,20 @@ const IssueCreate: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Date</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Date <span className="text-red-500">*</span></label>
                     <input
                         type="date"
                         value={formData.issue_date}
                         onChange={e => setFormData({ ...formData, issue_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
-                    <label className={`block text-xs font-semibold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Type</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Issue Type <span className="text-red-500">*</span></label>
                     <select
                         value={formData.issue_type}
                         onChange={e => setFormData({ ...formData, issue_type: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="INTERNAL">Internal Use</option>
                         <option value="SALES">Sales Dispatch</option>
@@ -226,6 +238,29 @@ const IssueCreate: React.FC = () => {
                         <option value="MISC">Miscellaneous</option>
                     </select>
                 </div>
+                <div>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Request Number</label>
+                    <input
+                        type="text"
+                        placeholder="Manual unique ID"
+                        value={formData.request_number}
+                        onChange={e => setFormData({ ...formData, request_number: e.target.value })}
+                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`}
+                    />
+                </div>
+                {formData.issue_type === 'SALES' && (
+                    <div>
+                        <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Customer <span className="text-red-500">*</span></label>
+                        <select
+                            value={formData.to_customer_id}
+                            onChange={e => setFormData({ ...formData, to_customer_id: e.target.value })}
+                            className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        >
+                            <option value="">Select Customer</option>
+                            {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+                        </select>
+                    </div>
+                )}
                 <div>
                     <label className={`block text-xs font-semibold uppercase mb-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Advanced Picking Strategy</label>
                     <div className="flex gap-2">
@@ -277,7 +312,13 @@ const IssueCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2 px-2">
-                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded-lg outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        min="1"
+                                        value={item.quantity} 
+                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2 px-2">
                                     <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Auto-Allocated or Manual" className={`w-full p-2 border rounded-lg outline-none font-mono text-sm ${item.allocation_status === 'AUTO' ? 'bg-blue-900/10 border-blue-800/50 text-blue-400' : isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />

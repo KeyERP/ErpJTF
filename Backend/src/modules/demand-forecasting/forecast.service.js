@@ -66,14 +66,18 @@ class ForecastService {
     // We'll mock historical consumption and customer demand for the sake of the exercise
     // In a real app, this would be computed by aggregating `stock_transactions` and `sales_orders`
     const suggestions = basisData.map(item => {
+      // Detect if it's a yearly period (e.g. "2026") vs monthly (e.g. "2026-04" or "2026-M04")
+      const isYearly = period.length === 4 && !isNaN(Number(period));
+      const scale = isYearly ? 12 : 1;
+
       // Mocking some past consumption logic using ID for determinism during dev
-      const past_consumption_qty = (item.item_id * 10) % 150; 
-      const customer_demand_qty = (item.item_id * 5) % 100;
+      const past_consumption_qty = ((item.item_id * 10) % 150) * scale; 
+      const customer_demand_qty = ((item.item_id * 5) % 100) * scale;
       
       // Suggested = Past Consumption + Customer Demand + (Reorder Level - Current Stock if > 0)
       let suggestion = past_consumption_qty + customer_demand_qty;
-      if (item.current_stock < item.reorder_level_qty) {
-          suggestion += (item.reorder_level_qty - item.current_stock);
+      if (item.current_stock < (item.reorder_level_qty * scale)) {
+          suggestion += ((item.reorder_level_qty * scale) - item.current_stock);
       }
 
       return {

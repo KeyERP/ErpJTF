@@ -118,6 +118,7 @@ const Requests: React.FC = () => {
                     columns={columns}
                     rows={rows.map(r => ({
                         ...r,
+                        org_status: r.status,
                         status: (
                             <span className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold w-fit ${getStatusStyle(r.status)}`}>
                                 {getStatusIcon(r.status)}

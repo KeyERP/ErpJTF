@@ -23,21 +23,22 @@ const ReportsController = {
                 // PDF generation (Stream)
                 res.setHeader('Content-Type', 'application/pdf');
                 res.setHeader('Content-Disposition', `attachment; filename=${domain}_${reportType}_${Date.now()}.pdf`);
-                const doc = await ReportsService.generatePDF(data, domain, reportType, filters, res);
-                // PDFKit pipes directly to res, so we don't return anything here usually if handled in service
-                // But for structure, let's assume service returns the doc or promise
-                doc.end();
+                await ReportsService.generatePDF(data, domain, reportType, filters, res);
                 return;
             }
 
             // Default: JSON response for Frontend Charts/Tables
+            const responseData = (data && data.data) ? data.data : data;
+            const total = (data && data.total !== undefined) ? data.total : (Array.isArray(data) ? data.length : 0);
+
             res.json({
                 success: true,
-                data: data,
+                data: responseData,
                 meta: {
                     domain,
                     reportType,
-                    filters
+                    filters,
+                    total
                 }
             });
 

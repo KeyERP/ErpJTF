@@ -8,9 +8,10 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const },
+  { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const, required: true },
   { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const, required: true },
   { id: 'business_registration_number', label: 'Business Registration Number', type: 'string' as const, required: true },
+  { id: 'tin_number', label: 'TIN Number', type: 'string' as const, required: true },
   { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const },
   { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const },
   { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const, required: true },
@@ -19,9 +20,9 @@ const columns = [
   { id: 'supplier_contact_person', label: 'Contact Person', type: 'string' as const, required: true },
   { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'number' as const, required: true },
   { id: 'supplier_fixed_phone_number', label: 'Fixed Phone Number', type: 'number' as const },
-  { id: 'supplier_email', label: 'Email', type: 'email' as const },
+  { id: 'supplier_email', label: 'Email', type: 'email' as const, required: true },
   { id: 'supplier_payment_terms', label: 'Payment Terms', type: 'string' as const },
-  { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const },
+  { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const, min: 0 },
   { id: 'supplier_credit_period', label: 'Credit Period', type: 'string' as const },
   { id: 'supplier_status', label: 'Status', type: 'number' as const, required: true },
 ];
@@ -63,6 +64,7 @@ const Supplier: React.FC = () => {
         business_registration_number: formData.business_registration_number,
         business_registration_image: formData.business_registration_image,
         supplier_registration_type: formData.supplier_registration_type,
+        tin_number: formData.tin_number,
         supplier_vat_number: formData.supplier_vat_number,
         supplier_product_type: formData.supplier_product_type,
         supplier_address_line1: formData.supplier_address_line1,
@@ -125,6 +127,7 @@ const Supplier: React.FC = () => {
       </div>
 
       <DataTable
+        title="Supplier List"
         columns={columns}
         rows={rows}
         loading={loading}

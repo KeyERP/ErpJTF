@@ -1,5 +1,32 @@
 const db = require("../../config/db");
 
+function formatActivityTime(dateStr) {
+    if (!dateStr) return "Just now";
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return "Just now";
+    
+    let hours = date.getHours();
+    const minutes = date.getMinutes();
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12; // the hour '0' should be '12'
+    const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+    const timeStr = `${hours}:${minutesStr} ${ampm}`;
+
+    const now = new Date();
+    const diffTime = Math.abs(now - date);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (date.toDateString() === now.toDateString()) {
+        return timeStr;
+    } else if (diffDays <= 1) {
+        return `Yesterday, ${timeStr}`;
+    } else {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${months[date.getMonth()]} ${date.getDate()}, ${timeStr}`;
+    }
+}
+
 const DashboardController = {
     getStats: async (req, res) => {
         try {
@@ -15,18 +42,25 @@ const DashboardController = {
                 WHERE deleted_at IS NULL
             `);
 
-            // 2. Paid vs Unpaid (Simplistic approximation: If payment module links, we use it. 
-            // For now, let's assume all are "Pending" or map a status if it exists. 
-            // Since we don't have a clear 'status' column in the model view, I will rely on logic or placeholders)
-            // Checking if 'status' column exists by chance or if we should just show "Projected vs Actual"
-            // Let's implement a 'paid' check if possible. 
-            // Actually, let's look at 'customer_payment_updates' table logic. 
-            // It seems complex to join right now without deeper analysis of that module. 
-            // I will return 'total' and valid 'recent' invoices.
+            // 2. Paid vs Overdue amounts
+            const [paymentStats] = await db.query(`
+                SELECT COALESCE(SUM(received_amount), 0) as paid_val
+                FROM customer_payment_updates
+                WHERE deleted_at IS NULL
+            `);
+            const paidAmount = Number(paymentStats[0].paid_val || 0);
+
+            const [overdueStats] = await db.query(`
+                SELECT COALESCE(SUM(grand_total), 0) as overdue_val
+                FROM invoice
+                WHERE deleted_at IS NULL
+                  AND invoice_date < DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+            `);
+            const overdueAmount = Number(overdueStats[0].overdue_val || 0);
 
             // 3. Recent/Outstanding Invoices (Last 5)
             const [recentInvoices] = await db.query(`
-                SELECT i.id, i.invoice_number, i.invoice_date, i.grand_total, c.customer_name as client
+                SELECT i.id, i.invoice_number, i.invoice_date, i.grand_total, i.created_at, c.customer_name as client
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
                 WHERE i.deleted_at IS NULL
@@ -43,8 +77,16 @@ const DashboardController = {
                 LIMIT 5
             `);
 
+            // 4.1 Slow Moving Items
+            const [slowItems] = await db.query(`
+                SELECT item_name as name, SUM(quantity) as units 
+                FROM invoice_items 
+                GROUP BY item_name 
+                ORDER BY units ASC 
+                LIMIT 5
+            `);
+
             // 5. Weekly Sales Trend (Last 7 days or weeks)
-            // Let's do daily sales for the last 7 entries or grouped by date
             const [salesTrend] = await db.query(`
                 SELECT DATE_FORMAT(invoice_date, '%a') as name, SUM(grand_total) as sales
                 FROM invoice
@@ -53,31 +95,127 @@ const DashboardController = {
                 ORDER BY invoice_date DESC
                 LIMIT 7
             `);
-            // Note: This matches "Mon", "Tue" format if dates correspond. 
-            // Reversing to make it chronological
             const chronologicalSales = salesTrend.reverse().map(item => ({
                 name: item.name,
                 sales: Number(item.sales || 0)
             }));
 
+            // 6. Monthly Sales Trend (Last 6 active months)
+            const [monthlyTrend] = await db.query(`
+                SELECT DATE_FORMAT(invoice_date, '%b %y') as name, SUM(grand_total) as sales
+                FROM invoice
+                WHERE deleted_at IS NULL
+                GROUP BY DATE_FORMAT(invoice_date, '%Y-%m')
+                ORDER BY MIN(invoice_date) DESC
+                LIMIT 6
+            `);
+            const chronologicalMonthly = monthlyTrend.reverse().map(item => ({
+                name: item.name,
+                sales: Number(item.sales || 0)
+            }));
+
+            // 6.1 Dynamic Customer Stats
+            const [customerStats] = await db.query(`
+                SELECT 
+                    COALESCE(SUM(CASE WHEN is_active = 1 AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END), 0) as new_customers,
+                    COALESCE(SUM(CASE WHEN is_active = 1 AND (created_at < DATE_SUB(CURDATE(), INTERVAL 30 DAY) OR created_at IS NULL) THEN 1 ELSE 0 END), 0) as returning_customers,
+                    COALESCE(SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END), 0) as inactive_customers
+                FROM customers
+                WHERE deleted_at IS NULL
+            `);
+            const customerStatsData = [
+                { name: 'New Customers', value: Number(customerStats[0].new_customers || 0) },
+                { name: 'Returning', value: Number(customerStats[0].returning_customers || 0) },
+                { name: 'Inactive', value: Number(customerStats[0].inactive_customers || 0) }
+            ];
+
+            // 7. Dynamic Daily Activities
+            const activities = [];
+
+            // Add Invoices
+            recentInvoices.forEach(inv => {
+                activities.push({
+                    timestamp: new Date(inv.created_at || inv.invoice_date),
+                    time: formatActivityTime(inv.created_at || inv.invoice_date),
+                    action: `Invoice ${inv.invoice_number} created for $${Number(inv.grand_total).toLocaleString()}`
+                });
+            });
+
+            // Add Payments
+            const [recentPayments] = await db.query(`
+                SELECT payment_code, received_amount, invoice_no, created_at 
+                FROM customer_payment_updates 
+                WHERE deleted_at IS NULL 
+                ORDER BY created_at DESC 
+                LIMIT 5
+            `);
+            recentPayments.forEach(pay => {
+                activities.push({
+                    timestamp: new Date(pay.created_at),
+                    time: formatActivityTime(pay.created_at),
+                    action: `Payment of $${Number(pay.received_amount).toLocaleString()} received for Inv ${pay.invoice_no}`
+                });
+            });
+
+            // Add Job Orders
+            const [recentJobOrders] = await db.query(`
+                SELECT jo_number, quantity, status, created_at 
+                FROM production_job_orders 
+                WHERE deleted_at IS NULL 
+                ORDER BY created_at DESC 
+                LIMIT 5
+            `);
+            recentJobOrders.forEach(jo => {
+                activities.push({
+                    timestamp: new Date(jo.created_at),
+                    time: formatActivityTime(jo.created_at),
+                    action: `Production Job Order ${jo.jo_number} (${jo.quantity} units) set to ${jo.status}`
+                });
+            });
+
+            // Add Inventory Issues
+            const [recentIssues] = await db.query(`
+                SELECT issue_number, issue_type, created_at 
+                FROM inventory_issues 
+                ORDER BY created_at DESC 
+                LIMIT 5
+            `);
+            recentIssues.forEach(issue => {
+                activities.push({
+                    timestamp: new Date(issue.created_at),
+                    time: formatActivityTime(issue.created_at),
+                    action: `Inventory Issue ${issue.issue_number} (${issue.issue_type}) generated`
+                });
+            });
+
+            // Sort activities by timestamp desc
+            activities.sort((a, b) => b.timestamp - a.timestamp);
+
+            const finalActivities = activities.slice(0, 5).map(act => ({
+                time: act.time,
+                action: act.action
+            }));
 
             res.json({
                 success: true,
                 counts: {
                     total_invoices: Number(invoiceStats[0].total_count),
                     total_sales: Number(invoiceStats[0].total_value || 0),
-                    // Placeholders for now until payment logic matches
-                    paid_amount: 0,
-                    overdue_amount: 0
+                    paid_amount: paidAmount,
+                    overdue_amount: overdueAmount
                 },
                 recent_invoices: recentInvoices.map(inv => ({
                     id: inv.invoice_number,
                     client: inv.client || "Unknown",
                     amount: inv.grand_total,
-                    due: inv.invoice_date // Using invoice date as due date for now
+                    due: inv.invoice_date
                 })),
                 top_items: topItems,
-                sales_trend: chronologicalSales
+                slow_items: slowItems,
+                customer_stats: customerStatsData,
+                sales_trend: chronologicalSales,
+                monthly_sales_trend: chronologicalMonthly,
+                daily_activities: finalActivities
             });
 
         } catch (err) {

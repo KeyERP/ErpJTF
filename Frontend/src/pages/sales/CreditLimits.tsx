@@ -14,6 +14,7 @@ const columns = [
     { id: 'created_by', label: 'Created By', type: 'string' as const },
     { id: 'created_at', label: 'Created At', type: 'date' as const },
     { id: 'updated_at', label: 'Updated At', type: 'date' as const },
+    { id: 'auth_password', label: 'Authorization Password', type: 'string' as const }, // Not shown in table, but used in form
 ];
 
 const CreditLimits: React.FC = () => {
@@ -41,15 +42,29 @@ const CreditLimits: React.FC = () => {
     }, []);
 
     const handleFormSubmit = async (formData: any) => {
+        // Authorization Password Check (Simple frontend implementation as requested)
+        if (!formData.auth_password) {
+            toast.error("Authorization password is required to update credit limits.");
+            return;
+        }
+
+        if (formData.auth_password !== 'SECURE123') {
+            toast.error("Invalid authorization password.");
+            return;
+        }
+
         const isEdit = !!formData.id;
         const url = isEdit ? `/api/sales/credit-limits/${formData.id}` : '/api/sales/credit-limits';
         const method = isEdit ? 'PUT' : 'POST';
+
+        // Clean up password before sending to backend if backend doesn't expect it
+        const { auth_password, ...payloadData } = formData;
 
         try {
             const res = await authenticatedFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
+                body: JSON.stringify(payloadData),
             });
             const payload = await res.json();
 
@@ -92,6 +107,8 @@ const CreditLimits: React.FC = () => {
                 onDelete={handleDelete}
                 onSave={handleFormSubmit}
                 formColumnsFilter={(col) => !['id', 'created_at', 'updated_at'].includes(col.id)}
+                // Hide password from the table
+                columns={columns.filter(c => c.id !== 'auth_password')}
             />
         </div>
     );

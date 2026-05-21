@@ -14,13 +14,13 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { tokens } from '../../../theme';
-import { addStandardHeader } from '../../../utils/pdfHeader';
 
 interface PDFExportModalProps {
     isOpen: boolean;
     onClose: () => void;
     columns: { field: string; headerName: string }[];
     data: any[];
+    title?: string;
 }
 
 const PDFExportModal: React.FC<PDFExportModalProps> = ({
@@ -28,6 +28,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
     onClose,
     columns,
     data,
+    title = 'Data Export'
 }) => {
     const { currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -45,59 +46,128 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         );
     };
 
+    const handleSelectAll = () => {
+        setSelectedColumns(columns.map((col) => col.field));
+    };
+
+    const handleDeselectAll = () => {
+        setSelectedColumns([]);
+    };
+
     const handlePrint = async () => {
-        const orientation = selectedColumns.length > 4 ? 'landscape' : 'portrait';
-        const doc = new jsPDF({ orientation });
+        const orientation = selectedColumns.length > 5 ? 'landscape' : 'portrait';
+        const doc = new jsPDF({ orientation, format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const startX = 14;
+        let currentY = 15;
 
-        const now = new Date();
-        const dateStr = now.toLocaleDateString();
-        const timeStr = now.toLocaleTimeString();
+        // Colors
+        const primaryRed = [190, 18, 60]; // rose-700
+        const headerYellow = [254, 240, 138]; // yellow-200
 
-        if (isDark) {
-            doc.setFillColor(15, 23, 42); // slate-900 like background
-            doc.rect(0, 0, doc.internal.pageSize.getWidth(), doc.internal.pageSize.getHeight(), 'F');
-            doc.setTextColor(255, 255, 255);
+        // 1. Draw Red Header Border
+        doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setLineWidth(1.5);
+        doc.line(startX, currentY, pageWidth - 14, currentY); // Top line
+        
+        currentY += 5;
+
+        // 2. Add Logo and Header Info
+        try {
+            doc.addImage('/IT_logo.png', 'PNG', startX, currentY, 20, 20);
+        } catch (e) {
+            console.warn("Logo not found at /IT_logo.png");
         }
 
-        // Standardized Header with QR
-        const startY = await addStandardHeader(doc, {
-            docType: 'Data Export',
-            docNumber: `EXP-${now.getTime()}`,
-            date: `${dateStr} ${timeStr}`,
-            customerName: 'Internal System Export',
-            itemsCount: data.length
-        }, isDark);
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.text("VIS ERP SYSTEM", startX + 25, currentY + 10);
+        
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(100);
+        doc.text("PREMIUM INVENTORY & SALES MANAGEMENT", startX + 25, currentY + 16);
 
-        // Table Generation
+        // Document Info (Right side)
+        const now = new Date();
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(0);
+        doc.text(`REPORT: ${title.toUpperCase()}`, pageWidth - 15, currentY + 5, { align: 'right' });
+        doc.setFont("helvetica", "normal");
+        doc.text(`Date: ${now.toLocaleDateString()}`, pageWidth - 15, currentY + 10, { align: 'right' });
+        doc.text(`Time: ${now.toLocaleTimeString()}`, pageWidth - 15, currentY + 15, { align: 'right' });
+
+        currentY += 25;
+
+        // 3. Document Number Row
+        doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(startX, currentY, pageWidth - 28, 8);
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "bold");
+        doc.text(`EXPORT TYPE: ${title}`, startX + 2, currentY + 5.5);
+        doc.text(`TOTAL RECORDS: ${data.length}`, pageWidth / 2 + 2, currentY + 5.5);
+        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
+
+        currentY += 15;
+
+        // 4. Table Generation
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
-        const tableHeaders = tableColumns.map(col => col.headerName);
-        const tableData = data.map(row => tableColumns.map(col => row[col.field]));
+        const tableHeaders = tableColumns.map(col => col.headerName.toUpperCase());
+        const tableData = data.map(row => tableColumns.map(col => {
+            const val = row[col.field];
+            if (val === null || val === undefined) return '-';
+            if (typeof val === 'string' && val.includes('T') && val.includes('Z')) return val.split('T')[0];
+            return String(val);
+        }));
+
+        const colCount = selectedColumns.length;
+        const dynamicFontSize = colCount > 20 ? 4 : colCount > 15 ? 5 : colCount > 10 ? 6 : 8;
 
         autoTable(doc, {
             head: [tableHeaders],
             body: tableData,
-            startY: startY,
+            startY: currentY,
             theme: 'grid',
             headStyles: {
-                fillColor: isDark ? [30, 41, 59] : [33, 150, 243], // slate-800 or brand blue
-                textColor: [255, 255, 255],
-                fontSize: 10,
-                fontStyle: 'bold'
+                fillColor: headerYellow,
+                textColor: [0, 0, 0],
+                fontSize: dynamicFontSize,
+                fontStyle: 'bold',
+                halign: 'center',
+                lineColor: [200, 200, 200],
+                lineWidth: 0.1
             },
             styles: {
-                fontSize: 9,
-                cellPadding: 3,
-                textColor: isDark ? [226, 232, 240] : [30, 41, 59], // slate-200 or slate-800
-                fillColor: isDark ? [15, 23, 42] : [255, 255, 255], // slate-900 or white
-                lineColor: isDark ? [51, 65, 85] : [200, 200, 200], // slate-700 or light gray
+                fontSize: dynamicFontSize,
+                cellPadding: 2,
+                textColor: [30, 41, 59],
+                valign: 'middle',
+                lineColor: [230, 230, 230],
+                lineWidth: 0.1
             },
             alternateRowStyles: {
-                fillColor: isDark ? [30, 41, 59] : [245, 245, 245] // slate-800 or very light gray
+                fillColor: [252, 252, 252]
+            },
+            margin: { left: 14, right: 14 },
+            didDrawPage: (dataArg) => {
+                const footerY = pageHeight - 15;
+                doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+                doc.setLineWidth(0.5);
+                doc.line(14, footerY, pageWidth - 14, footerY);
+                
+                doc.setFontSize(8);
+                doc.setFont("helvetica", "italic");
+                doc.setTextColor(150);
+                doc.text("VIS ERP System - Professional Master Data Export", 14, footerY + 5);
+                doc.text(`Page ${dataArg.pageNumber}`, pageWidth - 14, footerY + 5, { align: 'right' });
             }
         });
 
-        // Save/Open
-        doc.save(`export_${now.getTime()}.pdf`);
+        doc.save(`${title.replace(/\s+/g, '_').toLowerCase()}_${now.getTime()}.pdf`);
         onClose();
     };
 
@@ -116,11 +186,33 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
                 }
             }}
         >
-            <DialogTitle sx={{ color: colors.grey[100] }}>
-                Select Columns to Print
+            <DialogTitle component="div" sx={{ color: colors.grey[100], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="h6">Select Columns to Print</Typography>
             </DialogTitle>
             <DialogContent className="custom-scrollbar" sx={{ overflowY: 'auto', maxHeight: '400px' }}>
-                <Box display="flex" flexDirection="column" gap={1} mt={1}>
+                <Box display="flex" justifyContent="space-between" mb={2} mt={1}>
+                    <Button 
+                        size="small" 
+                        onClick={handleSelectAll}
+                        sx={{ 
+                            color: colors.greenAccent[400],
+                            '&:hover': { backgroundColor: 'rgba(76, 175, 80, 0.1)' }
+                        }}
+                    >
+                        Select All
+                    </Button>
+                    <Button 
+                        size="small" 
+                        onClick={handleDeselectAll}
+                        sx={{ 
+                            color: colors.redAccent[400],
+                            '&:hover': { backgroundColor: 'rgba(244, 67, 54, 0.1)' }
+                        }}
+                    >
+                        Deselect All
+                    </Button>
+                </Box>
+                <Box display="flex" flexDirection="column" gap={1}>
                     {columns.map((col) => (
                         <FormControlLabel
                             key={col.field}

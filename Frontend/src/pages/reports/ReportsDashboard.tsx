@@ -3,22 +3,24 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiTrendingUp, FiShoppingBag, FiUsers, FiBox } from 'react-icons/fi';
 import SalesReports from './SalesReports';
-import SupplyReports from './SupplyReports';
-import CustomerReports from './CustomerReports';
+import SupplyReports from './SupplyReports_Premium';
+import CustomerReports from './CustomerReports_Premium';
 import InventoryReports from './InventoryReports';
+import DemandDistributionReports from './DemandDistributionReports';
 
 const ReportsDashboard: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
 
-    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer' | 'inventory'>('sales');
+    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer' | 'inventory' | 'demand'>('sales');
 
     const tabs = [
         { id: 'sales', label: 'Sales Reports', icon: FiTrendingUp },
         { id: 'inventory', label: 'Inventory Control', icon: FiBox },
         { id: 'supply', label: 'Supply Activity', icon: FiShoppingBag },
         { id: 'customer', label: 'Customer Activity', icon: FiUsers },
+        { id: 'demand', label: 'Demand Planning', icon: FiTrendingUp }, // Using FiTrendingUp as a placeholder for demand
     ];
 
     return (
@@ -76,6 +78,7 @@ const ReportsDashboard: React.FC = () => {
                     {activeTab === 'inventory' && <InventoryReports />}
                     {activeTab === 'supply' && <SupplyReports />}
                     {activeTab === 'customer' && <CustomerReports />}
+                    {activeTab === 'demand' && <DemandDistributionReports />}
                 </div>
             </main>
 

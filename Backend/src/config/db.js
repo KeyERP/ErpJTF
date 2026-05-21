@@ -1,5 +1,5 @@
 const mysql = require("mysql2/promise");
-require("dotenv").config();
+require("dotenv").config({ override: true });
 
 // Enable/disable DB from env
 const DB_ENABLED = String(process.env.DB_ENABLED ?? "true").toLowerCase() === "true";

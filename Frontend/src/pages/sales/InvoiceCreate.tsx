@@ -63,7 +63,7 @@ const InvoiceCreate: React.FC = () => {
         place_of_supply: '',
         date_of_delivery: '',
         purchaser_tin: '',
-        supplier_tin: '',
+        supplier_tin: '174022291',
         amount_in_words: '',
     });
 
@@ -405,15 +405,18 @@ const InvoiceCreate: React.FC = () => {
         doc.setFontSize(10);
         doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
         doc.text(`Date: ${formData.invoice_date}`, 14, startY + 5);
+        doc.setFont("helvetica", "bold");
         doc.text(`Invoice #:${formData.invoice_number || 'NEW'}`, 14, startY + 10);
+        doc.setFont("helvetica", "normal");
 
         if (formData.invoice_type === 'Tax Invoice') {
-            doc.text(`TIN: ${cust?.tin_number || 'N/A'}`, 14, startY + 15);
+            doc.text(`TIN: ${formData.purchaser_tin || 'N/A'}`, 14, startY + 15);
             doc.text(`Place of Supply: ${formData.place_of_supply || 'N/A'}`, 100, startY + 15);
         }
 
-        const tableColumn = ["Item", "Qty", "Unit", "Price", "Disc %", "Total"];
-        const tableRows = items.filter(i => i.item_id).map(item => [
+        const tableColumn = ["#", "Item", "Qty", "Unit", "Price", "Disc %", "Total"];
+        const tableRows = items.filter(i => i.item_id).map((item, index) => [
+            index + 1,
             item.item_name,
             item.quantity,
             item.uom,
@@ -428,27 +431,31 @@ const InvoiceCreate: React.FC = () => {
             startY: startY + 25,
             theme: 'grid',
             styles: { fontSize: 8 },
-            headStyles: { fillColor: [33, 150, 243] }
+            headStyles: { fillColor: [29, 78, 216] }
         });
 
         const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);
-        doc.text(`Subtotal: ${subTotal.toFixed(2)}`, 14, finalY + 10);
-        doc.text(`Discount: ${globalDiscount.toFixed(2)}`, 14, finalY + 15);
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const rightMargin = 14;
+        const alignX = pageWidth - rightMargin;
+
+        doc.text(`Subtotal: ${subTotal.toFixed(2)}`, alignX, finalY + 10, { align: 'right' });
+        doc.text(`Discount: ${globalDiscount.toFixed(2)}`, alignX, finalY + 15, { align: 'right' });
         if (formData.include_vat) {
-            doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, 14, finalY + 20);
+            doc.text(`VAT (18%): ${vatAmount.toFixed(2)}`, alignX, finalY + 20, { align: 'right' });
         }
 
         let currentY = finalY + 25;
         appliedTaxes.forEach(tax => {
             const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${amt.toFixed(2)}`, 14, currentY);
+            doc.text(`${tax.tax_name} (${tax.tax_rate}%): ${amt.toFixed(2)}`, alignX, currentY, { align: 'right' });
             currentY += 5;
         });
 
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(33, 150, 243);
-        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, 14, currentY + 5);
+        doc.setTextColor(29, 78, 216);
+        doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, alignX, currentY + 5, { align: 'right' });
         doc.setTextColor(0, 0, 0);
 
         // Amount in words
@@ -480,7 +487,10 @@ const InvoiceCreate: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>{formData.invoice_type || 'Create'} Invoice</h1>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>
+                        {formData.invoice_type || 'Create'} Invoice 
+                        {formData.invoice_number && <span className="ml-2 opacity-50 font-black">#{formData.invoice_number}</span>}
+                    </h1>
                 </div>
                 <div className="flex gap-2">
                     {formData.status === 1 && (
@@ -531,7 +541,15 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id || '')}
-                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
+                        onChange={e => {
+                            const custId = e.target.value;
+                            const cust = customers.find(c => c.id == custId);
+                            setFormData({ 
+                                ...formData, 
+                                customer_id: custId,
+                                purchaser_tin: cust?.tin_number || ''
+                            });
+                        }}
                         disabled={!!formData.do_id || !!requestId}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${(formData.do_id || requestId) ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
@@ -540,8 +558,17 @@ const InvoiceCreate: React.FC = () => {
                             <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>
                         ))}
                     </select>
-                    {formData.invoice_type === 'Tax Invoice' && formData.customer_id && (
-                        <p className="text-xs text-blue-500 mt-1">Purchaser TIN: {customers.find(c => c.id == formData.customer_id)?.tin_number || 'MISSING'}</p>
+                    {formData.invoice_type === 'Tax Invoice' && (
+                        <div className="mt-2">
+                            <label className={`block text-xs font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Purchaser TIN</label>
+                            <input
+                                type="text"
+                                value={formData.purchaser_tin || ''}
+                                onChange={e => setFormData({ ...formData, purchaser_tin: e.target.value })}
+                                placeholder="Enter TIN"
+                                className={`w-full p-1 text-xs border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                            />
+                        </div>
                     )}
                 </div>
 
@@ -631,6 +658,16 @@ const InvoiceCreate: React.FC = () => {
                     </div>
                 </div>
                 <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier TIN</label>
+                    <input
+                        type="text"
+                        value={formData.supplier_tin || ''}
+                        onChange={e => setFormData({ ...formData, supplier_tin: e.target.value })}
+                        placeholder="Company TIN"
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    />
+                </div>
+                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>
                     <input
                         type="text"
@@ -646,6 +683,7 @@ const InvoiceCreate: React.FC = () => {
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
+                            <th className="py-2 w-12">#</th>
                             <th className="py-2 min-w-[200px]">Item</th>
                             <th className="py-2 w-24">Qty</th>
                             <th className="py-2 w-24">Unit</th>
@@ -658,6 +696,9 @@ const InvoiceCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+                                <td className={`py-2 text-sm font-bold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                    {index + 1}
+                                </td>
                                 <td className="py-2">
                                     <select
                                         value={item.item_id}
@@ -808,8 +849,8 @@ const InvoiceCreate: React.FC = () => {
                         </div>
                     )}
 
-                    <div className={`border-t pt-3 flex justify-between text-xl font-bold ${isDark ? 'border-gray-700 text-blue-400' : 'border-gray-200 text-blue-600'}`}>
-                        <span>Grand Total:</span>
+                    <div className={`border-t pt-3 flex justify-end gap-10 text-xl font-bold ${isDark ? 'border-gray-700 text-blue-400' : 'border-gray-200 text-blue-600'}`}>
+                        <span className="opacity-70">Grand Total:</span>
                         <span>{grandTotal.toFixed(2)}</span>
                     </div>
 
@@ -888,8 +929,8 @@ const InvoiceCreate: React.FC = () => {
                     <div className={`w-full max-w-md p-8 rounded-2xl shadow-2xl transform transition-all ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100'}`}>
                         <div className="flex justify-between items-center mb-6">
                             <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>Select Invoice Type</h2>
-                            <button 
-                                onClick={() => navigate('/sales/invoices')} 
+                            <button
+                                onClick={() => navigate('/sales/invoices')}
                                 className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400 hover:text-white' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-700'}`}
                                 title="Back to Invoices"
                             >
@@ -902,11 +943,10 @@ const InvoiceCreate: React.FC = () => {
                                     setFormData({ ...formData, invoice_type: 'Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
-                                    isDark 
-                                    ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600' 
-                                    : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
-                                }`}
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
+                                        ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600'
+                                        : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
+                                    }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">%</span>
@@ -922,11 +962,10 @@ const InvoiceCreate: React.FC = () => {
                                     setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' });
                                     setShowTypeModal(false);
                                 }}
-                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${
-                                    isDark 
-                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600' 
-                                    : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
-                                }`}
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
+                                        ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600'
+                                        : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
+                                    }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-gray-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
                                     <span className="text-2xl font-bold">📄</span>

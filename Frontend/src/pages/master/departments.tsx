@@ -8,11 +8,11 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'department_number', label: 'Department Number', type: 'string' as const },
+  { id: 'department_number', label: 'Department Number', type: 'string' as const, required: true },
   { id: 'department_name', label: 'Department Name', type: 'string' as const, required: true },
   { id: 'department_description', label: 'Department Description', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
-  { id: 'department_status', label: 'Status', type: 'number' as const },
+  { id: 'department_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
 const Department: React.FC = () => {

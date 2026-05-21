@@ -1,0 +1,668 @@
+{
+  "tables": [
+    {
+      "Tables_in_vis_erp_db": "balance_order_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "balance_orders"
+    },
+    {
+      "Tables_in_vis_erp_db": "bill_types"
+    },
+    {
+      "Tables_in_vis_erp_db": "credit_notes"
+    },
+    {
+      "Tables_in_vis_erp_db": "crm_catalog_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "crm_price_rules"
+    },
+    {
+      "Tables_in_vis_erp_db": "crm_purchase_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "crm_request_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "customer_credit_limit_logs"
+    },
+    {
+      "Tables_in_vis_erp_db": "customer_payment_updates"
+    },
+    {
+      "Tables_in_vis_erp_db": "customers"
+    },
+    {
+      "Tables_in_vis_erp_db": "dd_distributions"
+    },
+    {
+      "Tables_in_vis_erp_db": "dd_request_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "dd_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "delivery_order_items_detail"
+    },
+    {
+      "Tables_in_vis_erp_db": "delivery_orders"
+    },
+    {
+      "Tables_in_vis_erp_db": "demand_forecast_approvals"
+    },
+    {
+      "Tables_in_vis_erp_db": "demand_forecasts"
+    },
+    {
+      "Tables_in_vis_erp_db": "departments"
+    },
+    {
+      "Tables_in_vis_erp_db": "dispatch_note_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "dispatch_notes"
+    },
+    {
+      "Tables_in_vis_erp_db": "employees"
+    },
+    {
+      "Tables_in_vis_erp_db": "equipments"
+    },
+    {
+      "Tables_in_vis_erp_db": "fleets"
+    },
+    {
+      "Tables_in_vis_erp_db": "grn_header"
+    },
+    {
+      "Tables_in_vis_erp_db": "grn_item_batches"
+    },
+    {
+      "Tables_in_vis_erp_db": "grn_item_serials"
+    },
+    {
+      "Tables_in_vis_erp_db": "grn_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "inventory_issue_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "inventory_issues"
+    },
+    {
+      "Tables_in_vis_erp_db": "invoice"
+    },
+    {
+      "Tables_in_vis_erp_db": "invoice_applied_taxes"
+    },
+    {
+      "Tables_in_vis_erp_db": "invoice_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "locations"
+    },
+    {
+      "Tables_in_vis_erp_db": "material_return_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "material_returns"
+    },
+    {
+      "Tables_in_vis_erp_db": "password_resets"
+    },
+    {
+      "Tables_in_vis_erp_db": "plants"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_fgrn_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_fgrns"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_internal_issue_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_internal_issues"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_job_orders"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_material_request_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "production_material_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "sections"
+    },
+    {
+      "Tables_in_vis_erp_db": "special_discounts"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm2_catalog_settings"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm2_purchase_order_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm2_purchase_orders"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm2_request_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm2_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm_catalog_settings"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm_rules"
+    },
+    {
+      "Tables_in_vis_erp_db": "srm_supply_requests"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_adjustment_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_adjustments"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_balances"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_ledger"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_transactions"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_transfer_items"
+    },
+    {
+      "Tables_in_vis_erp_db": "stock_transfers"
+    },
+    {
+      "Tables_in_vis_erp_db": "suppliers"
+    },
+    {
+      "Tables_in_vis_erp_db": "taxes"
+    },
+    {
+      "Tables_in_vis_erp_db": "users"
+    },
+    {
+      "Tables_in_vis_erp_db": "warehouses"
+    }
+  ],
+  "invoice": [
+    {
+      "Field": "id",
+      "Type": "int(11)",
+      "Null": "NO",
+      "Key": "PRI",
+      "Default": null,
+      "Extra": "auto_increment"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "invoice_number",
+      "Type": "varchar(50)",
+      "Null": "NO",
+      "Key": "UNI",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "invoice_date",
+      "Type": "date",
+      "Null": "NO",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "employee_id",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "ref_number",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "po_number",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "payment_terms",
+      "Type": "varchar(100)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "category",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "type",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "option_val",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "sub_total",
+      "Type": "decimal(15,2)",
+      "Null": "NO",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "vat_amount",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "net_total",
+      "Type": "decimal(15,2)",
+      "Null": "NO",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "vat_rate",
+      "Type": "decimal(5,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "discount_type",
+      "Type": "varchar(20)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "discount_amount",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "discount_percentage",
+      "Type": "decimal(5,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    },
+    {
+      "Field": "discount",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "grand_total",
+      "Type": "decimal(15,2)",
+      "Null": "NO",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "status",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "1",
+      "Extra": ""
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "credit_days",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime",
+      "Null": "YES",
+      "Key": "",
+      "Default": "current_timestamp()",
+      "Extra": ""
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime",
+      "Null": "YES",
+      "Key": "",
+      "Default": "current_timestamp()",
+      "Extra": "on update current_timestamp()"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "1",
+      "Extra": ""
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "invoice_type",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "Non-Tax Invoice",
+      "Extra": ""
+    },
+    {
+      "Field": "place_of_supply",
+      "Type": "varchar(100)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "date_of_delivery",
+      "Type": "date",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "supplier_tin",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "payment_mode",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "purchaser_tin",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "mode_of_payment",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "amount_in_words",
+      "Type": "varchar(512)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "delivery_status",
+      "Type": "enum('Open','Partial','Fulfilled')",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": "Open",
+      "Extra": ""
+    },
+    {
+      "Field": "include_vat",
+      "Type": "tinyint(1)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "1",
+      "Extra": ""
+    },
+    {
+      "Field": "do_id",
+      "Type": "bigint(20) unsigned",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "dispatch_note_id",
+      "Type": "bigint(20) unsigned",
+      "Null": "YES",
+      "Key": "MUL",
+      "Default": null,
+      "Extra": ""
+    }
+  ],
+  "invoice_items": [
+    {
+      "Field": "id",
+      "Type": "int(11)",
+      "Null": "NO",
+      "Key": "PRI",
+      "Default": null,
+      "Extra": "auto_increment"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "int(11)",
+      "Null": "NO",
+      "Key": "MUL",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "item_id",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)",
+      "Null": "NO",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "price",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    },
+    {
+      "Field": "discount_percentage",
+      "Type": "decimal(5,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "discount_amount",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "total",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "1",
+      "Extra": ""
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    },
+    {
+      "Field": "delivered_qty",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    },
+    {
+      "Field": "returned_qty",
+      "Type": "decimal(15,2)",
+      "Null": "YES",
+      "Key": "",
+      "Default": "0.00",
+      "Extra": ""
+    }
+  ]
+}

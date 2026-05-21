@@ -21,9 +21,19 @@ const ForecastReview: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
 
+    const [forecastType, setForecastType] = useState<'monthly' | 'yearly'>('monthly');
     const [period, setPeriod] = useState<string>(new Date().toISOString().slice(0, 7));
     const [forecasts, setForecasts] = useState<ForecastData[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+
+    // Initial period update when type switches
+    useEffect(() => {
+        if (forecastType === 'yearly') {
+            setPeriod(new Date().getFullYear().toString());
+        } else {
+            setPeriod(new Date().toISOString().slice(0, 7));
+        }
+    }, [forecastType]);
 
     const fetchForecasts = async () => {
         setIsLoading(true);
@@ -82,19 +92,56 @@ const ForecastReview: React.FC = () => {
                     <p className="text-sm opacity-70">Verify and adjust the final quantities before sending for approval.</p>
                 </div>
                 <div className="flex items-center gap-4">
+                    {/* Toggle Switch */}
+                    <div className={`flex p-1 rounded-xl border ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-100 border-gray-200'}`}>
+                        <button
+                            onClick={() => setForecastType('monthly')}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                                forecastType === 'monthly'
+                                    ? (isDark ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white text-indigo-600 shadow-sm')
+                                    : (isDark ? 'text-gray-400 hover:text-gray-200' : 'text-gray-500 hover:text-gray-700')
+                            }`}
+                        >
+                            Monthly
+                        </button>
+                        <button
+                            onClick={() => setForecastType('yearly')}
+                            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                                forecastType === 'yearly'
+                                    ? (isDark ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white text-indigo-600 shadow-sm')
+                                    : (isDark ? 'text-gray-400 hover:text-gray-200' : 'text-gray-500 hover:text-gray-700')
+                            }`}
+                        >
+                            Yearly
+                        </button>
+                    </div>
+
                     <div className="relative group">
                         <FiCalendar className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
                             isDark ? 'text-gray-400 group-hover:text-indigo-400' : 'text-gray-500 group-hover:text-indigo-500'
                         }`} />
-                        <input 
-                            type="month"
-                            value={period}
-                            onChange={(e) => setPeriod(e.target.value)}
-                            style={{ colorScheme: isDark ? 'dark' : 'light' }}
-                            className={`pl-10 pr-4 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-shadow ${
-                                isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900 shadow-sm border border-gray-200'
-                            }`}
-                        />
+                        {forecastType === 'monthly' ? (
+                            <input 
+                                type="month"
+                                value={period}
+                                onChange={(e) => setPeriod(e.target.value)}
+                                style={{ colorScheme: isDark ? 'dark' : 'light' }}
+                                className={`pl-10 pr-4 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-shadow ${
+                                    isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                                }`}
+                            />
+                        ) : (
+                            <input 
+                                type="number"
+                                min="2020"
+                                max="2100"
+                                value={period}
+                                onChange={(e) => setPeriod(e.target.value)}
+                                className={`pl-10 pr-4 py-2 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-shadow w-32 ${
+                                    isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900 shadow-sm border border-gray-200'
+                                }`}
+                            />
+                        )}
                     </div>
                     <button
                         onClick={handleSubmitReview}

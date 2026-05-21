@@ -56,6 +56,14 @@ const DeliveryOrderController = {
                             [item.quantity, item.dispatch_note_item_id]
                         );
                     }
+                    
+                    // b3) If linked to a balance order, update delivered quantity
+                    if (item.balance_order_item_id) {
+                        await connection.query(
+                            "UPDATE balance_order_items SET delivered_qty = delivered_qty + ? WHERE id = ?",
+                            [item.quantity, item.balance_order_item_id]
+                        );
+                    }
 
                     // c) Record Stock Movement (Stock Out)
                     // If created from Dispatch Note, stock was already moved OUT during DN creation. 
@@ -162,6 +170,25 @@ const DeliveryOrderController = {
                 );
             }
 
+            // 5. Update Balance Order Status if linked
+            if (doData.balance_order_id) {
+                const [boRemaining] = await connection.query(
+                    "SELECT SUM(quantity - delivered_qty) as total_pending FROM balance_order_items WHERE balance_order_id = ?",
+                    [doData.balance_order_id]
+                );
+
+                const boTotalPending = boRemaining[0].total_pending || 0;
+                let boNewStatus = 'Partial';
+                if (boTotalPending <= 0) {
+                    boNewStatus = 'Fulfilled';
+                }
+
+                await connection.query(
+                    "UPDATE balance_orders SET status = ? WHERE id = ?",
+                    [boNewStatus, doData.balance_order_id]
+                );
+            }
+
 
             await connection.commit();
             res.status(201).json({
@@ -191,7 +218,17 @@ const DeliveryOrderController = {
         try {
             const { id } = req.params;
 
-            const [orders] = await db.query("SELECT * FROM delivery_orders WHERE id = ?", [id]);
+            const [orders] = await db.query(`
+                SELECT d.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel
+                FROM delivery_orders d
+                LEFT JOIN invoice i ON d.invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE d.id = ?
+            `, [id]);
+            
             if (orders.length === 0) {
                 return res.status(404).json({ message: "Delivery Order not found" });
             }
@@ -199,7 +236,7 @@ const DeliveryOrderController = {
 
             // Fetch items with names
             const [items] = await db.query(`
-                SELECT d.*, s.description as item_name 
+                SELECT d.*, s.description as item_name, s.stock_number 
                 FROM delivery_order_items_detail d
                 LEFT JOIN stock_items s ON d.item_id = s.id
                 WHERE d.delivery_order_id = ?

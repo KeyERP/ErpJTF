@@ -10,13 +10,13 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 // Define columns for the Warehouse table
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const },
+  { id: 'warehouse_code', label: 'Warehouse Code', type: 'string' as const, required: true },
   { id: 'warehouse_name', label: 'Warehouse Name', type: 'string' as const, required: true },
   { id: 'description', label: 'Description', type: 'string' as const },
-  { id: 'warehouse_height', label: 'Height', type: 'number' as const },
-  { id: 'warehouse_width', label: 'Width', type: 'number' as const },
-  { id: 'warehouse_length', label: 'Length', type: 'number' as const },
-  { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const },
+  { id: 'warehouse_height', label: 'Height', type: 'number' as const, min: 0 },
+  { id: 'warehouse_width', label: 'Width', type: 'number' as const, min: 0 },
+  { id: 'warehouse_length', label: 'Length', type: 'number' as const, min: 0 },
+  { id: 'warehouse_floor_area', label: 'Floor Area', type: 'number' as const, min: 0 },
   { id: 'warehouse_status', label: 'Status', type: 'number' as const, required: true },
 ];
 

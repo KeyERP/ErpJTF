@@ -79,8 +79,9 @@ const TransferCreate: React.FC = () => {
     };
 
     const handleSave = async (isSend = false) => {
+        // Validation
         if (!formData.from_warehouse_id || !formData.to_warehouse_id) {
-            toast.error("Please select source and destination warehouses");
+            toast.error("Please select both source and destination warehouses");
             return;
         }
 
@@ -89,11 +90,23 @@ const TransferCreate: React.FC = () => {
             return;
         }
 
+        const validItems = items.filter(i => i.item_id);
+        if (validItems.length === 0) {
+            toast.error("Please add at least one stock item to transfer");
+            return;
+        }
+
+        const invalidQty = validItems.some(i => i.quantity <= 0);
+        if (invalidQty) {
+            toast.error("Transfer quantity must be greater than zero");
+            return;
+        }
+
         setLoading(true);
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id),
+                items: validItems,
             };
 
             const res = await authenticatedFetch('/api/inventory/transfer', {
@@ -103,7 +116,7 @@ const TransferCreate: React.FC = () => {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error("Failed to save Transfer");
+            if (!res.ok) throw new Error(data.message || data.error || "Failed to save Transfer");
 
             if (isSend && data.transferId) {
                 const sendRes = await authenticatedFetch(`/api/inventory/transfer/${data.transferId}/send`, {
@@ -143,44 +156,44 @@ const TransferCreate: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-4 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>From Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>From Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.from_warehouse_id}
                         onChange={e => setFormData({ ...formData, from_warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Source</option>
                         {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>To Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>To Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.to_warehouse_id}
                         onChange={e => setFormData({ ...formData, to_warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Destination</option>
                         {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Date</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Transfer Date <span className="text-red-500">*</span></label>
                     <input
                         type="date"
                         value={formData.transfer_date}
                         onChange={e => setFormData({ ...formData, transfer_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Remarks</label>
                     <input
                         type="text"
                         value={formData.remarks}
                         onChange={e => setFormData({ ...formData, remarks: e.target.value })}
                         placeholder="Optional remarks"
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
             </div>
@@ -209,7 +222,13 @@ const TransferCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2">
-                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        min="1"
+                                        value={item.quantity} 
+                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input type="text" value={item.uom} readOnly className={`w-full p-2 bg-gray-50 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-300 text-gray-500'}`} />
