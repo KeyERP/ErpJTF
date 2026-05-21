@@ -5,12 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
+import DocumentViewModal from '../../components/production/DocumentViewModal';
 
 const FGRN: React.FC = () => {
     const { theme } = useTheme();
     const navigate = useNavigate();
     const [fgrns, setFgrns] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [selectedDocId, setSelectedDocId] = useState<number | null>(null);
+
+    const handleViewDocument = (id: number) => {
+        setSelectedDocId(id);
+        setViewModalOpen(true);
+    };
 
     const fetchFgrns = async () => {
         try {
@@ -48,9 +56,9 @@ const FGRN: React.FC = () => {
             <div className="flex justify-between items-center">
                 <div>
                     <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
-                        Finished Goods <span className="text-green-600 dark:text-green-400">Receive (FGRN)</span>
+                        Finished Goods <span className="text-green-600 dark:text-green-400">Received (FGRN)</span>
                     </h1>
-                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Receive finished products from production</p>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Received finished products from production</p>
                 </div>
                 <button
                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors shadow-lg shadow-green-500/20 font-semibold"
@@ -89,7 +97,7 @@ const FGRN: React.FC = () => {
                             ) : (
                                 fgrns.map((fgrn) => (
                                     <tr key={fgrn.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
-                                        <td className="px-6 py-4 font-bold text-green-600 dark:text-green-400 group-hover:underline">{fgrn.fgrn_number}</td>
+                                        <td className="px-6 py-4 font-bold text-green-600 dark:text-green-400 group-hover:underline" onClick={() => handleViewDocument(fgrn.id)}>{fgrn.fgrn_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.jo_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.batch_no}</td>
                                         <td className="px-6 py-4">
@@ -105,6 +113,15 @@ const FGRN: React.FC = () => {
                     </table>
                 </div>
             </motion.div>
+
+            {viewModalOpen && (
+                <DocumentViewModal
+                    isOpen={viewModalOpen}
+                    onClose={() => setViewModalOpen(false)}
+                    documentType="fgrns"
+                    documentId={selectedDocId}
+                />
+            )}
         </motion.div>
     );
 };

@@ -5,12 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
+import DocumentViewModal from '../../components/production/DocumentViewModal';
 
 const MaterialRequests: React.FC = () => {
     const { theme } = useTheme();
     const navigate = useNavigate();
     const [mrs, setMrs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [selectedDocId, setSelectedDocId] = useState<number | null>(null);
+
+    const handleViewDocument = (id: number) => {
+        setSelectedDocId(id);
+        setViewModalOpen(true);
+    };
 
     const fetchMrs = async () => {
         try {
@@ -89,7 +97,7 @@ const MaterialRequests: React.FC = () => {
                             ) : (
                                 mrs.map((mr) => (
                                     <tr key={mr.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
-                                        <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400 group-hover:underline">{mr.mr_number}</td>
+                                        <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400 group-hover:underline" onClick={() => handleViewDocument(mr.id)}>{mr.mr_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{mr.jo_number || 'N/A'}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
@@ -119,6 +127,15 @@ const MaterialRequests: React.FC = () => {
                     </table>
                 </div>
             </motion.div>
+
+            {viewModalOpen && (
+                <DocumentViewModal
+                    isOpen={viewModalOpen}
+                    onClose={() => setViewModalOpen(false)}
+                    documentType="material-requests"
+                    documentId={selectedDocId}
+                />
+            )}
         </motion.div>
     );
 };

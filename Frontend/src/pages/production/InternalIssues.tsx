@@ -5,12 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
+import DocumentViewModal from '../../components/production/DocumentViewModal';
 
 const InternalIssues: React.FC = () => {
     const { theme } = useTheme();
     const navigate = useNavigate();
     const [issues, setIssues] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [selectedDocId, setSelectedDocId] = useState<number | null>(null);
+
+    const handleViewDocument = (id: number) => {
+        setSelectedDocId(id);
+        setViewModalOpen(true);
+    };
 
     const fetchIssues = async () => {
         try {
@@ -90,7 +98,7 @@ const InternalIssues: React.FC = () => {
                             ) : (
                                 issues.map((iid) => (
                                     <tr key={iid.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
-                                        <td className="px-6 py-4 font-bold text-red-600 dark:text-red-400 group-hover:underline">{iid.iid_number}</td>
+                                        <td className="px-6 py-4 font-bold text-red-600 dark:text-red-400 group-hover:underline" onClick={() => handleViewDocument(iid.id)}>{iid.iid_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{iid.mr_number || 'N/A'}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{iid.jo_number || 'N/A'}</td>
                                         <td className="px-6 py-4">
@@ -117,6 +125,15 @@ const InternalIssues: React.FC = () => {
                     </table>
                 </div>
             </motion.div>
+
+            {viewModalOpen && (
+                <DocumentViewModal
+                    isOpen={viewModalOpen}
+                    onClose={() => setViewModalOpen(false)}
+                    documentType="internal-issues"
+                    documentId={selectedDocId}
+                />
+            )}
         </motion.div>
     );
 };

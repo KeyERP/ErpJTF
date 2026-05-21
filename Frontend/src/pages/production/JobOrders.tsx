@@ -5,12 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
+import DocumentViewModal from '../../components/production/DocumentViewModal';
 
 const JobOrders: React.FC = () => {
     const { theme } = useTheme();
     const navigate = useNavigate();
     const [jobOrders, setJobOrders] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+    const [selectedDocId, setSelectedDocId] = useState<number | null>(null);
+
+    const handleViewDocument = (id: number) => {
+        setSelectedDocId(id);
+        setViewModalOpen(true);
+    };
 
     const fetchJobOrders = async () => {
         try {
@@ -91,7 +99,7 @@ const JobOrders: React.FC = () => {
                             ) : (
                                 jobOrders.map((jo) => (
                                     <tr key={jo.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer">
-                                        <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400 group-hover:underline">{jo.jo_number}</td>
+                                        <td className="px-6 py-4 font-bold text-blue-600 dark:text-blue-400 group-hover:underline" onClick={() => handleViewDocument(jo.id)}>{jo.jo_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.item_name}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.quantity} {jo.uom}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{jo.weight ? `${jo.weight} kg` : '-'}</td>
@@ -123,6 +131,15 @@ const JobOrders: React.FC = () => {
                     </table>
                 </div>
             </motion.div>
+
+            {viewModalOpen && (
+                <DocumentViewModal
+                    isOpen={viewModalOpen}
+                    onClose={() => setViewModalOpen(false)}
+                    documentType="job-orders"
+                    documentId={selectedDocId}
+                />
+            )}
         </motion.div>
     );
 };

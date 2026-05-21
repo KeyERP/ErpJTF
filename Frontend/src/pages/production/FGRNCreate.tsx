@@ -129,14 +129,14 @@ const FGRNCreate: React.FC = () => {
                     <button onClick={() => navigate('/production/fgrn')} className={`p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                         <FiArrowLeft size={24} />
                     </button>
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Finished Goods Receive Note (FGRN)</h1>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Finished Goods Received Note (FGRN)</h1>
                 </div>
                 <button 
                     onClick={handleSave} 
                     disabled={loading} 
                     className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-xl hover:bg-green-700 disabled:opacity-50 shadow-lg shadow-green-500/20 font-semibold transition-all"
                 >
-                    <FiCheck /> RECEIVE GOODS
+                    <FiCheck /> RECEIVED GOODS
                 </button>
             </div>
 

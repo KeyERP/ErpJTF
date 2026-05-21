@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Apr 24, 2026 at 07:23 AM
+-- Generation Time: May 21, 2026 at 05:27 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -414,7 +414,9 @@ INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_n
 (15, 'CUS-0018', 'Sutharson', '22', '2203', '32', 'de alwi', 'good', '0758052974', '0758052974', 'sutharsonsarma@gmail.com', '100', 1000000.00, '19', 1, 343525, 343525, NULL, NULL, '2026-01-14 06:26:42', '2026-01-14 06:26:42', 1, NULL, NULL, 0, NULL),
 (16, 'CUS-0019', 'Raahavi', '11', '11', 'Inuvil', 'Jaffna', '1', '0752098584', NULL, 'ashivaphiriyan50@gmail.com', '11', 11.00, '111', 11, 343525, 343525, 343525, '2026-03-27 10:39:44', '2026-01-14 07:39:24', '2026-03-27 10:39:44', 0, NULL, NULL, 0, NULL),
 (17, '', 'CRM Test Customer', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-02-20 04:29:37', '2026-02-20 04:29:37', 1, NULL, NULL, 0, NULL),
-(18, 'CUS-0001', 'Thusithan', NULL, NULL, '21, Malabe, Sri Lanka', NULL, 'Individual', '0771223890', NULL, 'thusi@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-03-25 06:49:07', '2026-03-25 06:49:07', 1, NULL, NULL, 0, NULL);
+(18, 'CUS-0001', 'Thusithan', NULL, NULL, '21, Malabe, Sri Lanka', NULL, 'Individual', '0771223890', NULL, 'thusi@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-03-25 06:49:07', '2026-03-25 06:49:07', 1, NULL, NULL, 0, NULL),
+(19, 'CUS-0002', 'Admin User', NULL, NULL, 'Test Address', NULL, 'Individual', '0771234567', NULL, 'admin@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-04-28 06:07:40', '2026-04-28 06:07:40', 1, NULL, NULL, 0, NULL),
+(20, '', 'shiva 2', '111', '1111', 'wellawata', NULL, 'admin', '0752098584', NULL, 'sh@gmail.com', NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-05-07 10:53:37', '2026-05-07 10:53:37', 1, NULL, '123456', 0, NULL);
 
 -- --------------------------------------------------------
 
@@ -481,6 +483,89 @@ INSERT INTO `customer_payment_updates` (`id`, `payment_code`, `customer_code`, `
 (2, '5', '55', 555, 55.00, 55.00, '55', '55', '0000-00-00', '55', '55', '55', NULL, '2026-01-13 15:17:28', '2026-01-13 15:17:28', NULL, 1, NULL, NULL),
 (3, '199', '199', 199, 199.00, 198.00, '188', '199', '0000-00-00', '199', '199', '199', NULL, '2026-01-14 11:02:18', '2026-01-14 11:02:18', NULL, 1, NULL, NULL),
 (4, '456', 'ghfhgkhg456', 0, 10000.00, 100000.00, '11', '141', '0000-00-00', 'card', 'NDB', '1111', NULL, '2026-01-30 14:23:32', '2026-01-30 14:23:32', NULL, 1, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `dd_distributions`
+--
+
+CREATE TABLE `dd_distributions` (
+  `id` int(11) NOT NULL,
+  `request_id` int(11) NOT NULL,
+  `tracking_number` varchar(100) DEFAULT NULL,
+  `status` enum('Processing','Shipped','Delivered','Cancelled') DEFAULT 'Processing',
+  `delivery_date` timestamp NULL DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `dd_distributions`
+--
+
+INSERT INTO `dd_distributions` (`id`, `request_id`, `tracking_number`, `status`, `delivery_date`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 1, '', 'Shipped', NULL, '', '2026-05-11 09:49:10', '2026-05-11 09:49:10'),
+(2, 6, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-11 09:49:39', '2026-05-11 09:49:39'),
+(3, 7, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-12 10:54:33', '2026-05-12 10:54:33');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `dd_requests`
+--
+
+CREATE TABLE `dd_requests` (
+  `id` int(11) NOT NULL,
+  `request_number` varchar(50) NOT NULL,
+  `user_id` bigint(20) NOT NULL,
+  `status` enum('Pending','Approved','Rejected','Delivered') DEFAULT 'Pending',
+  `request_date` timestamp NOT NULL DEFAULT current_timestamp(),
+  `notes` text DEFAULT NULL,
+  `justification` text DEFAULT NULL,
+  `approved_request_type` enum('Raw Material','Procurement') DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `approved_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) DEFAULT NULL,
+  `updated_by` bigint(20) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `dd_requests`
+--
+
+INSERT INTO `dd_requests` (`id`, `request_number`, `user_id`, `status`, `request_date`, `notes`, `justification`, `approved_request_type`, `approved_at`, `approved_by`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`) VALUES
+(1, 'DREQ-2026-00001', 1, 'Delivered', '2026-05-07 10:14:16', '', 'hi hello', 'Raw Material', '2026-05-07 15:47:31', 1, '2026-05-07 10:14:16', '2026-05-11 09:49:10', 1, 1, NULL),
+(6, 'DREQ-2026-00002', 1, 'Delivered', '2026-05-11 09:42:11', '', 'wwwwwwwwwwwwwwww', NULL, '2026-05-11 15:18:56', 1, '2026-05-11 09:42:11', '2026-05-11 09:49:39', 1, 1, NULL),
+(7, 'DREQ-2026-00003', 343525, 'Delivered', '2026-05-11 11:23:33', 'new request ', 'gold and diamonds ', NULL, '2026-05-11 16:53:39', 343525, '2026-05-11 11:23:33', '2026-05-12 10:54:33', 343525, 343525, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `dd_request_items`
+--
+
+CREATE TABLE `dd_request_items` (
+  `id` int(11) NOT NULL,
+  `request_id` int(11) NOT NULL,
+  `item_id` bigint(20) UNSIGNED NOT NULL,
+  `quantity` decimal(15,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `dd_request_items`
+--
+
+INSERT INTO `dd_request_items` (`id`, `request_id`, `item_id`, `quantity`) VALUES
+(1, 1, 8, 10.00),
+(2, 1, 2, 100.00),
+(3, 6, 2, 1.00),
+(4, 6, 8, 1.00),
+(5, 7, 1, 5.00);
 
 -- --------------------------------------------------------
 
@@ -606,7 +691,20 @@ INSERT INTO `demand_forecasts` (`id`, `forecast_period`, `item_id`, `warehouse_i
 (7, '2026-02', 4, 1, 40.00, 100.00, 20.00, 0.00, 160.00, 160.00, 0.00, 0.00, 0.00, 'Approved', '\n[Approved]: ', 1, 1, 1, '2026-03-25 07:09:41', '2026-03-25 07:10:57'),
 (8, '2026-02', 5, 1, 50.00, 11.00, 25.00, 0.00, 75.00, 75.00, 11.00, 0.00, 0.00, 'Approved', '\n[Approved]: ', 1, 1, 1, '2026-03-25 07:09:41', '2026-03-25 07:11:10'),
 (9, '2026-02', 8, 1, 80.00, 0.00, 40.00, 0.00, 120.00, 120.00, 11.00, 0.00, 0.00, 'Rejected', '\n[Rejected]: ', 1, 1, 1, '2026-03-25 07:09:41', '2026-03-25 07:11:15'),
-(10, '2026-02', 4, 3, 40.00, 100.00, 20.00, 0.00, 155.00, 155.00, 5.00, 0.00, 0.00, 'Approved', '\n[Approved]: ', 1, 1, 1, '2026-03-25 07:09:41', '2026-03-25 07:11:10');
+(10, '2026-02', 4, 3, 40.00, 100.00, 20.00, 0.00, 155.00, 155.00, 5.00, 0.00, 0.00, 'Approved', '\n[Approved]: ', 1, 1, 1, '2026-03-25 07:09:41', '2026-03-25 07:11:10'),
+(11, '2026-05', 1, 1, 10.00, 10.00, 5.00, -4.00, 15.00, 11.00, 12.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:29'),
+(13, '2026-05', 1, 2, 10.00, 10.00, 5.00, 2.00, 15.00, 17.00, 99.00, 0.00, 0.00, 'Pending Approval', 'fine ', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:29'),
+(14, '2026-05', 1, 3, 10.00, 10.00, 5.00, 0.00, 15.00, 24.00, 987.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:29'),
+(16, '2026-05', 2, 1, 20.00, 100.00, 10.00, 0.00, 126.00, 126.00, 4.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:30'),
+(17, '2026-05', 2, 3, 20.00, 100.00, 10.00, 0.00, 30.00, 129.00, 199988.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:30'),
+(20, '2026-05', 3, 3, 30.00, 0.00, 15.00, 0.00, 45.00, 45.00, 199998.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:30'),
+(21, '2026-05', 4, 1, 40.00, 100.00, 20.00, 0.00, 160.00, 160.00, 0.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:30'),
+(22, '2026-05', 4, 3, 40.00, 100.00, 20.00, 0.00, 185.00, 185.00, -25.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:30'),
+(23, '2026-05', 5, 1, 50.00, 11.00, 25.00, 0.00, 75.00, 75.00, 11.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:31'),
+(24, '2026-05', 5, 3, 50.00, 11.00, 25.00, 0.00, 79.00, 79.00, 7.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:31'),
+(25, '2026-05', 7, 3, 70.00, 0.00, 35.00, 0.00, 105.00, 105.00, 0.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:31'),
+(26, '2026-05', 8, 1, 80.00, 0.00, 40.00, 0.00, 120.00, 120.00, 0.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:31'),
+(27, '2026-05', 8, 3, 80.00, 0.00, 40.00, 0.00, 120.00, 120.00, 1.00, 0.00, 0.00, 'Pending Approval', '', 1, 343525, NULL, '2026-05-06 11:25:36', '2026-05-11 11:33:31');
 
 -- --------------------------------------------------------
 
@@ -729,7 +827,7 @@ CREATE TABLE `dispatch_note_items` (
 
 INSERT INTO `dispatch_note_items` (`id`, `dispatch_note_id`, `item_id`, `item_name`, `quantity`, `delivered_qty`, `invoiced_qty`, `uom`, `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at`, `deleted_by`) VALUES
 (1, 1, 1, '', 1.00, 0.00, 1.00, '45', NULL, NULL, '2026-02-02 04:50:51', '2026-04-21 11:22:00', NULL, NULL),
-(2, 1, 2, '', 1.00, 0.00, 1.00, 'kg', NULL, NULL, '2026-02-02 04:50:51', '2026-04-21 11:22:00', NULL, NULL),
+(2, 1, 2, '', 1.00, 0.00, 2.00, 'kg', NULL, NULL, '2026-02-02 04:50:51', '2026-05-07 10:54:42', NULL, NULL),
 (3, 2, 1, '', 1.02, 0.00, 0.00, '45', NULL, NULL, '2026-02-02 05:28:07', '2026-02-02 05:28:07', NULL, NULL),
 (4, 2, 2, '', 2.12, 0.00, 0.00, 'kg', NULL, NULL, '2026-02-02 05:28:07', '2026-02-02 05:28:07', NULL, NULL);
 
@@ -874,6 +972,66 @@ INSERT INTO `fleets` (`id`, `fleet_number`, `fleet_name`, `fleet_registration_nu
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `forecast_requests`
+--
+
+CREATE TABLE `forecast_requests` (
+  `id` bigint(20) NOT NULL,
+  `request_number` varchar(50) NOT NULL,
+  `user_id` bigint(20) NOT NULL,
+  `status` enum('Pending','Approved','Rejected','Processed') DEFAULT 'Pending',
+  `request_date` timestamp NOT NULL DEFAULT current_timestamp(),
+  `notes` text DEFAULT NULL,
+  `justification` text DEFAULT NULL,
+  `approved_request_type` enum('Raw Material','Procurement') DEFAULT NULL,
+  `approved_at` datetime DEFAULT NULL,
+  `approved_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) DEFAULT NULL,
+  `updated_by` bigint(20) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `linked_document_id` bigint(20) DEFAULT NULL,
+  `linked_document_type` varchar(50) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `forecast_requests`
+--
+
+INSERT INTO `forecast_requests` (`id`, `request_number`, `user_id`, `status`, `request_date`, `notes`, `justification`, `approved_request_type`, `approved_at`, `approved_by`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`, `linked_document_id`, `linked_document_type`) VALUES
+(1, 'FCREQ-2026-00001', 1, 'Approved', '2026-05-07 10:30:12', 'abcd', 'need for stock', 'Raw Material', '2026-05-11 15:21:04', 1, '2026-05-07 10:30:12', '2026-05-11 09:51:04', 1, NULL, NULL, 12, 'Material Request'),
+(4, 'FCREQ-2026-00002', 1, 'Approved', '2026-05-08 08:50:40', '', 'qqqqqqqqqqqqqq', 'Raw Material', '2026-05-08 16:14:08', 1, '2026-05-08 08:50:40', '2026-05-08 10:44:08', 1, NULL, NULL, 11, 'Material Request'),
+(5, 'FCREQ-2026-00003', 1, 'Approved', '2026-05-11 09:50:44', '', 'aaaaaaaaaa', 'Procurement', '2026-05-11 15:21:01', 1, '2026-05-11 09:50:44', '2026-05-11 09:51:01', 1, NULL, NULL, 6, 'Procurement Request');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `forecast_request_items`
+--
+
+CREATE TABLE `forecast_request_items` (
+  `id` bigint(20) NOT NULL,
+  `request_id` bigint(20) NOT NULL,
+  `item_id` bigint(20) NOT NULL,
+  `quantity` decimal(15,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `forecast_request_items`
+--
+
+INSERT INTO `forecast_request_items` (`id`, `request_id`, `item_id`, `quantity`) VALUES
+(1, 1, 7, 5000.00),
+(2, 4, 2, 1.00),
+(3, 4, 8, 1.00),
+(4, 5, 2, 1.00),
+(5, 5, 8, 1.00),
+(6, 5, 6, 1.00);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `grn_header`
 --
 
@@ -931,7 +1089,9 @@ INSERT INTO `grn_header` (`id`, `grn_number`, `supplier_id`, `warehouse_id`, `po
 (30, 'GRN-000030', 3, 3, '', '2026-04-06', 3, 1, NULL, NULL, NULL, 1, '2026-04-06 05:45:13', '2026-04-20 11:36:58'),
 (31, 'GRN-000031', 1, 3, '123', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:26:31', '2026-04-07 09:26:31'),
 (32, 'GRN-000032', 1, 1, '', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:48:18', '2026-04-20 11:25:00'),
-(33, 'GRN-000033', 3, 1, '', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:48:36', '2026-04-20 11:03:10');
+(33, 'GRN-000033', 3, 1, '', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:48:36', '2026-04-20 11:03:10'),
+(34, 'GRN-000034', 5, 3, 'PO-2026-00002', '2026-04-28', 2, 1, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
+(35, 'GRN-000035', 5, 3, 'PO-2026-00003', '2026-04-28', 2, 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05');
 
 -- --------------------------------------------------------
 
@@ -977,7 +1137,39 @@ INSERT INTO `grn_items` (`id`, `grn_id`, `item_id`, `quantity`, `uom`, `unit_pri
 (31, 31, 5, 7.00, 'Grams', 50.00, 350.00, '', NULL, '', '2026-11-11', NULL, '2026-04-07 09:26:31'),
 (32, 31, 7, 8.00, 'Pcs', 1000.00, 8000.00, '', NULL, '', '2050-11-22', NULL, '2026-04-07 09:26:31'),
 (33, 32, 1, 1.00, '45', 3.00, 3.00, '', NULL, '', '0000-00-00', NULL, '2026-04-07 09:48:18'),
-(34, 33, 2, 1.00, 'kg', 122345.00, 122345.00, '', NULL, '', '0000-00-00', NULL, '2026-04-07 09:48:36');
+(34, 33, 2, 1.00, 'kg', 122345.00, 122345.00, '', NULL, '', '0000-00-00', NULL, '2026-04-07 09:48:36'),
+(35, 34, 2, 1.00, 'kg', 122345.00, 122345.00, '', NULL, '', '0000-00-00', NULL, '2026-04-28 06:19:36'),
+(36, 34, 8, 1.00, 'Pcs', 1000.00, 1000.00, '', NULL, '', '0000-00-00', NULL, '2026-04-28 06:19:36'),
+(37, 35, 8, 1.00, 'Pcs', 1000.00, 1000.00, '', NULL, '', '0000-00-00', NULL, '2026-04-28 11:20:05'),
+(38, 35, 1, 1.00, '45', 3.00, 3.00, '', NULL, '', '0000-00-00', NULL, '2026-04-28 11:20:05');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `grn_item_batches`
+--
+
+CREATE TABLE `grn_item_batches` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `grn_item_id` bigint(20) UNSIGNED NOT NULL,
+  `batch_number` varchar(50) NOT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `expiry_date` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `grn_item_serials`
+--
+
+CREATE TABLE `grn_item_serials` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `grn_batch_id` bigint(20) UNSIGNED NOT NULL,
+  `serial_number` varchar(100) NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -1163,7 +1355,8 @@ INSERT INTO `invoice` (`id`, `customer_id`, `invoice_number`, `invoice_date`, `e
 (34, 18, '26MAR_JSBZ_6', '2026-03-25', NULL, NULL, NULL, NULL, 1, 1, NULL, 9.00, 1.62, 9.00, NULL, NULL, 0.00, 0.00, 0.00, 10.62, 2, NULL, NULL, '2026-03-26 09:09:40', '2026-03-26 14:44:40', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-03-25', '123456789-7000', NULL, NULL, NULL, 'Ten Rupees and Sixty Two Cents Only', 'Open', 1, NULL, NULL),
 (35, 17, '26APR_JSBZ_1', '2026-04-06', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, NULL, NULL, '2026-04-06 17:10:58', '2026-04-06 17:11:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-04-06', '123456789-7000', NULL, NULL, NULL, 'Rupees Zero Only', 'Open', 1, NULL, NULL),
 (36, 1, '26APR_JSBZ_2', '2026-04-09', NULL, NULL, NULL, NULL, 1, 1, NULL, 245693.00, 44224.74, 245693.00, NULL, NULL, 0.00, 0.00, 0.00, 289917.74, 2, NULL, NULL, '2026-04-10 09:26:11', '2026-04-10 14:56:16', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-04-09', '123456789-7000', NULL, NULL, NULL, 'Two Hundred and Eighty Nine Thousand Nine Hundred and Seventeen Rupees and Seventy Four Cents Only', 'Open', 1, NULL, NULL),
-(37, 1, '26APR_JSBZ_3', '2026-04-20', NULL, NULL, NULL, NULL, 1, 1, NULL, 0.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 2, NULL, NULL, '2026-04-21 11:22:01', '2026-04-21 16:52:09', NULL, 1, 343525, NULL, 'Non-Tax Invoice', NULL, '2026-04-20', '123456789-7000', NULL, NULL, NULL, 'Zero Rupees Only', 'Open', 1, NULL, 1);
+(37, 1, '26APR_JSBZ_3', '2026-04-20', NULL, NULL, NULL, NULL, 1, 1, NULL, 0.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 2, NULL, NULL, '2026-04-21 11:22:01', '2026-04-21 16:52:09', NULL, 1, 343525, NULL, 'Non-Tax Invoice', NULL, '2026-04-20', '123456789-7000', NULL, NULL, NULL, 'Zero Rupees Only', 'Open', 1, NULL, 1),
+(38, 20, '26MAY_JSBZ_1', '2026-05-07', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 123345.00, 22202.10, 0.00, NULL, NULL, NULL, 0.00, NULL, 145547.10, 1, NULL, NULL, '2026-05-07 16:24:42', '2026-05-07 16:24:42', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-05-07', '123456789-7000', NULL, '123456', NULL, 'Rupees One Hundred Forty Five Thousand Five Hundred Forty Seven and Cents Ten', 'Open', 1, NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -1331,7 +1524,9 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `item_id`, `item_name`, `quanti
 (167, 36, 8, 'Candy', 1.00, 'Pcs', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (168, 36, 2, 'swert', 1.00, 'kg', 122345.00, 0.00, 0.00, 122345.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (169, 37, 1, 'the way', 1.00, '45', 0.00, 0.00, 0.00, 0.00, NULL, 1, NULL, NULL, 0.00, 0.00),
-(170, 37, 2, 'swert', 1.00, 'kg', 0.00, 0.00, 0.00, 0.00, NULL, 1, NULL, NULL, 0.00, 0.00);
+(170, 37, 2, 'swert', 1.00, 'kg', 0.00, 0.00, 0.00, 0.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(171, 38, 2, 'swert', 1.00, 'kg', 122345.00, 0.00, 0.00, 122345.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(172, 38, 8, 'Candy', 1.00, 'Pcs', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00);
 
 -- --------------------------------------------------------
 
@@ -1556,7 +1751,7 @@ CREATE TABLE `production_internal_issues` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `iid_number` varchar(50) NOT NULL,
   `mr_id` bigint(20) UNSIGNED NOT NULL,
-  `job_order_id` bigint(20) UNSIGNED NOT NULL,
+  `job_order_id` bigint(20) UNSIGNED DEFAULT NULL,
   `status` varchar(50) DEFAULT 'Issued',
   `warehouse_id` bigint(20) UNSIGNED DEFAULT NULL,
   `remarks` text DEFAULT NULL,
@@ -1575,7 +1770,8 @@ CREATE TABLE `production_internal_issues` (
 INSERT INTO `production_internal_issues` (`id`, `iid_number`, `mr_id`, `job_order_id`, `status`, `warehouse_id`, `remarks`, `is_active`, `created_by`, `updated_by`, `deleted_by`, `created_at`, `updated_at`) VALUES
 (1, 'IID-0001', 1, 1, 'Issued', 3, '', 1, NULL, NULL, NULL, '2026-04-08 05:23:32', '2026-04-08 05:23:32'),
 (2, 'IID-0002', 1, 1, 'Issued', 3, '', 1, NULL, NULL, NULL, '2026-04-08 05:25:04', '2026-04-08 05:25:04'),
-(3, 'IID-0003', 1, 1, 'Issued', 4, '', 1, NULL, NULL, NULL, '2026-04-08 05:25:26', '2026-04-08 05:25:26');
+(3, 'IID-0003', 1, 1, 'Issued', 4, '', 1, NULL, NULL, NULL, '2026-04-08 05:25:26', '2026-04-08 05:25:26'),
+(4, 'IID-0004', 12, NULL, 'Issued', 3, 'aaaaaaa', 1, NULL, NULL, NULL, '2026-05-11 09:52:08', '2026-05-11 09:52:08');
 
 -- --------------------------------------------------------
 
@@ -1603,7 +1799,8 @@ CREATE TABLE `production_internal_issue_items` (
 INSERT INTO `production_internal_issue_items` (`id`, `iid_id`, `stock_item_id`, `description`, `uom`, `quantity_issued`, `serial_no`, `lot_no`, `is_active`, `created_at`) VALUES
 (1, 1, 8, 'Candy', 'Pcs', 5.00, '', '', 1, '2026-04-08 05:23:32'),
 (2, 2, 8, 'Candy', 'Pcs', 5.00, '', '', 1, '2026-04-08 05:25:04'),
-(3, 3, 8, 'Candy', 'Pcs', 5.00, '', '', 1, '2026-04-08 05:25:26');
+(3, 3, 8, 'Candy', 'Pcs', 5.00, '', '', 1, '2026-04-08 05:25:26'),
+(4, 4, 7, 'New stock ', 'Pcs', 5000.00, '111111111111111', '111111111111111', 1, '2026-05-11 09:52:08');
 
 -- --------------------------------------------------------
 
@@ -1629,15 +1826,18 @@ CREATE TABLE `production_job_orders` (
   `deleted_by` bigint(20) UNSIGNED DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `deleted_at` timestamp NULL DEFAULT NULL
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `iid_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `mr_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `production_job_orders`
 --
 
-INSERT INTO `production_job_orders` (`id`, `jo_number`, `demand_source`, `reference_no`, `stock_item_id`, `quantity`, `uom`, `status`, `start_date`, `end_date`, `remarks`, `is_active`, `created_by`, `updated_by`, `deleted_by`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, 'JO-0001', 'Manual', '', 2, 10.00, 'kg', 'Draft', '2026-04-08', '2026-04-10', '', 1, NULL, NULL, NULL, '2026-04-08 05:22:03', '2026-04-08 05:22:03', NULL);
+INSERT INTO `production_job_orders` (`id`, `jo_number`, `demand_source`, `reference_no`, `stock_item_id`, `quantity`, `uom`, `status`, `start_date`, `end_date`, `remarks`, `is_active`, `created_by`, `updated_by`, `deleted_by`, `created_at`, `updated_at`, `deleted_at`, `iid_id`, `mr_id`) VALUES
+(1, 'JO-0001', 'Manual', '', 2, 10.00, 'kg', 'Draft', '2026-04-08', '2026-04-10', '', 1, NULL, NULL, NULL, '2026-04-08 05:22:03', '2026-04-08 05:22:03', NULL, NULL, NULL),
+(2, 'JO-0002', 'Sales Order', '19991105', 3, 3.00, '', 'Draft', '2026-01-25', '2027-11-02', '', 1, NULL, NULL, NULL, '2026-04-25 06:06:09', '2026-04-25 06:06:09', NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1648,7 +1848,7 @@ INSERT INTO `production_job_orders` (`id`, `jo_number`, `demand_source`, `refere
 CREATE TABLE `production_material_requests` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `mr_number` varchar(50) NOT NULL,
-  `job_order_id` bigint(20) UNSIGNED NOT NULL,
+  `job_order_id` bigint(20) UNSIGNED DEFAULT NULL,
   `status` varchar(50) DEFAULT 'Draft',
   `remarks` text DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
@@ -1665,7 +1865,10 @@ CREATE TABLE `production_material_requests` (
 --
 
 INSERT INTO `production_material_requests` (`id`, `mr_number`, `job_order_id`, `status`, `remarks`, `is_active`, `created_by`, `updated_by`, `deleted_by`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, 'MR-0001', 1, 'Draft', '', 1, NULL, NULL, NULL, '2026-04-08 05:23:01', '2026-04-08 05:23:01', NULL);
+(1, 'MR-0001', 1, 'Draft', '', 1, NULL, NULL, NULL, '2026-04-08 05:23:01', '2026-04-08 05:23:01', NULL),
+(3, 'MR-2026-00001', NULL, 'Draft', 'Approved from Demand Request DREQ-2026-00001', 1, 1, NULL, NULL, '2026-05-07 10:17:31', '2026-05-07 10:17:31', NULL),
+(11, 'MR-2026-00002', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00002', 1, 1, NULL, NULL, '2026-05-08 10:44:08', '2026-05-08 10:44:08', NULL),
+(12, 'MR-2026-00003', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00001', 1, 1, NULL, NULL, '2026-05-11 09:51:04', '2026-05-11 09:51:04', NULL);
 
 -- --------------------------------------------------------
 
@@ -1693,7 +1896,12 @@ CREATE TABLE `production_material_request_items` (
 --
 
 INSERT INTO `production_material_request_items` (`id`, `mr_id`, `stock_item_id`, `description`, `uom`, `quantity`, `issued_quantity`, `serial_no`, `lot_no`, `is_active`, `created_at`, `updated_at`) VALUES
-(1, 1, 8, 'Candy', 'Pcs', 10.00, 0.00, '', '', 1, '2026-04-08 05:23:01', '2026-04-08 05:23:01');
+(1, 1, 8, 'Candy', 'Pcs', 10.00, 0.00, '', '', 1, '2026-04-08 05:23:01', '2026-04-08 05:23:01'),
+(2, 3, 8, 'Candy', 'Pcs', 10.00, 0.00, NULL, NULL, 1, '2026-05-07 10:17:31', '2026-05-07 10:17:31'),
+(3, 3, 2, 'swert', 'kg', 100.00, 0.00, NULL, NULL, 1, '2026-05-07 10:17:31', '2026-05-07 10:17:31'),
+(7, 11, 2, 'swert', 'kg', 1.00, 0.00, NULL, NULL, 1, '2026-05-08 10:44:08', '2026-05-08 10:44:08'),
+(8, 11, 8, 'Candy', 'Pcs', 1.00, 0.00, NULL, NULL, 1, '2026-05-08 10:44:08', '2026-05-08 10:44:08'),
+(9, 12, 7, 'New stock ', 'Pcs', 5000.00, 0.00, NULL, NULL, 1, '2026-05-11 09:51:04', '2026-05-11 09:51:04');
 
 -- --------------------------------------------------------
 
@@ -1757,18 +1965,183 @@ INSERT INTO `special_discounts` (`id`, `customer_id`, `invoice_id`, `discount_da
 -- --------------------------------------------------------
 
 --
--- Table structure for table `srm_catalog_items`
+-- Table structure for table `srm2_catalog_settings`
 --
--- Error reading structure for table vis_erp_db.srm_catalog_items: #1932 - Table &#039;vis_erp_db.srm_catalog_items&#039; doesn&#039;t exist in engine
--- Error reading data for table vis_erp_db.srm_catalog_items: #1064 - You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near &#039;FROM `vis_erp_db`.`srm_catalog_items`&#039; at line 1
+
+CREATE TABLE `srm2_catalog_settings` (
+  `id` int(11) NOT NULL,
+  `item_id` bigint(20) UNSIGNED NOT NULL,
+  `is_visible` tinyint(1) DEFAULT 1,
+  `show_qty` tinyint(1) DEFAULT 1,
+  `override_qty_default` decimal(15,2) DEFAULT NULL,
+  `display_order` int(11) DEFAULT 999,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `srm2_catalog_settings`
+--
+
+INSERT INTO `srm2_catalog_settings` (`id`, `item_id`, `is_visible`, `show_qty`, `override_qty_default`, `display_order`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`) VALUES
+(1, 8, 1, 1, NULL, 999, '2026-04-28 05:23:38', '2026-04-28 05:23:53', 1, 1, NULL),
+(4, 7, 1, 1, NULL, 999, '2026-04-28 05:23:57', '2026-04-28 05:23:57', 1, 1, NULL),
+(5, 6, 1, 1, NULL, 999, '2026-04-28 05:24:03', '2026-04-28 05:24:03', 1, 1, NULL),
+(6, 5, 1, 1, NULL, 999, '2026-04-28 05:24:03', '2026-04-28 05:24:03', 1, 1, NULL),
+(7, 4, 1, 1, NULL, 999, '2026-04-28 05:24:05', '2026-04-28 05:24:05', 1, 1, NULL),
+(8, 3, 1, 1, NULL, 999, '2026-04-28 05:24:06', '2026-04-28 05:24:06', 1, 1, NULL),
+(9, 2, 1, 1, NULL, 999, '2026-04-28 05:24:06', '2026-04-28 05:24:06', 1, 1, NULL),
+(10, 1, 1, 1, NULL, 999, '2026-04-28 05:24:07', '2026-04-28 05:24:07', 1, 1, NULL);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `srm_request_items`
+-- Table structure for table `srm2_purchase_orders`
 --
--- Error reading structure for table vis_erp_db.srm_request_items: #1932 - Table &#039;vis_erp_db.srm_request_items&#039; doesn&#039;t exist in engine
--- Error reading data for table vis_erp_db.srm_request_items: #1064 - You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near &#039;FROM `vis_erp_db`.`srm_request_items`&#039; at line 1
+
+CREATE TABLE `srm2_purchase_orders` (
+  `id` int(11) NOT NULL,
+  `po_number` varchar(50) NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `order_date` date NOT NULL,
+  `expected_date` date DEFAULT NULL,
+  `status` enum('Draft','Sent','Approved','Received','Cancelled') DEFAULT 'Draft',
+  `total_amount` decimal(15,2) DEFAULT 0.00,
+  `notes` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `srm2_purchase_orders`
+--
+
+INSERT INTO `srm2_purchase_orders` (`id`, `po_number`, `supplier_id`, `order_date`, `expected_date`, `status`, `total_amount`, `notes`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`) VALUES
+(1, 'PO-2026-00001', 5, '2026-04-28', NULL, 'Draft', 210.00, 'Converted from SRM Request SR-2026-00002', '2026-04-28 05:41:33', '2026-04-28 05:41:33', 1, NULL, NULL),
+(2, 'PO-2026-00002', 5, '2026-04-28', '2026-04-28', 'Received', 123345.00, 'Urgent Order', '2026-04-28 06:16:47', '2026-04-28 06:19:36', 1, NULL, NULL),
+(3, 'PO-2026-00003', 5, '2026-04-28', '2026-04-28', 'Received', 1003.00, '', '2026-04-28 11:19:26', '2026-04-28 11:20:05', 1, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `srm2_purchase_order_items`
+--
+
+CREATE TABLE `srm2_purchase_order_items` (
+  `id` int(11) NOT NULL,
+  `po_id` int(11) NOT NULL,
+  `item_id` bigint(20) UNSIGNED NOT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `received_qty` decimal(15,2) DEFAULT 0.00,
+  `unit_price` decimal(15,2) NOT NULL,
+  `total_price` decimal(15,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `srm2_purchase_order_items`
+--
+
+INSERT INTO `srm2_purchase_order_items` (`id`, `po_id`, `item_id`, `quantity`, `received_qty`, `unit_price`, `total_price`) VALUES
+(1, 1, 6, 6.00, 0.00, 5.00, 30.00),
+(2, 1, 5, 18.00, 0.00, 10.00, 180.00),
+(3, 2, 2, 1.00, 0.00, 122345.00, 122345.00),
+(4, 2, 8, 1.00, 0.00, 1000.00, 1000.00),
+(5, 3, 8, 1.00, 0.00, 1000.00, 1000.00),
+(6, 3, 1, 1.00, 0.00, 3.00, 3.00);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `srm2_requests`
+--
+
+CREATE TABLE `srm2_requests` (
+  `id` int(11) NOT NULL,
+  `request_number` varchar(50) NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `status` enum('Pending','Approved','Rejected','Converted') DEFAULT 'Pending',
+  `total_amount` decimal(15,2) DEFAULT 0.00,
+  `notes` text DEFAULT NULL,
+  `po_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `srm2_requests`
+--
+
+INSERT INTO `srm2_requests` (`id`, `request_number`, `supplier_id`, `status`, `total_amount`, `notes`, `po_id`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`) VALUES
+(1, 'SR-2026-00001', 8, 'Pending', 0.06, '', NULL, '2026-04-28 05:31:36', '2026-04-28 05:31:36', 343536, NULL, NULL),
+(2, 'SR-2026-00002', 5, 'Converted', 210.00, '', 1, '2026-04-28 05:41:10', '2026-04-28 05:41:33', 343533, NULL, NULL),
+(6, 'SR-2026-00003', NULL, 'Pending', 0.00, 'Approved from Forecast Request FCREQ-2026-00003. Justification: aaaaaaaaaa', NULL, '2026-05-11 09:51:01', '2026-05-11 09:51:01', 1, NULL, NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `srm2_request_items`
+--
+
+CREATE TABLE `srm2_request_items` (
+  `id` int(11) NOT NULL,
+  `request_id` int(11) NOT NULL,
+  `item_id` bigint(20) UNSIGNED NOT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `unit_price` decimal(15,2) NOT NULL,
+  `total_price` decimal(15,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `srm2_request_items`
+--
+
+INSERT INTO `srm2_request_items` (`id`, `request_id`, `item_id`, `quantity`, `unit_price`, `total_price`) VALUES
+(1, 1, 8, 0.00, 50.00, 0.06),
+(2, 2, 6, 6.00, 5.00, 30.00),
+(3, 2, 5, 18.00, 10.00, 180.00),
+(7, 6, 2, 1.00, 0.00, 0.00),
+(8, 6, 8, 1.00, 0.00, 0.00),
+(9, 6, 6, 1.00, 0.00, 0.00);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `srm_catalog_settings`
+--
+
+CREATE TABLE `srm_catalog_settings` (
+  `id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `srm_requests`
+--
+
+CREATE TABLE `srm_requests` (
+  `id` int(11) NOT NULL,
+  `request_number` varchar(50) NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `status` enum('Pending','Approved','Rejected','Converted') DEFAULT 'Pending',
+  `total_amount` decimal(15,2) DEFAULT 0.00,
+  `notes` text DEFAULT NULL,
+  `po_id` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -1883,7 +2256,12 @@ INSERT INTO `stock_balances` (`id`, `item_id`, `warehouse_id`, `location_id`, `l
 (11, 1, 1, NULL, NULL, NULL, NULL, NULL, 10.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 09:42:14', '2026-04-07 09:42:14'),
 (12, 3, 3, NULL, NULL, NULL, NULL, NULL, 199998.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 10:15:26', '2026-04-07 10:39:34'),
 (13, 2, 3, NULL, NULL, NULL, NULL, NULL, 199988.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 10:21:36', '2026-04-09 04:46:35'),
-(14, 2, 3, NULL, NULL, NULL, NULL, NULL, 10.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-08 05:25:55', '2026-04-08 05:25:55');
+(14, 2, 3, NULL, NULL, NULL, NULL, NULL, 10.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-08 05:25:55', '2026-04-08 05:25:55'),
+(15, 2, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
+(16, 8, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
+(17, 8, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05'),
+(18, 1, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05'),
+(19, 7, 3, NULL, '111111111111111', NULL, NULL, NULL, 1000.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-05-11 09:54:46', '2026-05-11 09:54:46');
 
 -- --------------------------------------------------------
 
@@ -2093,7 +2471,12 @@ INSERT INTO `stock_transactions` (`id`, `txn_type`, `item_id`, `from_warehouse_i
 (57, 'GRN', 1, NULL, NULL, 1, NULL, 1.00, '', NULL, '', NULL, 'GRN', 32, '2026-04-20 16:54:57', 343525, NULL, NULL, NULL, 1, '2026-04-20 11:25:00'),
 (58, 'ISSUE', 7, 3, 0, NULL, NULL, 8.00, '', NULL, '', NULL, 'ISSUE', 17, '2026-04-20 16:57:02', 343525, NULL, NULL, NULL, 1, '2026-04-20 11:27:05'),
 (59, 'GRN', 1, NULL, NULL, 3, NULL, 1000.00, '', NULL, '', NULL, 'GRN', 30, '2026-04-20 17:06:56', 343525, NULL, NULL, NULL, 1, '2026-04-20 11:36:58'),
-(60, 'GRN', 2, NULL, NULL, 1, NULL, 1.00, NULL, NULL, NULL, NULL, 'GRN', 27, '2026-04-21 16:46:57', 343525, NULL, NULL, NULL, 1, '2026-04-21 11:16:57');
+(60, 'GRN', 2, NULL, NULL, 1, NULL, 1.00, NULL, NULL, NULL, NULL, 'GRN', 27, '2026-04-21 16:46:57', 343525, NULL, NULL, NULL, 1, '2026-04-21 11:16:57'),
+(61, 'GRN', 2, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 34, '2026-04-28 11:49:36', 1, NULL, NULL, NULL, 1, '2026-04-28 06:19:36'),
+(62, 'GRN', 8, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 34, '2026-04-28 11:49:36', 1, NULL, NULL, NULL, 1, '2026-04-28 06:19:36'),
+(63, 'GRN', 8, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-04-28 16:50:05', 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05'),
+(64, 'GRN', 1, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-04-28 16:50:05', 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05'),
+(65, 'IID', 7, 3, NULL, NULL, NULL, 5000.00, '111111111111111', NULL, '111111111111111', NULL, 'IID', 4, '2026-05-11 15:22:08', NULL, NULL, NULL, NULL, 1, '2026-05-11 09:52:08');
 
 -- --------------------------------------------------------
 
@@ -2203,7 +2586,9 @@ INSERT INTO `suppliers` (`id`, `supplier_code`, `supplier_name`, `business_regis
 (3, '0002', 'shiva', '44', NULL, NULL, '2222', NULL, '21', '32', NULL, '888888', NULL, 'sh@gmail.com', '444', NULL, 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-09 09:57:26', '2026-01-09 09:58:18', 1),
 (4, 'aaa', 'aa', 'aa', NULL, NULL, 'aa', NULL, 'aa', 'aa', NULL, '-111', NULL, '11@gmail.com', 'aa', NULL, -14, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, NULL, NULL, '2026-01-13 15:16:36', '2026-01-13 15:16:36', 1),
 (5, 'SUP-0001', 'Sagar', 'BN0012', NULL, NULL, NULL, NULL, '32, Negombo, Srilanka', NULL, NULL, '0771443890', NULL, 'sagar@gmail.com', NULL, NULL, 1, 'Sagar', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-03-25 12:32:17', '2026-03-25 12:32:17', 1),
-(6, 'SUP-0002', 'Test Supplier', 'BR12345', NULL, NULL, NULL, NULL, 'Test Address', NULL, NULL, '0712345678', NULL, 'test@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-06 09:48:56', '2026-04-06 09:48:56', 1);
+(6, 'SUP-0002', 'Test Supplier', 'BR12345', NULL, NULL, NULL, NULL, 'Test Address', NULL, NULL, '0712345678', NULL, 'test@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-06 09:48:56', '2026-04-06 09:48:56', 1),
+(7, 'SUP-0003', 'Test Supplier', 'BR123', NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'test_unique_123@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-28 10:48:10', '2026-04-28 10:48:10', 1),
+(8, 'SUP-0004', 'Test Supplier', 'BR12345', NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'supplier@test.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-28 11:00:09', '2026-04-28 11:00:09', 1);
 
 -- --------------------------------------------------------
 
@@ -2278,7 +2663,10 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `re
 (343531, 'abilaxshan', 'abi456@gmail.com', NULL, '$2b$10$b/XHE8PDcnv.Tx.TdHCtgOYpQrfKF7Pmwp5DOqsk6YFxEoTylLrLi', NULL, 1, '2026-01-24 04:12:22', '2026-01-24 04:12:22', 'user', NULL, 1, 1, NULL),
 (343532, 'Thusithan', 'thusi@gmail.com', NULL, '$2b$10$qjfTPkMnplSSvYxe7yBGeuYCpJqmxZxRGdVngsQ17zARIkwvzS8lu', NULL, 1, '2026-03-25 06:49:08', '2026-03-25 06:49:08', 'customer', NULL, NULL, NULL, NULL),
 (343533, 'Sagar', 'sagar@gmail.com', NULL, '$2b$10$rqd0m6WX7YqVvJnuwI575Os2fHEY3nvJagd8mqqa/gwGmXDB5FFnG', NULL, 1, '2026-03-25 07:02:18', '2026-03-25 07:02:18', 'supplier', NULL, NULL, NULL, NULL),
-(343534, 'Test Supplier', 'test@supplier.com', NULL, '$2b$10$Wp5yBBrozxOLM2RUTyr26Or/cXPj7vTyZ9D2Hum8vyZUe9ABWdY9W', NULL, 1, '2026-04-06 04:18:56', '2026-04-06 04:18:56', 'supplier', NULL, NULL, NULL, NULL);
+(343534, 'Test Supplier', 'test@supplier.com', NULL, '$2b$10$Wp5yBBrozxOLM2RUTyr26Or/cXPj7vTyZ9D2Hum8vyZUe9ABWdY9W', NULL, 1, '2026-04-06 04:18:56', '2026-04-06 04:18:56', 'supplier', NULL, NULL, NULL, NULL),
+(343535, 'Test Supplier', 'test_unique_123@supplier.com', NULL, '$2b$10$itR6EGZjIWdaQ36vXGNa/.XCERa3CX93x3Dk33F22UPsY8zpRLl5u', NULL, 1, '2026-04-28 05:18:11', '2026-04-28 05:18:11', 'supplier', NULL, NULL, NULL, NULL),
+(343536, 'Test Supplier', 'supplier@test.com', NULL, '$2b$10$acm2EJ5P9PC3XB1BFOlosOgo9rS9fE0qvEDTHMRnmztQ1TFKYVC3.', NULL, 1, '2026-04-28 05:30:09', '2026-04-28 05:30:09', 'supplier', NULL, NULL, NULL, NULL),
+(343537, 'Admin User', 'admin@gmail.com', NULL, '$2b$10$2ajfygbWXIf2KgBGa2Gt8OTKQNF1tsMW2ZdbnIub8QCLVUuPT0dHy', NULL, 1, '2026-04-28 06:07:40', '2026-04-28 06:07:40', 'customer', NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -2395,6 +2783,28 @@ ALTER TABLE `customer_payment_updates`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `dd_distributions`
+--
+ALTER TABLE `dd_distributions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `dd_distributions_ibfk_1` (`request_id`);
+
+--
+-- Indexes for table `dd_requests`
+--
+ALTER TABLE `dd_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `request_number` (`request_number`);
+
+--
+-- Indexes for table `dd_request_items`
+--
+ALTER TABLE `dd_request_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `dd_request_items_ibfk_1` (`request_id`),
+  ADD KEY `dd_request_items_ibfk_2` (`item_id`);
+
+--
 -- Indexes for table `delivery_orders`
 --
 ALTER TABLE `delivery_orders`
@@ -2471,6 +2881,20 @@ ALTER TABLE `fleets`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `forecast_requests`
+--
+ALTER TABLE `forecast_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `request_number` (`request_number`);
+
+--
+-- Indexes for table `forecast_request_items`
+--
+ALTER TABLE `forecast_request_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_forecast_request` (`request_id`);
+
+--
 -- Indexes for table `grn_header`
 --
 ALTER TABLE `grn_header`
@@ -2483,6 +2907,21 @@ ALTER TABLE `grn_header`
 ALTER TABLE `grn_items`
   ADD PRIMARY KEY (`id`),
   ADD KEY `grn_id` (`grn_id`);
+
+--
+-- Indexes for table `grn_item_batches`
+--
+ALTER TABLE `grn_item_batches`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `grn_item_batches_ibfk_1` (`grn_item_id`);
+
+--
+-- Indexes for table `grn_item_serials`
+--
+ALTER TABLE `grn_item_serials`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `unique_serial_number` (`serial_number`),
+  ADD KEY `grn_item_serials_ibfk_1` (`grn_batch_id`);
 
 --
 -- Indexes for table `inventory_issues`
@@ -2596,7 +3035,9 @@ ALTER TABLE `production_internal_issue_items`
 --
 ALTER TABLE `production_job_orders`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `jo_number` (`jo_number`);
+  ADD UNIQUE KEY `jo_number` (`jo_number`),
+  ADD KEY `fk_jo_iid` (`iid_id`),
+  ADD KEY `fk_jo_mr` (`mr_id`);
 
 --
 -- Indexes for table `production_material_requests`
@@ -2626,6 +3067,53 @@ ALTER TABLE `special_discounts`
   ADD PRIMARY KEY (`id`),
   ADD KEY `customer_id` (`customer_id`),
   ADD KEY `invoice_id` (`invoice_id`);
+
+--
+-- Indexes for table `srm2_catalog_settings`
+--
+ALTER TABLE `srm2_catalog_settings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `unique_item` (`item_id`);
+
+--
+-- Indexes for table `srm2_purchase_orders`
+--
+ALTER TABLE `srm2_purchase_orders`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `po_number` (`po_number`),
+  ADD KEY `srm2_purchase_orders_ibfk_1` (`supplier_id`);
+
+--
+-- Indexes for table `srm2_purchase_order_items`
+--
+ALTER TABLE `srm2_purchase_order_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `srm2_purchase_order_items_ibfk_1` (`po_id`),
+  ADD KEY `srm2_purchase_order_items_ibfk_2` (`item_id`);
+
+--
+-- Indexes for table `srm2_requests`
+--
+ALTER TABLE `srm2_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `request_number` (`request_number`),
+  ADD KEY `srm2_requests_ibfk_1` (`supplier_id`);
+
+--
+-- Indexes for table `srm2_request_items`
+--
+ALTER TABLE `srm2_request_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `srm2_request_items_ibfk_1` (`request_id`),
+  ADD KEY `srm2_request_items_ibfk_2` (`item_id`);
+
+--
+-- Indexes for table `srm_requests`
+--
+ALTER TABLE `srm_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `request_number` (`request_number`),
+  ADD KEY `srm_requests_ibfk_1` (`supplier_id`);
 
 --
 -- Indexes for table `stock_adjustments`
@@ -2767,7 +3255,7 @@ ALTER TABLE `crm_request_items`
 -- AUTO_INCREMENT for table `customers`
 --
 ALTER TABLE `customers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
 -- AUTO_INCREMENT for table `customer_credit_limit_logs`
@@ -2780,6 +3268,24 @@ ALTER TABLE `customer_credit_limit_logs`
 --
 ALTER TABLE `customer_payment_updates`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `dd_distributions`
+--
+ALTER TABLE `dd_distributions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `dd_requests`
+--
+ALTER TABLE `dd_requests`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `dd_request_items`
+--
+ALTER TABLE `dd_request_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `delivery_orders`
@@ -2797,7 +3303,7 @@ ALTER TABLE `delivery_order_items_detail`
 -- AUTO_INCREMENT for table `demand_forecasts`
 --
 ALTER TABLE `demand_forecasts`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=47;
 
 --
 -- AUTO_INCREMENT for table `demand_forecast_approvals`
@@ -2842,16 +3348,40 @@ ALTER TABLE `fleets`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT for table `forecast_requests`
+--
+ALTER TABLE `forecast_requests`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `forecast_request_items`
+--
+ALTER TABLE `forecast_request_items`
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
 -- AUTO_INCREMENT for table `grn_header`
 --
 ALTER TABLE `grn_header`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=36;
 
 --
 -- AUTO_INCREMENT for table `grn_items`
 --
 ALTER TABLE `grn_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=39;
+
+--
+-- AUTO_INCREMENT for table `grn_item_batches`
+--
+ALTER TABLE `grn_item_batches`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `grn_item_serials`
+--
+ALTER TABLE `grn_item_serials`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `inventory_issues`
@@ -2869,7 +3399,7 @@ ALTER TABLE `inventory_issue_items`
 -- AUTO_INCREMENT for table `invoice`
 --
 ALTER TABLE `invoice`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=39;
 
 --
 -- AUTO_INCREMENT for table `invoice_applied_taxes`
@@ -2881,7 +3411,7 @@ ALTER TABLE `invoice_applied_taxes`
 -- AUTO_INCREMENT for table `invoice_items`
 --
 ALTER TABLE `invoice_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=171;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=173;
 
 --
 -- AUTO_INCREMENT for table `locations`
@@ -2929,31 +3459,31 @@ ALTER TABLE `production_fgrn_items`
 -- AUTO_INCREMENT for table `production_internal_issues`
 --
 ALTER TABLE `production_internal_issues`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `production_internal_issue_items`
 --
 ALTER TABLE `production_internal_issue_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `production_job_orders`
 --
 ALTER TABLE `production_job_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `production_material_requests`
 --
 ALTER TABLE `production_material_requests`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `production_material_request_items`
 --
 ALTER TABLE `production_material_request_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `sections`
@@ -2966,6 +3496,42 @@ ALTER TABLE `sections`
 --
 ALTER TABLE `special_discounts`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `srm2_catalog_settings`
+--
+ALTER TABLE `srm2_catalog_settings`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
+-- AUTO_INCREMENT for table `srm2_purchase_orders`
+--
+ALTER TABLE `srm2_purchase_orders`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `srm2_purchase_order_items`
+--
+ALTER TABLE `srm2_purchase_order_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT for table `srm2_requests`
+--
+ALTER TABLE `srm2_requests`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT for table `srm2_request_items`
+--
+ALTER TABLE `srm2_request_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `srm_requests`
+--
+ALTER TABLE `srm_requests`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `stock_adjustments`
@@ -2983,7 +3549,7 @@ ALTER TABLE `stock_adjustment_items`
 -- AUTO_INCREMENT for table `stock_balances`
 --
 ALTER TABLE `stock_balances`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `stock_items`
@@ -3001,7 +3567,7 @@ ALTER TABLE `stock_ledger`
 -- AUTO_INCREMENT for table `stock_transactions`
 --
 ALTER TABLE `stock_transactions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=61;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=66;
 
 --
 -- AUTO_INCREMENT for table `stock_transfers`
@@ -3019,7 +3585,7 @@ ALTER TABLE `stock_transfer_items`
 -- AUTO_INCREMENT for table `suppliers`
 --
 ALTER TABLE `suppliers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `taxes`
@@ -3031,7 +3597,7 @@ ALTER TABLE `taxes`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343535;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343538;
 
 --
 -- AUTO_INCREMENT for table `warehouses`
@@ -3048,6 +3614,19 @@ ALTER TABLE `warehouses`
 --
 ALTER TABLE `balance_order_items`
   ADD CONSTRAINT `balance_order_items_ibfk_1` FOREIGN KEY (`balance_order_id`) REFERENCES `balance_orders` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `dd_distributions`
+--
+ALTER TABLE `dd_distributions`
+  ADD CONSTRAINT `dd_distributions_ibfk_1` FOREIGN KEY (`request_id`) REFERENCES `dd_requests` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `dd_request_items`
+--
+ALTER TABLE `dd_request_items`
+  ADD CONSTRAINT `dd_request_items_ibfk_1` FOREIGN KEY (`request_id`) REFERENCES `dd_requests` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `dd_request_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `stock_items` (`id`);
 
 --
 -- Constraints for table `delivery_order_items_detail`
@@ -3068,10 +3647,28 @@ ALTER TABLE `dispatch_note_items`
   ADD CONSTRAINT `dispatch_note_items_ibfk_1` FOREIGN KEY (`dispatch_note_id`) REFERENCES `dispatch_notes` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `forecast_request_items`
+--
+ALTER TABLE `forecast_request_items`
+  ADD CONSTRAINT `fk_forecast_request` FOREIGN KEY (`request_id`) REFERENCES `forecast_requests` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `grn_items`
 --
 ALTER TABLE `grn_items`
   ADD CONSTRAINT `grn_items_ibfk_1` FOREIGN KEY (`grn_id`) REFERENCES `grn_header` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `grn_item_batches`
+--
+ALTER TABLE `grn_item_batches`
+  ADD CONSTRAINT `grn_item_batches_ibfk_1` FOREIGN KEY (`grn_item_id`) REFERENCES `grn_items` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `grn_item_serials`
+--
+ALTER TABLE `grn_item_serials`
+  ADD CONSTRAINT `grn_item_serials_ibfk_1` FOREIGN KEY (`grn_batch_id`) REFERENCES `grn_item_batches` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `invoice_applied_taxes`
@@ -3119,6 +3716,13 @@ ALTER TABLE `production_internal_issue_items`
   ADD CONSTRAINT `production_internal_issue_items_ibfk_1` FOREIGN KEY (`iid_id`) REFERENCES `production_internal_issues` (`id`);
 
 --
+-- Constraints for table `production_job_orders`
+--
+ALTER TABLE `production_job_orders`
+  ADD CONSTRAINT `fk_jo_iid` FOREIGN KEY (`iid_id`) REFERENCES `production_internal_issues` (`id`),
+  ADD CONSTRAINT `fk_jo_mr` FOREIGN KEY (`mr_id`) REFERENCES `production_material_requests` (`id`);
+
+--
 -- Constraints for table `production_material_requests`
 --
 ALTER TABLE `production_material_requests`
@@ -3129,6 +3733,44 @@ ALTER TABLE `production_material_requests`
 --
 ALTER TABLE `production_material_request_items`
   ADD CONSTRAINT `production_material_request_items_ibfk_1` FOREIGN KEY (`mr_id`) REFERENCES `production_material_requests` (`id`);
+
+--
+-- Constraints for table `srm2_catalog_settings`
+--
+ALTER TABLE `srm2_catalog_settings`
+  ADD CONSTRAINT `srm2_catalog_settings_ibfk_1` FOREIGN KEY (`item_id`) REFERENCES `stock_items` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `srm2_purchase_orders`
+--
+ALTER TABLE `srm2_purchase_orders`
+  ADD CONSTRAINT `srm2_purchase_orders_ibfk_1` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`);
+
+--
+-- Constraints for table `srm2_purchase_order_items`
+--
+ALTER TABLE `srm2_purchase_order_items`
+  ADD CONSTRAINT `srm2_purchase_order_items_ibfk_1` FOREIGN KEY (`po_id`) REFERENCES `srm2_purchase_orders` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `srm2_purchase_order_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `stock_items` (`id`);
+
+--
+-- Constraints for table `srm2_requests`
+--
+ALTER TABLE `srm2_requests`
+  ADD CONSTRAINT `srm2_requests_ibfk_1` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`);
+
+--
+-- Constraints for table `srm2_request_items`
+--
+ALTER TABLE `srm2_request_items`
+  ADD CONSTRAINT `srm2_request_items_ibfk_1` FOREIGN KEY (`request_id`) REFERENCES `srm2_requests` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `srm2_request_items_ibfk_2` FOREIGN KEY (`item_id`) REFERENCES `stock_items` (`id`);
+
+--
+-- Constraints for table `srm_requests`
+--
+ALTER TABLE `srm_requests`
+  ADD CONSTRAINT `srm_requests_ibfk_1` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`);
 
 --
 -- Constraints for table `stock_adjustment_items`
