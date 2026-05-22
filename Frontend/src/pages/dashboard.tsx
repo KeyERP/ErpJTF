@@ -173,77 +173,80 @@ const Dashboard: React.FC = () => {
 
       {/* 1. Invoice Summary Cards */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Total Invoices Card */}
-        <motion.div 
-          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
-          className="relative overflow-hidden bg-gradient-to-tr from-[#00A8E8] via-[#309CBA] to-[#005F73] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(48,156,186,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        {/* Total Invoices Card — Deep Sapphire → Violet */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#1e1b5e] via-[#3730a3] to-[#6366f1] rounded-[2rem] p-5 text-white shadow-[0_16px_40px_rgba(99,102,241,0.45)] border border-white/20 cursor-pointer group"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.18),transparent_65%)] opacity-60" />
+          <div className="absolute -top-8 -right-8 w-32 h-32 bg-indigo-300/20 rounded-full blur-2xl group-hover:scale-150 transition-all duration-400" />
           <div className="relative z-10">
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-center">
               <div>
-                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Total Invoices</p>
-                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">
+                <p className="text-white/70 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Total Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
                   {isLoading ? '...' : (stats?.counts?.total_invoices ?? 0).toLocaleString()}
                 </h3>
               </div>
-              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
-                <FiDollarSign className="text-3xl" />
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiDollarSign className="text-2xl" />
               </div>
             </div>
-            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
-              <FiTrendingUp className="mr-2 text-lg" /> +12.5% INCREMENT
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingUp className="mr-1.5 text-base" /> +12.5% INCREMENT
             </div>
           </div>
         </motion.div>
 
-        {/* Paid Invoices Card */}
-        <motion.div 
-          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
-          className="relative overflow-hidden bg-gradient-to-tr from-[#00D97E] via-[#30BA81] to-[#006D41] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(48,186,129,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        {/* Paid Invoices Card — Dark Teal → Emerald */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#052e16] via-[#065f46] to-[#059669] rounded-[2rem] p-5 text-white shadow-[0_16px_40px_rgba(5,150,105,0.45)] border border-white/20 cursor-pointer group"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.18),transparent_65%)] opacity-60" />
+          <div className="absolute -top-8 -right-8 w-32 h-32 bg-emerald-300/20 rounded-full blur-2xl group-hover:scale-150 transition-all duration-400" />
           <div className="relative z-10">
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-center">
               <div>
-                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Paid Invoices</p>
-                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">
+                <p className="text-white/70 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Paid Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
                   {isLoading ? '...' : `$${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
                 </h3>
               </div>
-              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
-                <FiActivity className="text-3xl" />
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiActivity className="text-2xl" />
               </div>
             </div>
-            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
-              <FiTrendingUp className="mr-2 text-lg" /> +8.2% GROWTH
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingUp className="mr-1.5 text-base" /> +8.2% GROWTH
             </div>
           </div>
         </motion.div>
 
-        {/* Overdue Invoices Card */}
-        <motion.div 
-          whileHover={{ y: -8, scale: 1.04, filter: "saturate(1.5) brightness(1.1)" }}
-          className="relative overflow-hidden bg-gradient-to-tr from-[#FF2E63] via-[#BA305C] to-[#750021] rounded-[2.5rem] p-8 text-white shadow-[0_20px_50px_rgba(186,48,92,0.5)] border border-white/30 cursor-pointer group transition-all duration-500"
+        {/* Overdue Invoices Card — Deep Rose → Crimson */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#4c0519] via-[#9f1239] to-[#e11d48] rounded-[2rem] p-5 text-white shadow-[0_16px_40px_rgba(225,29,72,0.45)] border border-white/20 cursor-pointer group"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,rgba(255,255,255,0.4),transparent_70%)] opacity-50" />
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl group-hover:scale-150 transition-all duration-700" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.18),transparent_65%)] opacity-60" />
+          <div className="absolute -top-8 -right-8 w-32 h-32 bg-rose-300/20 rounded-full blur-2xl group-hover:scale-150 transition-all duration-400" />
           <div className="relative z-10">
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-center">
               <div>
-                <p className="text-white font-black uppercase tracking-[0.2em] text-[10px] mb-2 opacity-90">Overdue Invoices</p>
-                <h3 className="text-5xl font-black tracking-tighter drop-shadow-lg">
+                <p className="text-white/70 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Overdue Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
                   {isLoading ? '...' : `$${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
                 </h3>
               </div>
-              <div className="p-4 bg-white/20 backdrop-blur-xl rounded-3xl border border-white/40 shadow-[0_8px_32px_rgba(255,255,255,0.2)] group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-500">
-                <FiAlertCircle className="text-3xl" />
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiAlertCircle className="text-2xl" />
               </div>
             </div>
-            <div className="mt-8 flex items-center text-xs font-black bg-white/20 w-fit px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10 shadow-lg">
-              <FiTrendingDown className="mr-2 text-lg" /> -2.1% REDUCTION
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingDown className="mr-1.5 text-base" /> -2.1% REDUCTION
             </div>
           </div>
         </motion.div>

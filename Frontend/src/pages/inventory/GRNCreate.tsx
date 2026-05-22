@@ -332,8 +332,30 @@ const GRNCreate: React.FC = () => {
                                         className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
                                     />
                                 </td>
-                                <td className="py-2">
-                                    <input type="text" value={item.uom} readOnly className={`w-full p-2 border rounded bg-gray-50 dark:bg-gray-800 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                                <td className="py-2 px-1">
+                                    {item.uom ? (
+                                        <div className={`
+                                            inline-flex items-center justify-center w-full px-3 py-2 rounded-xl text-xs font-bold tracking-widest uppercase
+                                            border transition-all duration-300 select-none
+                                            ${isDark
+                                                ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300 shadow-[0_0_12px_rgba(99,102,241,0.15)]'
+                                                : 'bg-indigo-50 border-indigo-200 text-indigo-600 shadow-sm'
+                                            }
+                                        `}>
+                                            {item.uom}
+                                        </div>
+                                    ) : (
+                                        <div className={`
+                                            inline-flex items-center justify-center w-full px-3 py-2 rounded-xl text-xs font-medium
+                                            border border-dashed transition-all duration-300 select-none
+                                            ${isDark
+                                                ? 'bg-gray-800/50 border-gray-600 text-gray-500'
+                                                : 'bg-gray-50 border-gray-300 text-gray-400'
+                                            }
+                                        `}>
+                                            —
+                                        </div>
+                                    )}
                                 </td>
                                 <td className="py-2 text-center">
                                     <button 
