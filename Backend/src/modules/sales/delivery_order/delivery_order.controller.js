@@ -66,26 +66,25 @@ const DeliveryOrderController = {
                     }
 
                     // c) Record Stock Movement (Stock Out)
-                    // If created from Dispatch Note, stock was already moved OUT during DN creation. 
-                    // However, DO is the "Actual" delivery. For accounting/inventory accuracy, 
-                    // we might want to distinguish between "Dispatched for delivery" (DN) and "Delivered to Customer" (DO).
-                    // In this ERP, DN seems to be the "Take items from warehouse" step.
-                    // DO is the "Give it to customer" step.
-                    // If we already subtracted from stock during DN, we shouldn't subtract again during DO unless they are distinct steps.
-                    // The user said: "when the sales person taking items from the warehouse for sales they make dispatch note and take the items after we generate delivery order"
-                    // So DN = Stock leaves warehouse. DO = Legal delivery.
-                    // To avoid double-counting, we check if we are creating DO from DN.
+                    // Skip if from Dispatch Note (stock already moved at DN stage).
+                    // Skip also if from Demand Request (stock is moved here for the demand fulfilment).
                     if (!doData.dispatch_note_id) {
                         await connection.query(
                             "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'OUT', ?, 'DO', ?, ?)",
                             [item.item_id, doData.warehouse_id || null, item.quantity, doId, req.user?.id || null]
                         );
                     } else {
-                        // Just link the movement? Or record a transit movement?
-                        // For simplicity, we assume DN is the "OUT" event. DO just completes the document chain.
                         console.log(`DO ${doId} created from DN ${doData.dispatch_note_id}. Skipping redundant stock OUT.`);
                     }
                 }
+            }
+
+            // 2b. If this DO was created from a Demand Request, mark the request as Processing
+            if (doData.demand_request_id) {
+                await connection.query(
+                    "UPDATE dd_requests SET status = 'Processing', updated_by = ? WHERE id = ? AND status = 'Approved'",
+                    [req.user?.id || null, doData.demand_request_id]
+                );
             }
 
             // 3. Update Invoice Header Status if linked

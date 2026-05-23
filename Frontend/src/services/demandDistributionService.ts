@@ -8,8 +8,16 @@ export const demandDistributionService = {
         const response = await authenticatedFetch(`${API_BASE_URL}/requests`);
         return await response.json();
     },
+    getItemsSummary: async () => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/items-summary`);
+        return await response.json();
+    },
     getRequestDetails: async (id: number | string) => {
         const response = await authenticatedFetch(`${API_BASE_URL}/requests/${id}`);
+        return await response.json();
+    },
+    getApprovedRequests: async () => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/requests/approved`);
         return await response.json();
     },
     createRequest: async (data: any) => {
@@ -29,7 +37,7 @@ export const demandDistributionService = {
         return await response.json();
     },
 
-    // Distributions
+    // Distributions (legacy)
     getDistributions: async () => {
         const response = await authenticatedFetch(`${API_BASE_URL}/distributions`);
         return await response.json();
@@ -40,6 +48,12 @@ export const demandDistributionService = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data),
         });
+        return await response.json();
+    },
+
+    // Full document-chain tracking pipeline
+    getTrackingPipeline: async () => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/tracking`);
         return await response.json();
     },
 };

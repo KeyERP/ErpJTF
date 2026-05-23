@@ -102,13 +102,22 @@ const DemandRequestList: React.FC = () => {
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Demand Requests</h1>
           <p className="text-slate-500 mt-1 text-sm">Manage and monitor item demand requests across the system.</p>
         </div>
-        <button 
-          onClick={() => navigate('/demand-distribution/requests/new')}
-          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 font-medium"
-        >
-          <Plus size={20} />
-          <span>New Request</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => navigate('/demand-distribution/demanded-items')}
+            className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm active:scale-95 font-semibold"
+          >
+            <Package size={18} className="text-indigo-600" />
+            <span>Demanded Items</span>
+          </button>
+          <button 
+            onClick={() => navigate('/demand-distribution/requests/new')}
+            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 font-semibold"
+          >
+            <Plus size={20} />
+            <span>New Request</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">

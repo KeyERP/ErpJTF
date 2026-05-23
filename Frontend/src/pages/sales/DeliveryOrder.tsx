@@ -37,6 +37,7 @@ const DeliveryOrder: React.FC = () => {
     const [invoices, setInvoices] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [balanceOrders, setBalanceOrders] = useState<any[]>([]);
+    const [demandRequests, setDemandRequests] = useState<any[]>([]);
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
 
 
@@ -46,6 +47,7 @@ const DeliveryOrder: React.FC = () => {
         invoice_id: '' as string | number,
         dispatch_note_id: '' as string | number,
         balance_order_id: '' as string | number,
+        demand_request_id: '' as string | number,
         do_date: new Date().toISOString().split('T')[0],
         do_number: '',
         ref_number: '',
@@ -77,6 +79,8 @@ const DeliveryOrder: React.FC = () => {
                 if (dnRes.ok) setDispatchNotes((await dnRes.json()).data || []);
                 const boRes = await authenticatedFetch('/api/sales/balance-orders');
                 if (boRes.ok) setBalanceOrders((await boRes.json()).data || []);
+                const drRes = await authenticatedFetch('/api/demand-distribution/requests/approved');
+                if (drRes.ok) setDemandRequests((await drRes.json()).data || []);
             } catch (err) {
                 toast.error("Failed to load master data");
             }
@@ -174,11 +178,44 @@ const DeliveryOrder: React.FC = () => {
         }
     };
 
+    // Load from Demand Request
+    const loadDemandRequestData = async (dreqId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/demand-distribution/requests/${dreqId}`);
+            if (res.ok) {
+                const resp = await res.json();
+                const data = resp.data;
+                setFormData(prev => ({
+                    ...prev,
+                    invoice_id: '',
+                    dispatch_note_id: '',
+                    balance_order_id: '',
+                    demand_request_id: data.id,
+                    ref_number: `DREQ: ${data.request_number}`
+                }));
+
+                const loadedItems: DOItem[] = (data.items || []).map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name || it.item_description || it.stock_number,
+                    quantity: parseFloat(it.quantity),
+                    uom: it.uom || '',
+                    pending_qty: parseFloat(it.quantity)
+                }));
+                setItems(loadedItems.length ? loadedItems : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
+                toast.success(`Loaded items from Demand Request ${data.request_number}`);
+            }
+        } catch (err) {
+            toast.error("Failed to load demand request items");
+        }
+    };
+
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');
         const dnId = searchParams.get('dn_id');
         const boId = searchParams.get('bo_id');
-        if (invoiceId) loadInvoiceData(invoiceId);
+        const dreqId = searchParams.get('demand_request_id');
+        if (dreqId) loadDemandRequestData(dreqId);
+        else if (invoiceId) loadInvoiceData(invoiceId);
         else if (dnId) loadDNData(dnId);
         else if (boId) loadBOData(boId);
     }, [searchParams]);
@@ -327,6 +364,20 @@ const DeliveryOrder: React.FC = () => {
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
                     <div className="flex flex-col gap-2">
+                        {/* ── Demand Request (primary demand-distribution flow) ── */}
+                        <select
+                            value={String(formData.demand_request_id)}
+                            onChange={e => e.target.value
+                                ? loadDemandRequestData(e.target.value)
+                                : setFormData({ ...formData, demand_request_id: '', ref_number: '' })}
+                            className={`w-full p-2 border rounded-lg font-medium ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-200' : 'bg-indigo-50 border-indigo-300 text-indigo-900'}`}
+                        >
+                            <option value="">⚡ Select Demand Request (DREQ)</option>
+                            {demandRequests.map(dr => (
+                                <option key={dr.id} value={dr.id}>{dr.request_number} — {dr.user_name}</option>
+                            ))}
+                        </select>
+                        <div className={`text-xs text-center font-semibold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— or link another source document —</div>
                         <select
                             value={String(formData.invoice_id)}
                             onChange={e => e.target.value ? loadInvoiceData(e.target.value) : setFormData({ ...formData, invoice_id: '' })}
@@ -425,7 +476,7 @@ const DeliveryOrder: React.FC = () => {
                                 <td className="py-2">
                                     <select
                                         value={item.item_id}
-                                        disabled={!!formData.invoice_id || !!formData.balance_order_id}
+                                        disabled={!!formData.invoice_id || !!formData.balance_order_id || !!formData.demand_request_id}
                                         onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id || formData.balance_order_id ? 'opacity-70' : ''}`}
                                     >
@@ -462,7 +513,7 @@ const DeliveryOrder: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2 text-center">
-                                    {(!formData.invoice_id && !formData.balance_order_id) && (
+                                    {(!formData.invoice_id && !formData.balance_order_id && !formData.demand_request_id) && (
                                         <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
                                             <FiTrash2 />
                                         </button>
@@ -472,7 +523,7 @@ const DeliveryOrder: React.FC = () => {
                         ))}
                     </tbody>
                 </table>
-                {(!formData.invoice_id && !formData.balance_order_id) && (
+                {(!formData.invoice_id && !formData.balance_order_id && !formData.demand_request_id) && (
                     <button onClick={addItem} className={`mt-4 flex items-center gap-2 font-medium ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}>
                         <FiPlus /> Add Item
                     </button>
