@@ -592,7 +592,7 @@ const Sidebar: React.FC = () => {
                           { to: "/production/material-requests", label: "Material Requests", icon: FiArchive },
                           { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut },
                           { to: "/production/job-orders", label: "Job Orders", icon: FiList },
-                          { to: "/production/fgrn", label: "Finished Goods Receive", icon: FiPackage },
+                          { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink
@@ -602,6 +602,7 @@ const Sidebar: React.FC = () => {
                                  ${isActive
                                   ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
                                   : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                  //:isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                 }
                                `}
                             >

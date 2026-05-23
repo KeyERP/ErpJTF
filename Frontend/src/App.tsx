@@ -43,6 +43,7 @@ import ForecastReview from './pages/demand-forecasting/ForecastReview';
 import ForecastApprovals from './pages/demand-forecasting/ForecastApprovals';
 import DemandRequestList from './pages/demand-distribution/DemandRequestList';
 import DemandRequestCreate from './pages/demand-distribution/DemandRequestCreate';
+import DemandedItemsSummary from './pages/demand-distribution/DemandedItemsSummary';
 import DistributionTracking from './pages/demand-distribution/DistributionTracking';
 import ProductionPlanning from './pages/production-planning';
 import JobOrders from './pages/production/JobOrders';
@@ -129,6 +130,7 @@ const App: React.FC = () => {
               <Route path="/demand-forecasting/approvals" element={<ForecastApprovals />} />
               <Route path="/demand-distribution/requests" element={<DemandRequestList />} />
               <Route path="/demand-distribution/requests/new" element={<DemandRequestCreate />} />
+              <Route path="/demand-distribution/demanded-items" element={<DemandedItemsSummary />} />
               <Route path="/demand-distribution/tracking" element={<DistributionTracking />} />
               <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/production/job-orders" element={<JobOrders />} />

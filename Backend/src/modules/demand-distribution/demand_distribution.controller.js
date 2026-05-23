@@ -61,6 +61,36 @@ exports.getAllRequests = async (req, res) => {
     }
 };
 
+// Get only Approved requests (eligible for Delivery Order creation)
+exports.getApprovedRequests = async (req, res) => {
+    try {
+        const [requests] = await db.query(`
+            SELECT r.*, u.name as user_name
+            FROM dd_requests r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.deleted_at IS NULL
+              AND r.status IN ('Approved')
+            ORDER BY r.created_at DESC
+        `);
+
+        // Attach items for each request
+        for (const req of requests) {
+            const [items] = await db.query(`
+                SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom
+                FROM dd_request_items ri
+                JOIN stock_items si ON ri.item_id = si.id
+                WHERE ri.request_id = ?
+            `, [req.id]);
+            req.items = items;
+        }
+
+        res.json({ success: true, data: requests });
+    } catch (error) {
+        console.error("Error fetching approved requests:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
 // Get single demand request details
 exports.getRequestDetails = async (req, res) => {
     try {
@@ -72,7 +102,7 @@ exports.getRequestDetails = async (req, res) => {
         }
 
         const [items] = await db.query(`
-            SELECT ri.*, si.description as item_name, si.stock_number 
+            SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom
             FROM dd_request_items ri
             JOIN stock_items si ON ri.item_id = si.id
             WHERE ri.request_id = ?
@@ -106,14 +136,14 @@ exports.approveRequest = async (req, res) => {
             return res.status(404).json({ success: false, message: "Request not found" });
         }
 
-        res.json({ success: true, message: "Request approved and marked as Processing" });
+        res.json({ success: true, message: "Request approved successfully" });
     } catch (error) {
         console.error("Error approving request:", error);
         res.status(500).json({ success: false, message: error.message });
     }
 };
 
-// Create a distribution (delivery)
+// Create a distribution (legacy — kept for backward compat)
 exports.createDistribution = async (req, res) => {
     try {
         const { request_id, tracking_number, notes } = req.body;
@@ -134,7 +164,7 @@ exports.createDistribution = async (req, res) => {
             [request_id, tracking_number || '', 'Shipped', notes || '']
         );
 
-        // Update request status to Delivered (or partially delivered, but for now let's say Delivered when shipped)
+        // Update request status to Delivered
         await db.query("UPDATE dd_requests SET status = 'Delivered' WHERE id = ?", [request_id]);
 
         res.status(201).json({ success: true, message: "Distribution record created successfully", distributionId: result.insertId });
@@ -161,3 +191,189 @@ exports.getAllDistributions = async (req, res) => {
         res.status(500).json({ success: false, message: error.message });
     }
 };
+
+// Get all demanded items with request and user info
+exports.getItemsSummary = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userRole = req.user.role;
+        
+        let query = `
+            SELECT 
+                ri.id as request_item_id,
+                ri.request_id,
+                ri.quantity,
+                r.request_number,
+                r.request_date,
+                r.status,
+                r.user_id,
+                u.name as user_name,
+                si.stock_number,
+                si.description as item_description,
+                si.unit as uom
+            FROM dd_request_items ri
+            JOIN dd_requests r ON ri.request_id = r.id
+            JOIN users u ON r.user_id = u.id
+            JOIN stock_items si ON ri.item_id = si.id
+            WHERE r.deleted_at IS NULL
+        `;
+        
+        const params = [];
+        if (userRole !== 'admin' && userRole !== 'manager') {
+            query += ` AND r.user_id = ?`;
+            params.push(userId);
+        }
+        
+        query += ` ORDER BY r.created_at DESC`;
+        
+        const [items] = await db.query(query, params);
+        res.json({ success: true, data: items });
+    } catch (error) {
+        console.error("Error fetching demanded items summary:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TRACKING PIPELINE
+// Returns every demand request with its linked Delivery Order and Invoice
+// so the frontend can render a full Demand → DO → Invoice pipeline.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.getTrackingPipeline = async (req, res) => {
+    try {
+        // 1. Fetch all (non-deleted) demand requests with the user who made them
+        const [requests] = await db.query(`
+            SELECT 
+                r.id,
+                r.request_number,
+                r.status          AS request_status,
+                r.request_date,
+                r.notes,
+                r.created_at,
+                u.name            AS user_name,
+                r.user_id
+            FROM dd_requests r
+            JOIN users u ON r.user_id = u.id
+            WHERE r.deleted_at IS NULL
+            ORDER BY r.created_at DESC
+        `);
+
+        if (!requests.length) {
+            return res.json({ success: true, data: [] });
+        }
+
+        const requestIds = requests.map(r => r.id);
+
+        // 2. Fetch all delivery orders linked to these demand requests
+        const [deliveryOrders] = await db.query(`
+            SELECT 
+                do.id,
+                do.do_number,
+                do.do_date,
+                do.demand_request_id,
+                do.status         AS do_status,
+                do.created_at     AS do_created_at
+            FROM delivery_orders do
+            WHERE do.demand_request_id IN (?)
+              AND do.deleted_at IS NULL
+        `, [requestIds]);
+
+        // 3. Fetch all invoices linked to those delivery orders
+        const doIds = deliveryOrders.map(d => d.id);
+        let invoices = [];
+        if (doIds.length) {
+            const [invRows] = await db.query(`
+                SELECT 
+                    i.id,
+                    i.invoice_number,
+                    i.invoice_date,
+                    i.do_id,
+                    i.demand_request_id,
+                    i.grand_total,
+                    i.delivery_status,
+                    i.is_active
+                FROM invoice i
+                WHERE (i.do_id IN (?) OR i.demand_request_id IN (?))
+                  AND i.deleted_at IS NULL
+            `, [doIds, requestIds]);
+            invoices = invRows;
+        }
+
+        // 4. Fetch items for each request
+        const [allItems] = await db.query(`
+            SELECT 
+                ri.request_id,
+                ri.quantity,
+                si.stock_number,
+                si.description AS item_description,
+                si.unit        AS uom
+            FROM dd_request_items ri
+            JOIN stock_items si ON ri.item_id = si.id
+            WHERE ri.request_id IN (?)
+        `, [requestIds]);
+
+        // 5. Build lookup maps
+        const doByRequest = {};
+        deliveryOrders.forEach(d => {
+            if (!doByRequest[d.demand_request_id]) doByRequest[d.demand_request_id] = [];
+            doByRequest[d.demand_request_id].push(d);
+        });
+
+        const invByDo = {};
+        const invByRequest = {};
+        invoices.forEach(i => {
+            if (i.do_id) {
+                if (!invByDo[i.do_id]) invByDo[i.do_id] = [];
+                invByDo[i.do_id].push(i);
+            }
+            if (i.demand_request_id) {
+                if (!invByRequest[i.demand_request_id]) invByRequest[i.demand_request_id] = [];
+                invByRequest[i.demand_request_id].push(i);
+            }
+        });
+
+        const itemsByRequest = {};
+        allItems.forEach(item => {
+            if (!itemsByRequest[item.request_id]) itemsByRequest[item.request_id] = [];
+            itemsByRequest[item.request_id].push(item);
+        });
+
+        // 6. Assemble the full pipeline per request
+        const pipeline = requests.map(r => {
+            const dos = doByRequest[r.id] || [];
+            const dosWithInvoices = dos.map(d => ({
+                ...d,
+                invoices: invByDo[d.id] || []
+            }));
+
+            // Any invoices linked directly to the request (no DO yet)
+            const directInvoices = (invByRequest[r.id] || []).filter(
+                i => !i.do_id || !doIds.includes(i.do_id)
+            );
+
+            return {
+                ...r,
+                items: itemsByRequest[r.id] || [],
+                delivery_orders: dosWithInvoices,
+                direct_invoices: directInvoices,
+                // Convenience pipeline stage
+                stage: _getPipelineStage(r, dos, [...dosWithInvoices.flatMap(d => d.invoices), ...directInvoices])
+            };
+        });
+
+        res.json({ success: true, data: pipeline });
+    } catch (error) {
+        console.error("Error fetching tracking pipeline:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+function _getPipelineStage(request, dos, invoices) {
+    if (request.request_status === 'Delivered') return 'delivered';
+    if (invoices.length > 0) return 'invoiced';
+    if (dos.length > 0) return 'do_created';
+    if (request.request_status === 'Processing') return 'processing';
+    if (request.request_status === 'Approved') return 'approved';
+    if (request.request_status === 'Rejected') return 'rejected';
+    return 'pending';
+}
