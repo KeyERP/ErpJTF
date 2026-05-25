@@ -6,11 +6,20 @@ const verifyToken = require("../../middlewares/auth.middleware");
 // All SRM routes require authentication
 router.use(verifyToken);
 
-// Procurement Catalog routes
+// Catalog routes
 router.get("/catalog", srmController.getCatalog);
+router.post("/catalog/update", srmController.updateCatalogItem); // Admin only
 
-// Supplier Offer routes
-router.post("/offers", srmController.submitOffer);
-router.get("/my-offers", srmController.getMyOffers);
+// Supplier Request routes
+router.post("/requests", srmController.submitRequest);
+router.get("/requests", srmController.getRequests);
+router.get("/requests/:id", srmController.getRequestDetails);
+router.post("/requests/:id/convert", srmController.convertRequestToPO); // Admin only
+
+// Purchase Order routes
+router.get("/pos", srmController.getPurchaseOrders);
+router.post("/pos", srmController.createPurchaseOrder); // Admin only
+router.get("/pos/active", srmController.getActivePOs);
+router.get("/pos/:id", srmController.getPurchaseOrderDetails);
 
 module.exports = router;

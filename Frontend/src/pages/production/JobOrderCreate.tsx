@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -9,6 +9,8 @@ const JobOrderCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
+    const [searchParams] = useSearchParams();
+    const preselectedIIDId = searchParams.get('iid_id');
 
     const [loading, setLoading] = useState(false);
     const [stockItems, setStockItems] = useState<any[]>([]);
@@ -16,6 +18,7 @@ const JobOrderCreate: React.FC = () => {
     const [formData, setFormData] = useState({
         demand_source: 'Manual',
         reference_no: '',
+        iid_id: '' as string | number,
         stock_item_id: '' as string | number,
         quantity: 0,
         uom: '',
@@ -24,20 +27,52 @@ const JobOrderCreate: React.FC = () => {
         remarks: ''
     });
 
+    const [iids, setIids] = useState<any[]>([]);
+
     useEffect(() => {
-        const fetchStockItems = async () => {
+        const fetchData = async () => {
             try {
-                const res = await authenticatedFetch('/api/master/stock-items');
-                if (res.ok) {
-                    const data = await res.json();
+                const [itemRes, iidRes] = await Promise.all([
+                    authenticatedFetch('/api/master/stock-items'),
+                    authenticatedFetch('/api/production/internal-issues')
+                ]);
+                
+                if (itemRes.ok) {
+                    const data = await itemRes.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
                 }
+
+                if (iidRes.ok) {
+                    const iidData = await iidRes.json();
+                    setIids(iidData);
+
+                    // Handle pre-selection if iid_id is in URL
+                    if (preselectedIIDId) {
+                        const iid = iidData.find((i: any) => i.id == preselectedIIDId);
+                        if (iid) {
+                            setFormData(prev => ({ ...prev, demand_source: 'Forecast' }));
+                            handleIIDChange(preselectedIIDId, iidData);
+                        }
+                    }
+                }
             } catch (err) {
-                toast.error("Failed to load stock items");
+                toast.error("Failed to load data");
             }
         };
-        fetchStockItems();
-    }, []);
+        fetchData();
+    }, [preselectedIIDId]);
+
+    const handleIIDChange = (iidId: string, iidList = iids) => {
+        const iid = iidList.find(i => i.id == iidId);
+        if (iid) {
+            setFormData(prev => ({
+                ...prev,
+                iid_id: iid.id,
+                reference_no: iid.iid_number,
+                remarks: `Created from IID: ${iid.iid_number}`
+            }));
+        }
+    };
 
     const handleItemChange = (itemId: string) => {
         const item = stockItems.find(s => s.id == itemId);
@@ -104,9 +139,27 @@ const JobOrderCreate: React.FC = () => {
                         >
                             <option value="Manual">Manual</option>
                             <option value="Sales Order">Sales Order</option>
-                            <option value="Forecast">Forecast</option>
+                            <option value="Forecast">Forecast / IID</option>
                         </select>
                     </div>
+
+                    {formData.demand_source === 'Forecast' && (
+                        <div>
+                            <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Internal Issue (IID)</label>
+                            <select
+                                value={formData.iid_id}
+                                onChange={e => handleIIDChange(e.target.value)}
+                                className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
+                            >
+                                <option value="">Select IID</option>
+                                {iids.map(iid => (
+                                    <option key={iid.id} value={iid.id}>
+                                        {iid.iid_number} (MR: {iid.mr_number})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                     <div>
                         <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Finished Good Item</label>

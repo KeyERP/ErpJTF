@@ -18,7 +18,8 @@ interface CatalogItem {
     id: number;
     description: string;
     stock_number: string;
-    target_qty: number;
+    display_qty: number;
+    system_qty: number;
     unit: string;
     category: string;
 }
@@ -69,7 +70,7 @@ const SupplierCatalog: React.FC = () => {
         setCart(prev => {
             const existing = prev.find(i => i.id === item.id);
             if (existing) return prev;
-            return [...prev, { ...item, quantity: item.target_qty || 1, price: 0 }];
+            return [...prev, { ...item, quantity: item.display_qty || 1, price: 0 }];
         });
         setShowDrawer(true);
         toast.success(`Position for ${item.description} added to offer`);
@@ -95,12 +96,12 @@ const SupplierCatalog: React.FC = () => {
 
         setIsSubmitting(true);
         try {
-            await srmService.submitOffer({
+            await srmService.submitRequest({
                 items: cart.map(item => ({
                     item_id: item.id,
                     description: item.description,
                     quantity: item.quantity,
-                    price: item.price,
+                    unit_price: item.price,
                     unit: item.unit
                 })),
                 notes
@@ -188,8 +189,8 @@ const SupplierCatalog: React.FC = () => {
 
                             <div className="mt-auto grid grid-cols-2 gap-4 pt-6 border-t border-dashed border-slate-700/30">
                                 <div className="flex flex-col">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Target Qty</span>
-                                    <span className="text-sm font-black text-orange-500">{item.target_qty} {item.unit}</span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Available Qty</span>
+                                    <span className="text-sm font-black text-orange-500">{item.display_qty} {item.unit}</span>
                                 </div>
                                 <button
                                     onClick={() => addToOffer(item)}

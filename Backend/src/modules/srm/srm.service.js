@@ -1,45 +1,68 @@
-const fs = require('fs').promises;
-const path = require('path');
+const db = require("../../config/db");
+const stockItemModel = require("../master/stockItem/stockItem.model");
 
-const CATALOG_FILE = path.join(__dirname, '../../data/srm_catalog.json');
-const OFFERS_FILE = path.join(__dirname, '../../data/srm_offers.json');
-const STOCK_ITEMS_FILE = path.join(__dirname, '../../data/stock_items.json'); // Might not exist yet
-
-async function ensureFile(filePath, defaultData = []) {
+exports.getCatalog = async (supplierId, isAdmin = false) => {
     try {
-        await fs.access(filePath);
-    } catch {
-        await fs.mkdir(path.dirname(filePath), { recursive: true });
-        await fs.writeFile(filePath, JSON.stringify(defaultData, null, 2));
+        // Fetch all stock items that are in the SRM catalog and marked as visible
+        // If isAdmin, show all. If supplier, show only visible.
+        let query = `
+            SELECT si.*, sci.is_visible, sci.show_qty, sci.override_qty_default, sci.display_order
+            FROM stock_items si
+            LEFT JOIN srm2_catalog_settings sci ON si.id = sci.item_id
+            WHERE si.deleted_at IS NULL
+        `;
+        
+        if (!isAdmin) {
+            query += " AND sci.is_visible = 1";
+        }
+
+        query += " ORDER BY sci.display_order ASC, si.id DESC";
+
+        const [items] = await db.query(query);
+
+        // Fetch stock levels
+        const [stockBalances] = await db.query(
+            "SELECT item_id, SUM(qty_on_hand) as total_qty FROM stock_balances GROUP BY item_id"
+        );
+
+        const stockMap = stockBalances.reduce((acc, row) => {
+            acc[row.item_id] = row.total_qty;
+            return acc;
+        }, {});
+
+        return items.map(item => ({
+            ...item,
+            system_qty: stockMap[item.id] || 0,
+            display_qty: item.override_qty_default !== null ? item.override_qty_default : (stockMap[item.id] || 0)
+        }));
+
+    } catch (error) {
+        console.error("Error in srmService.getCatalog:", error);
+        throw error;
     }
-}
-
-exports.getCatalog = async () => {
-    await ensureFile(CATALOG_FILE, []);
-    const data = await fs.readFile(CATALOG_FILE, 'utf8');
-    return JSON.parse(data);
 };
 
-exports.submitOffer = async (offerData) => {
-    await ensureFile(OFFERS_FILE, []);
-    const data = await fs.readFile(OFFERS_FILE, 'utf8');
-    const offers = JSON.parse(data);
+exports.updateCatalogItem = async (data, userId) => {
+    const { item_id, is_visible, show_qty, override_qty_default, display_order } = data;
     
-    const newOffer = {
-        id: Date.now(),
-        ...offerData,
-        status: 'Pending',
-        created_at: new Date().toISOString()
-    };
-    
-    offers.push(newOffer);
-    await fs.writeFile(OFFERS_FILE, JSON.stringify(offers, null, 2));
-    return newOffer;
-};
+    const query = `
+        INSERT INTO srm2_catalog_settings 
+        (item_id, is_visible, show_qty, override_qty_default, display_order, created_by, updated_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE 
+        is_visible = VALUES(is_visible),
+        show_qty = VALUES(show_qty),
+        override_qty_default = VALUES(override_qty_default),
+        display_order = VALUES(display_order),
+        updated_by = VALUES(updated_by)
+    `;
 
-exports.getOffersBySupplier = async (supplierId) => {
-    await ensureFile(OFFERS_FILE, []);
-    const data = await fs.readFile(OFFERS_FILE, 'utf8');
-    const offers = JSON.parse(data);
-    return offers.filter(o => o.supplier_id === supplierId);
+    await db.query(query, [
+        item_id, 
+        is_visible ?? 1, 
+        show_qty ?? 1, 
+        override_qty_default, 
+        display_order ?? 999,
+        userId, userId
+    ]);
 };

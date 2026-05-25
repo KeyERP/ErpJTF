@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -20,6 +20,8 @@ const InternalIssueCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
+    const [searchParams] = useSearchParams();
+    const preselectedMRId = searchParams.get('mr_id');
 
     const [loading, setLoading] = useState(false);
     const [mrs, setMrs] = useState<any[]>([]);
@@ -41,7 +43,18 @@ const InternalIssueCreate: React.FC = () => {
                     authenticatedFetch('/api/production/material-requests'),
                     authenticatedFetch('/api/master/warehouses')
                 ]);
-                if (mrRes.ok) setMrs(await mrRes.json());
+                if (mrRes.ok) {
+                    const mrData = await mrRes.json();
+                    setMrs(mrData);
+                    
+                    // Handle pre-selection if mr_id is in URL
+                    if (preselectedMRId) {
+                        const mr = mrData.find((m: any) => m.id == preselectedMRId);
+                        if (mr) {
+                            handleMRChange(preselectedMRId, mrData);
+                        }
+                    }
+                }
                 if (whRes.ok) {
                     const data = await whRes.json();
                     setWarehouses(Array.isArray(data) ? data : data.data || []);
@@ -51,16 +64,16 @@ const InternalIssueCreate: React.FC = () => {
             }
         };
         fetchData();
-    }, []);
+    }, [preselectedMRId]);
 
-    const handleMRChange = async (mrId: string) => {
-        const mr = mrs.find(m => m.id == mrId);
+    const handleMRChange = async (mrId: string, mrList = mrs) => {
+        const mr = mrList.find(m => m.id == mrId);
         if (mr) {
-            setFormData({
-                ...formData,
+            setFormData(prev => ({
+                ...prev,
                 mr_id: mr.id,
                 job_order_id: mr.job_order_id
-            });
+            }));
 
             // Fetch MR items
             try {

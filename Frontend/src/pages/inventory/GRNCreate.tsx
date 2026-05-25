@@ -3,7 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
+import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCheck, FiSearch, FiList } from 'react-icons/fi';
+import { srmService } from '../../services/srmService';
+import BatchSerialModal from '../../components/inventory/BatchSerialModal';
+
+interface BatchData {
+    batch_number: string;
+    quantity: number;
+    expiry_date: string;
+    serials: string[];
+}
 
 interface GRNItem {
     item_id: number | '';
@@ -15,6 +24,7 @@ interface GRNItem {
     lot_number: string;
     serial_number: string;
     expiry_date: string;
+    batches: BatchData[];
 }
 
 const GRNCreate: React.FC = () => {
@@ -26,6 +36,12 @@ const GRNCreate: React.FC = () => {
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [activePOs, setActivePOs] = useState<any[]>([]);
+    const [selectedPoId, setSelectedPoId] = useState<string | number>('');
+
+    // Modal state
+    const [showBatchModal, setShowBatchModal] = useState(false);
+    const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null);
 
     const [formData, setFormData] = useState({
         supplier_id: '' as string | number,
@@ -36,7 +52,7 @@ const GRNCreate: React.FC = () => {
     });
 
     const [items, setItems] = useState<GRNItem[]>([
-        { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '' }
+        { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '', batches: [] }
     ]);
 
     useEffect(() => {
@@ -51,12 +67,66 @@ const GRNCreate: React.FC = () => {
                 if (suppRes.ok) setSuppliers(await suppRes.json().then(d => Array.isArray(d) ? d : d.data || []));
                 if (whRes.ok) setWarehouses(await whRes.json().then(d => Array.isArray(d) ? d : d.data || []));
                 if (stockRes.ok) setStockItems(await stockRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+
+                // Fetch initial active POs
+                const pos = await srmService.getActivePOs();
+                setActivePOs(pos);
             } catch (err) {
                 toast.error("Failed to load master data");
             }
         };
         fetchMasters();
     }, []);
+
+    const handleSupplierChange = async (supplierId: string | number) => {
+        setFormData({ ...formData, supplier_id: supplierId, po_number: '' });
+        setSelectedPoId('');
+        try {
+            const pos = await srmService.getActivePOs(Number(supplierId) || undefined);
+            setActivePOs(pos);
+        } catch (err) {
+            toast.error("Failed to filter POs");
+        }
+    };
+
+    const handlePoChange = async (poId: string | number) => {
+        if (!poId) {
+            setSelectedPoId('');
+            setFormData({ ...formData, po_number: '' });
+            return;
+        }
+
+        setSelectedPoId(poId);
+        setLoading(true);
+        try {
+            const poDetails = await srmService.getPODetails(Number(poId));
+            setFormData({ 
+                ...formData, 
+                supplier_id: poDetails.supplier_id, 
+                po_number: poDetails.po_number 
+            });
+            
+            // Map PO items to GRN items
+            const newItems = poDetails.items.map((item: any) => ({
+                item_id: item.item_id,
+                item_name: item.description,
+                quantity: Number(item.quantity) || 0,
+                uom: item.unit || '',
+                unit_price: Number(item.unit_price) || 0,
+                total_price: (Number(item.quantity) || 0) * (Number(item.unit_price) || 0),
+                lot_number: '',
+                serial_number: '',
+                expiry_date: '',
+                batches: []
+            }));
+            setItems(newItems);
+            toast.success(`Loaded items from PO ${poDetails.po_number}`);
+        } catch (err) {
+            toast.error("Failed to load PO details");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleItemChange = (index: number, field: keyof GRNItem, value: any) => {
         const newItems = [...items];
@@ -80,7 +150,7 @@ const GRNCreate: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '' }]);
+        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '', batches: [] }]);
     };
 
     const removeItem = (index: number) => {
@@ -89,28 +159,40 @@ const GRNCreate: React.FC = () => {
         }
     };
 
-    const handleSave = async () => {
-        // Validation
-        if (!formData.supplier_id || !formData.warehouse_id) {
-            toast.error("Please select both supplier and warehouse");
+    const handleOpenBatchModal = (index: number) => {
+        setActiveItemIndex(index);
+        setShowBatchModal(true);
+    };
+
+    const handleSaveBatches = (batches: BatchData[]) => {
+        if (activeItemIndex !== null) {
+            const newItems = [...items];
+            newItems[activeItemIndex].batches = batches;
+            
+            // Sync the first batch/serial to the main row for backward compatibility/quick view
+            if (batches.length > 0) {
+                newItems[activeItemIndex].lot_number = batches[0].batch_number;
+                newItems[activeItemIndex].expiry_date = batches[0].expiry_date;
+                if (batches[0].serials.length > 0) {
+                    newItems[activeItemIndex].serial_number = batches[0].serials[0] + (batches[0].serials.length > 1 ? ` (+${batches[0].serials.length - 1} more)` : '');
+                }
+            }
+            
+            setItems(newItems);
+            toast.success(`Updated batches for ${newItems[activeItemIndex].item_name}`);
+        }
+    };
+
+    const handleSave = async (isPost = false) => {
+        if (!formData.supplier_id || !formData.warehouse_id || !formData.po_number) {
+            toast.error("Please select supplier, warehouse and a valid Purchase Order");
             return;
         }
 
-        const validItems = items.filter(i => i.item_id);
-        if (validItems.length === 0) {
-            toast.error("Please add at least one stock item");
-            return;
-        }
-
-        const invalidQty = validItems.some(i => i.quantity <= 0);
-        if (invalidQty) {
-            toast.error("All items must have a quantity greater than zero");
-            return;
-        }
-
-        const invalidPrice = validItems.some(i => i.unit_price < 0);
-        if (invalidPrice) {
-            toast.error("Unit price cannot be negative");
+        // Validate items
+        const invalidItem = items.find(i => i.item_id && i.quantity > 0 && i.batches.length === 0);
+        if (invalidItem) {
+            toast.error(`Please configure batches/serials for ${invalidItem.item_name}`);
             return;
         }
 
@@ -118,8 +200,8 @@ const GRNCreate: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: validItems,
-                status: Number(formData.status)
+                items: items.filter(i => i.item_id),
+                status: isPost ? 2 : 1
             };
 
             const res = await authenticatedFetch('/api/inventory/grn', {
@@ -128,12 +210,10 @@ const GRNCreate: React.FC = () => {
                 body: JSON.stringify(payload)
             });
 
-            if (!res.ok) {
-                const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.message || "Failed to save GRN");
-            }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to save GRN");
 
-            toast.success("GRN Saved Successfully!");
+            toast.success(isPost ? "GRN Posted Successfully!" : "GRN Saved as Draft");
             navigate('/inventory/grn');
         } catch (err: any) {
             toast.error(err.message);
@@ -152,64 +232,58 @@ const GRNCreate: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Goods Received Note</h1>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg">
-                        <FiSave /> Save GRN
+                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50">
+                        <FiSave /> Save Draft
+                    </button>
+                    <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+                        <FiCheck /> POST GRN
                     </button>
                 </div>
             </div>
 
-            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-5 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-4 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Supplier <span className="text-red-500">*</span></label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier</label>
                     <select
                         value={formData.supplier_id}
-                        onChange={e => setFormData({ ...formData, supplier_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        onChange={e => handleSupplierChange(e.target.value)}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Supplier</option>
                         {suppliers.map(s => <option key={s.id} value={s.id}>{s.supplier_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Warehouse <span className="text-red-500">*</span></label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Warehouse</label>
                     <select
                         value={formData.warehouse_id}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Warehouse</option>
                         {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>GRN Date <span className="text-red-500">*</span></label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>GRN Date</label>
                     <input
                         type="date"
                         value={formData.grn_date}
                         onChange={e => setFormData({ ...formData, grn_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
-                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>PO Number</label>
-                    <input
-                        type="text"
-                        value={formData.po_number}
-                        onChange={e => setFormData({ ...formData, po_number: e.target.value })}
-                        placeholder="Optional PO#"
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    />
-                </div>
-                <div>
-                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Status <span className="text-red-500">*</span></label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Purchase Order <span className="text-red-500">*</span></label>
                     <select
-                        value={formData.status}
-                        onChange={e => setFormData({ ...formData, status: Number(e.target.value) })}
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        value={selectedPoId}
+                        onChange={e => handlePoChange(e.target.value)}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
-                        <option value={1}>Pending</option>
-                        <option value={2}>Partial Delivered</option>
-                        <option value={3}>Delivered</option>
+                        <option value="">Select Purchase Order</option>
+                        {activePOs.map(po => (
+                            <option key={po.id} value={po.id}>{po.po_number} ({po.supplier_name})</option>
+                        ))}
                     </select>
                 </div>
             </div>
@@ -220,9 +294,8 @@ const GRNCreate: React.FC = () => {
                         <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
                             <th className="py-2">Item</th>
                             <th className="py-2 w-24">Qty</th>
-                            <th className="py-2 w-32">Lot/Batch</th>
-                            <th className="py-2 w-32">Serial No</th>
-                            <th className="py-2 w-32">Expiry</th>
+                            <th className="py-2 w-32">UOM</th>
+                            <th className="py-2 w-48 text-center">Batches & Serials</th>
                             <th className="py-2 w-32">Price</th>
                             <th className="py-2 w-32 text-right">Total</th>
                             <th className="py-2 w-10"></th>
@@ -242,35 +315,25 @@ const GRNCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2">
-                                    <input 
-                                        type="number" 
-                                        min="1"
-                                        value={item.quantity} 
-                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
-                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
-                                    />
+                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
                                 </td>
                                 <td className="py-2">
-                                    <input type="text" value={item.lot_number} onChange={e => handleItemChange(index, 'lot_number', e.target.value)} placeholder="Lot#" className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input type="text" value={item.uom} readOnly className={`w-full p-2 border rounded bg-gray-50 dark:bg-gray-800 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                                </td>
+                                <td className="py-2 text-center">
+                                    <button 
+                                        onClick={() => handleOpenBatchModal(index)}
+                                        className={`flex items-center gap-2 mx-auto px-4 py-2 rounded-xl text-xs font-bold transition-all ${item.batches.length > 0 ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 hover:bg-indigo-500 hover:text-white'}`}
+                                    >
+                                        <FiList />
+                                        {item.batches.length > 0 ? `${item.batches.length} Batches Configured` : 'Manage Batches'}
+                                    </button>
                                 </td>
                                 <td className="py-2">
-                                    <input type="text" value={item.serial_number} onChange={e => handleItemChange(index, 'serial_number', e.target.value)} placeholder="Serial#" className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
-                                </td>
-                                <td className="py-2">
-                                    <input type="date" value={item.expiry_date} onChange={e => handleItemChange(index, 'expiry_date', e.target.value)} className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
-                                </td>
-                                <td className="py-2">
-                                    <input 
-                                        type="number" 
-                                        step="0.01"
-                                        min="0"
-                                        value={item.unit_price} 
-                                        onChange={e => handleItemChange(index, 'unit_price', e.target.value)} 
-                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
-                                    />
+                                    <input type="number" value={item.unit_price} onChange={e => handleItemChange(index, 'unit_price', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
                                 </td>
                                 <td className="py-2 text-right font-medium">
-                                    {item.total_price.toFixed(2)}
+                                    {(Number(item.total_price) || 0).toFixed(2)}
                                 </td>
                                 <td className="py-2 text-center text-red-500">
                                     <button onClick={() => removeItem(index)}><FiTrash2 /></button>
@@ -283,6 +346,18 @@ const GRNCreate: React.FC = () => {
                     <FiPlus /> Add Item
                 </button>
             </div>
+
+            {/* Batch & Serial Modal */}
+            {activeItemIndex !== null && (
+                <BatchSerialModal
+                    isOpen={showBatchModal}
+                    onClose={() => setShowBatchModal(false)}
+                    itemName={items[activeItemIndex].item_name}
+                    totalQuantity={items[activeItemIndex].quantity}
+                    initialBatches={items[activeItemIndex].batches}
+                    onSave={handleSaveBatches}
+                />
+            )}
         </div>
     );
 };
