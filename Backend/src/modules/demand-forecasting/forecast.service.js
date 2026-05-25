@@ -8,6 +8,7 @@ class ForecastService {
     let query = `
       SELECT df.*, 
              si.description as item_name,
+             si.unit as uom,
              w.warehouse_name
       FROM demand_forecasts df
       LEFT JOIN stock_items si ON df.item_id = si.id
@@ -47,6 +48,7 @@ class ForecastService {
       SELECT 
         si.id as item_id, 
         si.description as item_name,
+        si.unit as uom,
         COALESCE(si.re_order_level, 0) as reorder_level_qty,
         sb.warehouse_id,
         w.warehouse_name,
@@ -82,6 +84,7 @@ class ForecastService {
         item_id: item.item_id,
         warehouse_id: item.warehouse_id,
         item_name: item.item_name,
+        uom: item.uom,
         warehouse_name: item.warehouse_name,
         forecast_period: period,
         past_consumption_qty,

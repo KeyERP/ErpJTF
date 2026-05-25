@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 interface RequestItem {
   item_id: number | '';
   item_name: string;
+  uom: string;
   quantity: number;
   stock_number: string;
 }
@@ -30,7 +31,7 @@ const DemandRequestCreate: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [justification, setJustification] = useState('');
   const [items, setItems] = useState<RequestItem[]>([
-    { item_id: '', item_name: '', quantity: 1, stock_number: '' }
+    { item_id: '', item_name: '', uom: '', quantity: 1, stock_number: '' }
   ]);
 
   useEffect(() => {
@@ -57,10 +58,11 @@ const DemandRequestCreate: React.FC = () => {
         ...newItems[index],
         item_id: selectedItem.id,
         item_name: selectedItem.description,
+        uom: selectedItem.unit || '',
         stock_number: selectedItem.stock_number
       };
     } else {
-      newItems[index] = { item_id: '', item_name: '', quantity: 1, stock_number: '' };
+      newItems[index] = { item_id: '', item_name: '', uom: '', quantity: 1, stock_number: '' };
     }
     setItems(newItems);
   };
@@ -72,7 +74,7 @@ const DemandRequestCreate: React.FC = () => {
   };
 
   const addItem = () => {
-    setItems([...items, { item_id: '', item_name: '', quantity: 1, stock_number: '' }]);
+    setItems([...items, { item_id: '', item_name: '', uom: '', quantity: 1, stock_number: '' }]);
   };
 
   const removeItem = (index: number) => {
@@ -212,9 +214,18 @@ const DemandRequestCreate: React.FC = () => {
                     >
                       <option value="">Select an item...</option>
                       {stockItems.map(s => (
-                        <option key={s.id} value={s.id}>{s.description} ({s.stock_number})</option>
+                        <option key={s.id} value={s.id}>{s.description} ({s.stock_number}) - {s.unit}</option>
                       ))}
                     </select>
+                  </div>
+                  <div className="w-full md:w-32">
+                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">UOM</label>
+                    <input 
+                      type="text" 
+                      value={item.uom}
+                      readOnly
+                      className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+                    />
                   </div>
                   <div className="w-full md:w-32">
                     <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Quantity</label>

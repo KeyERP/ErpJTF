@@ -12,6 +12,7 @@ interface IIDItem {
     uom: string;
     quantity_requested: number;
     quantity_issued: number;
+    weight: number | '';
     serial_no: string;
     lot_no: string;
 }
@@ -87,6 +88,7 @@ const InternalIssueCreate: React.FC = () => {
                         uom: item.uom,
                         quantity_requested: item.quantity,
                         quantity_issued: (parseFloat(item.quantity) - parseFloat(item.issued_quantity || 0)),
+                        weight: item.weight || '',
                         serial_no: item.serial_no || '',
                         lot_no: item.lot_no || ''
                     })));
@@ -191,6 +193,7 @@ const InternalIssueCreate: React.FC = () => {
                                 <th className="px-6 py-4 font-bold">Item Description</th>
                                 <th className="px-6 py-4 font-bold">Requested Qty</th>
                                 <th className="px-6 py-4 font-bold">Issue Qty</th>
+                                <th className="px-6 py-4 font-bold">Weight</th>
                                 <th className="px-6 py-4 font-bold">UOM</th>
                                 <th className="px-6 py-4 font-bold">Lot / Serial</th>
                             </tr>
@@ -210,6 +213,15 @@ const InternalIssueCreate: React.FC = () => {
                                                type="number" 
                                                value={item.quantity_issued} 
                                                onChange={e => handleItemChange(index, 'quantity_issued', parseFloat(e.target.value))} 
+                                               className={`w-24 p-2 border rounded-lg focus:ring-2 focus:ring-red-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} 
+                                            />
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <input 
+                                               type="number" 
+                                               placeholder="Optional"
+                                               value={item.weight} 
+                                               onChange={e => handleItemChange(index, 'weight', e.target.value === '' ? '' : parseFloat(e.target.value))} 
                                                className={`w-24 p-2 border rounded-lg focus:ring-2 focus:ring-red-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} 
                                             />
                                         </td>

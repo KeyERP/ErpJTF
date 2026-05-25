@@ -200,8 +200,8 @@ const GRNCreate: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id),
-                status: isPost ? 2 : 1
+                items: validItems,
+                status: Number(formData.status)
             };
 
             const res = await authenticatedFetch('/api/inventory/grn', {
@@ -213,7 +213,7 @@ const GRNCreate: React.FC = () => {
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || "Failed to save GRN");
 
-            toast.success(isPost ? "GRN Posted Successfully!" : "GRN Saved as Draft");
+            toast.success("GRN Saved Successfully!");
             navigate('/inventory/grn');
         } catch (err: any) {
             toast.error(err.message);
@@ -232,18 +232,15 @@ const GRNCreate: React.FC = () => {
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Goods Received Note</h1>
                 </div>
                 <div className="flex gap-2">
-                    <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50">
-                        <FiSave /> Save Draft
-                    </button>
-                    <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
-                        <FiCheck /> POST GRN
+                    <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg">
+                        <FiSave /> Save GRN
                     </button>
                 </div>
             </div>
 
-            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-4 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+            <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-5 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Supplier <span className="text-red-500">*</span></label>
                     <select
                         value={formData.supplier_id}
                         onChange={e => handleSupplierChange(e.target.value)}
@@ -254,23 +251,23 @@ const GRNCreate: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Warehouse</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Warehouse <span className="text-red-500">*</span></label>
                     <select
                         value={formData.warehouse_id}
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Warehouse</option>
                         {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
                     </select>
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>GRN Date</label>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>GRN Date <span className="text-red-500">*</span></label>
                     <input
                         type="date"
                         value={formData.grn_date}
                         onChange={e => setFormData({ ...formData, grn_date: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     />
                 </div>
                 <div>
@@ -284,6 +281,18 @@ const GRNCreate: React.FC = () => {
                         {activePOs.map(po => (
                             <option key={po.id} value={po.id}>{po.po_number} ({po.supplier_name})</option>
                         ))}
+                    </select>
+                </div>
+                <div>
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Status <span className="text-red-500">*</span></label>
+                    <select
+                        value={formData.status}
+                        onChange={e => setFormData({ ...formData, status: Number(e.target.value) })}
+                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value={1}>Pending</option>
+                        <option value={2}>Partial Delivered</option>
+                        <option value={3}>Delivered</option>
                     </select>
                 </div>
             </div>
@@ -315,7 +324,13 @@ const GRNCreate: React.FC = () => {
                                     </select>
                                 </td>
                                 <td className="py-2">
-                                    <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        min="1"
+                                        value={item.quantity} 
+                                        onChange={e => handleItemChange(index, 'quantity', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input type="text" value={item.uom} readOnly className={`w-full p-2 border rounded bg-gray-50 dark:bg-gray-800 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
@@ -330,7 +345,14 @@ const GRNCreate: React.FC = () => {
                                     </button>
                                 </td>
                                 <td className="py-2">
-                                    <input type="number" value={item.unit_price} onChange={e => handleItemChange(index, 'unit_price', e.target.value)} className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                    <input 
+                                        type="number" 
+                                        step="0.01"
+                                        min="0"
+                                        value={item.unit_price} 
+                                        onChange={e => handleItemChange(index, 'unit_price', e.target.value)} 
+                                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
                                 </td>
                                 <td className="py-2 text-right font-medium">
                                     {(Number(item.total_price) || 0).toFixed(2)}

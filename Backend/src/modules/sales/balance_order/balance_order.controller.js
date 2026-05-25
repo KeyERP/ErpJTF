@@ -64,7 +64,17 @@ const BalanceOrderController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
-            const [orders] = await db.query("SELECT * FROM balance_orders WHERE id = ?", [id]);
+            const [orders] = await db.query(`
+                SELECT b.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel
+                FROM balance_orders b
+                LEFT JOIN invoice i ON b.invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE b.id = ?
+            `, [id]);
+            
             if (orders.length === 0) {
                 return res.status(404).json({ message: "Balance Order not found" });
             }

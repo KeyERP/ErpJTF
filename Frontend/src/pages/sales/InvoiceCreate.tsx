@@ -63,7 +63,7 @@ const InvoiceCreate: React.FC = () => {
         place_of_supply: '',
         date_of_delivery: '',
         purchaser_tin: '',
-        supplier_tin: '',
+        supplier_tin: '174022291',
         amount_in_words: '',
     });
 
@@ -410,7 +410,7 @@ const InvoiceCreate: React.FC = () => {
         doc.setFont("helvetica", "normal");
 
         if (formData.invoice_type === 'Tax Invoice') {
-            doc.text(`TIN: ${cust?.tin_number || 'N/A'}`, 14, startY + 15);
+            doc.text(`TIN: ${formData.purchaser_tin || 'N/A'}`, 14, startY + 15);
             doc.text(`Place of Supply: ${formData.place_of_supply || 'N/A'}`, 100, startY + 15);
         }
 
@@ -431,7 +431,7 @@ const InvoiceCreate: React.FC = () => {
             startY: startY + 25,
             theme: 'grid',
             styles: { fontSize: 8 },
-            headStyles: { fillColor: [33, 150, 243] }
+            headStyles: { fillColor: [29, 78, 216] }
         });
 
         const finalY = (doc as any).lastAutoTable.finalY || (startY + 25);
@@ -454,7 +454,7 @@ const InvoiceCreate: React.FC = () => {
 
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(33, 150, 243);
+        doc.setTextColor(29, 78, 216);
         doc.text(`Grand Total: ${grandTotal.toFixed(2)}`, alignX, currentY + 5, { align: 'right' });
         doc.setTextColor(0, 0, 0);
 
@@ -541,7 +541,15 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <select
                         value={String(formData.customer_id || '')}
-                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
+                        onChange={e => {
+                            const custId = e.target.value;
+                            const cust = customers.find(c => c.id == custId);
+                            setFormData({ 
+                                ...formData, 
+                                customer_id: custId,
+                                purchaser_tin: cust?.tin_number || ''
+                            });
+                        }}
                         disabled={!!formData.do_id || !!requestId}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${(formData.do_id || requestId) ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
@@ -550,8 +558,17 @@ const InvoiceCreate: React.FC = () => {
                             <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>
                         ))}
                     </select>
-                    {formData.invoice_type === 'Tax Invoice' && formData.customer_id && (
-                        <p className="text-xs text-blue-500 mt-1">Purchaser TIN: {customers.find(c => c.id == formData.customer_id)?.tin_number || 'MISSING'}</p>
+                    {formData.invoice_type === 'Tax Invoice' && (
+                        <div className="mt-2">
+                            <label className={`block text-xs font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Purchaser TIN</label>
+                            <input
+                                type="text"
+                                value={formData.purchaser_tin || ''}
+                                onChange={e => setFormData({ ...formData, purchaser_tin: e.target.value })}
+                                placeholder="Enter TIN"
+                                className={`w-full p-1 text-xs border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                            />
+                        </div>
                     )}
                 </div>
 
@@ -639,6 +656,16 @@ const InvoiceCreate: React.FC = () => {
                             Non-Tax
                         </button>
                     </div>
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier TIN</label>
+                    <input
+                        type="text"
+                        value={formData.supplier_tin || ''}
+                        onChange={e => setFormData({ ...formData, supplier_tin: e.target.value })}
+                        placeholder="Company TIN"
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    />
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>PO Number</label>

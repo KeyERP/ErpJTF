@@ -10,6 +10,7 @@ interface MRItem {
     description: string;
     uom: string;
     quantity: number;
+    weight: number | '';
     serial_no: string;
     lot_no: string;
 }
@@ -22,6 +23,7 @@ const MaterialRequestCreate: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [jobOrders, setJobOrders] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [availableSerials, setAvailableSerials] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
         job_order_id: '' as string | number,
@@ -29,20 +31,25 @@ const MaterialRequestCreate: React.FC = () => {
     });
 
     const [items, setItems] = useState<MRItem[]>([
-        { stock_item_id: '', description: '', uom: '', quantity: 1, serial_no: '', lot_no: '' }
+        { stock_item_id: '', description: '', uom: '', quantity: 1, weight: '', serial_no: '', lot_no: '' }
     ]);
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [joRes, stockRes] = await Promise.all([
+                const [joRes, stockRes, serialRes] = await Promise.all([
                     authenticatedFetch('/api/production/job-orders'),
-                    authenticatedFetch('/api/master/stock-items')
+                    authenticatedFetch('/api/master/stock-items'),
+                    authenticatedFetch('/api/inventory/serials')
                 ]);
                 if (joRes.ok) setJobOrders(await joRes.json());
                 if (stockRes.ok) {
                     const data = await stockRes.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
+                }
+                if (serialRes.ok) {
+                    const data = await serialRes.json();
+                    setAvailableSerials(data.data || []);
                 }
             } catch (err) {
                 toast.error("Failed to load data");
@@ -62,6 +69,13 @@ const MaterialRequestCreate: React.FC = () => {
                 item.description = stockItem.description || stockItem.stock_number;
                 item.uom = stockItem.unit || '';
             }
+        } else if (field === 'serial_no') {
+            item.serial_no = value;
+            // Optionally auto-fill lot_no if linked
+            const serial = availableSerials.find(s => s.serial_number === value);
+            if (serial && serial.lot_number) {
+                item.lot_no = serial.lot_number;
+            }
         } else {
             (item as any)[field] = value;
         }
@@ -71,7 +85,7 @@ const MaterialRequestCreate: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { stock_item_id: '', description: '', uom: '', quantity: 1, serial_no: '', lot_no: '' }]);
+        setItems([...items, { stock_item_id: '', description: '', uom: '', quantity: 1, weight: '', serial_no: '', lot_no: '' }]);
     };
 
     const removeItem = (index: number) => {
@@ -159,8 +173,9 @@ const MaterialRequestCreate: React.FC = () => {
                         <thead>
                             <tr className={`border-b text-sm font-bold uppercase tracking-wider ${isDark ? 'border-slate-700 text-slate-400' : 'border-gray-200 text-gray-500'}`}>
                                 <th className="py-4 px-2">Raw Material</th>
-                                <th className="py-4 px-2 w-24">Qty</th>
                                 <th className="py-4 px-2 w-24">UOM</th>
+                                <th className="py-4 px-2 w-24">Qty</th>
+                                <th className="py-4 px-2 w-24">Weight</th>
                                 <th className="py-4 px-2">Lot No</th>
                                 <th className="py-4 px-2">Serial No</th>
                                 <th className="py-4 px-2 w-12"></th>
@@ -180,16 +195,34 @@ const MaterialRequestCreate: React.FC = () => {
                                         </select>
                                     </td>
                                     <td className="py-4 px-2">
+                                        <input type="text" value={item.uom} readOnly className={`w-full p-2 border rounded-lg bg-opacity-50 cursor-not-allowed ${isDark ? 'bg-slate-800 border-slate-700 text-slate-500' : 'bg-gray-100 border-gray-200 text-gray-500'}`} />
+                                    </td>
+                                    <td className="py-4 px-2">
                                         <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', parseFloat(e.target.value))} className={`w-full p-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} />
                                     </td>
                                     <td className="py-4 px-2">
-                                        <input type="text" value={item.uom} readOnly className={`w-full p-2 border rounded-lg bg-opacity-50 cursor-not-allowed ${isDark ? 'bg-slate-800 border-slate-700 text-slate-500' : 'bg-gray-100 border-gray-200 text-gray-500'}`} />
+                                        <input 
+                                            type="number" 
+                                            placeholder="Optional"
+                                            value={item.weight} 
+                                            onChange={e => handleItemChange(index, 'weight', e.target.value === '' ? '' : parseFloat(e.target.value))} 
+                                            className={`w-full p-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} 
+                                        />
                                     </td>
                                     <td className="py-4 px-2">
                                         <input type="text" value={item.lot_no} onChange={e => handleItemChange(index, 'lot_no', e.target.value)} className={`w-full p-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} />
                                     </td>
                                     <td className="py-4 px-2">
-                                        <input type="text" value={item.serial_no} onChange={e => handleItemChange(index, 'serial_no', e.target.value)} className={`w-full p-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} />
+                                        <select
+                                            value={item.serial_no}
+                                            onChange={(e) => handleItemChange(index, 'serial_no', e.target.value)}
+                                            className={`w-full p-2 border rounded-lg focus:ring-2 focus:ring-orange-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`}
+                                        >
+                                            <option value="">Select Serial</option>
+                                            {availableSerials
+                                                .filter(s => s.item_id == item.stock_item_id)
+                                                .map(s => <option key={s.serial_number} value={s.serial_number}>{s.serial_number}</option>)}
+                                        </select>
                                     </td>
                                     <td className="py-4 px-2 text-center text-red-500">
                                         <button onClick={() => removeItem(index)} className="hover:scale-110 transition-transform"><FiTrash2 size={18} /></button>

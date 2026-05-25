@@ -29,6 +29,7 @@ exports.createInternalIssue = async (req, res) => {
                     description: item.description,
                     uom: item.uom,
                     quantity_issued: item.quantity_issued,
+                    weight: item.weight,
                     serial_no: item.serial_no,
                     lot_no: item.lot_no
                 });

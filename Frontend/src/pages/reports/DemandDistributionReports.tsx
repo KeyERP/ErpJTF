@@ -52,7 +52,8 @@ const DemandDistributionReports: React.FC = () => {
         }
 
         const doc = new jsPDF({
-            orientation: data.length > 0 && Object.keys(data[0]).length > 6 ? 'landscape' : 'portrait'
+            orientation: data.length > 0 && Object.keys(data[0]).length > 6 ? 'landscape' : 'portrait',
+            format: 'a4'
         });
 
         const now = new Date();

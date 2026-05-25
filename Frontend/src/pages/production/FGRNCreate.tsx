@@ -10,6 +10,7 @@ interface FGRNItem {
     description: string;
     uom: string;
     quantity_produced: number;
+    weight: number | '';
     serial_no: string;
     lot_no: string;
 }
@@ -79,6 +80,7 @@ const FGRNCreate: React.FC = () => {
                 description: jo.item_name,
                 uom: jo.uom,
                 quantity_produced: jo.quantity,
+                weight: jo.weight || '',
                 serial_no: '',
                 lot_no: ''
             }]);
@@ -127,14 +129,14 @@ const FGRNCreate: React.FC = () => {
                     <button onClick={() => navigate('/production/fgrn')} className={`p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-800 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                         <FiArrowLeft size={24} />
                     </button>
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Finished Goods Receive Note (FGRN)</h1>
+                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Finished Goods Received Note (FGRN)</h1>
                 </div>
                 <button 
                     onClick={handleSave} 
                     disabled={loading} 
                     className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-xl hover:bg-green-700 disabled:opacity-50 shadow-lg shadow-green-500/20 font-semibold transition-all"
                 >
-                    <FiCheck /> RECEIVE GOODS
+                    <FiCheck /> RECEIVED GOODS
                 </button>
             </div>
 
@@ -193,6 +195,7 @@ const FGRNCreate: React.FC = () => {
                             <tr>
                                 <th className="px-6 py-4 font-bold">Finished Good Item</th>
                                 <th className="px-6 py-4 font-bold">Produce Qty</th>
+                                <th className="px-6 py-4 font-bold">Weight</th>
                                 <th className="px-6 py-4 font-bold">UOM</th>
                                 <th className="px-6 py-4 font-bold">Lot / Serial</th>
                             </tr>
@@ -211,6 +214,15 @@ const FGRNCreate: React.FC = () => {
                                                type="number" 
                                                value={item.quantity_produced} 
                                                onChange={e => handleItemChange(index, 'quantity_produced', parseFloat(e.target.value))} 
+                                               className={`w-24 p-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} 
+                                            />
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <input 
+                                               type="number" 
+                                               placeholder="Optional"
+                                               value={item.weight} 
+                                               onChange={e => handleItemChange(index, 'weight', e.target.value === '' ? '' : parseFloat(e.target.value))} 
                                                className={`w-24 p-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`} 
                                             />
                                         </td>

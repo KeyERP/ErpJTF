@@ -24,6 +24,7 @@ exports.createMaterialRequest = async (req, res) => {
                     description: item.description,
                     uom: item.uom,
                     quantity: item.quantity,
+                    weight: item.weight,
                     serial_no: item.serial_no,
                     lot_no: item.lot_no
                 });

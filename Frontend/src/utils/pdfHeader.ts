@@ -13,7 +13,7 @@ export interface HeaderData {
 /**
  * Adds a standardized header with Logo, Company Name, and QR Code to a jsPDF document.
  */
-export const addStandardHeader = async (doc: jsPDF, data: HeaderData, isDark: boolean = false) => {
+export const addStandardHeader = async (doc: jsPDF, data: HeaderData, _isDark: boolean = false) => {
     const pageWidth = doc.internal.pageSize.getWidth();
 
     // 1. Add Logo
@@ -26,27 +26,23 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData, isDark: bo
             img.onerror = resolve; // Continue even if logo fails
         });
         if (img.complete && img.naturalWidth > 0) {
-            // Apply a slight light filter or background if dark mode to make logo pop
-            if (isDark) {
-                doc.setFillColor(255, 255, 255, 0.1);
-                doc.roundedRect(12, 8, 24, 24, 3, 3, 'F');
-            }
-            doc.addImage(img, 'PNG', 14, 10, 24, 24); // Slightly larger logo
+            // Removed dark mode logo background to keep it clean on white paper
+            doc.addImage(img, 'PNG', 14, 10, 24, 24); 
         }
     } catch (e) {
         console.error("Failed to load logo", e);
     }
 
     // 2. Add Company Name
-    doc.setFontSize(26); // Increased from 22
+    doc.setFontSize(26); 
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(isDark ? 96 : 29, isDark ? 165 : 78, isDark ? 250 : 216); // More robust blue
-    doc.text("VIS ERP SYSTEM", 44, 23); // Slightly shifted for larger logo
+    doc.setTextColor(29, 78, 216); // Standard robust blue
+    doc.text("VIS ERP SYSTEM", 44, 23); 
 
     // 3. Add Document Subtitle
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(isDark ? 200 : 100, isDark ? 200 : 100, isDark ? 200 : 100);
+    doc.setTextColor(100, 100, 100); // Standard grey
     const title = data.docType.toUpperCase().includes('INVOICE') ? data.docType.toUpperCase() : `${data.docType} Document`;
     doc.text(title, 40, 28);
 
@@ -75,7 +71,7 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData, isDark: bo
     }
 
     // 5. Add Horizontal Line
-    doc.setDrawColor(isDark ? 60 : 200, isDark ? 60 : 200, isDark ? 60 : 200);
+    doc.setDrawColor(200, 200, 200); // Standard light grey line
     doc.line(14, 38, pageWidth - 14, 38);
 
     return 45; // Recommended startY for the next content

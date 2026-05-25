@@ -191,7 +191,16 @@ exports.getAllGRNs = async (req, res) => {
 exports.getGRNById = async (req, res) => {
     try {
         const { id } = req.params;
-        const grn = await grnModel.findById(id);
+        const [grnRows] = await db.query(`
+            SELECT g.*, s.supplier_name, COALESCE(s.tin_number, s.supplier_vat_number) as supplier_tin, 
+                   CONCAT(s.supplier_address_line1, ', ', IFNULL(s.supplier_address_line2, '')) as supplier_address, 
+                   s.supplier_email, s.supplier_mobile_number as supplier_tel
+            FROM grn_header g
+            LEFT JOIN suppliers s ON g.supplier_id = s.id
+            WHERE g.id = ?
+        `, [id]);
+        
+        const grn = grnRows[0];
         if (!grn) return res.status(404).json({ error: "GRN not found" });
 
         const [items] = await db.query(`

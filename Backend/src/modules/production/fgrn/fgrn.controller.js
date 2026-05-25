@@ -61,6 +61,7 @@ exports.createFGRN = async (req, res) => {
                     description: item.description,
                     uom: item.uom,
                     quantity_produced: item.quantity_produced,
+                    weight: item.weight,
                     serial_no: item.serial_no,
                     lot_no: item.lot_no
                 });

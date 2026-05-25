@@ -98,7 +98,6 @@ const CreditLimits: React.FC = () => {
             </div>
 
             <SalesDataTable
-                columns={columns}
                 rows={rows}
                 loading={loading}
                 onRefresh={fetchData}
