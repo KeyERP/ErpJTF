@@ -30,6 +30,7 @@ const InvoiceCreate: React.FC = () => {
     const [searchParams] = useSearchParams();
     const editId = searchParams.get('id');
     const requestId = searchParams.get('requestId');
+    const doIdParam = searchParams.get('do_id');
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [loading, setLoading] = useState(false);
@@ -380,14 +381,16 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    // Initial Load for Edit or Request
+    // Initial Load for Edit, Request, or DO
     useEffect(() => {
         if (editId) {
             loadInvoice(editId);
         } else if (requestId) {
             loadRequestData(requestId);
+        } else if (doIdParam) {
+            loadDOData(doIdParam);
         }
-    }, [editId, requestId]);
+    }, [editId, requestId, doIdParam]);
 
     const handlePrint = async () => {
         const doc = new jsPDF('p', 'mm', 'a4');

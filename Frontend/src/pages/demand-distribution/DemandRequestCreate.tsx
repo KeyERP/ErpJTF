@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import { demandDistributionService } from '../../services/demandDistributionService';
 import { 
@@ -26,6 +27,9 @@ interface RequestItem {
 const DemandRequestCreate: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
+
   const [loading, setLoading] = useState(false);
   const [stockItems, setStockItems] = useState<any[]>([]);
   const [notes, setNotes] = useState('');
@@ -112,18 +116,20 @@ const DemandRequestCreate: React.FC = () => {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className={`p-6 max-w-5xl mx-auto space-y-6 ${theme.textPrimary}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate('/demand-distribution/requests')}
-            className="p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-all"
+            className={`p-2 rounded-full transition-all ${
+              isDark ? 'text-slate-400 hover:bg-slate-850' : 'text-slate-500 hover:bg-slate-100'
+            }`}
           >
             <ArrowLeft size={24} />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">New Demand Request</h1>
-            <p className="text-slate-500 mt-1 text-sm">Fill in the details below to request stock items.</p>
+            <h1 className={`text-3xl font-bold tracking-tight ${theme.headingText}`}>New Demand Request</h1>
+            <p className={`mt-1 text-sm ${theme.textSecondary}`}>Fill in the details below to request stock items.</p>
           </div>
         </div>
         <button 
@@ -142,15 +148,19 @@ const DemandRequestCreate: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6">
         {/* Header Section */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-slate-900 font-semibold mb-2">
+        <div className={`p-6 rounded-2xl border shadow-sm space-y-4 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`flex items-center gap-2 font-semibold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
             <FileText size={20} className="text-indigo-600" />
             <span>Request Information</span>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-2">
+              <label className={`block text-sm font-medium mb-1.5 flex items-center gap-2 ${
+                isDark ? 'text-slate-350' : 'text-slate-700'
+              }`}>
                 <User size={16} className="text-slate-400" />
                 Requested By
               </label>
@@ -158,43 +168,55 @@ const DemandRequestCreate: React.FC = () => {
                 type="text"
                 value={user?.name || 'Current User'}
                 disabled
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+                className={`w-full p-2.5 rounded-lg cursor-not-allowed border ${
+                  isDark ? 'bg-slate-950 border-slate-800 text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-500'
+                }`}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Remarks / Notes</label>
+              <label className={`block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-350' : 'text-slate-700'}`}>Remarks / Notes</label>
               <input 
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Brief notes..."
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                className={`w-full p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${
+                  isDark ? 'bg-slate-950 border-slate-850 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
               />
             </div>
           </div>
 
           <div className="pt-2">
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">Justification of Request</label>
+            <label className={`block text-sm font-medium mb-1.5 ${isDark ? 'text-slate-350' : 'text-slate-700'}`}>Justification of Request</label>
             <textarea 
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               placeholder="Please explain why these items are needed..."
               required
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all min-h-[100px]"
+              className={`w-full p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all min-h-[100px] border ${
+                isDark ? 'bg-slate-950 border-slate-850 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
             />
           </div>
         </div>
 
         {/* Items Section */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2 text-slate-900 font-semibold">
+        <div className={`rounded-2xl border shadow-sm overflow-hidden ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`p-6 border-b flex items-center justify-between ${
+            isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/50'
+          }`}>
+            <div className={`flex items-center gap-2 font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
               <ShoppingCart size={20} className="text-indigo-600" />
               <span>Requested Items</span>
             </div>
             <button 
               onClick={addItem}
-              className="flex items-center gap-1.5 text-indigo-600 hover:text-indigo-700 font-medium text-sm px-3 py-1.5 hover:bg-indigo-50 rounded-lg transition-all"
+              className={`flex items-center gap-1.5 font-medium text-sm px-3 py-1.5 rounded-lg transition-all ${
+                isDark ? 'text-indigo-400 hover:text-indigo-300 hover:bg-indigo-950/30' : 'text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50'
+              }`}
             >
               <Plus size={18} />
               <span>Add Another Item</span>
@@ -204,44 +226,62 @@ const DemandRequestCreate: React.FC = () => {
           <div className="p-6">
             <div className="space-y-4">
               {items.map((item, index) => (
-                <div key={index} className="flex flex-col md:flex-row gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100 relative group animate-in fade-in slide-in-from-top-2 duration-300">
+                <div key={index} className={`flex flex-col md:flex-row gap-4 p-4 rounded-xl border relative group animate-in fade-in slide-in-from-top-2 duration-300 ${
+                  isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-100'
+                }`}>
                   <div className="flex-1">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Stock Item</label>
+                    <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ml-1 ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}>Stock Item</label>
                     <select 
                       value={item.item_id}
                       onChange={(e) => handleItemChange(index, e.target.value)}
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                      className={`w-full p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${
+                        isDark ? 'bg-slate-900 border-slate-850 text-white' : 'bg-white border-slate-200 text-slate-900'
+                      }`}
                     >
-                      <option value="">Select an item...</option>
+                      <option value="" className={isDark ? 'bg-slate-900 text-white' : ''}>Select an item...</option>
                       {stockItems.map(s => (
-                        <option key={s.id} value={s.id}>{s.description} ({s.stock_number}) - {s.unit}</option>
+                        <option key={s.id} value={s.id} className={isDark ? 'bg-slate-900 text-white' : ''}>
+                          {s.description} ({s.stock_number}) - {s.unit}
+                        </option>
                       ))}
                     </select>
                   </div>
                   <div className="w-full md:w-32">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">UOM</label>
+                    <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ml-1 ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}>UOM</label>
                     <input 
                       type="text" 
                       value={item.uom}
                       readOnly
-                      className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed"
+                      className={`w-full p-2.5 rounded-lg cursor-not-allowed border ${
+                        isDark ? 'bg-slate-950 border-slate-800 text-slate-500' : 'bg-slate-100 border-slate-200 text-slate-500'
+                      }`}
                     />
                   </div>
                   <div className="w-full md:w-32">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Quantity</label>
+                    <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ml-1 ${
+                      isDark ? 'text-slate-400' : 'text-slate-500'
+                    }`}>Quantity</label>
                     <input 
                       type="number" 
                       min="1"
                       value={item.quantity}
                       onChange={(e) => handleQuantityChange(index, parseInt(e.target.value) || 0)}
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                      className={`w-full p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${
+                        isDark ? 'bg-slate-900 border-slate-850 text-white' : 'bg-white border-slate-200'
+                      }`}
                     />
                   </div>
                   {items.length > 1 && (
                     <div className="flex items-end pb-1">
                       <button 
                         onClick={() => removeItem(index)}
-                        className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
+                        className={`p-2.5 rounded-lg transition-all ${
+                          isDark ? 'text-slate-500 hover:text-rose-400 hover:bg-rose-950/20' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                        }`}
                         title="Remove Item"
                       >
                         <Trash2 size={20} />
@@ -253,9 +293,11 @@ const DemandRequestCreate: React.FC = () => {
             </div>
             
             {items.filter(i => i.item_id).length === 0 && (
-              <div className="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300 mt-4">
+              <div className={`text-center py-8 rounded-2xl border border-dashed mt-4 ${
+                isDark ? 'bg-slate-950/40 border-slate-800 text-slate-500' : 'bg-slate-50 border-slate-300 text-slate-500'
+              }`}>
                 <Package className="mx-auto text-slate-300 mb-2" size={48} />
-                <p className="text-slate-500">No items selected. Click "Add Another Item" to begin.</p>
+                <p>No items selected. Click "Add Another Item" to begin.</p>
               </div>
             )}
           </div>

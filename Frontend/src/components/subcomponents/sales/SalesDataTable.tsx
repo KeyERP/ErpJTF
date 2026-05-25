@@ -192,7 +192,7 @@ export default function SalesDataTable({
         : 'all fields';
 
     return (
-        <div className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-2xl shadow-xl p-6 w-full flex flex-col h-[calc(100vh-140px)] border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
+        <div className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-2xl shadow-xl p-6 w-full flex flex-col border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
             {/* Header Controls */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 relative z-30">
                 <div className="flex items-center gap-3 w-full md:w-auto">
@@ -301,7 +301,17 @@ export default function SalesDataTable({
             </div>
 
             {/* Table Section */}
-            <div className="flex-1 overflow-auto rounded-xl border border-transparent custom-scrollbar">
+            <div className="overflow-x-auto rounded-xl border border-transparent custom-scrollbar">
+                <style>{`
+                  .custom-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+                  .custom-scrollbar::-webkit-scrollbar-track { background: ${isDark ? '#1e293b' : '#f1f5f9'}; border-radius: 10px; }
+                  .custom-scrollbar::-webkit-scrollbar-thumb { 
+                    background: ${isDark ? '#475569' : '#94a3b8'}; 
+                    border-radius: 10px;
+                    border: 2px solid ${isDark ? '#1e293b' : '#f1f5f9'};
+                  }
+                  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+                `}</style>
                 <table className="w-full text-left border-collapse min-w-[800px]">
                     <thead className={`sticky top-0 z-10 ${isDark ? 'bg-gray-900 shadow-sm shadow-gray-800' : 'bg-gray-50 shadow-sm shadow-gray-100'}`}>
                         <tr>
@@ -485,15 +495,7 @@ export default function SalesDataTable({
             )}
 
 
-            <style>{`
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { 
-          background: ${isDark ? '#334155' : '#e2e8f0'}; 
-          border-radius: 10px; 
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: ${isDark ? '#475569' : '#cbd5e1'}; }
-      `}</style>
+
         </div>
     );
 }

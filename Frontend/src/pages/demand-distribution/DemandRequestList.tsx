@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { demandDistributionService } from '../../services/demandDistributionService';
 import { 
   Package, 
@@ -9,15 +10,34 @@ import {
   Truck, 
   Eye,
   Search,
-  Filter
+  Filter,
+  X,
+  User,
+  FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const DemandRequestList: React.FC = () => {
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
+  const navigate = useNavigate();
+
+  // Requests state
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
-  const navigate = useNavigate();
+  const [showFilters, setShowFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
+  const [filterUser, setFilterUser] = useState('');
+
+  // Modal state
+  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalLoading, setModalLoading] = useState(false);
 
   useEffect(() => {
     fetchRequests();
@@ -44,6 +64,9 @@ const DemandRequestList: React.FC = () => {
       if (response.success) {
         toast.success(`Request approved for processing`);
         fetchRequests();
+        if (isModalOpen && selectedRequest?.id === id) {
+          handleViewDetails(id);
+        }
       } else {
         toast.error(response.message || 'Approval failed');
       }
@@ -52,30 +75,41 @@ const DemandRequestList: React.FC = () => {
     }
   };
 
-  const handleMarkDelivered = async (id: number) => {
-    if (!window.confirm(`Mark this request as Delivered?`)) return;
+  const handleViewDetails = async (id: number) => {
+    setModalLoading(true);
+    setIsModalOpen(true);
     try {
-      const response = await demandDistributionService.createDistribution({
-        request_id: id,
-        tracking_number: 'N/A',
-        notes: 'Marked as delivered from request list'
-      });
+      const response = await demandDistributionService.getRequestDetails(id);
       if (response.success) {
-        toast.success(`Request marked as Delivered`);
-        fetchRequests();
+        setSelectedRequest(response.data);
       } else {
-        toast.error(response.message || 'Action failed');
+        toast.error(response.message || 'Failed to load details');
+        setIsModalOpen(false);
       }
     } catch (error) {
-      toast.error('Error marking as delivered');
+      toast.error('Error loading request details');
+      setIsModalOpen(false);
+    } finally {
+      setModalLoading(false);
     }
   };
 
   const getStatusColor = (status: string) => {
+    if (isDark) {
+      switch (status) {
+        case 'Pending': return 'bg-amber-955/40 text-amber-400 border-amber-900/50';
+        case 'Approved': return 'bg-indigo-950/40 text-indigo-400 border-indigo-900/50';
+        case 'Processing': return 'bg-blue-955/40 text-blue-400 border-blue-900/50';
+        case 'Delivered': return 'bg-emerald-955/40 text-emerald-400 border-emerald-900/50';
+        case 'Rejected': return 'bg-rose-955/40 text-rose-400 border-rose-900/50';
+        default: return 'bg-slate-900 text-slate-400 border-slate-800';
+      }
+    }
     switch (status) {
       case 'Pending': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'Approved': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-      case 'Delivered': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'Approved': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+      case 'Processing': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'Delivered': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
       case 'Rejected': return 'bg-rose-100 text-rose-700 border-rose-200';
       default: return 'bg-slate-100 text-slate-700 border-slate-200';
     }
@@ -85,27 +119,58 @@ const DemandRequestList: React.FC = () => {
     switch (status) {
       case 'Pending': return <Clock size={14} />;
       case 'Approved': return <CheckCircle size={14} />;
+      case 'Processing': return <Package size={14} />;
       case 'Delivered': return <Truck size={14} />;
       default: return null;
     }
   };
 
-  const filteredRequests = requests.filter(req => 
-    req.request_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    req.user_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleResetFilters = () => {
+    setStatusFilter('All');
+    setFilterStartDate('');
+    setFilterEndDate('');
+    setFilterUser('');
+  };
+
+  // Filter requests
+  const filteredRequests = requests.filter(req => {
+    const matchesSearch = 
+      req.request_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      req.user_name.toLowerCase().includes(searchTerm.toLowerCase());
+      
+    const matchesStatus = statusFilter === 'All' || req.status === statusFilter;
+    
+    const matchesUser = !filterUser || req.user_name.toLowerCase().includes(filterUser.toLowerCase());
+    
+    let matchesDate = true;
+    if (filterStartDate) {
+      matchesDate = matchesDate && new Date(req.request_date) >= new Date(filterStartDate);
+    }
+    if (filterEndDate) {
+      const endDateVal = new Date(filterEndDate);
+      endDateVal.setHours(23, 59, 59, 999);
+      matchesDate = matchesDate && new Date(req.request_date) <= endDateVal;
+    }
+    
+    return matchesSearch && matchesStatus && matchesUser && matchesDate;
+  });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className={`p-6 max-w-7xl mx-auto space-y-6 ${theme.textPrimary}`}>
+      {/* Title area */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Demand Requests</h1>
-          <p className="text-slate-500 mt-1 text-sm">Manage and monitor item demand requests across the system.</p>
+          <h1 className={`text-3xl font-bold tracking-tight ${theme.headingText}`}>Demand Requests</h1>
+          <p className={`mt-1 text-sm ${theme.textSecondary}`}>Manage and monitor item demand requests across the system.</p>
         </div>
         <div className="flex items-center gap-3">
           <button 
             onClick={() => navigate('/demand-distribution/demanded-items')}
-            className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm active:scale-95 font-semibold"
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-200 shadow-sm active:scale-95 font-semibold border ${
+              isDark 
+                ? 'bg-slate-900 hover:bg-slate-800 text-slate-350 border-slate-800' 
+                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+            }`}
           >
             <Package size={18} className="text-indigo-600" />
             <span>Demanded Items</span>
@@ -120,38 +185,72 @@ const DemandRequestList: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
+      {/* Summary counters */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-2">
+        <div className={`p-5 rounded-2xl border shadow-sm flex items-center gap-4 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`p-3 rounded-xl ${
+            isDark ? 'bg-amber-950/20 text-amber-400' : 'bg-amber-50 text-amber-600'
+          }`}>
             <Clock size={24} />
           </div>
           <div>
-            <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">Pending Approval</p>
-            <p className="text-2xl font-bold text-slate-900">{requests.filter(r => r.status === 'Pending').length}</p>
+            <p className={`text-xs font-medium uppercase tracking-wider ${theme.textSecondary}`}>Pending Approval</p>
+            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{requests.filter(r => r.status === 'Pending').length}</p>
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+
+        <div className={`p-5 rounded-2xl border shadow-sm flex items-center gap-4 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`p-3 rounded-xl ${
+            isDark ? 'bg-indigo-950/20 text-indigo-400' : 'bg-indigo-50 text-indigo-600'
+          }`}>
             <CheckCircle size={24} />
           </div>
           <div>
-            <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">Approved Requests</p>
-            <p className="text-2xl font-bold text-slate-900">{requests.filter(r => r.status === 'Approved').length}</p>
+            <p className={`text-xs font-medium uppercase tracking-wider ${theme.textSecondary}`}>Approved Requests</p>
+            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{requests.filter(r => r.status === 'Approved').length}</p>
           </div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+
+        <div className={`p-5 rounded-2xl border shadow-sm flex items-center gap-4 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`p-3 rounded-xl ${
+            isDark ? 'bg-blue-950/20 text-blue-400' : 'bg-blue-50 text-blue-600'
+          }`}>
+            <Package size={24} />
+          </div>
+          <div>
+            <p className={`text-xs font-medium uppercase tracking-wider ${theme.textSecondary}`}>In Packing / DO</p>
+            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{requests.filter(r => r.status === 'Processing').length}</p>
+          </div>
+        </div>
+
+        <div className={`p-5 rounded-2xl border shadow-sm flex items-center gap-4 ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`p-3 rounded-xl ${
+            isDark ? 'bg-emerald-950/20 text-emerald-400' : 'bg-emerald-50 text-emerald-600'
+          }`}>
             <Truck size={24} />
           </div>
           <div>
-            <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">Total Delivered</p>
-            <p className="text-2xl font-bold text-slate-900">{requests.filter(r => r.status === 'Delivered').length}</p>
+            <p className={`text-xs font-medium uppercase tracking-wider ${theme.textSecondary}`}>Total Delivered</p>
+            <p className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{requests.filter(r => r.status === 'Delivered').length}</p>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row gap-4 items-center justify-between bg-slate-50/50">
+      {/* Main card panel */}
+      <div className={`rounded-2xl border shadow-sm overflow-hidden ${
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+      }`}>
+        <div className={`p-5 border-b flex flex-col sm:flex-row gap-4 items-center justify-between ${
+          isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/50'
+        }`}>
           <div className="relative w-full sm:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
@@ -159,21 +258,110 @@ const DemandRequestList: React.FC = () => {
               placeholder="Search by ID or User..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              className={`w-full pl-10 pr-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${
+                isDark 
+                  ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-500' 
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
             />
           </div>
           <div className="flex items-center gap-2">
-            <button className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200 rounded-lg transition-all">
+            <button 
+              onClick={() => setShowFilters(!showFilters)}
+              className={`flex items-center gap-2 px-4 py-2 border rounded-lg transition-all ${
+                showFilters 
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : isDark 
+                    ? 'text-slate-350 hover:bg-slate-800 border-slate-800' 
+                    : 'text-slate-600 hover:bg-white hover:shadow-sm border-slate-200'
+              }`}
+            >
               <Filter size={18} />
               <span>Filter</span>
             </button>
           </div>
         </div>
 
+        {/* Filter Panel (Expandable) */}
+        {showFilters && (
+          <div className={`p-5 border-b grid grid-cols-1 sm:grid-cols-4 gap-4 items-end animate-in slide-in-from-top duration-200 ${
+            isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-100 bg-slate-50/20'
+          }`}>
+            <div>
+              <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Status</label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className={`w-full p-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                  isDark ? 'bg-slate-900 border-slate-805 text-white' : 'bg-white border-slate-200 text-slate-700'
+                }`}
+              >
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Processing">Processing</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Requested By</label>
+              <input
+                type="text"
+                placeholder="User name..."
+                value={filterUser}
+                onChange={(e) => setFilterUser(e.target.value)}
+                className={`w-full p-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                  isDark ? 'bg-slate-900 border-slate-805 text-white placeholder-slate-600' : 'bg-white border-slate-200 text-slate-900'
+                }`}
+              />
+            </div>
+            <div>
+              <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Start Date</label>
+              <input
+                type="date"
+                value={filterStartDate}
+                onChange={(e) => setFilterStartDate(e.target.value)}
+                className={`w-full p-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                  isDark ? 'bg-slate-900 border-slate-805 text-white' : 'bg-white border-slate-200 text-slate-900'
+                }`}
+              />
+            </div>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>End Date</label>
+                <input
+                  type="date"
+                  value={filterEndDate}
+                  onChange={(e) => setFilterEndDate(e.target.value)}
+                  className={`w-full p-2 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                    isDark ? 'bg-slate-900 border-slate-805 text-white' : 'bg-white border-slate-200 text-slate-900'
+                  }`}
+                />
+              </div>
+              <button 
+                onClick={handleResetFilters}
+                className={`px-3 py-2 border rounded-xl text-sm font-semibold active:scale-95 transition-all ${
+                  isDark 
+                    ? 'border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-white' 
+                    : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                }`}
+                title="Reset Filters"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-semibold border-b border-slate-100">
+              <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
+                isDark 
+                  ? 'bg-slate-950/40 text-slate-400 border-slate-800' 
+                  : 'bg-slate-50 text-slate-500 border-slate-100'
+              }`}>
                 <th className="px-6 py-4">Request #</th>
                 <th className="px-6 py-4">Requested By</th>
                 <th className="px-6 py-4">Date</th>
@@ -181,21 +369,21 @@ const DemandRequestList: React.FC = () => {
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
               {loading ? (
                 Array(5).fill(0).map((_, i) => (
                   <tr key={i} className="animate-pulse">
                     <td colSpan={5} className="px-6 py-4">
-                      <div className="h-4 bg-slate-100 rounded w-full"></div>
+                      <div className={`h-4 rounded w-full ${isDark ? 'bg-slate-850' : 'bg-slate-100'}`}></div>
                     </td>
                   </tr>
                 ))
               ) : filteredRequests.length > 0 ? (
                 filteredRequests.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-semibold text-slate-900">{req.request_number}</td>
-                    <td className="px-6 py-4 text-slate-600">{req.user_name}</td>
-                    <td className="px-6 py-4 text-slate-500">{new Date(req.request_date).toLocaleDateString()}</td>
+                  <tr key={req.id} className={`transition-colors ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/50'}`}>
+                    <td className={`px-6 py-4 font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{req.request_number}</td>
+                    <td className={`px-6 py-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>{req.user_name}</td>
+                    <td className={`px-6 py-4 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{new Date(req.request_date).toLocaleDateString()}</td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(req.status)}`}>
                         {getStatusIcon(req.status)}
@@ -205,7 +393,12 @@ const DemandRequestList: React.FC = () => {
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
                         <button 
-                          className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                          onClick={() => handleViewDetails(req.id)}
+                          className={`p-2 rounded-lg transition-all ${
+                            isDark 
+                              ? 'text-slate-500 hover:text-indigo-400 hover:bg-indigo-950/30' 
+                              : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                          }`}
                           title="View Details"
                         >
                           <Eye size={18} />
@@ -213,7 +406,11 @@ const DemandRequestList: React.FC = () => {
                         {req.status === 'Pending' && (
                           <button 
                             onClick={() => handleApprove(req.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded transition-all"
+                            className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded border transition-all ${
+                              isDark 
+                                ? 'bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 border-emerald-900/50' 
+                                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border-emerald-200'
+                            }`}
                             title="Approve for Processing"
                           >
                             <CheckCircle size={12} />
@@ -222,12 +419,16 @@ const DemandRequestList: React.FC = () => {
                         )}
                         {req.status === 'Approved' && (
                           <button 
-                            onClick={() => handleMarkDelivered(req.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 rounded transition-all"
-                            title="Mark as Delivered"
+                            onClick={() => navigate(`/sales/delivery-orders/create?demand_request_id=${req.id}`)}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded border transition-all ${
+                              isDark 
+                                ? 'bg-indigo-950/20 text-indigo-400 hover:bg-indigo-900/30 border-indigo-900/50' 
+                                : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100 border-indigo-200'
+                            }`}
+                            title="Create Delivery Order"
                           >
                             <Truck size={12} />
-                            <span>Delivered</span>
+                            <span>Create DO</span>
                           </button>
                         )}
                       </div>
@@ -236,7 +437,7 @@ const DemandRequestList: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan={5} className={`px-6 py-12 text-center ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>
                     No requests found matching your criteria.
                   </td>
                 </tr>
@@ -245,6 +446,158 @@ const DemandRequestList: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Details Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-250">
+          <div className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] ${
+            isDark ? 'bg-slate-900 border-slate-805 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
+            
+            {/* Modal Header */}
+            <div className={`p-5 px-6 border-b flex items-center justify-between ${
+              isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-100 bg-slate-50/50'
+            }`}>
+              <div className="flex items-center gap-3">
+                <FileText className="text-indigo-500" size={22} />
+                <h3 className="text-lg font-bold">Demand Request Details</h3>
+              </div>
+              <button 
+                onClick={() => { setIsModalOpen(false); setSelectedRequest(null); }}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+              {modalLoading ? (
+                <div className="py-12 flex flex-col items-center justify-center space-y-3">
+                  <div className="h-8 w-8 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                  <p className={`text-sm font-semibold ${theme.textSecondary}`}>Loading detailed info...</p>
+                </div>
+              ) : selectedRequest ? (
+                <>
+                  {/* Meta stats grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-200/60'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.textLight}`}>Request No</span>
+                      <span className="font-extrabold text-sm tracking-tight font-mono">{selectedRequest.request_number}</span>
+                    </div>
+                    <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-200/60'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.textLight}`}>Status</span>
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 mt-0.5 rounded-full text-xs font-semibold border ${getStatusColor(selectedRequest.status)}`}>
+                        {selectedRequest.status}
+                      </span>
+                    </div>
+                    <div className={`p-3 rounded-xl border col-span-2 sm:col-span-1 ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-200/60'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.textLight}`}>Request Date</span>
+                      <span className="font-bold text-xs">{new Date(selectedRequest.request_date).toLocaleString()}</span>
+                    </div>
+                    <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-200/60'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.textLight}`}>Requested By</span>
+                      <span className="font-bold text-xs flex items-center gap-1.5 mt-0.5 text-indigo-500">
+                        <User size={12} />
+                        {selectedRequest.user_name}
+                      </span>
+                    </div>
+                    <div className={`p-3 rounded-xl border col-span-2 ${isDark ? 'bg-slate-950/40 border-slate-800' : 'bg-slate-50 border-slate-200/60'}`}>
+                      <span className={`block text-[10px] font-bold uppercase tracking-wider ${theme.textLight}`}>Remarks</span>
+                      <span className="text-xs italic">{selectedRequest.notes || 'No remarks added'}</span>
+                    </div>
+                  </div>
+
+                  {/* Justification callout */}
+                  <div className={`p-4 rounded-xl border ${
+                    isDark ? 'bg-indigo-950/20 border-indigo-900/30' : 'bg-indigo-50/60 border-indigo-100'
+                  }`}>
+                    <span className="block text-[10px] font-black uppercase text-indigo-500 tracking-wider mb-1">Justification / Reason</span>
+                    <p className="text-sm leading-relaxed">{selectedRequest.justification || 'No justification provided.'}</p>
+                  </div>
+
+                  {/* Items List */}
+                  <div>
+                    <h4 className="text-sm font-bold mb-3 flex items-center gap-1.5 uppercase tracking-wider">
+                      <Package size={16} className="text-slate-400" />
+                      Requested Items ({selectedRequest.items?.length || 0})
+                    </h4>
+                    <div className={`overflow-x-auto rounded-xl border ${isDark ? 'border-slate-805' : 'border-slate-200'}`}>
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className={`text-[10px] font-bold uppercase tracking-wider border-b ${
+                            isDark ? 'bg-slate-950/40 text-slate-500 border-slate-800' : 'bg-slate-50 text-slate-400 border-slate-100'
+                          }`}>
+                            <th className="px-4 py-3">Stock No</th>
+                            <th className="px-4 py-3">Description</th>
+                            <th className="px-4 py-3">UOM</th>
+                            <th className="px-4 py-3 text-right">Requested Qty</th>
+                          </tr>
+                        </thead>
+                        <tbody className={`divide-y ${isDark ? 'divide-slate-800 text-slate-300' : 'divide-slate-100 text-slate-700'}`}>
+                          {(selectedRequest.items || []).map((item: any, idx: number) => (
+                            <tr key={idx} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/40'}>
+                              <td className="px-4 py-3 font-mono font-bold">{item.stock_number}</td>
+                              <td className="px-4 py-3 font-medium">{item.item_name}</td>
+                              <td className="px-4 py-3">
+                                <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${
+                                  isDark ? 'bg-slate-950 border-slate-800 text-slate-400' : 'bg-slate-100 border-slate-200/50 text-slate-500'
+                                }`}>{item.uom || 'N/A'}</span>
+                              </td>
+                              <td className="px-4 py-3 text-right font-extrabold pr-6">{item.quantity}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="py-12 text-center text-slate-500">Failed to load request.</div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            {selectedRequest && (
+              <div className={`p-4 px-6 border-t flex justify-end gap-3 ${
+                isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-100 bg-slate-50/50'
+              }`}>
+                <button 
+                  onClick={() => { setIsModalOpen(false); setSelectedRequest(null); }}
+                  className={`px-4 py-2 border rounded-xl text-sm font-semibold transition-colors active:scale-95 ${
+                    isDark ? 'border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white' : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                  }`}
+                >
+                  Close
+                </button>
+                {selectedRequest.status === 'Pending' && (
+                  <button 
+                    onClick={() => handleApprove(selectedRequest.id)}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-md shadow-emerald-500/10"
+                  >
+                    <CheckCircle size={16} />
+                    <span>Approve & Process</span>
+                  </button>
+                )}
+                {selectedRequest.status === 'Approved' && (
+                  <button 
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      navigate(`/sales/delivery-orders/create?demand_request_id=${selectedRequest.id}`);
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-md shadow-indigo-500/10"
+                  >
+                    <Truck size={16} />
+                    <span>Create DO</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { demandDistributionService } from '../../services/demandDistributionService';
+import { useTheme } from '../../contexts/ThemeContext';
 import {
   Truck,
   Package,
   FileText,
   CheckCircle2,
   Clock,
-  AlertCircle,
   ChevronDown,
   ChevronRight,
   Plus,
@@ -60,8 +60,11 @@ const STAGE_CONFIG: Record<string, { label: string; color: string; icon: React.R
 const PIPELINE_STEPS = ['approved', 'processing', 'do_created', 'invoiced', 'delivered'];
 
 function StageBadge({ stage }: { stage: string }) {
+  const { currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
   const cfg = STAGE_CONFIG[stage] || STAGE_CONFIG.pending;
-  const bg: Record<string, string> = {
+
+  const bgLight: Record<string, string> = {
     pending:    'bg-slate-100 text-slate-600 border-slate-200',
     approved:   'bg-blue-50 text-blue-700 border-blue-200',
     processing: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -70,14 +73,29 @@ function StageBadge({ stage }: { stage: string }) {
     delivered:  'bg-emerald-50 text-emerald-700 border-emerald-200',
     rejected:   'bg-red-50 text-red-700 border-red-200',
   };
+
+  const bgDark: Record<string, string> = {
+    pending:    'bg-slate-900 text-slate-400 border-slate-800',
+    approved:   'bg-blue-955/40 text-blue-400 border-blue-900/50',
+    processing: 'bg-amber-955/40 text-amber-400 border-amber-900/50',
+    do_created: 'bg-indigo-955/40 text-indigo-400 border-indigo-900/50',
+    invoiced:   'bg-violet-955/40 text-violet-400 border-violet-900/50',
+    delivered:  'bg-emerald-955/40 text-emerald-400 border-emerald-900/50',
+    rejected:   'bg-red-955/40 text-red-400 border-red-900/50',
+  };
+
+  const activeBg = isDark ? bgDark : bgLight;
+
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${bg[stage] || bg.pending}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${activeBg[stage] || activeBg.pending}`}>
       {cfg.icon} {cfg.label}
     </span>
   );
 }
 
 function PipelineStepBar({ stage }: { stage: string }) {
+  const { currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
   const currentStep = STAGE_CONFIG[stage]?.step ?? 0;
   return (
     <div className="flex items-center gap-0 mt-3">
@@ -93,15 +111,25 @@ function PipelineStepBar({ stage }: { stage: string }) {
                   ? active
                     ? 'bg-indigo-600 border-indigo-600 text-white'
                     : 'bg-emerald-500 border-emerald-500 text-white'
-                  : 'bg-white border-slate-300 text-slate-400'}`}>
+                  : isDark 
+                    ? 'bg-slate-900 border-slate-800 text-slate-500' 
+                    : 'bg-white border-slate-300 text-slate-400'}`}>
                 {done && !active ? <CheckCircle2 size={12} /> : <span>{i + 1}</span>}
               </div>
-              <span className={`text-[9px] mt-0.5 font-medium whitespace-nowrap hidden md:block ${done ? 'text-slate-600' : 'text-slate-400'}`}>
+              <span className={`text-[9px] mt-0.5 font-medium whitespace-nowrap hidden md:block ${
+                done 
+                  ? (isDark ? 'text-slate-300' : 'text-slate-600') 
+                  : (isDark ? 'text-slate-500' : 'text-slate-400')
+              }`}>
                 {cfg.label}
               </span>
             </div>
             {i < PIPELINE_STEPS.length - 1 && (
-              <div className={`h-0.5 flex-1 mx-1 rounded transition-all ${done && cfg.step < currentStep ? 'bg-emerald-400' : 'bg-slate-200'}`} />
+              <div className={`h-0.5 flex-1 mx-1 rounded transition-all ${
+                done && cfg.step < currentStep 
+                  ? 'bg-emerald-400' 
+                  : (isDark ? 'bg-slate-800' : 'bg-slate-200')
+              }`} />
             )}
           </React.Fragment>
         );
@@ -115,6 +143,9 @@ function PipelineStepBar({ stage }: { stage: string }) {
 // ─────────────────────────────────────────────────────────────────────────────
 const DistributionTracking: React.FC = () => {
   const navigate = useNavigate();
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
+
   const [pipeline, setPipeline] = useState<PipelineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -144,6 +175,25 @@ const DistributionTracking: React.FC = () => {
     });
   };
 
+  const handleMarkDelivered = async (id: number) => {
+    if (!window.confirm(`Mark this demand request as Delivered?`)) return;
+    try {
+      const response = await demandDistributionService.createDistribution({
+        request_id: id,
+        tracking_number: 'N/A',
+        notes: 'Marked as delivered from tracking pipeline'
+      });
+      if (response.success) {
+        toast.success(`Request marked as Delivered successfully`);
+        fetchPipeline();
+      } else {
+        toast.error(response.message || 'Action failed');
+      }
+    } catch (error) {
+      toast.error('Error marking as delivered');
+    }
+  };
+
   // ── Filtered list ──
   const filtered = pipeline.filter(r => {
     const matchSearch =
@@ -161,19 +211,19 @@ const DistributionTracking: React.FC = () => {
   }, {});
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
+    <div className={`p-4 md:p-6 max-w-7xl mx-auto space-y-6 ${theme.textPrimary}`}>
 
       {/* ── Header ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Distribution & Tracking</h1>
-          <p className="text-slate-500 mt-1 text-sm">
+          <h1 className={`text-3xl font-bold tracking-tight ${theme.headingText}`}>Distribution & Tracking</h1>
+          <p className={`mt-1 text-sm ${theme.textSecondary}`}>
             Full pipeline: Demand Request → Delivery Order → Invoice → Delivered
           </p>
         </div>
         <button
           onClick={fetchPipeline}
-          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl transition-all shadow-md font-medium text-sm"
+          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl transition-all shadow-md font-medium text-sm active:scale-95"
         >
           <RefreshCw size={16} /> Refresh
         </button>
@@ -208,17 +258,25 @@ const DistributionTracking: React.FC = () => {
             placeholder="Search by request number or user…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className={`w-full pl-9 pr-4 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+              isDark 
+                ? 'bg-slate-900 border-slate-805 text-white placeholder-slate-500' 
+                : 'bg-white border-slate-200 text-slate-900'
+            }`}
           />
         </div>
         <select
           value={filterStage}
           onChange={e => setFilterStage(e.target.value)}
-          className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          className={`px-4 py-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+            isDark 
+              ? 'bg-slate-900 border-slate-805 text-white' 
+              : 'bg-white border-slate-200 text-slate-700'
+          }`}
         >
-          <option value="all">All Stages</option>
+          <option value="all" className={isDark ? 'bg-slate-900 text-white' : ''}>All Stages</option>
           {Object.entries(STAGE_CONFIG).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+            <option key={k} value={k} className={isDark ? 'bg-slate-900 text-white' : ''}>{v.label}</option>
           ))}
         </select>
       </div>
@@ -227,13 +285,15 @@ const DistributionTracking: React.FC = () => {
       <div className="space-y-3">
         {loading ? (
           Array(4).fill(0).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-slate-100 p-5 animate-pulse">
-              <div className="h-4 bg-slate-100 rounded w-1/4 mb-3" />
-              <div className="h-3 bg-slate-100 rounded w-1/2" />
+            <div key={i} className={`rounded-2xl border p-5 animate-pulse ${
+              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'
+            }`}>
+              <div className={`h-4 rounded w-1/4 mb-3 ${isDark ? 'bg-slate-850' : 'bg-slate-100'}`} />
+              <div className={`h-3 rounded w-1/2 ${isDark ? 'bg-slate-800' : 'bg-slate-100'}`} />
             </div>
           ))
         ) : filtered.length === 0 ? (
-          <div className="text-center py-20 text-slate-400">
+          <div className={`text-center py-20 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             <ClipboardList className="mx-auto mb-3 opacity-20" size={56} />
             <p className="text-lg font-medium">No records match your filter</p>
             <p className="text-sm mt-1">Try changing the search or stage filter</p>
@@ -251,7 +311,9 @@ const DistributionTracking: React.FC = () => {
             return (
               <div
                 key={req.id}
-                className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow overflow-hidden"
+                className={`rounded-2xl border shadow-sm hover:shadow-md transition-shadow overflow-hidden ${
+                  isDark ? 'bg-slate-900 border-slate-805' : 'bg-white border-slate-100'
+                }`}
               >
                 {/* ── Card Header ── */}
                 <div className="p-5">
@@ -259,16 +321,16 @@ const DistributionTracking: React.FC = () => {
                     {/* Left info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-base font-bold text-slate-900 font-mono">{req.request_number}</span>
+                        <span className={`text-base font-bold font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>{req.request_number}</span>
                         <StageBadge stage={req.stage} />
                       </div>
-                      <p className="text-sm text-slate-500 mt-1">
-                        <span className="font-medium text-slate-700">{req.user_name}</span>
+                      <p className={`text-sm mt-1 ${theme.textSecondary}`}>
+                        <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{req.user_name}</span>
                         {' · '}
                         {new Date(req.request_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                       </p>
                       {req.notes && (
-                        <p className="text-xs text-slate-400 mt-1 italic truncate">{req.notes}</p>
+                        <p className={`text-xs mt-1 italic truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{req.notes}</p>
                       )}
                       {/* Pipeline progress bar */}
                       {req.stage !== 'rejected' && <PipelineStepBar stage={req.stage} />}
@@ -279,8 +341,8 @@ const DistributionTracking: React.FC = () => {
                       {/* Generate DO button — show when Approved or Processing but no DO yet */}
                       {(req.stage === 'approved' || (req.stage === 'processing' && !hasDO)) && (
                         <button
-                          onClick={() => navigate(`/sales/delivery-orders/new?demand_request_id=${req.id}`)}
-                          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-all shadow-sm whitespace-nowrap"
+                          onClick={() => navigate(`/sales/delivery-orders/create?demand_request_id=${req.id}`)}
+                          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-all shadow-sm whitespace-nowrap active:scale-95"
                         >
                           <Truck size={13} /> Create Delivery Order
                         </button>
@@ -289,17 +351,31 @@ const DistributionTracking: React.FC = () => {
                       {/* Create Invoice button — show when DO exists but no invoice yet */}
                       {hasDO && !hasInvoice && (
                         <button
-                          onClick={() => navigate(`/sales/invoice/new?do_id=${req.delivery_orders[0].id}`)}
-                          className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-all shadow-sm whitespace-nowrap"
+                          onClick={() => navigate(`/sales/invoices/create?do_id=${req.delivery_orders[0].id}`)}
+                          className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-all shadow-sm whitespace-nowrap active:scale-95"
                         >
                           <ReceiptText size={13} /> Create Invoice
+                        </button>
+                      )}
+
+                      {/* Mark Delivered button — show when DO exists and invoice exists (or DO exists), but stage is not yet delivered */}
+                      {(req.stage === 'invoiced' || (req.stage === 'do_created' && hasDO)) && (
+                        <button
+                          onClick={() => handleMarkDelivered(req.id)}
+                          className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-all shadow-sm whitespace-nowrap active:scale-95"
+                        >
+                          <CheckCircle2 size={13} /> Mark Delivered
                         </button>
                       )}
 
                       {/* Expand / collapse */}
                       <button
                         onClick={() => toggleExpand(req.id)}
-                        className="flex items-center gap-1 text-slate-400 hover:text-slate-700 text-xs font-medium px-2 py-1.5 rounded-lg hover:bg-slate-50 transition-colors"
+                        className={`flex items-center gap-1 text-xs font-medium px-2 py-1.5 rounded-lg transition-colors ${
+                          isDark 
+                            ? 'text-slate-500 hover:text-slate-350 hover:bg-slate-850' 
+                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'
+                        }`}
                       >
                         {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         {isOpen ? 'Collapse' : 'Details'}
@@ -310,17 +386,23 @@ const DistributionTracking: React.FC = () => {
 
                 {/* ── Expanded Detail ── */}
                 {isOpen && (
-                  <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-4 space-y-4">
+                  <div className={`border-t px-5 py-4 space-y-4 ${
+                    isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-100 bg-slate-50/60'
+                  }`}>
 
                     {/* Items */}
                     {req.items.length > 0 && (
                       <div>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <p className={`text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5 ${
+                          isDark ? 'text-slate-400' : 'text-slate-500'
+                        }`}>
                           <Package size={12} /> Requested Items
                         </p>
-                        <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <div className={`overflow-x-auto rounded-xl border ${isDark ? 'border-slate-805' : 'border-slate-200'}`}>
                           <table className="w-full text-sm">
-                            <thead className="bg-slate-100 text-slate-500 text-xs uppercase font-semibold">
+                            <thead className={`text-xs uppercase font-semibold ${
+                              isDark ? 'bg-slate-950 text-slate-400 border-b border-slate-850' : 'bg-slate-100 text-slate-500'
+                            }`}>
                               <tr>
                                 <th className="px-4 py-2 text-left">Stock #</th>
                                 <th className="px-4 py-2 text-left">Description</th>
@@ -328,13 +410,13 @@ const DistributionTracking: React.FC = () => {
                                 <th className="px-4 py-2 text-right">Qty</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 bg-white">
+                            <tbody className={`divide-y ${isDark ? 'divide-slate-850 bg-slate-900' : 'divide-slate-100 bg-white'}`}>
                               {req.items.map((item, idx) => (
-                                <tr key={idx} className="hover:bg-slate-50/60">
-                                  <td className="px-4 py-2 font-mono text-indigo-600 text-xs font-semibold">{item.stock_number}</td>
-                                  <td className="px-4 py-2 text-slate-800">{item.item_description}</td>
-                                  <td className="px-4 py-2 text-slate-500">{item.uom}</td>
-                                  <td className="px-4 py-2 text-right font-bold text-slate-900">{item.quantity}</td>
+                                <tr key={idx} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/60'}>
+                                  <td className={`px-4 py-2 font-mono text-xs font-semibold ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>{item.stock_number}</td>
+                                  <td className={`px-4 py-2 ${isDark ? 'text-slate-300' : 'text-slate-800'}`}>{item.item_description}</td>
+                                  <td className={`px-4 py-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.uom}</td>
+                                  <td className={`px-4 py-2 text-right font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -345,45 +427,57 @@ const DistributionTracking: React.FC = () => {
 
                     {/* Document Chain */}
                     <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                      <p className={`text-xs font-semibold uppercase tracking-wider mb-2 flex items-center gap-1.5 ${
+                        isDark ? 'text-slate-400' : 'text-slate-500'
+                      }`}>
                         <FileText size={12} /> Document Chain
                       </p>
                       <div className="flex flex-col md:flex-row gap-3 items-start">
 
                         {/* Demand Request node */}
-                        <div className="flex-1 bg-white border border-blue-200 rounded-xl p-3 text-xs">
-                          <p className="font-bold text-blue-700 flex items-center gap-1.5 mb-1">
+                        <div className={`flex-1 border rounded-xl p-3 text-xs ${
+                          isDark ? 'bg-slate-950 border-blue-900/50' : 'bg-white border-blue-200'
+                        }`}>
+                          <p className={`font-bold flex items-center gap-1.5 mb-1 ${isDark ? 'text-blue-400' : 'text-blue-700'}`}>
                             <ClipboardList size={12} /> Demand Request
                           </p>
-                          <p className="font-mono text-slate-700">{req.request_number}</p>
+                          <p className={`font-mono ${isDark ? 'text-slate-350' : 'text-slate-700'}`}>{req.request_number}</p>
                           <StageBadge stage={req.stage} />
                         </div>
 
-                        <ArrowRight size={16} className="text-slate-300 mt-4 hidden md:block shrink-0" />
+                        <ArrowRight size={16} className={`mt-4 hidden md:block shrink-0 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
 
                         {/* Delivery Orders node */}
                         <div className="flex-1 space-y-2">
                           {hasDO ? req.delivery_orders.map(d => (
-                            <div key={d.id} className="bg-white border border-indigo-200 rounded-xl p-3 text-xs">
-                              <p className="font-bold text-indigo-700 flex items-center gap-1.5 mb-1">
+                            <div key={d.id} className={`border rounded-xl p-3 text-xs ${
+                              isDark ? 'bg-slate-950 border-indigo-900/50' : 'bg-white border-indigo-200'
+                            }`}>
+                              <p className={`font-bold flex items-center gap-1.5 mb-1 ${isDark ? 'text-indigo-400' : 'text-indigo-700'}`}>
                                 <Truck size={12} /> Delivery Order
                               </p>
                               <button
-                                onClick={() => navigate(`/sales/delivery-orders/${d.id}`)}
-                                className="font-mono text-indigo-600 hover:underline font-semibold"
+                                onClick={() => navigate(`/sales/delivery-orders?id=${d.id}`)}
+                                className={`font-mono hover:underline font-semibold ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}
                               >
                                 {d.do_number}
                               </button>
-                              <p className="text-slate-400 mt-0.5">{new Date(d.do_date).toLocaleDateString()}</p>
+                              <p className={`mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{new Date(d.do_date).toLocaleDateString()}</p>
                             </div>
                           )) : (
-                            <div className="bg-white border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-400 text-center">
+                            <div className={`border border-dashed rounded-xl p-3 text-xs text-center ${
+                              isDark 
+                                ? 'bg-slate-950 border-slate-800 text-slate-500' 
+                                : 'bg-white border-slate-300 text-slate-400'
+                            }`}>
                               <Truck size={14} className="mx-auto mb-1 opacity-40" />
                               No Delivery Order yet
                               {(req.stage === 'approved' || req.stage === 'processing') && (
                                 <button
-                                  onClick={() => navigate(`/sales/delivery-orders/new?demand_request_id=${req.id}`)}
-                                  className="mt-2 flex items-center justify-center gap-1 w-full text-indigo-600 hover:text-indigo-800 font-semibold"
+                                  onClick={() => navigate(`/sales/delivery-orders/create?demand_request_id=${req.id}`)}
+                                  className={`mt-2 flex items-center justify-center gap-1 w-full font-semibold ${
+                                    isDark ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-800'
+                                  }`}
                                 >
                                   <Plus size={11} /> Create DO
                                 </button>
@@ -392,34 +486,42 @@ const DistributionTracking: React.FC = () => {
                           )}
                         </div>
 
-                        <ArrowRight size={16} className="text-slate-300 mt-4 hidden md:block shrink-0" />
+                        <ArrowRight size={16} className={`mt-4 hidden md:block shrink-0 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
 
                         {/* Invoices node */}
                         <div className="flex-1 space-y-2">
                           {hasInvoice ? allInvoices.map(inv => (
-                            <div key={inv.id} className="bg-white border border-violet-200 rounded-xl p-3 text-xs">
-                              <p className="font-bold text-violet-700 flex items-center gap-1.5 mb-1">
+                            <div key={inv.id} className={`border rounded-xl p-3 text-xs ${
+                              isDark ? 'bg-slate-950 border-violet-900/50' : 'bg-white border-violet-200'
+                            }`}>
+                              <p className={`font-bold flex items-center gap-1.5 mb-1 ${isDark ? 'text-violet-400' : 'text-violet-700'}`}>
                                 <ReceiptText size={12} /> Invoice
                               </p>
                               <button
-                                onClick={() => navigate(`/sales/invoice/${inv.id}`)}
-                                className="font-mono text-violet-600 hover:underline font-semibold"
+                                onClick={() => navigate(`/sales/invoices/create?id=${inv.id}`)}
+                                className={`font-mono hover:underline font-semibold ${isDark ? 'text-violet-400' : 'text-violet-600'}`}
                               >
                                 {inv.invoice_number}
                               </button>
-                              <p className="text-slate-400 mt-0.5">{new Date(inv.invoice_date).toLocaleDateString()}</p>
+                              <p className={`mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{new Date(inv.invoice_date).toLocaleDateString()}</p>
                               {inv.grand_total != null && (
-                                <p className="text-emerald-600 font-bold mt-0.5">Rs. {Number(inv.grand_total).toLocaleString()}</p>
+                                <p className={`font-bold mt-0.5 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>Rs. {Number(inv.grand_total).toLocaleString()}</p>
                               )}
                             </div>
                           )) : (
-                            <div className="bg-white border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-400 text-center">
+                            <div className={`border border-dashed rounded-xl p-3 text-xs text-center ${
+                              isDark 
+                                ? 'bg-slate-950 border-slate-800 text-slate-500' 
+                                : 'bg-white border-slate-300 text-slate-400'
+                            }`}>
                               <ReceiptText size={14} className="mx-auto mb-1 opacity-40" />
                               No Invoice yet
                               {hasDO && (
                                 <button
-                                  onClick={() => navigate(`/sales/invoice/new?do_id=${req.delivery_orders[0].id}`)}
-                                  className="mt-2 flex items-center justify-center gap-1 w-full text-violet-600 hover:text-violet-800 font-semibold"
+                                  onClick={() => navigate(`/sales/invoices/create?do_id=${req.delivery_orders[0].id}`)}
+                                  className={`mt-2 flex items-center justify-center gap-1 w-full font-semibold ${
+                                    isDark ? 'text-violet-400 hover:text-violet-300' : 'text-violet-600 hover:text-violet-800'
+                                  }`}
                                 >
                                   <Plus size={11} /> Create Invoice
                                 </button>
@@ -428,19 +530,23 @@ const DistributionTracking: React.FC = () => {
                           )}
                         </div>
 
-                        <ArrowRight size={16} className="text-slate-300 mt-4 hidden md:block shrink-0" />
+                        <ArrowRight size={16} className={`mt-4 hidden md:block shrink-0 ${isDark ? 'text-slate-700' : 'text-slate-300'}`} />
 
                         {/* Final status node */}
                         <div className={`flex-1 rounded-xl p-3 text-xs border text-center ${
                           req.stage === 'delivered'
-                            ? 'bg-emerald-50 border-emerald-200'
-                            : 'bg-white border-dashed border-slate-300'
+                            ? (isDark ? 'bg-emerald-955/20 border-emerald-900/50' : 'bg-emerald-50 border-emerald-200')
+                            : (isDark ? 'bg-slate-950 border-dashed border-slate-800' : 'bg-white border-dashed border-slate-300')
                         }`}>
                           <CheckCircle2
                             size={22}
-                            className={`mx-auto mb-1 ${req.stage === 'delivered' ? 'text-emerald-500' : 'text-slate-300'}`}
+                            className={`mx-auto mb-1 ${req.stage === 'delivered' ? 'text-emerald-500' : (isDark ? 'text-slate-700' : 'text-slate-300')}`}
                           />
-                          <p className={`font-bold ${req.stage === 'delivered' ? 'text-emerald-700' : 'text-slate-400'}`}>
+                          <p className={`font-bold ${
+                            req.stage === 'delivered'
+                              ? (isDark ? 'text-emerald-400' : 'text-emerald-700')
+                              : (isDark ? 'text-slate-500' : 'text-slate-400')
+                          }`}>
                             {req.stage === 'delivered' ? 'Delivered ✓' : 'Pending Delivery'}
                           </p>
                         </div>
