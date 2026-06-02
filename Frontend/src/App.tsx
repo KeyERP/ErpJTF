@@ -72,6 +72,14 @@ import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
 import Stockitem from './pages/master/stockitem';
+
+// Procurement Imports
+import PRFList from './pages/procurement/PRFList';
+import PRFCreate from './pages/procurement/PRFCreate';
+import PRFView from './pages/procurement/PRFView';
+import RFQList from './pages/procurement/RFQList';
+import RFQView from './pages/procurement/RFQView';
+
 import Fleetregistration from './pages/master/fleetregistration';
 import Department from './pages/master/departments';
 import Employee from './pages/master/employee';
@@ -179,6 +187,14 @@ const App: React.FC = () => {
               <Route path="/distribution/transfer" element={<StockTransferDistributor />} />
               <Route path="/distribution/issue" element={<DistributorIssueForm />} />
               <Route path="/reports" element={<Reports />} />
+              
+              {/* Procurement Routes */}
+              <Route path="/procurement/prf" element={<PRFList />} />
+              <Route path="/procurement/prf/create" element={<PRFCreate />} />
+              <Route path="/procurement/prf/:id" element={<PRFView />} />
+              <Route path="/procurement/rfq" element={<RFQList />} />
+              <Route path="/procurement/rfq/:id" element={<RFQView />} />
+
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}
               <Route path="/master/users" element={<RequireAdmin><Users /></RequireAdmin>} />
