@@ -80,6 +80,7 @@ app.use("/api/demand-forecasts", require("./modules/demand-forecasting/forecast.
 app.use("/api/demand-distribution", require("./modules/demand-distribution/demand_distribution.routes"));
 app.use("/api/production", require("./modules/production"));
 app.use("/api/distribution", require("./modules/distribution/distribution.routes"));
+app.use("/api/procurement", require("./modules/procurement/procurement.routes"));
 
 app.use(notFound);
 app.use(errorHandler);

@@ -37,7 +37,9 @@ const NumberingService = {
             'internal_issue': { table: 'production_internal_issues', field: 'iid_number' },
             'job_order': { table: 'production_job_orders', field: 'jo_number' },
             'fgrn': { table: 'production_fgrns', field: 'fgrn_number' },
-            'demand_request': { table: 'dd_requests', field: 'request_number' }
+            'demand_request': { table: 'dd_requests', field: 'request_number' },
+            'procurement_request': { table: 'procurement_requests', field: 'pr_number' },
+            'rfq': { table: 'procurement_rfqs', field: 'rfq_number' }
         };
 
         const config = mapping[type] || mapping['invoice'];
