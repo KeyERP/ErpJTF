@@ -77,7 +77,7 @@ const dailyActivities = [
   { time: '02:00 PM', action: 'Meeting with Suppliers' },
 ];
 
-const COLORS = ['#6366F1', '#10B981', '#EC4899', '#F59E0B'];
+const COLORS = ['#268ae2', '#1abd30', '#DD1367', '#FD9D24'];
 
 // --- Components ---
 
@@ -377,6 +377,7 @@ const Dashboard: React.FC = () => {
                     {currentCustomerStats.map((_, index) => (
                       <Cell key={`cell - ${index} `} fill={COLORS[index % COLORS.length]} />
                     ))}
+                    
                   </Pie>
                   <Tooltip />
                 </PieChart>
