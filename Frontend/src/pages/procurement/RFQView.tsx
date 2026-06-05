@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Mail, Printer, CheckCircle } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Mail, Printer, CheckCircle, XCircle, ShoppingCart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
 
@@ -9,38 +9,77 @@ interface RFQDetail {
   rfq_number: string;
   rfq_date: string;
   pr_number: string;
-  supplier_name: string;
-  supplier_email: string;
   status: string;
+  approval_status: string;
   items: Array<{
     id: number;
+    stock_item_id: number;
     stock_number: string;
     description: string;
     quantity: number;
     uom: string;
+  }>;
+  suppliers: Array<{
+    id: number;
+    supplier_id: number;
+    supplier_name: string;
+    supplier_email: string;
+    status: string;
+  }>;
+  responses: Array<{
+    id: number;
+    rfq_supplier_id: number;
+    rfq_item_id: number;
     quoted_price: number;
   }>;
   evaluations: Array<{
     id: number;
-    evaluation_date: string;
-    remarks: string;
-    is_selected: boolean;
+    supplier_id: number;
+    criteria_id: number;
+    points: string;
   }>;
+  selections: Array<{
+    id: number;
+    rfq_item_id: number;
+    supplier_id: number;
+    quantity: number;
+    po_created: number;
+  }>;
+}
+
+interface Criteria {
+  id: number;
+  name: string;
+  max_points: number;
 }
 
 const RFQView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [rfq, setRfq] = useState<RFQDetail | null>(null);
+  const [criteria, setCriteria] = useState<Criteria[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Evaluation state
-  const [itemPrices, setItemPrices] = useState<{id: number, price: number}[]>([]);
-  const [remarks, setRemarks] = useState('');
-  const [isSelected, setIsSelected] = useState(false);
+  // Matrix state
+  const [evalMatrix, setEvalMatrix] = useState<Record<string, string>>({}); // "supplierId_criteriaId": points
+  const [itemSelections, setItemSelections] = useState<Record<string, { supplier_id: number, quantity: number }>>({}); // "rfq_item_id": { supplier_id, quantity }
 
   useEffect(() => {
     fetchRFQ();
+    fetchCriteria();
   }, [id]);
+
+  const fetchCriteria = async () => {
+    try {
+      const response = await authenticatedFetch('/api/procurement/criteria');
+      const data = await response.json();
+      if (data.success) {
+        setCriteria(data.data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const fetchRFQ = async () => {
     try {
@@ -48,7 +87,21 @@ const RFQView: React.FC = () => {
       const data = await response.json();
       if (data.success) {
         setRfq(data.data);
-        setItemPrices(data.data.items.map((i: any) => ({ id: i.id, price: i.quoted_price || 0 })));
+        
+        // Initialize Matrix
+        const eMatrix: Record<string, string> = {};
+        data.data.evaluations.forEach((ev: any) => {
+          eMatrix[`${ev.supplier_id}_${ev.criteria_id}`] = ev.points;
+        });
+        setEvalMatrix(eMatrix);
+
+        // Initialize Selections
+        const sMatrix: Record<string, any> = {};
+        data.data.selections.forEach((sel: any) => {
+          sMatrix[sel.rfq_item_id] = { supplier_id: sel.supplier_id, quantity: sel.quantity };
+        });
+        setItemSelections(sMatrix);
+
       } else {
         toast.error('RFQ not found');
       }
@@ -59,21 +112,32 @@ const RFQView: React.FC = () => {
     }
   };
 
-  const handlePriceChange = (itemId: number, price: string) => {
-    setItemPrices(prev => prev.map(p => p.id === itemId ? { ...p, price: parseFloat(price) || 0 } : p));
+  const handleApprove = async (status: string) => {
+    try {
+      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success(data.message);
+        fetchRFQ();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(`Failed to ${status} RFQ`);
+    }
   };
 
   const sendEmail = async () => {
-    if (!rfq?.supplier_email) {
-      toast.error('Supplier does not have an email address');
-      return;
-    }
     try {
       const response = await authenticatedFetch(`/api/procurement/rfq/${id}/send-email`, { method: 'POST' });
       const data = await response.json();
       if (data.success) {
         toast.success(data.message);
-        fetchRFQ(); // refresh status
+        fetchRFQ();
       } else {
         toast.error(data.message);
       }
@@ -83,11 +147,30 @@ const RFQView: React.FC = () => {
   };
 
   const submitEvaluation = async () => {
+    const evaluations = [];
+    for (const key in evalMatrix) {
+      const [supplier_id, criteria_id] = key.split('_');
+      evaluations.push({
+        supplier_id: Number(supplier_id),
+        criteria_id: Number(criteria_id),
+        points: Number(evalMatrix[key])
+      });
+    }
+
+    const selections = [];
+    for (const rfq_item_id in itemSelections) {
+      selections.push({
+        rfq_item_id: Number(rfq_item_id),
+        supplier_id: itemSelections[rfq_item_id].supplier_id,
+        quantity: itemSelections[rfq_item_id].quantity
+      });
+    }
+
     try {
       const response = await authenticatedFetch(`/api/procurement/rfq/${id}/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ remarks, is_selected: isSelected, item_prices: itemPrices })
+        body: JSON.stringify({ evaluations, selections })
       });
       const data = await response.json();
       if (data.success) {
@@ -101,8 +184,27 @@ const RFQView: React.FC = () => {
     }
   };
 
+  const generatePOs = async () => {
+    try {
+      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/generate-pos`, { method: 'POST' });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('POs generated successfully');
+        navigate('/srm/purchase-orders');
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error('Failed to generate POs');
+    }
+  };
+
   if (loading) return <div className="p-6">Loading...</div>;
   if (!rfq) return null;
+
+  const totalPointsPerSupplier = (supplierId: number) => {
+    return criteria.reduce((sum, crit) => sum + (Number(evalMatrix[`${supplierId}_${crit.id}`]) || 0), 0);
+  };
 
   return (
     <div className="p-6">
@@ -120,14 +222,46 @@ const RFQView: React.FC = () => {
               'bg-green-100 text-green-800'}`}>
             {rfq.status}
           </span>
+          <span className={`px-3 py-1 rounded-full text-sm font-semibold 
+            ${rfq.approval_status === 'Approved' ? 'bg-green-100 text-green-800' : 
+              rfq.approval_status === 'Rejected' ? 'bg-red-100 text-red-800' : 
+              'bg-yellow-100 text-yellow-800'}`}>
+            {rfq.approval_status || 'Pending'}
+          </span>
           <button onClick={() => window.print()} className="px-3 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 flex items-center">
             <Printer className="w-4 h-4 mr-2" /> Print
           </button>
-          <button onClick={sendEmail} disabled={rfq.status !== 'Draft'} className="px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center disabled:opacity-50">
-            <Mail className="w-4 h-4 mr-2" /> Send Email
-          </button>
         </div>
       </div>
+
+      {(rfq.approval_status === 'Pending' || !rfq.approval_status) && (
+        <div className="bg-white p-4 rounded-lg shadow mb-6 border-l-4 border-yellow-400 flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-800">Admin Approval Required</h3>
+            <p className="text-sm text-gray-600">Review the RFQ before it can be sent to suppliers.</p>
+          </div>
+          <div className="flex gap-3">
+            <button onClick={() => handleApprove('Approved')} className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 flex items-center">
+              <CheckCircle className="w-4 h-4 mr-2" /> Approve
+            </button>
+            <button onClick={() => handleApprove('Rejected')} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 flex items-center">
+              <XCircle className="w-4 h-4 mr-2" /> Reject
+            </button>
+          </div>
+        </div>
+      )}
+
+      {rfq.approval_status === 'Approved' && rfq.status === 'Draft' && (
+        <div className="bg-white p-4 rounded-lg shadow mb-6 border-l-4 border-blue-400 flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-800">Ready to Send</h3>
+            <p className="text-sm text-gray-600">This RFQ is approved and ready to be sent to {rfq.suppliers.length} suppliers.</p>
+          </div>
+          <button onClick={sendEmail} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center">
+            <Mail className="w-4 h-4 mr-2" /> Send to Suppliers
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div className="bg-white p-6 rounded-lg shadow">
@@ -136,38 +270,114 @@ const RFQView: React.FC = () => {
           <p className="mb-2"><span className="text-gray-500 w-32 inline-block">PRF Ref:</span> {rfq.pr_number}</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-lg font-semibold mb-4 border-b pb-2">Supplier Information</h2>
-          <p className="mb-2"><span className="text-gray-500 w-32 inline-block">Name:</span> {rfq.supplier_name}</p>
-          <p className="mb-2"><span className="text-gray-500 w-32 inline-block">Email:</span> {rfq.supplier_email || 'N/A'}</p>
+          <h2 className="text-lg font-semibold mb-4 border-b pb-2">Suppliers ({rfq.suppliers.length})</h2>
+          <ul className="space-y-2">
+            {rfq.suppliers.map(s => (
+              <li key={s.id} className="flex justify-between border-b border-gray-100 pb-1">
+                <span>{s.supplier_name}</span>
+                <span className="text-gray-500 text-sm">{s.status}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
       <div className="bg-white p-6 rounded-lg shadow mb-6">
-        <h2 className="text-lg font-semibold mb-4">Items & Quotes</h2>
-        <div className="overflow-x-auto border rounded">
+        <h2 className="text-lg font-semibold mb-4 border-b pb-2">Supplier Evaluation Matrix</h2>
+        <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Stock No</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Qty</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quoted Price ($)</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Criteria</th>
+                {rfq.suppliers.map(s => (
+                  <th key={s.id} className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">{s.supplier_name}</th>
+                ))}
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {rfq.items.map((item) => (
+              {criteria.map(crit => (
+                <tr key={crit.id}>
+                  <td className="px-4 py-3 text-sm text-gray-900 font-medium">
+                    {crit.name} <span className="text-gray-400 text-xs">(Max: {crit.max_points})</span>
+                  </td>
+                  {rfq.suppliers.map(s => (
+                    <td key={s.id} className="px-4 py-3 text-center">
+                      <input
+                        type="number"
+                        min="0"
+                        max={crit.max_points}
+                        value={evalMatrix[`${s.supplier_id}_${crit.id}`] || ''}
+                        onChange={e => setEvalMatrix(prev => ({ ...prev, [`${s.supplier_id}_${crit.id}`]: e.target.value }))}
+                        className="w-20 border border-gray-300 rounded p-1 text-center"
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr className="bg-gray-50">
+                <td className="px-4 py-3 text-sm font-bold text-gray-900">Total Score</td>
+                {rfq.suppliers.map(s => (
+                  <td key={s.id} className="px-4 py-3 text-center font-bold text-blue-600">
+                    {totalPointsPerSupplier(s.supplier_id)}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-lg shadow mb-6">
+        <h2 className="text-lg font-semibold mb-4 border-b pb-2">Item Split & Supplier Selection</h2>
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qty Needed</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Select Supplier</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Qty to Order</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {rfq.items.map(item => (
                 <tr key={item.id}>
-                  <td className="px-4 py-2 text-sm text-gray-900">{item.stock_number}</td>
-                  <td className="px-4 py-2 text-sm text-gray-900">{item.description}</td>
-                  <td className="px-4 py-2 text-sm text-gray-900">{item.quantity} {item.uom}</td>
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-3 text-sm text-gray-900">
+                    <div className="font-medium">{item.description}</div>
+                    <div className="text-xs text-gray-500">{item.stock_number}</div>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-900 font-bold">{item.quantity} {item.uom}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      className="border border-gray-300 rounded p-2 text-sm w-full"
+                      value={itemSelections[item.id]?.supplier_id || ''}
+                      onChange={(e) => setItemSelections(prev => ({
+                        ...prev,
+                        [item.id]: {
+                          supplier_id: Number(e.target.value),
+                          quantity: prev[item.id]?.quantity || item.quantity
+                        }
+                      }))}
+                    >
+                      <option value="">-- Select --</option>
+                      {rfq.suppliers.map(s => (
+                        <option key={s.id} value={s.supplier_id}>{s.supplier_name}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
                     <input
                       type="number"
-                      step="0.01"
-                      className="border border-gray-300 rounded p-1 w-32 focus:ring-blue-500 focus:border-blue-500"
-                      value={itemPrices.find(p => p.id === item.id)?.price || ''}
-                      onChange={(e) => handlePriceChange(item.id, e.target.value)}
-                      disabled={rfq.evaluations.length > 0}
+                      className="w-24 border border-gray-300 rounded p-2 text-sm"
+                      value={itemSelections[item.id]?.quantity || ''}
+                      max={item.quantity}
+                      onChange={(e) => setItemSelections(prev => ({
+                        ...prev,
+                        [item.id]: {
+                          supplier_id: prev[item.id]?.supplier_id || 0,
+                          quantity: Number(e.target.value)
+                        }
+                      }))}
                     />
                   </td>
                 </tr>
@@ -175,50 +385,22 @@ const RFQView: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <div className="mt-6 flex justify-end">
+          <button onClick={submitEvaluation} className="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium shadow">
+            Save Evaluation & Selections
+          </button>
+        </div>
       </div>
 
-      {rfq.evaluations.length > 0 ? (
-        <div className="bg-green-50 p-6 rounded-lg shadow border border-green-100">
-          <h2 className="text-lg font-semibold text-green-800 mb-4 flex items-center">
-            <CheckCircle className="w-5 h-5 mr-2" /> Evaluation Completed
-          </h2>
-          <p className="mb-2"><strong>Status:</strong> {rfq.evaluations[0].is_selected ? 'Selected/Approved' : 'Not Selected'}</p>
-          <p className="mb-2"><strong>Remarks:</strong> {rfq.evaluations[0].remarks || 'None'}</p>
-          <p className="text-sm text-gray-500 mt-4">Evaluated on {new Date(rfq.evaluations[0].evaluation_date).toLocaleDateString()}</p>
-        </div>
-      ) : (
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-lg font-semibold mb-4 border-b pb-2">Submit Evaluation</h2>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Remarks / Justification</label>
-            <textarea
-              className="w-full border-gray-300 rounded-md shadow-sm p-2 border focus:ring-blue-500 focus:border-blue-500"
-              rows={3}
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Enter evaluation notes..."
-            ></textarea>
+      {rfq.status === 'Evaluated' && rfq.selections.length > 0 && (
+        <div className="bg-purple-50 p-6 rounded-lg shadow mb-6 border border-purple-200 flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-purple-900">Evaluation Complete</h3>
+            <p className="text-purple-700">You can now generate Purchase Orders for the selected suppliers.</p>
           </div>
-          <div className="mb-4 flex items-center">
-            <input
-              type="checkbox"
-              id="isSelected"
-              checked={isSelected}
-              onChange={(e) => setIsSelected(e.target.checked)}
-              className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-            />
-            <label htmlFor="isSelected" className="ml-2 block text-sm text-gray-900">
-              Select this supplier's quotation
-            </label>
-          </div>
-          <div className="flex justify-end">
-            <button
-              onClick={submitEvaluation}
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-medium"
-            >
-              Submit Evaluation
-            </button>
-          </div>
+          <button onClick={generatePOs} className="px-6 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 font-medium shadow flex items-center">
+            <ShoppingCart className="w-5 h-5 mr-2" /> Generate POs
+          </button>
         </div>
       )}
     </div>

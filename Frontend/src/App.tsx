@@ -79,6 +79,7 @@ import PRFCreate from './pages/procurement/PRFCreate';
 import PRFView from './pages/procurement/PRFView';
 import RFQList from './pages/procurement/RFQList';
 import RFQView from './pages/procurement/RFQView';
+import CriteriaSettings from './pages/procurement/CriteriaSettings';
 
 import Fleetregistration from './pages/master/fleetregistration';
 import Department from './pages/master/departments';
@@ -194,6 +195,7 @@ const App: React.FC = () => {
               <Route path="/procurement/prf/:id" element={<PRFView />} />
               <Route path="/procurement/rfq" element={<RFQList />} />
               <Route path="/procurement/rfq/:id" element={<RFQView />} />
+              <Route path="/procurement/criteria" element={<RequireAdmin><CriteriaSettings /></RequireAdmin>} />
 
               <Route path="/master/stock-item" element={<Stockitem />} />
               {/* Admin Only for Users */}
