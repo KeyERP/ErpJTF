@@ -26,9 +26,18 @@ const DeliveryOrderController = {
         try {
             const { items, ...doData } = req.body;
 
+            // Clean up foreign keys that might be empty strings
+            if (doData.invoice_id === "") doData.invoice_id = null;
+            if (doData.dispatch_note_id === "") doData.dispatch_note_id = null;
+
+            // Prepare payload for DB insert (omit non-DB fields)
+            const dbPayload = { ...doData };
+            delete dbPayload.balance_order_id;
+            // demand_request_id IS in the schema, keep it!
+
             // 1. Create DO Header
             // We use the model for generation but handle linkage here
-            const result = await DeliveryOrderModel.create(doData);
+            const result = await DeliveryOrderModel.create(dbPayload);
             const doId = result.insertId || result.id;
             if (!doId) throw new Error("Failed to create delivery order header");
 

@@ -45,6 +45,7 @@ const Sidebar: React.FC = () => {
   const [isDemandOpen, setIsDemandOpen] = useState(false);
   const [isDemandDistOpen, setIsDemandDistOpen] = useState(false);
   const [isProductionOpen, setIsProductionOpen] = useState(false);
+  const [isProcurementOpen, setIsProcurementOpen] = useState(false);
   const isDark = currentTheme === 'theme_dark_pro';
 
   const navItemClasses = (isActive: boolean) => `
@@ -603,6 +604,54 @@ const Sidebar: React.FC = () => {
                                   ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
                                   : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                   //:isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                }
+                               `}
+                            >
+                              <item.icon className="text-xs" />
+                              {item.label}
+                            </NavLink>
+                          </li>
+                        ))}
+                      </motion.ul>
+                    )}
+                  </AnimatePresence>
+                </li>
+
+                {/* Procurement Group */}
+                <li>
+                  <button
+                    onClick={() => setIsProcurementOpen(!isProcurementOpen)}
+                    className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                      bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                    `}
+                  >
+                    <div className="flex items-center gap-3">
+                      <FiBriefcase className="text-lg group-hover:scale-110 transition-transform" />
+                      <span className="font-semibold text-[12px]">Procurement</span>
+                    </div>
+                    <FiChevronRight className={`transition-transform duration-300 ${isProcurementOpen ? 'rotate-90' : ''}`} />
+                  </button>
+
+                  <AnimatePresence>
+                    {isProcurementOpen && (
+                      <motion.ul
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="ml-6 mt-1 space-y-1 overflow-hidden"
+                      >
+                        {[
+                          { to: "/procurement/prf", label: "PRF List", icon: FiList },
+                          { to: "/procurement/rfq", label: "RFQ List", icon: FiFileText },
+                        ].map((item) => (
+                          <li key={item.to}>
+                            <NavLink
+                              to={item.to}
+                              className={({ isActive }) => `
+                                 flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                                 ${isActive
+                                  ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                  : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                 }
                                `}
                             >
