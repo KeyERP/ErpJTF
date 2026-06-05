@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
+import { useTheme } from '../../contexts/ThemeContext';
 
 interface PendingRequest {
   item_ref_id: number;
@@ -15,6 +16,9 @@ interface PendingRequest {
 
 const PRFCreate: React.FC = () => {
   const navigate = useNavigate();
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
+  
   const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [justification, setJustification] = useState('');
@@ -114,40 +118,58 @@ const PRFCreate: React.FC = () => {
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold text-gray-800 mb-6">Create Procurement Request Form</h1>
+    <div className={`p-6 max-w-7xl mx-auto space-y-6 ${theme.textPrimary}`}>
+      <h1 className={`text-3xl font-bold tracking-tight ${theme.headingText} mb-6`}>Create Procurement Request Form</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow h-[600px] flex flex-col">
-          <h2 className="text-lg font-semibold mb-4">Pending Requests (MRF / Demand Forecasts)</h2>
-          <div className="overflow-y-auto flex-1 border rounded">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50 sticky top-0">
+        {/* Left Panel - Pending Requests */}
+        <div className={`p-6 rounded-2xl border shadow-sm h-[600px] flex flex-col ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <h2 className={`text-lg font-bold mb-4 ${theme.headingText}`}>Pending Requests (MRF / Demand Forecasts)</h2>
+          <div className={`overflow-y-auto flex-1 border rounded-xl ${
+            isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-200 bg-slate-50/20'
+          }`}>
+            <table className="w-full border-collapse text-left">
+              <thead className={`sticky top-0 z-10 border-b ${
+                isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
+              }`}>
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Select</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Source</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Qty</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Select</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Source</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Item</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Qty</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
                 {pendingRequests.map((req) => {
                   const idStr = `${req.source_type}-${req.item_ref_id}`;
+                  const isChecked = selectedIds.has(idStr);
                   return (
-                    <tr key={idStr} className="hover:bg-gray-50 cursor-pointer" onClick={() => toggleSelection(idStr)}>
-                      <td className="px-4 py-2">
+                    <tr
+                      key={idStr}
+                      className={`transition-colors cursor-pointer ${
+                        isChecked
+                          ? isDark ? 'bg-indigo-950/20 hover:bg-indigo-950/30' : 'bg-indigo-50/50 hover:bg-indigo-50'
+                          : isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/50'
+                      }`}
+                      onClick={() => toggleSelection(idStr)}
+                    >
+                      <td className="px-4 py-3">
                         <input
                           type="checkbox"
-                          checked={selectedIds.has(idStr)}
+                          checked={isChecked}
                           onChange={() => {}}
-                          className="h-4 w-4 text-blue-600 rounded border-gray-300"
+                          className={`h-4 w-4 rounded transition focus:ring-0 ${
+                            isDark ? 'bg-slate-950 border-slate-800 text-indigo-500' : 'bg-white border-slate-300 text-indigo-600'
+                          }`}
                         />
                       </td>
-                      <td className="px-4 py-2 text-sm text-gray-900 font-medium">
-                        {req.source_number} <span className="text-xs text-gray-500">({req.source_type})</span>
+                      <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        {req.source_number} <span className={`text-xs ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>({req.source_type})</span>
                       </td>
-                      <td className="px-4 py-2 text-sm text-gray-500">{req.description}</td>
-                      <td className="px-4 py-2 text-sm text-gray-900">{req.quantity} {req.uom}</td>
+                      <td className={`px-4 py-3 text-sm ${isDark ? 'text-slate-300' : 'text-slate-650'}`}>{req.description}</td>
+                      <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>{req.quantity} {req.uom}</td>
                     </tr>
                   );
                 })}
@@ -156,12 +178,19 @@ const PRFCreate: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow flex flex-col">
-          <h2 className="text-lg font-semibold mb-4">Combined PRF Preview</h2>
+        {/* Right Panel - Combined Preview */}
+        <div className={`p-6 rounded-2xl border shadow-sm flex flex-col ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <h2 className={`text-lg font-bold mb-4 ${theme.headingText}`}>Combined PRF Preview</h2>
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Justification</label>
+            <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${theme.textSecondary}`}>Justification</label>
             <textarea
-              className="w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border"
+              className={`w-full rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 p-3 border focus:outline-none transition-all ${
+                isDark 
+                  ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-650' 
+                  : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400'
+              }`}
               rows={3}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
@@ -169,21 +198,25 @@ const PRFCreate: React.FC = () => {
             ></textarea>
           </div>
 
-          <div className="overflow-y-auto flex-1 border rounded mb-4">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50 sticky top-0">
+          <div className={`overflow-y-auto flex-1 border rounded-xl mb-4 ${
+            isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-200 bg-slate-50/20'
+          }`}>
+            <table className="w-full border-collapse text-left">
+              <thead className={`sticky top-0 z-10 border-b ${
+                isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
+              }`}>
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Total Qty</th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ref (MRF/DF)</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Item</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Total Qty</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Ref (MRF/DF)</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
                 {getCombinedItems().map((item) => (
-                  <tr key={item.stock_item_id}>
-                    <td className="px-4 py-2 text-sm text-gray-900">{item.description}</td>
-                    <td className="px-4 py-2 text-sm font-bold text-gray-900">{item.quantity} {item.uom}</td>
-                    <td className="px-4 py-2 text-xs text-gray-500">
+                  <tr key={item.stock_item_id} className={isDark ? 'hover:bg-slate-800/20' : 'hover:bg-slate-50/30'}>
+                    <td className={`px-4 py-3 text-sm font-medium ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>{item.description}</td>
+                    <td className={`px-4 py-3 text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity} {item.uom}</td>
+                    <td className={`px-4 py-3 text-xs ${isDark ? 'text-slate-450' : 'text-slate-500'} space-y-0.5`}>
                       {item.mrf_numbers && <div>MRF: {item.mrf_numbers}</div>}
                       {item.demand_forecast_numbers && <div>DF: {item.demand_forecast_numbers}</div>}
                     </td>
@@ -193,17 +226,21 @@ const PRFCreate: React.FC = () => {
             </table>
           </div>
 
-          <div className="flex justify-end gap-2 mt-auto">
+          <div className="flex justify-end gap-3 mt-auto pt-2">
             <button
               onClick={() => navigate('/procurement/prf')}
-              className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
+              className={`px-5 py-2.5 border rounded-xl font-semibold transition-all duration-200 active:scale-95 ${
+                isDark 
+                  ? 'border-slate-800 hover:bg-slate-800 text-slate-300' 
+                  : 'border-slate-200 hover:bg-slate-50 text-slate-650'
+              }`}
             >
               Cancel
             </button>
             <button
               onClick={handleSubmit}
               disabled={loading || selectedIds.size === 0}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+              className="flex items-center justify-center bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-slate-700 disabled:to-slate-800 !text-white px-5 py-2.5 rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Creating...' : 'Create PRF'}
             </button>
