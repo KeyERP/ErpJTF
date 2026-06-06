@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: May 21, 2026 at 05:27 AM
+-- Generation Time: Jun 06, 2026 at 07:30 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -283,7 +283,7 @@ INSERT INTO `crm_purchase_requests` (`id`, `request_number`, `customer_id`, `sta
 (24, 'PR-000024', 0, 'Submitted', 1000.00, NULL, 343525, NULL, NULL, '2026-04-06 07:04:27', '2026-04-06 07:04:27', NULL),
 (25, 'PR-000025', 18, 'Rejected', 103.00, NULL, 343532, NULL, NULL, '2026-04-06 11:36:43', '2026-04-06 11:39:52', NULL),
 (26, 'PR-000026', 18, 'Converted', 123395.00, 35, 343532, NULL, NULL, '2026-04-06 11:40:19', '2026-04-06 11:41:02', NULL),
-(27, 'PR-000027', 18, 'Submitted', 122345.00, NULL, 343532, NULL, NULL, '2026-04-08 05:50:38', '2026-04-08 05:50:38', NULL),
+(27, 'PR-000027', 18, 'Approved', 122345.00, NULL, 343532, NULL, NULL, '2026-04-08 05:50:38', '2026-05-25 11:30:11', NULL),
 (28, 'PR-000028', 18, 'Submitted', 122348.00, NULL, 343532, NULL, NULL, '2026-04-10 10:00:29', '2026-04-10 10:00:29', NULL);
 
 -- --------------------------------------------------------
@@ -403,7 +403,7 @@ INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_n
 (4, 'ssss', 'ddd', '11', 'dd', '11', 'fhieff', '11', '111', '11', '11', '11', 11.00, '111', 11, NULL, NULL, NULL, NULL, '2026-01-07 01:38:29', '2026-01-07 01:38:29', 1, NULL, NULL, 0, NULL),
 (5, 'abiiiiii', 'dfdzvz', '54444', '55', '565665', '111', '11', '11', '22', 'adfz', '211', 201.00, '212', 127, NULL, NULL, 343525, '2026-03-27 10:39:21', '2026-01-07 04:47:09', '2026-03-27 10:39:21', 0, NULL, NULL, 0, NULL),
 (6, '11', 'afgaa', 'aa', 'aa', 'aa', 'aa', 'aa', '1344', '4111', 'aaa', 'aa', 2.00, 'aa', 2, NULL, NULL, 343525, '2026-03-27 10:39:26', '2026-01-07 10:27:23', '2026-03-27 10:39:26', 0, NULL, NULL, 0, NULL),
-(7, 'Sandunii', 'Sanduniaaa', '11', 'ww', '11', '11', 'ss', 'ww', 'ss', 'ww', 'ss', 4.00, 'ss', -1, NULL, NULL, NULL, NULL, '2026-01-07 10:36:44', '2026-01-08 03:56:16', 1, NULL, NULL, 0, NULL),
+(7, 'Sandunii', 'Sanduniaaa', '11', 'ww', '11', '11', 'ss', 'ww', 'ss', 'ww', 'ss', 4.00, 'ss', -1, NULL, NULL, NULL, NULL, '2026-01-07 10:36:44', '2026-05-22 06:14:26', 1, NULL, NULL, 1, 5),
 (8, '11', 'cha', 'ss', 'ss', 'ss', 'sd', 'sd', 'sd', 'sd', 'sd', 'ss', 2.00, 'sd', 1, NULL, NULL, 343525, '2026-03-27 10:38:36', '2026-01-08 06:03:45', '2026-03-27 10:38:36', 0, NULL, NULL, 0, NULL),
 (9, 'CUS-0012', 'ererfa', 'erff11', '111', 'rfsfsf', 'sdfsdf', 'sdfs', '10', '11', 'sfdsf', 'fdss', 3.00, NULL, 2, NULL, NULL, 343525, '2026-03-27 10:39:06', '2026-01-08 06:27:27', '2026-03-27 10:39:06', 0, NULL, NULL, 0, NULL),
 (10, 'CUS-0013', ',mmmm', NULL, NULL, 'nnnn', NULL, 'nnnn', '4444', NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-01-08 06:28:06', '2026-01-08 06:28:06', 1, NULL, NULL, 0, NULL),
@@ -416,7 +416,8 @@ INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_n
 (17, '', 'CRM Test Customer', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-02-20 04:29:37', '2026-02-20 04:29:37', 1, NULL, NULL, 0, NULL),
 (18, 'CUS-0001', 'Thusithan', NULL, NULL, '21, Malabe, Sri Lanka', NULL, 'Individual', '0771223890', NULL, 'thusi@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-03-25 06:49:07', '2026-03-25 06:49:07', 1, NULL, NULL, 0, NULL),
 (19, 'CUS-0002', 'Admin User', NULL, NULL, 'Test Address', NULL, 'Individual', '0771234567', NULL, 'admin@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-04-28 06:07:40', '2026-04-28 06:07:40', 1, NULL, NULL, 0, NULL),
-(20, '', 'shiva 2', '111', '1111', 'wellawata', NULL, 'admin', '0752098584', NULL, 'sh@gmail.com', NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-05-07 10:53:37', '2026-05-07 10:53:37', 1, NULL, '123456', 0, NULL);
+(20, '', 'shiva 2', '111', '1111', 'wellawata', NULL, 'admin', '0752098584', NULL, 'sh@gmail.com', NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-05-07 10:53:37', '2026-05-07 10:53:37', 1, NULL, '123456', 0, NULL),
+(21, '', 'kumar', '888999999', '7878678', 'colombo', 'sri lanka', 'credit', '07788676', '1123434345', 'jjjj@ggg.com', '3 months', 9996.00, '3', 3, 1, 1, NULL, NULL, '2026-06-01 11:32:01', '2026-06-01 11:32:01', 1, NULL, '88788888', 0, NULL);
 
 -- --------------------------------------------------------
 
@@ -508,7 +509,8 @@ CREATE TABLE `dd_distributions` (
 INSERT INTO `dd_distributions` (`id`, `request_id`, `tracking_number`, `status`, `delivery_date`, `notes`, `created_at`, `updated_at`) VALUES
 (1, 1, '', 'Shipped', NULL, '', '2026-05-11 09:49:10', '2026-05-11 09:49:10'),
 (2, 6, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-11 09:49:39', '2026-05-11 09:49:39'),
-(3, 7, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-12 10:54:33', '2026-05-12 10:54:33');
+(3, 7, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-12 10:54:33', '2026-05-12 10:54:33'),
+(4, 8, 'N/A', 'Shipped', NULL, 'Marked as delivered from request list', '2026-05-23 06:12:21', '2026-05-23 06:12:21');
 
 -- --------------------------------------------------------
 
@@ -520,7 +522,7 @@ CREATE TABLE `dd_requests` (
   `id` int(11) NOT NULL,
   `request_number` varchar(50) NOT NULL,
   `user_id` bigint(20) NOT NULL,
-  `status` enum('Pending','Approved','Rejected','Delivered') DEFAULT 'Pending',
+  `status` enum('Pending','Approved','Rejected','Processing','Delivered') DEFAULT 'Pending',
   `request_date` timestamp NOT NULL DEFAULT current_timestamp(),
   `notes` text DEFAULT NULL,
   `justification` text DEFAULT NULL,
@@ -541,7 +543,9 @@ CREATE TABLE `dd_requests` (
 INSERT INTO `dd_requests` (`id`, `request_number`, `user_id`, `status`, `request_date`, `notes`, `justification`, `approved_request_type`, `approved_at`, `approved_by`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`) VALUES
 (1, 'DREQ-2026-00001', 1, 'Delivered', '2026-05-07 10:14:16', '', 'hi hello', 'Raw Material', '2026-05-07 15:47:31', 1, '2026-05-07 10:14:16', '2026-05-11 09:49:10', 1, 1, NULL),
 (6, 'DREQ-2026-00002', 1, 'Delivered', '2026-05-11 09:42:11', '', 'wwwwwwwwwwwwwwww', NULL, '2026-05-11 15:18:56', 1, '2026-05-11 09:42:11', '2026-05-11 09:49:39', 1, 1, NULL),
-(7, 'DREQ-2026-00003', 343525, 'Delivered', '2026-05-11 11:23:33', 'new request ', 'gold and diamonds ', NULL, '2026-05-11 16:53:39', 343525, '2026-05-11 11:23:33', '2026-05-12 10:54:33', 343525, 343525, NULL);
+(7, 'DREQ-2026-00003', 343525, 'Delivered', '2026-05-11 11:23:33', 'new request ', 'gold and diamonds ', NULL, '2026-05-11 16:53:39', 343525, '2026-05-11 11:23:33', '2026-05-12 10:54:33', 343525, 343525, NULL),
+(8, 'DREQ-2026-00004', 1, 'Delivered', '2026-05-22 05:42:20', '', '', NULL, '2026-05-22 11:12:46', 1, '2026-05-22 05:42:20', '2026-05-23 06:12:21', 1, 1, NULL),
+(9, 'DREQ-2026-00005', 343525, 'Processing', '2026-05-23 06:23:53', 'Iron steel', 'i  need 50KG of titanium with steel for making my ironman suit ', NULL, '2026-05-23 11:54:09', 343525, '2026-05-23 06:23:53', '2026-05-26 10:26:20', 343525, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -565,7 +569,13 @@ INSERT INTO `dd_request_items` (`id`, `request_id`, `item_id`, `quantity`) VALUE
 (2, 1, 2, 100.00),
 (3, 6, 2, 1.00),
 (4, 6, 8, 1.00),
-(5, 7, 1, 5.00);
+(5, 7, 1, 5.00),
+(6, 8, 2, 1.00),
+(7, 8, 5, 1.00),
+(8, 8, 8, 1.00),
+(9, 8, 7, 1.00),
+(10, 8, 4, 1.00),
+(11, 9, 4, 50.00);
 
 -- --------------------------------------------------------
 
@@ -589,21 +599,24 @@ CREATE TABLE `delivery_orders` (
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `invoice_id` bigint(20) UNSIGNED DEFAULT NULL,
   `warehouse_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `dispatch_note_id` bigint(20) UNSIGNED DEFAULT NULL
+  `dispatch_note_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `demand_request_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `delivery_orders`
 --
 
-INSERT INTO `delivery_orders` (`id`, `customer_id`, `do_date`, `do_number`, `ref_number`, `remarks`, `status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `invoice_id`, `warehouse_id`, `dispatch_note_id`) VALUES
-(1, 16, '2026-01-26', 'DO-000001', 'INV: 26JAN_JSBZ_8', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:32:08', '2026-01-26 06:32:08', 19, 1, NULL),
-(2, 16, '2026-01-26', 'DO-000002', 'INV: 26JAN_JSBZ_9', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:36:50', '2026-01-26 06:36:50', 20, 1, NULL),
-(3, 16, '2026-01-26', 'DO-000003', 'INV: 26JAN_JSBZ_9', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:39:04', '2026-01-26 06:39:04', 20, 1, NULL),
-(4, 16, '2026-01-26', 'DO-000004', 'INV: 26JAN_JSBZ_8', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:42:43', '2026-01-26 06:42:43', 19, 1, NULL),
-(5, 16, '2026-01-26', 'DO-000005', 'INV: 26JAN_JSBZ_10', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:56:52', '2026-01-26 06:56:52', 21, 1, NULL),
-(6, 15, '2026-01-30', 'DO-000006', 'INV: INV-000004', 'Shiva did ', 1, NULL, NULL, NULL, NULL, '2026-01-30 09:17:40', '2026-01-30 09:17:40', 4, 1, NULL),
-(7, 17, '2026-02-20', 'DO-000007', 'INV: INV-2026-00001', 'Friday, February 20, 2026', 1, NULL, NULL, NULL, NULL, '2026-02-20 04:51:22', '2026-02-20 04:51:22', 24, 1, 0);
+INSERT INTO `delivery_orders` (`id`, `customer_id`, `do_date`, `do_number`, `ref_number`, `remarks`, `status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `invoice_id`, `warehouse_id`, `dispatch_note_id`, `demand_request_id`) VALUES
+(1, 16, '2026-01-26', 'DO-000001', 'INV: 26JAN_JSBZ_8', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:32:08', '2026-01-26 06:32:08', 19, 1, NULL, NULL),
+(2, 16, '2026-01-26', 'DO-000002', 'INV: 26JAN_JSBZ_9', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:36:50', '2026-01-26 06:36:50', 20, 1, NULL, NULL),
+(3, 16, '2026-01-26', 'DO-000003', 'INV: 26JAN_JSBZ_9', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:39:04', '2026-01-26 06:39:04', 20, 1, NULL, NULL),
+(4, 16, '2026-01-26', 'DO-000004', 'INV: 26JAN_JSBZ_8', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:42:43', '2026-01-26 06:42:43', 19, 1, NULL, NULL),
+(5, 16, '2026-01-26', 'DO-000005', 'INV: 26JAN_JSBZ_10', '', 1, NULL, NULL, NULL, NULL, '2026-01-26 06:56:52', '2026-01-26 06:56:52', 21, 1, NULL, NULL),
+(6, 15, '2026-01-30', 'DO-000006', 'INV: INV-000004', 'Shiva did ', 1, NULL, NULL, NULL, NULL, '2026-01-30 09:17:40', '2026-01-30 09:17:40', 4, 1, NULL, NULL),
+(7, 17, '2026-02-20', 'DO-000007', 'INV: INV-2026-00001', 'Friday, February 20, 2026', 1, NULL, NULL, NULL, NULL, '2026-02-20 04:51:22', '2026-02-20 04:51:22', 24, 1, 0, NULL),
+(8, 1, '2026-05-26', 'DO-000008', 'DREQ: DREQ-2026-00005', '', 1, NULL, NULL, NULL, NULL, '2026-05-26 10:26:20', '2026-05-26 10:49:38', NULL, 3, NULL, 9),
+(9, 1, '2026-05-26', 'DO-000009', 'DREQ: DREQ-2026-00005', '', 1, NULL, NULL, NULL, NULL, '2026-05-26 10:27:16', '2026-05-26 10:49:38', NULL, 3, NULL, 9);
 
 -- --------------------------------------------------------
 
@@ -648,7 +661,9 @@ INSERT INTO `delivery_order_items_detail` (`id`, `delivery_order_id`, `item_id`,
 (13, 6, 1, '', 1.00, 'Kg', NULL, NULL, NULL, NULL, '2026-01-30 09:17:40', '2026-01-30 09:17:40', 63, NULL),
 (14, 6, 2, '', 1.00, 'kg', NULL, NULL, NULL, NULL, '2026-01-30 09:17:40', '2026-01-30 09:17:40', 64, NULL),
 (15, 6, 2, '', 1.00, 'Feet', NULL, NULL, NULL, NULL, '2026-01-30 09:17:41', '2026-01-30 09:17:41', 65, NULL),
-(16, 7, 3, '', 5.00, NULL, NULL, NULL, NULL, NULL, '2026-02-20 04:51:22', '2026-02-20 04:51:22', 144, NULL);
+(16, 7, 3, '', 5.00, NULL, NULL, NULL, NULL, NULL, '2026-02-20 04:51:22', '2026-02-20 04:51:22', 144, NULL),
+(17, 8, 4, '', 50.00, 'Kg', NULL, NULL, NULL, NULL, '2026-05-26 10:26:20', '2026-05-26 10:26:20', NULL, NULL),
+(18, 9, 4, '', 50.00, 'Kg', NULL, NULL, NULL, NULL, '2026-05-26 10:27:16', '2026-05-26 10:27:16', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -763,7 +778,7 @@ CREATE TABLE `departments` (
 
 INSERT INTO `departments` (`id`, `department_number`, `department_name`, `department_description`, `remark`, `created_by`, `updated_by`, `department_status`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
 (2, '456', 'Ict department ', 'work and work', 'welcome to the job', 7, 4, -3, 0, '0000-00-00 00:00:00', '2026-01-01 11:54:49', '2026-01-01 11:54:49', 1),
-(3, 'DEP-0457', 'Internal Test Dept', NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-01-08 10:46:34', '2026-01-08 10:46:34', 1),
+(3, 'DEP-0457', 'Internal Test Dept', NULL, NULL, NULL, 343525, 2, NULL, NULL, '2026-01-08 10:46:34', '2026-05-23 12:25:16', 1),
 (4, 'DEP-0458', 'Internal Test Dept 2', NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-01-08 10:52:59', '2026-01-08 10:52:59', 1),
 (5, 'ICT', 'Supply and logistics', 'bambalapitty', 'welcome to the job', NULL, NULL, 1, NULL, NULL, '2026-01-08 16:09:23', '2026-01-08 16:10:47', 1),
 (6, '1', 'Mango', 'office 2', NULL, 343525, 343525, 3, NULL, NULL, '2026-02-02 09:13:03', '2026-02-02 09:13:03', 1);
@@ -1002,7 +1017,8 @@ CREATE TABLE `forecast_requests` (
 INSERT INTO `forecast_requests` (`id`, `request_number`, `user_id`, `status`, `request_date`, `notes`, `justification`, `approved_request_type`, `approved_at`, `approved_by`, `created_at`, `updated_at`, `created_by`, `updated_by`, `deleted_at`, `linked_document_id`, `linked_document_type`) VALUES
 (1, 'FCREQ-2026-00001', 1, 'Approved', '2026-05-07 10:30:12', 'abcd', 'need for stock', 'Raw Material', '2026-05-11 15:21:04', 1, '2026-05-07 10:30:12', '2026-05-11 09:51:04', 1, NULL, NULL, 12, 'Material Request'),
 (4, 'FCREQ-2026-00002', 1, 'Approved', '2026-05-08 08:50:40', '', 'qqqqqqqqqqqqqq', 'Raw Material', '2026-05-08 16:14:08', 1, '2026-05-08 08:50:40', '2026-05-08 10:44:08', 1, NULL, NULL, 11, 'Material Request'),
-(5, 'FCREQ-2026-00003', 1, 'Approved', '2026-05-11 09:50:44', '', 'aaaaaaaaaa', 'Procurement', '2026-05-11 15:21:01', 1, '2026-05-11 09:50:44', '2026-05-11 09:51:01', 1, NULL, NULL, 6, 'Procurement Request');
+(5, 'FCREQ-2026-00003', 1, 'Approved', '2026-05-11 09:50:44', '', 'aaaaaaaaaa', 'Procurement', '2026-05-11 15:21:01', 1, '2026-05-11 09:50:44', '2026-05-11 09:51:01', 1, NULL, NULL, 6, 'Procurement Request'),
+(6, 'FCREQ-2026-00004', 343525, 'Approved', '2026-05-22 04:03:12', '', 'needs', 'Raw Material', '2026-05-22 10:16:03', 343525, '2026-05-22 04:03:12', '2026-05-22 04:46:03', 343525, NULL, NULL, 13, 'Material Request');
 
 -- --------------------------------------------------------
 
@@ -1027,7 +1043,8 @@ INSERT INTO `forecast_request_items` (`id`, `request_id`, `item_id`, `quantity`)
 (3, 4, 8, 1.00),
 (4, 5, 2, 1.00),
 (5, 5, 8, 1.00),
-(6, 5, 6, 1.00);
+(6, 5, 6, 1.00),
+(7, 6, 1, 1.00);
 
 -- --------------------------------------------------------
 
@@ -1091,7 +1108,7 @@ INSERT INTO `grn_header` (`id`, `grn_number`, `supplier_id`, `warehouse_id`, `po
 (32, 'GRN-000032', 1, 1, '', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:48:18', '2026-04-20 11:25:00'),
 (33, 'GRN-000033', 3, 1, '', '2026-04-07', 3, 343525, NULL, NULL, NULL, 1, '2026-04-07 09:48:36', '2026-04-20 11:03:10'),
 (34, 'GRN-000034', 5, 3, 'PO-2026-00002', '2026-04-28', 2, 1, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
-(35, 'GRN-000035', 5, 3, 'PO-2026-00003', '2026-04-28', 2, 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05');
+(35, 'GRN-000035', 5, 3, 'PO-2026-00003', '2026-04-28', 3, 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-05-21 09:09:13');
 
 -- --------------------------------------------------------
 
@@ -1312,51 +1329,53 @@ CREATE TABLE `invoice` (
   `delivery_status` enum('Open','Partial','Fulfilled') DEFAULT 'Open',
   `include_vat` tinyint(1) DEFAULT 1,
   `do_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `dispatch_note_id` bigint(20) UNSIGNED DEFAULT NULL
+  `dispatch_note_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `demand_request_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `invoice`
 --
 
-INSERT INTO `invoice` (`id`, `customer_id`, `invoice_number`, `invoice_date`, `employee_id`, `ref_number`, `po_number`, `payment_terms`, `category`, `type`, `option_val`, `sub_total`, `vat_amount`, `net_total`, `vat_rate`, `discount_type`, `discount_amount`, `discount_percentage`, `discount`, `grand_total`, `status`, `created_by`, `credit_days`, `created_at`, `updated_at`, `deleted_at`, `is_active`, `updated_by`, `deleted_by`, `invoice_type`, `place_of_supply`, `date_of_delivery`, `supplier_tin`, `payment_mode`, `purchaser_tin`, `mode_of_payment`, `amount_in_words`, `delivery_status`, `include_vat`, `do_id`, `dispatch_note_id`) VALUES
-(1, 1, 'INV-000001', '2023-10-27', NULL, 'TEST-REF-001', 'PO-123', 'NET30', 1, 1, NULL, 100.00, 18.00, 100.00, 18.00, NULL, 0.00, 0.00, 0.00, 118.00, 1, NULL, NULL, '2026-01-14 11:51:27', '2026-01-14 11:51:27', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(2, 1, 'INV-000002', '2026-01-14', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, 18.00, NULL, 0.00, 0.00, NULL, 0.00, 1, NULL, NULL, '2026-01-14 11:52:01', '2026-01-14 11:52:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(3, 14, 'INV-000003', '2026-01-14', NULL, '', '111', '', 1, 1, NULL, 244753.00, 39649.99, 220277.70, 18.00, NULL, 0.00, 10.00, 24475.30, 259927.69, 1, NULL, NULL, '2026-01-14 11:55:01', '2026-03-26 15:32:27', '2026-03-26 15:32:27', 0, NULL, 1, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(4, 15, 'INV-000004', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 367041.00, 59460.64, 330336.90, 18.00, NULL, 0.00, 10.00, 36704.10, 389797.54, 1, NULL, NULL, '2026-01-14 11:57:34', '2026-01-30 14:47:41', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Fulfilled', 1, NULL, NULL),
-(5, 15, 'INV-000005', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 3009.00, 487.46, 2708.10, 18.00, NULL, 0.00, 10.00, 300.90, 3195.56, 1, NULL, NULL, '2026-01-14 12:07:21', '2026-01-14 12:07:21', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(6, 15, 'INV-000006', '2026-01-14', NULL, '', '222', '', 1, 1, NULL, 978766.00, 140942.30, 783012.80, 18.00, NULL, 0.00, 20.00, 195753.20, 923955.10, 1, NULL, NULL, '2026-01-14 12:15:38', '2026-01-14 12:15:38', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(7, 15, 'INV-000007', '2026-01-14', NULL, '', '2112', '', 1, 1, NULL, 368352.00, 46412.35, 257846.40, 18.00, NULL, 0.00, 30.00, 110505.60, 304258.75, 1, NULL, NULL, '2026-01-14 12:24:01', '2026-01-14 12:24:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(8, 15, 'INV-000008', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 122345.00, 22022.10, 122345.00, 18.00, NULL, 0.00, 0.00, 0.00, 144367.10, 1, NULL, NULL, '2026-01-14 12:26:40', '2026-01-14 12:26:40', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(9, 15, 'INV-000009', '2026-01-14', NULL, '', 'okkk', '', 1, 1, NULL, 367041.00, 66067.38, 367041.00, 18.00, NULL, 0.00, 0.00, 0.00, 433108.38, 1, NULL, NULL, '2026-01-14 12:57:41', '2026-01-21 13:57:39', '2026-01-21 13:57:39', 0, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(10, 14, 'INV-000010', '2026-01-14', NULL, '', '', '', 1, 1, NULL, 367044.00, 59461.13, 330339.60, 18.00, NULL, 0.00, 10.00, 36704.40, 389800.73, 1, NULL, NULL, '2026-01-14 12:58:48', '2026-01-14 12:58:48', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(11, 16, 'INV-000011', '2026-01-14', NULL, '', '82123', '', 1, 1, NULL, 612340.00, 99199.08, 551106.00, 18.00, NULL, 0.00, 10.00, 61234.00, 650305.08, 1, NULL, NULL, '2026-01-14 13:11:24', '2026-01-14 13:11:24', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(12, 16, '26JAN_JSBZ_1', '2026-01-17', NULL, '', '100', '', 1, 1, NULL, 244693.00, 44044.74, 244693.00, 18.00, NULL, 0.00, 0.00, 0.00, 288737.74, 1, NULL, NULL, '2026-01-17 11:40:13', '2026-01-17 11:40:13', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Thirty Seven and Cents Seventy Four Only', 'Open', 1, NULL, NULL),
-(13, 16, '26JAN_JSBZ_2', '2026-01-17', NULL, '', '22', '', 1, 1, NULL, 244702.00, 44046.36, 244702.00, 18.00, NULL, 0.00, 0.00, 0.00, 288748.36, 1, NULL, NULL, '2026-01-17 13:14:07', '2026-01-17 13:14:07', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Forty Eight and Cents Thirty Six Only', 'Open', 1, NULL, NULL),
-(14, 15, '26JAN_JSBZ_3', '2026-01-17', NULL, '', '22', '', 1, 1, NULL, 367038.00, 66066.84, 367038.00, 18.00, NULL, 0.00, 0.00, 0.00, 433104.84, 1, NULL, NULL, '2026-01-17 13:21:50', '2026-01-17 13:21:50', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Lakh Thirty Three Thousand One Hundred and Four and Cents Eighty Four Only', 'Open', 1, NULL, NULL),
-(15, 16, '26JAN_JSBZ_4', '2026-01-19', NULL, '', '22', '', 1, 1, NULL, 244693.00, 44044.74, 244693.00, 18.00, NULL, 0.00, 0.00, 0.00, 288737.74, 1, NULL, NULL, '2026-01-19 10:03:09', '2026-01-19 10:03:09', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-19', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Thirty Seven and Cents Seventy Four Only', 'Open', 1, NULL, NULL),
-(16, 16, '26JAN_JSBZ_5', '2026-01-19', NULL, '', '100', '', 1, 1, NULL, 122351.00, 22023.18, 122351.00, 18.00, NULL, 0.00, 0.00, 0.00, 144374.18, 1, NULL, NULL, '2026-01-19 10:47:36', '2026-01-19 10:47:36', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-19', '123456789-7000', NULL, NULL, NULL, 'Rupees One Hundred Forty Four Thousand Three Hundred Seventy Four and Cents Eighteen', 'Open', 1, NULL, NULL),
-(17, 15, '26JAN_JSBZ_6', '2026-01-23', NULL, '', '400', '', 1, 1, NULL, 367041.00, 66067.38, 367041.00, 18.00, NULL, 0.00, 0.00, 0.00, 433108.38, 1, NULL, NULL, '2026-01-23 15:07:42', '2026-01-23 15:07:42', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-23', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Lakh Thirty Three Thousand One Hundred and Eight and Cents Thirty Eight Only', 'Open', 1, NULL, NULL),
-(18, 16, '26JAN_JSBZ_7', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 611728.00, 110111.04, 611728.00, 18.00, NULL, 0.00, 0.00, 0.00, 721839.04, 1, NULL, NULL, '2026-01-26 11:06:01', '2026-01-26 11:06:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Seven Lakh Twenty One Thousand Eight Hundred and Thirty Nine and Cents Four Only', 'Open', 1, NULL, NULL),
-(19, 16, '26JAN_JSBZ_8', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 856439.00, 154159.02, 770795.10, 18.00, NULL, 0.00, 10.00, 85643.90, 1010598.02, 1, NULL, NULL, '2026-01-26 11:13:39', '2026-01-26 12:12:44', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Ten Lakh Ten Thousand Five Hundred and Ninety Eight and Cents Two Only', 'Partial', 1, NULL, NULL),
-(20, 16, '26JAN_JSBZ_9', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 734103.00, 132138.54, 660692.70, 18.00, NULL, 0.00, 10.00, 73410.30, 866241.54, 1, NULL, NULL, '2026-01-26 11:31:39', '2026-01-30 14:21:18', '2026-01-30 14:21:18', 0, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Eight Lakh Sixty Six Thousand Two Hundred and Forty One and Cents Fifty Four Only', 'Partial', 1, NULL, NULL),
-(21, 16, '26JAN_JSBZ_10', '2026-01-26', NULL, '', '500', '', 1, 1, NULL, 1223750.00, 220275.00, 988790.00, 18.00, NULL, 0.00, 19.20, 234960.00, 1444025.00, 1, NULL, NULL, '2026-01-26 12:24:50', '2026-01-30 14:21:04', '2026-01-30 14:21:04', 0, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Fourteen Lakh Forty Four Thousand and Twenty Five Only', 'Partial', 1, NULL, NULL),
-(22, 17, '', '2026-02-20', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 0, 1, NULL, '2026-02-20 10:05:46', '2026-02-20 10:05:46', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(24, 17, 'INV-2026-00001', '2026-02-20', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 1, NULL, '2026-02-20 10:10:29', '2026-02-20 10:21:22', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Fulfilled', 1, NULL, NULL),
-(25, 0, 'INV-2026-00002', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, 343525, NULL, '2026-03-19 16:27:59', '2026-03-19 16:27:59', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(26, 17, 'INV-2026-00003', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 343525, NULL, '2026-03-19 16:28:24', '2026-03-19 16:28:24', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(27, 1, '26MAR_JSBZ_1', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 613085.00, 110355.30, 0.00, NULL, NULL, NULL, 0.00, NULL, 729571.15, 1, NULL, NULL, '2026-03-19 16:29:48', '2026-03-19 16:29:48', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-03-19', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Seven Hundred Twenty Nine Thousand Five Hundred Seventy One and Cents Fifteen', 'Open', 1, NULL, NULL),
-(28, 1, '26MAR_JSBZ_2', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 672525.00, 121054.50, 0.00, NULL, NULL, NULL, 0.00, NULL, 800304.75, 1, NULL, NULL, '2026-03-19 16:33:11', '2026-03-19 16:33:11', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-03-19', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Eight Hundred Thousand Three Hundred Four and Cents Seventy Five', 'Open', 1, NULL, NULL),
-(29, 15, '26MAR_JSBZ_3', '2026-03-25', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5000.00, 900.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 5900.00, 1, NULL, NULL, '2026-03-25 11:57:05', '2026-03-25 11:57:05', NULL, 1, NULL, NULL, 'Tax Invoice', 'Sri Lanka ', '2026-03-25', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Five Thousand Nine Hundred Only', 'Open', 1, NULL, NULL),
-(30, 17, 'INV-2026-00004', '2026-03-25', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 343525, NULL, '2026-03-25 12:13:21', '2026-03-25 12:13:21', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(31, 0, 'INV-2026-00005', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 3000.00, 1, 1, NULL, '2026-03-26 13:17:11', '2026-03-26 13:17:11', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL),
-(32, 18, '26MAR_JSBZ_4', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3.00, 0.54, 0.00, NULL, NULL, NULL, 0.00, NULL, 3.54, 1, NULL, NULL, '2026-03-26 14:02:36', '2026-03-26 14:02:36', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-03-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Three and Cents Fifty Four', 'Open', 1, NULL, NULL),
-(33, 18, '26MAR_JSBZ_5', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 720.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 4720.00, 1, NULL, NULL, '2026-03-26 14:18:51', '2026-03-26 14:18:51', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-03-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL),
-(34, 18, '26MAR_JSBZ_6', '2026-03-25', NULL, NULL, NULL, NULL, 1, 1, NULL, 9.00, 1.62, 9.00, NULL, NULL, 0.00, 0.00, 0.00, 10.62, 2, NULL, NULL, '2026-03-26 09:09:40', '2026-03-26 14:44:40', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-03-25', '123456789-7000', NULL, NULL, NULL, 'Ten Rupees and Sixty Two Cents Only', 'Open', 1, NULL, NULL),
-(35, 17, '26APR_JSBZ_1', '2026-04-06', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, NULL, NULL, '2026-04-06 17:10:58', '2026-04-06 17:11:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-04-06', '123456789-7000', NULL, NULL, NULL, 'Rupees Zero Only', 'Open', 1, NULL, NULL),
-(36, 1, '26APR_JSBZ_2', '2026-04-09', NULL, NULL, NULL, NULL, 1, 1, NULL, 245693.00, 44224.74, 245693.00, NULL, NULL, 0.00, 0.00, 0.00, 289917.74, 2, NULL, NULL, '2026-04-10 09:26:11', '2026-04-10 14:56:16', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-04-09', '123456789-7000', NULL, NULL, NULL, 'Two Hundred and Eighty Nine Thousand Nine Hundred and Seventeen Rupees and Seventy Four Cents Only', 'Open', 1, NULL, NULL),
-(37, 1, '26APR_JSBZ_3', '2026-04-20', NULL, NULL, NULL, NULL, 1, 1, NULL, 0.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 2, NULL, NULL, '2026-04-21 11:22:01', '2026-04-21 16:52:09', NULL, 1, 343525, NULL, 'Non-Tax Invoice', NULL, '2026-04-20', '123456789-7000', NULL, NULL, NULL, 'Zero Rupees Only', 'Open', 1, NULL, 1),
-(38, 20, '26MAY_JSBZ_1', '2026-05-07', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 123345.00, 22202.10, 0.00, NULL, NULL, NULL, 0.00, NULL, 145547.10, 1, NULL, NULL, '2026-05-07 16:24:42', '2026-05-07 16:24:42', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-05-07', '123456789-7000', NULL, '123456', NULL, 'Rupees One Hundred Forty Five Thousand Five Hundred Forty Seven and Cents Ten', 'Open', 1, NULL, 1);
+INSERT INTO `invoice` (`id`, `customer_id`, `invoice_number`, `invoice_date`, `employee_id`, `ref_number`, `po_number`, `payment_terms`, `category`, `type`, `option_val`, `sub_total`, `vat_amount`, `net_total`, `vat_rate`, `discount_type`, `discount_amount`, `discount_percentage`, `discount`, `grand_total`, `status`, `created_by`, `credit_days`, `created_at`, `updated_at`, `deleted_at`, `is_active`, `updated_by`, `deleted_by`, `invoice_type`, `place_of_supply`, `date_of_delivery`, `supplier_tin`, `payment_mode`, `purchaser_tin`, `mode_of_payment`, `amount_in_words`, `delivery_status`, `include_vat`, `do_id`, `dispatch_note_id`, `demand_request_id`) VALUES
+(1, 1, 'INV-000001', '2023-10-27', NULL, 'TEST-REF-001', 'PO-123', 'NET30', 1, 1, NULL, 100.00, 18.00, 100.00, 18.00, NULL, 0.00, 0.00, 0.00, 118.00, 1, NULL, NULL, '2026-01-14 11:51:27', '2026-05-22 09:48:48', '2026-05-22 09:48:48', 0, NULL, 343525, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(2, 1, 'INV-000002', '2026-01-14', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, 18.00, NULL, 0.00, 0.00, NULL, 0.00, 1, NULL, NULL, '2026-01-14 11:52:01', '2026-01-14 11:52:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(3, 14, 'INV-000003', '2026-01-14', NULL, '', '111', '', 1, 1, NULL, 244753.00, 39649.99, 220277.70, 18.00, NULL, 0.00, 10.00, 24475.30, 259927.69, 1, NULL, NULL, '2026-01-14 11:55:01', '2026-03-26 15:32:27', '2026-03-26 15:32:27', 0, NULL, 1, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(4, 15, 'INV-000004', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 367041.00, 59460.64, 330336.90, 18.00, NULL, 0.00, 10.00, 36704.10, 389797.54, 1, NULL, NULL, '2026-01-14 11:57:34', '2026-01-30 14:47:41', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Fulfilled', 1, NULL, NULL, NULL),
+(5, 15, 'INV-000005', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 3009.00, 487.46, 2708.10, 18.00, NULL, 0.00, 10.00, 300.90, 3195.56, 1, NULL, NULL, '2026-01-14 12:07:21', '2026-01-14 12:07:21', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(6, 15, 'INV-000006', '2026-01-14', NULL, '', '222', '', 1, 1, NULL, 978766.00, 140942.30, 783012.80, 18.00, NULL, 0.00, 20.00, 195753.20, 923955.10, 1, NULL, NULL, '2026-01-14 12:15:38', '2026-01-14 12:15:38', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(7, 15, 'INV-000007', '2026-01-14', NULL, '', '2112', '', 1, 1, NULL, 368352.00, 46412.35, 257846.40, 18.00, NULL, 0.00, 30.00, 110505.60, 304258.75, 1, NULL, NULL, '2026-01-14 12:24:01', '2026-01-14 12:24:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(8, 15, 'INV-000008', '2026-01-14', NULL, '', '22', '', 1, 1, NULL, 122345.00, 22022.10, 122345.00, 18.00, NULL, 0.00, 0.00, 0.00, 144367.10, 1, NULL, NULL, '2026-01-14 12:26:40', '2026-01-14 12:26:40', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(9, 15, 'INV-000009', '2026-01-14', NULL, '', 'okkk', '', 1, 1, NULL, 367041.00, 66067.38, 367041.00, 18.00, NULL, 0.00, 0.00, 0.00, 433108.38, 1, NULL, NULL, '2026-01-14 12:57:41', '2026-01-21 13:57:39', '2026-01-21 13:57:39', 0, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(10, 14, 'INV-000010', '2026-01-14', NULL, '', '', '', 1, 1, NULL, 367044.00, 59461.13, 330339.60, 18.00, NULL, 0.00, 10.00, 36704.40, 389800.73, 1, NULL, NULL, '2026-01-14 12:58:48', '2026-01-14 12:58:48', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(11, 16, 'INV-000011', '2026-01-14', NULL, '', '82123', '', 1, 1, NULL, 612340.00, 99199.08, 551106.00, 18.00, NULL, 0.00, 10.00, 61234.00, 650305.08, 1, NULL, NULL, '2026-01-14 13:11:24', '2026-01-14 13:11:24', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(12, 16, '26JAN_JSBZ_1', '2026-01-17', NULL, '', '100', '', 1, 1, NULL, 244693.00, 44044.74, 244693.00, 18.00, NULL, 0.00, 0.00, 0.00, 288737.74, 1, NULL, NULL, '2026-01-17 11:40:13', '2026-01-17 11:40:13', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Thirty Seven and Cents Seventy Four Only', 'Open', 1, NULL, NULL, NULL),
+(13, 16, '26JAN_JSBZ_2', '2026-01-17', NULL, '', '22', '', 1, 1, NULL, 244702.00, 44046.36, 244702.00, 18.00, NULL, 0.00, 0.00, 0.00, 288748.36, 1, NULL, NULL, '2026-01-17 13:14:07', '2026-01-17 13:14:07', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Forty Eight and Cents Thirty Six Only', 'Open', 1, NULL, NULL, NULL),
+(14, 15, '26JAN_JSBZ_3', '2026-01-17', NULL, '', '22', '', 1, 1, NULL, 367038.00, 66066.84, 367038.00, 18.00, NULL, 0.00, 0.00, 0.00, 433104.84, 1, NULL, NULL, '2026-01-17 13:21:50', '2026-01-17 13:21:50', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-17', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Lakh Thirty Three Thousand One Hundred and Four and Cents Eighty Four Only', 'Open', 1, NULL, NULL, NULL),
+(15, 16, '26JAN_JSBZ_4', '2026-01-19', NULL, '', '22', '', 1, 1, NULL, 244693.00, 44044.74, 244693.00, 18.00, NULL, 0.00, 0.00, 0.00, 288737.74, 1, NULL, NULL, '2026-01-19 10:03:09', '2026-01-19 10:03:09', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-19', '123456789-7000', NULL, NULL, NULL, 'Rupees Two Lakh Eighty Eight Thousand Seven Hundred and Thirty Seven and Cents Seventy Four Only', 'Open', 1, NULL, NULL, NULL),
+(16, 16, '26JAN_JSBZ_5', '2026-01-19', NULL, '', '100', '', 1, 1, NULL, 122351.00, 22023.18, 122351.00, 18.00, NULL, 0.00, 0.00, 0.00, 144374.18, 1, NULL, NULL, '2026-01-19 10:47:36', '2026-01-19 10:47:36', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-19', '123456789-7000', NULL, NULL, NULL, 'Rupees One Hundred Forty Four Thousand Three Hundred Seventy Four and Cents Eighteen', 'Open', 1, NULL, NULL, NULL),
+(17, 15, '26JAN_JSBZ_6', '2026-01-23', NULL, '', '400', '', 1, 1, NULL, 367041.00, 66067.38, 367041.00, 18.00, NULL, 0.00, 0.00, 0.00, 433108.38, 1, NULL, NULL, '2026-01-23 15:07:42', '2026-01-23 15:07:42', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-23', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Lakh Thirty Three Thousand One Hundred and Eight and Cents Thirty Eight Only', 'Open', 1, NULL, NULL, NULL),
+(18, 16, '26JAN_JSBZ_7', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 611728.00, 110111.04, 611728.00, 18.00, NULL, 0.00, 0.00, 0.00, 721839.04, 1, NULL, NULL, '2026-01-26 11:06:01', '2026-01-26 11:06:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Seven Lakh Twenty One Thousand Eight Hundred and Thirty Nine and Cents Four Only', 'Open', 1, NULL, NULL, NULL),
+(19, 16, '26JAN_JSBZ_8', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 856439.00, 154159.02, 770795.10, 18.00, NULL, 0.00, 10.00, 85643.90, 1010598.02, 1, NULL, NULL, '2026-01-26 11:13:39', '2026-01-26 12:12:44', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Ten Lakh Ten Thousand Five Hundred and Ninety Eight and Cents Two Only', 'Partial', 1, NULL, NULL, NULL),
+(20, 16, '26JAN_JSBZ_9', '2026-01-26', NULL, '', '400', '', 1, 1, NULL, 734103.00, 132138.54, 660692.70, 18.00, NULL, 0.00, 10.00, 73410.30, 866241.54, 1, NULL, NULL, '2026-01-26 11:31:39', '2026-01-30 14:21:18', '2026-01-30 14:21:18', 0, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Eight Lakh Sixty Six Thousand Two Hundred and Forty One and Cents Fifty Four Only', 'Partial', 1, NULL, NULL, NULL),
+(21, 16, '26JAN_JSBZ_10', '2026-01-26', NULL, '', '500', '', 1, 1, NULL, 1223750.00, 220275.00, 988790.00, 18.00, NULL, 0.00, 19.20, 234960.00, 1444025.00, 1, NULL, NULL, '2026-01-26 12:24:50', '2026-01-30 14:21:04', '2026-01-30 14:21:04', 0, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-01-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Fourteen Lakh Forty Four Thousand and Twenty Five Only', 'Partial', 1, NULL, NULL, NULL),
+(22, 17, '', '2026-02-20', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 0, 1, NULL, '2026-02-20 10:05:46', '2026-02-20 10:05:46', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(24, 17, 'INV-2026-00001', '2026-02-20', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 1, NULL, '2026-02-20 10:10:29', '2026-02-20 10:21:22', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Fulfilled', 1, NULL, NULL, NULL),
+(25, 0, 'INV-2026-00002', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, 343525, NULL, '2026-03-19 16:27:59', '2026-03-19 16:27:59', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(26, 17, 'INV-2026-00003', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 343525, NULL, '2026-03-19 16:28:24', '2026-03-19 16:28:24', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(27, 1, '26MAR_JSBZ_1', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 613085.00, 110355.30, 0.00, NULL, NULL, NULL, 0.00, NULL, 729571.15, 1, NULL, NULL, '2026-03-19 16:29:48', '2026-03-19 16:29:48', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-03-19', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Seven Hundred Twenty Nine Thousand Five Hundred Seventy One and Cents Fifteen', 'Open', 1, NULL, NULL, NULL),
+(28, 1, '26MAR_JSBZ_2', '2026-03-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 672525.00, 121054.50, 0.00, NULL, NULL, NULL, 0.00, NULL, 800304.75, 1, NULL, NULL, '2026-03-19 16:33:11', '2026-03-19 16:33:11', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-03-19', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Eight Hundred Thousand Three Hundred Four and Cents Seventy Five', 'Open', 1, NULL, NULL, NULL),
+(29, 15, '26MAR_JSBZ_3', '2026-03-25', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 5000.00, 900.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 5900.00, 1, NULL, NULL, '2026-03-25 11:57:05', '2026-03-25 11:57:05', NULL, 1, NULL, NULL, 'Tax Invoice', 'Sri Lanka ', '2026-03-25', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Five Thousand Nine Hundred Only', 'Open', 1, NULL, NULL, NULL),
+(30, 17, 'INV-2026-00004', '2026-03-25', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 500.00, 1, 343525, NULL, '2026-03-25 12:13:21', '2026-03-25 12:13:21', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(31, 0, 'INV-2026-00005', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, NULL, 0.00, NULL, NULL, NULL, 0.00, NULL, 3000.00, 1, 1, NULL, '2026-03-26 13:17:11', '2026-03-26 13:17:11', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Open', 1, NULL, NULL, NULL),
+(32, 18, '26MAR_JSBZ_4', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3.00, 0.54, 0.00, NULL, NULL, NULL, 0.00, NULL, 3.54, 1, NULL, NULL, '2026-03-26 14:02:36', '2026-03-26 14:02:36', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-03-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Three and Cents Fifty Four', 'Open', 1, NULL, NULL, NULL),
+(33, 18, '26MAR_JSBZ_5', '2026-03-26', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 720.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 4720.00, 1, NULL, NULL, '2026-03-26 14:18:51', '2026-03-26 14:18:51', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-03-26', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL, NULL),
+(34, 18, '26MAR_JSBZ_6', '2026-03-25', NULL, NULL, NULL, NULL, 1, 1, NULL, 9.00, 1.62, 9.00, NULL, NULL, 0.00, 0.00, 0.00, 10.62, 2, NULL, NULL, '2026-03-26 09:09:40', '2026-03-26 14:44:40', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-03-25', '123456789-7000', NULL, NULL, NULL, 'Ten Rupees and Sixty Two Cents Only', 'Open', 1, NULL, NULL, NULL),
+(35, 17, '26APR_JSBZ_1', '2026-04-06', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, NULL, NULL, '2026-04-06 17:10:58', '2026-04-06 17:11:01', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-04-06', '123456789-7000', NULL, NULL, NULL, 'Rupees Zero Only', 'Open', 1, NULL, NULL, NULL),
+(36, 1, '26APR_JSBZ_2', '2026-04-09', NULL, NULL, NULL, NULL, 1, 1, NULL, 245693.00, 44224.74, 245693.00, NULL, NULL, 0.00, 0.00, 0.00, 289917.74, 2, NULL, NULL, '2026-04-10 09:26:11', '2026-04-10 14:56:16', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-04-09', '123456789-7000', NULL, NULL, NULL, 'Two Hundred and Eighty Nine Thousand Nine Hundred and Seventeen Rupees and Seventy Four Cents Only', 'Open', 1, NULL, NULL, NULL),
+(37, 1, '26APR_JSBZ_3', '2026-04-20', NULL, NULL, NULL, NULL, 1, 1, NULL, 0.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 0.00, 2, NULL, NULL, '2026-04-21 11:22:01', '2026-04-21 16:52:09', NULL, 1, 343525, NULL, 'Non-Tax Invoice', NULL, '2026-04-20', '123456789-7000', NULL, NULL, NULL, 'Zero Rupees Only', 'Open', 1, NULL, 1, NULL),
+(38, 20, '26MAY_JSBZ_1', '2026-05-07', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 123345.00, 22202.10, 0.00, NULL, NULL, NULL, 0.00, NULL, 145547.10, 1, NULL, NULL, '2026-05-07 16:24:42', '2026-05-07 16:24:42', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-05-07', '123456789-7000', NULL, '123456', NULL, 'Rupees One Hundred Forty Five Thousand Five Hundred Forty Seven and Cents Ten', 'Open', 1, NULL, 1, NULL),
+(39, 3, '26MAY_JSBZ_2', '2026-05-29', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 12615.00, 2270.70, 0.00, NULL, NULL, NULL, 0.00, NULL, 14885.70, 1, NULL, NULL, '2026-05-29 10:16:35', '2026-05-29 10:16:35', NULL, 1, NULL, NULL, 'Tax Invoice', 'Canada', '2026-05-29', '123456789-7000', 'Cash', NULL, NULL, 'Rupees Fourteen Thousand Eight Hundred Eighty Five and Cents Seventy', 'Open', 1, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1526,7 +1545,11 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `item_id`, `item_name`, `quanti
 (169, 37, 1, 'the way', 1.00, '45', 0.00, 0.00, 0.00, 0.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (170, 37, 2, 'swert', 1.00, 'kg', 0.00, 0.00, 0.00, 0.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (171, 38, 2, 'swert', 1.00, 'kg', 122345.00, 0.00, 0.00, 122345.00, NULL, 1, NULL, NULL, 0.00, 0.00),
-(172, 38, 8, 'Candy', 1.00, 'Pcs', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00);
+(172, 38, 8, 'Candy', 1.00, 'Pcs', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(173, 39, 1, 'the way', 5.00, '45', 3.00, 0.00, 0.00, 15.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(174, 39, 7, 'New stock ', 10.00, 'Pcs', 1000.00, 0.00, 0.00, 10000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(175, 39, 5, 'special', 14.00, 'Grams', 50.00, 0.00, 0.00, 700.00, NULL, 1, NULL, NULL, 0.00, 0.00),
+(176, 39, 3, 'CRM Test Item', 19.00, '', 100.00, 0.00, 0.00, 1900.00, NULL, 1, NULL, NULL, 0.00, 0.00);
 
 -- --------------------------------------------------------
 
@@ -1684,6 +1707,215 @@ CREATE TABLE `plants` (
 
 INSERT INTO `plants` (`id`, `plant_number`, `plant_name`, `plant_type`, `plant_serial_number`, `model_number`, `manufactor_number`, `capacity`, `maintenance_period`, `technical_specification`, `electricalandelectronic_specification`, `electronic_specification`, `manual_operation_specification`, `maintaining_guide`, `operation_methods`, `analytical_manual`, `vendors_instruction_manual`, `safety_manual`, `purchase_date`, `po_number`, `grn_number`, `asset_code`, `warehouse_code`, `condition`, `tag_number`, `size`, `weight`, `output`, `plant_registration_status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
 (1, '1', '1', '1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 11, NULL, NULL, NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-02-03 11:05:46', '2026-02-03 11:05:46', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_evaluation_criteria`
+--
+
+CREATE TABLE `procurement_evaluation_criteria` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `max_points` int(11) DEFAULT 10,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `procurement_evaluation_criteria`
+--
+
+INSERT INTO `procurement_evaluation_criteria` (`id`, `name`, `description`, `max_points`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'Price', 'Evaluation based on quoted price', 40, 1, '2026-06-05 04:33:41', '2026-06-05 04:33:41'),
+(2, 'Quality', 'Evaluation based on material quality and specifications', 30, 1, '2026-06-05 04:33:41', '2026-06-05 04:33:41'),
+(3, 'Past History', 'Evaluation based on previous interactions and reliability', 20, 1, '2026-06-05 04:33:41', '2026-06-05 04:33:41'),
+(4, 'Delivery Time', 'Evaluation based on expected delivery timeframe', 10, 1, '2026-06-05 04:33:41', '2026-06-05 04:33:41');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_requests`
+--
+
+CREATE TABLE `procurement_requests` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `pr_number` varchar(50) NOT NULL,
+  `pr_date` date NOT NULL,
+  `justification` text DEFAULT NULL,
+  `status` varchar(50) DEFAULT 'Draft',
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `approval_status` varchar(50) DEFAULT 'Pending',
+  `approved_by` bigint(20) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `procurement_requests`
+--
+
+INSERT INTO `procurement_requests` (`id`, `pr_number`, `pr_date`, `justification`, `status`, `created_by`, `updated_by`, `created_at`, `updated_at`, `deleted_at`, `approval_status`, `approved_by`) VALUES
+(1, 'PRF-2026-00001', '2026-06-01', '', 'RFQ Created', 1, NULL, '2026-06-01 11:34:25', '2026-06-02 03:47:50', NULL, 'Pending', NULL),
+(2, 'PRF-2026-00002', '2026-06-02', 'Candy purchase', 'RFQ Created', 1, NULL, '2026-06-02 05:10:13', '2026-06-05 09:54:20', NULL, 'Approved', 343525);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_request_items`
+--
+
+CREATE TABLE `procurement_request_items` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `pr_id` bigint(20) UNSIGNED NOT NULL,
+  `stock_item_id` bigint(20) UNSIGNED NOT NULL,
+  `description` text DEFAULT NULL,
+  `uom` varchar(50) DEFAULT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `mrf_numbers` text DEFAULT NULL,
+  `demand_forecast_numbers` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `procurement_request_items`
+--
+
+INSERT INTO `procurement_request_items` (`id`, `pr_id`, `stock_item_id`, `description`, `uom`, `quantity`, `mrf_numbers`, `demand_forecast_numbers`, `created_at`, `updated_at`) VALUES
+(1, 1, 2, 'swert', 'kg', 259.00, 'MR-2026-00002', '2026-03', '2026-06-01 11:34:25', '2026-06-01 11:34:25'),
+(2, 1, 8, 'Candy', 'Pcs', 11.00, 'MR-2026-00002, MR-2026-00001', '', '2026-06-01 11:34:25', '2026-06-01 11:34:25'),
+(3, 2, 8, 'Candy', 'Pcs', 21.00, 'MR-0001, MR-2026-00001, MR-2026-00002', '', '2026-06-02 05:10:13', '2026-06-02 05:10:13');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfqs`
+--
+
+CREATE TABLE `procurement_rfqs` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_number` varchar(50) NOT NULL,
+  `rfq_date` date NOT NULL,
+  `pr_id` bigint(20) UNSIGNED NOT NULL,
+  `status` varchar(50) DEFAULT 'Draft',
+  `expected_delivery_date` date DEFAULT NULL,
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `approval_status` varchar(50) DEFAULT 'Pending',
+  `approved_by` bigint(20) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `procurement_rfqs`
+--
+
+INSERT INTO `procurement_rfqs` (`id`, `rfq_number`, `rfq_date`, `pr_id`, `status`, `expected_delivery_date`, `created_by`, `updated_by`, `created_at`, `updated_at`, `approval_status`, `approved_by`) VALUES
+(1, 'RFQ-2026-00001', '2026-06-02', 1, 'Evaluated', NULL, 1, NULL, '2026-06-02 03:47:50', '2026-06-02 03:48:44', 'Pending', NULL),
+(2, 'RFQ-2026-00002', '2026-06-02', 2, 'Draft', NULL, 1, NULL, '2026-06-02 05:11:50', '2026-06-02 05:11:50', 'Pending', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfq_evaluations`
+--
+
+CREATE TABLE `procurement_rfq_evaluations` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_id` bigint(20) UNSIGNED NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `criteria_id` bigint(20) UNSIGNED NOT NULL,
+  `points` decimal(5,2) DEFAULT 0.00,
+  `remarks` text DEFAULT NULL,
+  `evaluated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfq_items`
+--
+
+CREATE TABLE `procurement_rfq_items` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_id` bigint(20) UNSIGNED NOT NULL,
+  `stock_item_id` bigint(20) UNSIGNED NOT NULL,
+  `description` text DEFAULT NULL,
+  `uom` varchar(50) DEFAULT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `quoted_price` decimal(15,2) DEFAULT 0.00,
+  `remarks` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `procurement_rfq_items`
+--
+
+INSERT INTO `procurement_rfq_items` (`id`, `rfq_id`, `stock_item_id`, `description`, `uom`, `quantity`, `quoted_price`, `remarks`, `created_at`, `updated_at`) VALUES
+(1, 1, 2, 'swert', 'kg', 259.00, 0.00, NULL, '2026-06-02 03:47:50', '2026-06-02 03:47:50'),
+(2, 1, 8, 'Candy', 'Pcs', 11.00, 0.00, NULL, '2026-06-02 03:47:50', '2026-06-02 03:47:50'),
+(3, 2, 8, 'Candy', 'Pcs', 21.00, 0.00, NULL, '2026-06-02 05:11:50', '2026-06-02 05:11:50');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfq_selections`
+--
+
+CREATE TABLE `procurement_rfq_selections` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_item_id` bigint(20) UNSIGNED NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `quantity` decimal(15,2) NOT NULL,
+  `po_created` tinyint(1) DEFAULT 0,
+  `po_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `selected_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfq_suppliers`
+--
+
+CREATE TABLE `procurement_rfq_suppliers` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_id` bigint(20) UNSIGNED NOT NULL,
+  `supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `status` varchar(50) DEFAULT 'Sent',
+  `expected_delivery_date` date DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `procurement_rfq_supplier_responses`
+--
+
+CREATE TABLE `procurement_rfq_supplier_responses` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_supplier_id` bigint(20) UNSIGNED NOT NULL,
+  `rfq_item_id` bigint(20) UNSIGNED NOT NULL,
+  `quoted_price` decimal(15,2) DEFAULT 0.00,
+  `remarks` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1868,7 +2100,8 @@ INSERT INTO `production_material_requests` (`id`, `mr_number`, `job_order_id`, `
 (1, 'MR-0001', 1, 'Draft', '', 1, NULL, NULL, NULL, '2026-04-08 05:23:01', '2026-04-08 05:23:01', NULL),
 (3, 'MR-2026-00001', NULL, 'Draft', 'Approved from Demand Request DREQ-2026-00001', 1, 1, NULL, NULL, '2026-05-07 10:17:31', '2026-05-07 10:17:31', NULL),
 (11, 'MR-2026-00002', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00002', 1, 1, NULL, NULL, '2026-05-08 10:44:08', '2026-05-08 10:44:08', NULL),
-(12, 'MR-2026-00003', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00001', 1, 1, NULL, NULL, '2026-05-11 09:51:04', '2026-05-11 09:51:04', NULL);
+(12, 'MR-2026-00003', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00001', 1, 1, NULL, NULL, '2026-05-11 09:51:04', '2026-05-11 09:51:04', NULL),
+(13, 'MR-2026-00004', NULL, 'Draft', 'Approved from Forecast Request FCREQ-2026-00004', 1, 343525, NULL, NULL, '2026-05-22 04:46:02', '2026-05-22 04:46:02', NULL);
 
 -- --------------------------------------------------------
 
@@ -1901,7 +2134,8 @@ INSERT INTO `production_material_request_items` (`id`, `mr_id`, `stock_item_id`,
 (3, 3, 2, 'swert', 'kg', 100.00, 0.00, NULL, NULL, 1, '2026-05-07 10:17:31', '2026-05-07 10:17:31'),
 (7, 11, 2, 'swert', 'kg', 1.00, 0.00, NULL, NULL, 1, '2026-05-08 10:44:08', '2026-05-08 10:44:08'),
 (8, 11, 8, 'Candy', 'Pcs', 1.00, 0.00, NULL, NULL, 1, '2026-05-08 10:44:08', '2026-05-08 10:44:08'),
-(9, 12, 7, 'New stock ', 'Pcs', 5000.00, 0.00, NULL, NULL, 1, '2026-05-11 09:51:04', '2026-05-11 09:51:04');
+(9, 12, 7, 'New stock ', 'Pcs', 5000.00, 0.00, NULL, NULL, 1, '2026-05-11 09:51:04', '2026-05-11 09:51:04'),
+(10, 13, 1, 'the way', '45', 1.00, 0.00, NULL, NULL, 1, '2026-05-22 04:46:02', '2026-05-22 04:46:02');
 
 -- --------------------------------------------------------
 
@@ -2249,7 +2483,7 @@ INSERT INTO `stock_balances` (`id`, `item_id`, `warehouse_id`, `location_id`, `l
 (4, 5, 1, NULL, NULL, NULL, NULL, NULL, 11.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-03-21 06:36:52', '2026-03-21 06:36:52'),
 (5, 8, 1, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-03-25 06:10:05', '2026-04-08 03:54:34'),
 (6, 4, 3, NULL, NULL, NULL, NULL, NULL, -25.00, 2.00, NULL, NULL, NULL, NULL, 1, '2026-03-25 06:25:27', '2026-04-09 04:46:04'),
-(7, 1, 3, NULL, NULL, NULL, NULL, NULL, 987.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-06 05:26:59', '2026-04-20 11:36:58'),
+(7, 1, 3, NULL, NULL, NULL, NULL, NULL, 988.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-06 05:26:59', '2026-05-21 09:09:13'),
 (8, 1, 2, NULL, NULL, NULL, NULL, NULL, 99.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-06 07:02:46', '2026-04-09 08:13:06'),
 (9, 5, 3, NULL, NULL, NULL, NULL, NULL, 7.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 09:26:32', '2026-04-07 09:26:32'),
 (10, 7, 3, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 09:26:32', '2026-04-20 11:27:05'),
@@ -2258,7 +2492,7 @@ INSERT INTO `stock_balances` (`id`, `item_id`, `warehouse_id`, `location_id`, `l
 (13, 2, 3, NULL, NULL, NULL, NULL, NULL, 199988.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-07 10:21:36', '2026-04-09 04:46:35'),
 (14, 2, 3, NULL, NULL, NULL, NULL, NULL, 10.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-08 05:25:55', '2026-04-08 05:25:55'),
 (15, 2, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
-(16, 8, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-04-28 06:19:36'),
+(16, 8, 3, NULL, NULL, NULL, NULL, NULL, 2.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 06:19:36', '2026-05-21 09:09:13'),
 (17, 8, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05'),
 (18, 1, 3, NULL, NULL, NULL, NULL, NULL, 1.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-04-28 11:20:05', '2026-04-28 11:20:05'),
 (19, 7, 3, NULL, '111111111111111', NULL, NULL, NULL, 1000.00, 0.00, NULL, NULL, NULL, NULL, 1, '2026-05-11 09:54:46', '2026-05-11 09:54:46');
@@ -2375,7 +2609,9 @@ INSERT INTO `stock_ledger` (`id`, `item_id`, `warehouse_id`, `transaction_type`,
 (19, 2, 1, 'OUT', 1.00, 'DN', 1, '2026-02-02 04:50:51', NULL),
 (20, 1, 1, 'OUT', 1.02, 'DN', 2, '2026-02-02 05:28:07', NULL),
 (21, 2, 1, 'OUT', 2.12, 'DN', 2, '2026-02-02 05:28:07', NULL),
-(22, 3, 1, 'OUT', 5.00, 'DO', 7, '2026-02-20 04:51:22', NULL);
+(22, 3, 1, 'OUT', 5.00, 'DO', 7, '2026-02-20 04:51:22', NULL),
+(23, 4, 3, 'OUT', 50.00, 'DO', 8, '2026-05-26 10:26:20', NULL),
+(24, 4, 3, 'OUT', 50.00, 'DO', 9, '2026-05-26 10:27:16', NULL);
 
 -- --------------------------------------------------------
 
@@ -2476,7 +2712,9 @@ INSERT INTO `stock_transactions` (`id`, `txn_type`, `item_id`, `from_warehouse_i
 (62, 'GRN', 8, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 34, '2026-04-28 11:49:36', 1, NULL, NULL, NULL, 1, '2026-04-28 06:19:36'),
 (63, 'GRN', 8, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-04-28 16:50:05', 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05'),
 (64, 'GRN', 1, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-04-28 16:50:05', 1, NULL, NULL, NULL, 1, '2026-04-28 11:20:05'),
-(65, 'IID', 7, 3, NULL, NULL, NULL, 5000.00, '111111111111111', NULL, '111111111111111', NULL, 'IID', 4, '2026-05-11 15:22:08', NULL, NULL, NULL, NULL, 1, '2026-05-11 09:52:08');
+(65, 'IID', 7, 3, NULL, NULL, NULL, 5000.00, '111111111111111', NULL, '111111111111111', NULL, 'IID', 4, '2026-05-11 15:22:08', NULL, NULL, NULL, NULL, 1, '2026-05-11 09:52:08'),
+(66, 'GRN', 8, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-05-21 14:39:09', 343525, NULL, NULL, NULL, 1, '2026-05-21 09:09:13'),
+(67, 'GRN', 1, NULL, NULL, 3, NULL, 1.00, '', NULL, '', NULL, 'GRN', 35, '2026-05-21 14:39:09', 343525, NULL, NULL, NULL, 1, '2026-05-21 09:09:13');
 
 -- --------------------------------------------------------
 
@@ -2659,7 +2897,7 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `re
 (343525, 'Shivaphiriyan', 'ashivaphiriyan50@gmail.com', NULL, '$2b$10$bg3k9WWqpmjWQhOYDd1uY.9MXtIYjQ8E84eap9Zot.2TcVcShMl1K', NULL, 1, '2026-01-10 06:30:15', '2026-01-10 08:12:58', 'admin', NULL, 1, 1, NULL),
 (343526, 'Sanduni', 'info@viserp.io', NULL, '$2b$10$OZRozHzmBsjqH2qN/2TBp.fzbZtqR/UJTGk/Unv/13ihZueV2140a', NULL, 1, '2026-01-10 06:32:16', '2026-01-10 06:32:16', 'admin', NULL, 1, 1, NULL),
 (343527, 'abilaxshan', 'abilaxshan@gmail.com', NULL, '$2b$10$QLzCB4K5TYecpNQKiv/bPuPnc.9vKOC7il7u4CWWO3xU4x8so4BQG', NULL, 1, '2026-01-12 05:39:41', '2026-01-14 05:31:21', 'manager', NULL, 1, 1, NULL),
-(343529, 'System Admin', 'admin@viserp.io', NULL, '$2b$10$1tGc49NgU2aUIfSXsKGRxOiehnHV4J5qqbZpyqReZOnaPoRjA3znK', NULL, 1, '2026-01-16 08:45:31', '2026-01-16 08:45:31', 'admin', NULL, NULL, NULL, NULL),
+(343529, 'System Admin', 'admin@viserp.io', NULL, '$2b$10$1tGc49NgU2aUIfSXsKGRxOiehnHV4J5qqbZpyqReZOnaPoRjA3znK', NULL, 0, '2026-01-16 08:45:31', '2026-05-23 06:55:47', 'admin', '2026-05-23 12:25:47', NULL, NULL, 343525),
 (343531, 'abilaxshan', 'abi456@gmail.com', NULL, '$2b$10$b/XHE8PDcnv.Tx.TdHCtgOYpQrfKF7Pmwp5DOqsk6YFxEoTylLrLi', NULL, 1, '2026-01-24 04:12:22', '2026-01-24 04:12:22', 'user', NULL, 1, 1, NULL),
 (343532, 'Thusithan', 'thusi@gmail.com', NULL, '$2b$10$qjfTPkMnplSSvYxe7yBGeuYCpJqmxZxRGdVngsQ17zARIkwvzS8lu', NULL, 1, '2026-03-25 06:49:08', '2026-03-25 06:49:08', 'customer', NULL, NULL, NULL, NULL),
 (343533, 'Sagar', 'sagar@gmail.com', NULL, '$2b$10$rqd0m6WX7YqVvJnuwI575Os2fHEY3nvJagd8mqqa/gwGmXDB5FFnG', NULL, 1, '2026-03-25 07:02:18', '2026-03-25 07:02:18', 'supplier', NULL, NULL, NULL, NULL),
@@ -2701,7 +2939,8 @@ INSERT INTO `warehouses` (`id`, `warehouse_code`, `warehouse_name`, `description
 (1, 'WH-0001', '11', 'Ggvhvh', 555.00, 444.00, 444.00, 5.00, 127, 343525, 343525, NULL, NULL, '2026-01-21 08:13:48', '2026-01-21 08:13:48', 1),
 (2, '1333', 'fft', 'tt', 44.00, 55.00, 66.00, 66.00, 55, 343525, 343525, NULL, NULL, '2026-01-21 08:14:33', '2026-01-21 08:14:33', 1),
 (3, '1st', 'Samsung', 'samsung warehouse', 10.00, 100.00, 1000.00, 1.00, 1, 343525, 343525, NULL, NULL, '2026-02-03 10:57:41', '2026-02-03 10:57:41', 1),
-(4, 'WH-002', 'Bamba', 'Bambalapitiya warehouse', 12.00, 1000.00, 1000.00, 10001.00, 1, 1, 1, NULL, NULL, '2026-03-21 05:55:15', '2026-03-21 05:55:15', 1);
+(4, 'WH-002', 'Bamba', 'Bambalapitiya warehouse', 12.00, 1000.00, 1000.00, 10001.00, 1, 1, 1, NULL, NULL, '2026-03-21 05:55:15', '2026-03-21 05:55:15', 1),
+(5, 'VWH-Sandunii', 'Distributor: Sanduniaaa (Virtual)', NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-05-22 06:14:26', '2026-05-22 06:14:26', 1);
 
 --
 -- Indexes for dumped tables
@@ -2812,7 +3051,8 @@ ALTER TABLE `delivery_orders`
   ADD UNIQUE KEY `do_number` (`do_number`),
   ADD KEY `invoice_id` (`invoice_id`),
   ADD KEY `dispatch_note_id` (`dispatch_note_id`),
-  ADD KEY `dispatch_note_id_2` (`dispatch_note_id`);
+  ADD KEY `dispatch_note_id_2` (`dispatch_note_id`),
+  ADD KEY `idx_do_demand_request` (`demand_request_id`);
 
 --
 -- Indexes for table `delivery_order_items_detail`
@@ -2945,7 +3185,8 @@ ALTER TABLE `invoice`
   ADD KEY `do_id` (`do_id`),
   ADD KEY `dispatch_note_id` (`dispatch_note_id`),
   ADD KEY `do_id_2` (`do_id`),
-  ADD KEY `dispatch_note_id_2` (`dispatch_note_id`);
+  ADD KEY `dispatch_note_id_2` (`dispatch_note_id`),
+  ADD KEY `idx_invoice_demand_request` (`demand_request_id`);
 
 --
 -- Indexes for table `invoice_applied_taxes`
@@ -2997,6 +3238,72 @@ ALTER TABLE `password_resets`
 --
 ALTER TABLE `plants`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `procurement_evaluation_criteria`
+--
+ALTER TABLE `procurement_evaluation_criteria`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `procurement_requests`
+--
+ALTER TABLE `procurement_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `pr_number` (`pr_number`);
+
+--
+-- Indexes for table `procurement_request_items`
+--
+ALTER TABLE `procurement_request_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `pr_id` (`pr_id`);
+
+--
+-- Indexes for table `procurement_rfqs`
+--
+ALTER TABLE `procurement_rfqs`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `rfq_number` (`rfq_number`),
+  ADD KEY `pr_id` (`pr_id`);
+
+--
+-- Indexes for table `procurement_rfq_evaluations`
+--
+ALTER TABLE `procurement_rfq_evaluations`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `rfq_id` (`rfq_id`),
+  ADD KEY `criteria_id` (`criteria_id`);
+
+--
+-- Indexes for table `procurement_rfq_items`
+--
+ALTER TABLE `procurement_rfq_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `rfq_id` (`rfq_id`);
+
+--
+-- Indexes for table `procurement_rfq_selections`
+--
+ALTER TABLE `procurement_rfq_selections`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `rfq_id` (`rfq_id`),
+  ADD KEY `rfq_item_id` (`rfq_item_id`);
+
+--
+-- Indexes for table `procurement_rfq_suppliers`
+--
+ALTER TABLE `procurement_rfq_suppliers`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `rfq_id` (`rfq_id`);
+
+--
+-- Indexes for table `procurement_rfq_supplier_responses`
+--
+ALTER TABLE `procurement_rfq_supplier_responses`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `rfq_supplier_id` (`rfq_supplier_id`),
+  ADD KEY `rfq_item_id` (`rfq_item_id`);
 
 --
 -- Indexes for table `production_fgrns`
@@ -3255,7 +3562,7 @@ ALTER TABLE `crm_request_items`
 -- AUTO_INCREMENT for table `customers`
 --
 ALTER TABLE `customers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `customer_credit_limit_logs`
@@ -3273,31 +3580,31 @@ ALTER TABLE `customer_payment_updates`
 -- AUTO_INCREMENT for table `dd_distributions`
 --
 ALTER TABLE `dd_distributions`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `dd_requests`
 --
 ALTER TABLE `dd_requests`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `dd_request_items`
 --
 ALTER TABLE `dd_request_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `delivery_orders`
 --
 ALTER TABLE `delivery_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `delivery_order_items_detail`
 --
 ALTER TABLE `delivery_order_items_detail`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT for table `demand_forecasts`
@@ -3351,13 +3658,13 @@ ALTER TABLE `fleets`
 -- AUTO_INCREMENT for table `forecast_requests`
 --
 ALTER TABLE `forecast_requests`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `forecast_request_items`
 --
 ALTER TABLE `forecast_request_items`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `grn_header`
@@ -3399,7 +3706,7 @@ ALTER TABLE `inventory_issue_items`
 -- AUTO_INCREMENT for table `invoice`
 --
 ALTER TABLE `invoice`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=39;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `invoice_applied_taxes`
@@ -3411,7 +3718,7 @@ ALTER TABLE `invoice_applied_taxes`
 -- AUTO_INCREMENT for table `invoice_items`
 --
 ALTER TABLE `invoice_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=173;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=177;
 
 --
 -- AUTO_INCREMENT for table `locations`
@@ -3442,6 +3749,60 @@ ALTER TABLE `password_resets`
 --
 ALTER TABLE `plants`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `procurement_evaluation_criteria`
+--
+ALTER TABLE `procurement_evaluation_criteria`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `procurement_requests`
+--
+ALTER TABLE `procurement_requests`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `procurement_request_items`
+--
+ALTER TABLE `procurement_request_items`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfqs`
+--
+ALTER TABLE `procurement_rfqs`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfq_evaluations`
+--
+ALTER TABLE `procurement_rfq_evaluations`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfq_items`
+--
+ALTER TABLE `procurement_rfq_items`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfq_selections`
+--
+ALTER TABLE `procurement_rfq_selections`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfq_suppliers`
+--
+ALTER TABLE `procurement_rfq_suppliers`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `procurement_rfq_supplier_responses`
+--
+ALTER TABLE `procurement_rfq_supplier_responses`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `production_fgrns`
@@ -3477,13 +3838,13 @@ ALTER TABLE `production_job_orders`
 -- AUTO_INCREMENT for table `production_material_requests`
 --
 ALTER TABLE `production_material_requests`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `production_material_request_items`
 --
 ALTER TABLE `production_material_request_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `sections`
@@ -3561,13 +3922,13 @@ ALTER TABLE `stock_items`
 -- AUTO_INCREMENT for table `stock_ledger`
 --
 ALTER TABLE `stock_ledger`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
 -- AUTO_INCREMENT for table `stock_transactions`
 --
 ALTER TABLE `stock_transactions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=66;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=68;
 
 --
 -- AUTO_INCREMENT for table `stock_transfers`
@@ -3603,7 +3964,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `warehouses`
 --
 ALTER TABLE `warehouses`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- Constraints for dumped tables
@@ -3688,6 +4049,51 @@ ALTER TABLE `invoice_items`
 --
 ALTER TABLE `material_return_items`
   ADD CONSTRAINT `material_return_items_ibfk_1` FOREIGN KEY (`return_id`) REFERENCES `material_returns` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_request_items`
+--
+ALTER TABLE `procurement_request_items`
+  ADD CONSTRAINT `procurement_request_items_ibfk_1` FOREIGN KEY (`pr_id`) REFERENCES `procurement_requests` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfqs`
+--
+ALTER TABLE `procurement_rfqs`
+  ADD CONSTRAINT `procurement_rfqs_ibfk_1` FOREIGN KEY (`pr_id`) REFERENCES `procurement_requests` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfq_evaluations`
+--
+ALTER TABLE `procurement_rfq_evaluations`
+  ADD CONSTRAINT `procurement_rfq_evaluations_ibfk_1` FOREIGN KEY (`rfq_id`) REFERENCES `procurement_rfqs` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `procurement_rfq_evaluations_ibfk_2` FOREIGN KEY (`criteria_id`) REFERENCES `procurement_evaluation_criteria` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfq_items`
+--
+ALTER TABLE `procurement_rfq_items`
+  ADD CONSTRAINT `procurement_rfq_items_ibfk_1` FOREIGN KEY (`rfq_id`) REFERENCES `procurement_rfqs` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfq_selections`
+--
+ALTER TABLE `procurement_rfq_selections`
+  ADD CONSTRAINT `procurement_rfq_selections_ibfk_1` FOREIGN KEY (`rfq_id`) REFERENCES `procurement_rfqs` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `procurement_rfq_selections_ibfk_2` FOREIGN KEY (`rfq_item_id`) REFERENCES `procurement_rfq_items` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfq_suppliers`
+--
+ALTER TABLE `procurement_rfq_suppliers`
+  ADD CONSTRAINT `procurement_rfq_suppliers_ibfk_1` FOREIGN KEY (`rfq_id`) REFERENCES `procurement_rfqs` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `procurement_rfq_supplier_responses`
+--
+ALTER TABLE `procurement_rfq_supplier_responses`
+  ADD CONSTRAINT `procurement_rfq_supplier_responses_ibfk_1` FOREIGN KEY (`rfq_supplier_id`) REFERENCES `procurement_rfq_suppliers` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `procurement_rfq_supplier_responses_ibfk_2` FOREIGN KEY (`rfq_item_id`) REFERENCES `procurement_rfq_items` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `production_fgrns`
