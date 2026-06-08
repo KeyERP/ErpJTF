@@ -60,14 +60,611 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         if (!data) return null;
         const doc = new jsPDF('p', 'mm', 'a4');
 
-        // Use the modern "Janatha Style" format for all documents
+        // Use the modern "Janatha Style" format for all documents except Balance Orders
         // isDark is ignored for PDF generation to ensure print-friendly output
-        await generateModernFormat(doc, data, false);
+        if (docType === 'Balance Order') {
+            await generateBalanceOrderFormat(doc, data);
+        } else if (docType === 'Delivery Order') {
+            await generateDeliveryOrderFormat(doc, data);
+        } else {
+            await generateModernFormat(doc, data, false);
+        }
 
         if (shouldSave) {
             doc.save(`${docType}_${docId}.pdf`);
         }
         return doc;
+    };
+
+    const qtyToWords = (num: number): string => {
+        const single = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+        const double = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+        const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+        
+        const n = Math.floor(Math.abs(num));
+        if (n === 0) return "zero";
+        if (n < 10) return single[n];
+        if (n < 20) return double[n - 10];
+        if (n < 100) {
+            return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? "-" + single[n % 10] : "");
+        }
+        return String(n); // fallback
+    };
+
+    const generateBalanceOrderFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const startX = 30; // Center the card
+        const startY = 20;
+        const cardWidth = 150;
+        const cardHeight = 250;
+
+        // Draw dotted line utility
+        const drawDottedLine = (doc: jsPDF, x1: number, y1: number, x2: number) => {
+            doc.saveGraphicsState();
+            try {
+                doc.setLineDashPattern([1, 1], 0);
+                doc.setLineWidth(0.2);
+                doc.line(x1, y1, x2, y1);
+            } catch (e) {
+                doc.setLineWidth(0.1);
+                doc.line(x1, y1, x2, y1);
+            }
+            doc.restoreGraphicsState();
+        };
+
+        // 1. Draw outer boundary box
+        // Define Invoice blue theme colors
+        const primaryBlue = [29, 78, 216]; // Invoice blue
+        // Draw outer boundary box
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(startX, startY, cardWidth, cardHeight);
+
+        // Title "Balance Order"
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(18);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Balance Order", startX + cardWidth / 2, startY - 6, { align: 'center' });
+
+        // Header inside card - use invoice logo
+        try {
+            const logoUrl = '/IT_logo.png';
+            const img = new Image();
+            img.src = logoUrl;
+            await new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+            });
+            if (img.complete && img.naturalWidth > 0) {
+                doc.addImage(img, 'PNG', startX + 10, startY + 5, 12, 12);
+            }
+        } catch (e) { }
+        // Company title
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("VIS ERP SYSTEM", startX + 25, startY + 13);
+
+        // Location Box on the right
+        const locX = startX + cardWidth - 30;
+        const locY = startY;
+        doc.rect(locX, locY, 30, 13);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Location", locX + 15, locY + 4, { align: 'center' });
+        doc.line(locX, locY + 6, locX + 30, locY + 6);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text(String(data.warehouse_code || '14'), locX + 15, locY + 11, { align: 'center' });
+
+        // Date in the middle right
+        const boDate = data.bo_date ? new Date(data.bo_date) : new Date();
+        const dateStr = `${String(boDate.getDate()).padStart(2, '0')}.${String(boDate.getMonth() + 1).padStart(2, '0')}.${String(boDate.getFullYear()).slice(-2)}`;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(30, 41, 59);
+        doc.text("Date:", locX - 25, startY + 11);
+        doc.setFont("helvetica", "normal");
+        doc.text(dateStr, locX - 15, startY + 11);
+        drawDottedLine(doc, locX - 16, startY + 12, locX - 3);
+
+        // Horizontal line under header
+        doc.line(startX, startY + 17, startX + cardWidth, startY + 17);
+
+        // 4. M/s (Customer name) Row
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text("M/s:", startX + 5, startY + 23);
+        doc.setFont("helvetica", "normal");
+        doc.text(String(data.customer_name || 'N/A'), startX + 15, startY + 23);
+        drawDottedLine(doc, startX + 14, startY + 24, startX + cardWidth - 5);
+
+        // Horizontal line under Customer Row
+        doc.line(startX, startY + 28, startX + cardWidth, startY + 28);
+
+        // 5. B.No and O/No Row
+        doc.setFont("helvetica", "bold");
+        doc.text("B.No.", startX + 5, startY + 34);
+        doc.setFont("helvetica", "normal");
+        doc.text(String(data.invoice_number || 'N/A'), startX + 16, startY + 34);
+        drawDottedLine(doc, startX + 15, startY + 35, startX + 70);
+
+        doc.setFont("helvetica", "bold");
+        doc.text("O/No.", startX + 75, startY + 34);
+        doc.setFont("helvetica", "normal");
+        doc.text(String(data.bo_number || 'N/A'), startX + 86, startY + 34);
+        drawDottedLine(doc, startX + 85, startY + 35, startX + cardWidth - 5);
+
+        // Horizontal line under B.No & O/No
+        doc.line(startX, startY + 39, startX + cardWidth, startY + 39);
+
+        // 6. Grid Table
+        // Column Boundaries
+        const colNoWidth = 12;
+        const colQtyWidth = 33;
+        const colDescWidth = cardWidth - colNoWidth - colQtyWidth;
+
+        const col1X = startX;
+        const col2X = startX + colNoWidth;
+        const col3X = startX + colNoWidth + colDescWidth;
+
+        // Draw Table Header
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.text("No.", col1X + colNoWidth / 2, startY + 43.5, { align: 'center' });
+        doc.text("Description", col2X + colDescWidth / 2, startY + 43.5, { align: 'center' });
+        doc.text("Qty.", col3X + colQtyWidth / 2, startY + 43.5, { align: 'center' });
+
+        // Line under table header
+        doc.line(startX, startY + 45, startX + cardWidth, startY + 45);
+
+        // Draw vertical columns lines
+        // We draw them down to the table bottom (startY + 155)
+        const tableBottomY = startY + 155;
+        doc.line(col2X, startY + 39, col2X, tableBottomY);
+        doc.line(col3X, startY + 39, col3X, tableBottomY);
+
+        // Draw Watermark inside description table
+        doc.saveGraphicsState();
+        try {
+            doc.setGState(new (doc as any).GState({ opacity: 0.04 }));
+            doc.setFontSize(75);
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(30, 41, 59);
+            doc.text("VIS", col2X + colDescWidth / 2, startY + 100, { align: 'center', angle: 25 });
+        } catch (e) {}
+        doc.restoreGraphicsState();
+
+        // Table Rows (height 7.5mm each, total 15 rows)
+        const rowHeight = 7.5;
+        const numRows = 15;
+        for (let i = 1; i <= numRows; i++) {
+            const currentLineY = startY + 45 + (i * rowHeight);
+            doc.line(startX, currentLineY, startX + cardWidth, currentLineY);
+        }
+
+        // Draw items
+        let currentRowIdx = 0;
+        const items = data.items || [];
+        items.forEach((item: any, idx: number) => {
+            if (currentRowIdx >= numRows - 2) return; // avoid table overflow
+
+            const y1 = startY + 45 + (currentRowIdx * rowHeight) + 5.5;
+            const y2 = y1 + rowHeight;
+            const y3 = y2 + rowHeight;
+
+            // Row 1: Item Index and Description (Word representation of quantity)
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9);
+            doc.text(String(idx + 1).padStart(2, '0'), col1X + colNoWidth / 2, y1, { align: 'center' });
+
+            const qtyWord = qtyToWords(item.quantity);
+            doc.setFont("helvetica", "normal");
+            doc.text(`(${qtyWord}) ${item.item_name || item.item_id}`, col2X + 3, y1);
+
+            // Row 2: Qty display details e.g. 03 x 38000
+            const formattedQty = String(Math.round(item.quantity)).padStart(2, '0');
+            const formattedPrice = Number(item.price || 0).toFixed(2);
+            doc.setFont("helvetica", "normal");
+            doc.text(`${formattedQty} x ${formattedPrice}`, col3X + colQtyWidth - 3, y2, { align: 'right' });
+            if (item.uom) {
+                doc.setFontSize(8.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text(`UOM: ${item.uom}`, col2X + 6, y2);
+                doc.setTextColor(30, 41, 59);
+                doc.setFontSize(9);
+            }
+
+            // Row 3: Total display details e.g. SR= 114000/=
+            const formattedTotal = Number(item.total || 0).toFixed(2);
+            doc.setFont("helvetica", "bold");
+            doc.text(`SR= ${formattedTotal}/=`, col3X + colQtyWidth - 3, y3, { align: 'right' });
+
+            currentRowIdx += 3;
+        });
+
+        // Draw retro diagonal line for remaining empty space
+        if (currentRowIdx < numRows) {
+            const startSlashY = startY + 45 + (currentRowIdx * rowHeight) + 3;
+            const endSlashY = tableBottomY - 3;
+            
+        }
+
+        // 7. Reason Row
+        const reasonY = tableBottomY + 6;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.text("Reason:", startX + 5, reasonY);
+        doc.setFont("helvetica", "normal");
+        doc.text('', startX + 21, reasonY);
+        drawDottedLine(doc, startX + 20, reasonY + 1, startX + cardWidth - 5);
+
+        // Horizontal line under Reason
+        doc.line(startX, tableBottomY + 12, startX + cardWidth, tableBottomY + 12);
+
+        // 8. Order Valid 10 Days Bar
+        const barY = tableBottomY + 12;
+        doc.setFillColor(30, 41, 59);
+        doc.rect(startX, barY, cardWidth, 7, 'F');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text("Order Valid 10 Days", startX + cardWidth / 2, barY + 4.8, { align: 'center' });
+
+        // 9. Signatures Row
+        const sigLineY = barY + 23;
+        const sigTextY = sigLineY + 4;
+        doc.setTextColor(30, 41, 59);
+
+        // Issued By
+        drawDottedLine(doc, startX + 5, sigLineY, startX + 45);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text("Issued by", startX + 25, sigTextY, { align: 'center' });
+
+        // Approved By
+        drawDottedLine(doc, startX + 55, sigLineY, startX + 95);
+        doc.text("Approved by", startX + 75, sigTextY, { align: 'center' });
+
+        // Received By Box
+        doc.text("Received by", startX + 125, sigLineY - 9, { align: 'center' });
+        const recBoxX = startX + 105;
+        const recBoxY = sigLineY - 7;
+        doc.rect(recBoxX, recBoxY, 40, 10);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(`No. ${String(data.id || 'N/A').padStart(4, '0')}`, recBoxX + 20, recBoxY + 6.8, { align: 'center' });
+
+        // 10. Office use only section
+        // separator double lines
+        const sepY = sigTextY + 5;
+        doc.setLineWidth(0.4);
+        
+
+        // Badge: Office Use Only
+        doc.setFillColor(30, 41, 59);
+        const badgeY = sepY + 3;
+        doc.rect(startX + 5, badgeY, 25, 4.5, 'F');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        doc.setTextColor(255, 255, 255);
+        doc.text("Office use only :", startX + 17.5, badgeY + 3.2, { align: 'center' });
+
+        // Date in office use
+        doc.setTextColor(30, 41, 59);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text("Date :", startX + cardWidth - 45, badgeY + 3.5);
+        drawDottedLine(doc, startX + cardWidth - 35, badgeY + 4, startX + cardWidth - 5);
+
+        // Credit Note No or Second D.O No
+        const officeDetailsY = badgeY + 10;
+        doc.text("Credit Note No:", startX + 5, officeDetailsY);
+        doc.rect(startX + 30, officeDetailsY - 3.5, 22, 5);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(String(data.credit_note_no || ''), startX + 41, officeDetailsY, { align: 'center' });
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text("or Second D.O.No:", startX + 56, officeDetailsY);
+        doc.rect(startX + 88, officeDetailsY - 3.5, 22, 5);
+
+        // Bottom signatures
+        const bottomSigLineY = officeDetailsY + 11;
+        const bottomSigTextY = bottomSigLineY + 3.5;
+
+        drawDottedLine(doc, startX + 5, bottomSigLineY, startX + 45);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.text("Prepared by", startX + 25, bottomSigTextY, { align: 'center' });
+
+        drawDottedLine(doc, startX + 55, bottomSigLineY, startX + 95);
+        doc.text("Checked by", startX + 75, bottomSigTextY, { align: 'center' });
+
+        drawDottedLine(doc, startX + 105, bottomSigLineY, startX + 145);
+        doc.text("Approved by", startX + 125, bottomSigTextY, { align: 'center' });
+    };
+
+    const generateDeliveryOrderFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();  // 210mm
+        const primaryBlue = [29, 78, 216];
+        const headerLightBlue = [219, 234, 254];
+        const marginL = 10;
+        const marginR = 10;
+        const contentW = pageWidth - marginL - marginR;
+
+        // ── HEADER ────────────────────────────────────────────────────────────
+        // Logo
+        try {
+            const img = new Image();
+            img.src = '/IT_logo.png';
+            await new Promise(r => { img.onload = r; img.onerror = r; });
+            if (img.complete && img.naturalWidth > 0) {
+                doc.addImage(img, 'PNG', marginL, 8, 18, 18);
+            }
+        } catch (_) {}
+
+        // Company name & subtitle
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('VIS ERP SYSTEM', marginL + 22, 15);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(80, 80, 80);
+        doc.text('ENTERPRISE RESOURCE PLANNING SYSTEM', marginL + 22, 20);
+        doc.text('Pallegodawatta Industrial Village, Meegama Road, Mathugama, Sri Lanka', marginL + 22, 24.5);
+        doc.text('Tel: +94-773732310   E-mail: sales@vis-erp.lk   VAT NO: 174022291-7000', marginL + 22, 29);
+
+        // "DELIVERY ORDER" badge top-right
+        const badgeW = 42;
+        const badgeH = 10;
+        const badgeX = pageWidth - marginR - badgeW;
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.roundedRect(badgeX, 8, badgeW, badgeH, 2, 2, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(255, 255, 255);
+        doc.text('DELIVERY ORDER', badgeX + badgeW / 2, 14.5, { align: 'center' });
+
+        // Thin blue separator under header
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.5);
+        doc.line(marginL, 33, pageWidth - marginR, 33);
+
+        // ── CARD BODY ─────────────────────────────────────────────────────────
+        const cardX = marginL;
+        const cardY = 36;
+        const cardW = contentW;
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+
+        // ── ROW 1: M/S ────────────────────────────────────────────────────────
+        const row1H = 9;
+        doc.rect(cardX, cardY, cardW, row1H);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('M/S.', cardX + 3, cardY + 6);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.customer_name || ''), cardX + 14, cardY + 6);
+
+        // ── ROW 2: Invoice Date | Invoice No | D.O. No | Location ────────────
+        const row2Y = cardY + row1H;
+        const row2H = 8;
+        doc.rect(cardX, row2Y, cardW, row2H);
+
+        // Column positions (proportional)
+        const col2aW = 45, col2bW = 50, col2cW = 45;
+        const col2bX = cardX + col2aW;
+        const col2cX = col2bX + col2bW;
+        const col2dX = col2cX + col2cW;
+
+        doc.line(col2bX, row2Y, col2bX, row2Y + row2H);
+        doc.line(col2cX, row2Y, col2cX, row2Y + row2H);
+        doc.line(col2dX, row2Y, col2dX, row2Y + row2H);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Invoice Date :', cardX + 2, row2Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        const invDate = data.do_date ? new Date(data.do_date).toLocaleDateString('en-GB') : '';
+        doc.text(invDate, cardX + 26, row2Y + 5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Invoice No. :', col2bX + 2, row2Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.invoice_number || ''), col2bX + 25, row2Y + 5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('D.O. No. :', col2cX + 2, row2Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.do_number || ''), col2cX + 20, row2Y + 5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Location :', col2dX + 2, row2Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.warehouse_code || data.warehouse_id || ''), col2dX + 20, row2Y + 5);
+
+        // ── TABLE HEADER ROW ──────────────────────────────────────────────────
+        const tblHeaderY = row2Y + row2H;
+        const tblHeaderH = 10;
+
+        // Column widths
+        const cStockW = 18, cDescW = 72, cUMW = 14, cOrderedW = 19, cIssuedW = 19, cBalanceW = 19;
+        // Ensure total = cardW (190)
+        const cStockX = cardX;
+        const cDescX  = cStockX + cStockW;
+        const cUMX    = cDescX  + cDescW;
+        const cOrdX   = cUMX    + cUMW;
+        const cIssX   = cOrdX   + cOrderedW;
+        const cBalX   = cIssX   + cIssuedW;
+
+        // Header fill
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(cardX, tblHeaderY, cardW, tblHeaderH, 'F');
+
+        // Vertical dividers in header
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(0.2);
+        [cDescX, cUMX, cOrdX, cIssX, cBalX].forEach(x => {
+            doc.line(x, tblHeaderY, x, tblHeaderY + tblHeaderH);
+        });
+
+        // Header text
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(255, 255, 255);
+        const hMid = tblHeaderY + tblHeaderH / 2 + 1.5;
+        doc.text('Stock\nNo.', cStockX + cStockW / 2, tblHeaderY + 3.5, { align: 'center' });
+        doc.text('Description', cDescX + cDescW / 2, hMid, { align: 'center' });
+        doc.text('U/M', cUMX + cUMW / 2, hMid, { align: 'center' });
+        doc.text('Ordered\nQty.', cOrdX + cOrderedW / 2, tblHeaderY + 3.5, { align: 'center' });
+        doc.text('Issued\nQty.', cIssX + cIssuedW / 2, tblHeaderY + 3.5, { align: 'center' });
+        doc.text('Balance\nQty.', cBalX + cBalanceW / 2, tblHeaderY + 3.5, { align: 'center' });
+
+        // ── TABLE BODY ────────────────────────────────────────────────────────
+        const numRows = 15;
+        const rowH = 7;
+        const tblBodyY = tblHeaderY + tblHeaderH;
+
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.15);
+
+        // Outer rect for whole body
+        doc.rect(cardX, tblBodyY, cardW, numRows * rowH);
+
+        // Vertical column lines through body
+        [cDescX, cUMX, cOrdX, cIssX, cBalX].forEach(x => {
+            doc.line(x, tblBodyY, x, tblBodyY + numRows * rowH);
+        });
+
+        // Watermark
+        doc.saveGraphicsState();
+        try {
+            doc.setGState(new (doc as any).GState({ opacity: 0.04 }));
+            doc.setFontSize(60);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('VIS', cardX + cardW / 2, tblBodyY + (numRows * rowH) / 2, { align: 'center', angle: 20 });
+        } catch (_) {}
+        doc.restoreGraphicsState();
+
+        // Row horizontal lines
+        for (let i = 1; i <= numRows; i++) {
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.1);
+            doc.line(cardX, tblBodyY + i * rowH, cardX + cardW, tblBodyY + i * rowH);
+        }
+
+        // Items
+        const items = data.items || [];
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(30, 41, 59);
+        items.slice(0, numRows).forEach((item: any, idx: number) => {
+            const ry = tblBodyY + idx * rowH + rowH - 2;
+            const orderedQty = Number(item.ordered_qty || item.quantity || 0);
+            const issuedQty  = Number(item.issued_qty  || item.quantity || 0);
+            const balanceQty = Math.max(0, orderedQty - issuedQty);
+
+            doc.text(String(item.stock_number || ''), cStockX + cStockW / 2, ry, { align: 'center' });
+            const descLines = doc.splitTextToSize(String(item.item_name || item.item_id || ''), cDescW - 4);
+            doc.text(descLines[0], cDescX + 2, ry);
+            doc.text(String(item.uom || ''), cUMX + cUMW / 2, ry, { align: 'center' });
+            doc.text(String(orderedQty), cOrdX + cOrderedW - 2, ry, { align: 'right' });
+            doc.text(String(issuedQty),  cIssX + cIssuedW - 2,  ry, { align: 'right' });
+            doc.text(String(balanceQty), cBalX + cBalanceW - 2, ry, { align: 'right' });
+        });
+
+        // ── FOOTER ROW 1: ORDER VALID | Bo.No | Vehicle ───────────────────────
+        const foot1Y = tblBodyY + numRows * rowH;
+        const foot1H = 8;
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(cardX, foot1Y, cardW, foot1H);
+
+        // "ORDER VALID 10 DAYS" badge
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(cardX, foot1Y, 42, foot1H, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(255, 255, 255);
+        doc.text('ORDER VALID 10 DAYS', cardX + 21, foot1Y + 5, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Bo. No. :', cardX + 47, foot1Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.bo_number || ''), cardX + 65, foot1Y + 5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Vehicle No. :', cardX + 115, foot1Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.vehicle_number || ''), cardX + 138, foot1Y + 5);
+
+        // ── FOOTER ROW 2: Signatures ──────────────────────────────────────────
+        const foot2Y = foot1Y + foot1H;
+        const foot2H = 16;
+
+        const sigLabels = ['Prepared by', 'Approved by', 'Issued by', 'Received by'];
+        const sigCount = sigLabels.length;
+        const sigSlotW = cardW / (sigCount + 1); // +1 for User ID / Time slot
+        const sigLineY = foot2Y + 8;
+        const sigTextY = sigLineY + 4;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+
+        sigLabels.forEach((label, i) => {
+            const slotStartX = cardX + i * sigSlotW;
+            doc.line(slotStartX + 4, sigLineY, slotStartX + sigSlotW - 4, sigLineY);
+            doc.text(label, slotStartX + sigSlotW / 2, sigTextY, { align: 'center' });
+        });
+
+        // User ID & Time slot
+        const lastSlotX = cardX + sigCount * sigSlotW;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.text('User ID :', lastSlotX + 2, foot2Y + 5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.created_by || ''), lastSlotX + 16, foot2Y + 5);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text('Time :', lastSlotX + 2, foot2Y + 11);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+        doc.text(new Date().toLocaleTimeString(), lastSlotX + 14, foot2Y + 11);
+
+        // Bottom blue bar
+        const bottomBarY = foot2Y + foot2H;
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(cardX, bottomBarY, cardW, 6, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(255, 255, 255);
+        doc.text('+94-773732310   |   sales@vis-erp.lk   |   vis-erp.lk', cardX + cardW / 2, bottomBarY + 4, { align: 'center' });
     };
 
     const generateModernFormat = async (doc: jsPDF, data: any, isDark: boolean) => {

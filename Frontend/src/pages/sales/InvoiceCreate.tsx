@@ -435,6 +435,33 @@ const InvoiceCreate: React.FC = () => {
             doc.text(`Date of Delivery : ${formData.date_of_delivery}`, 110, startY + 5);
         }
 
+        // --- LEFT SIDE TOTALS SUMMARY ---
+        let summaryY = startY + 20;
+        doc.setFontSize(9);
+        doc.setTextColor(0, 0, 0);
+        // Subtotal
+        doc.text(`Subtotal : Rs. ${subTotal.toFixed(2)}`, 14, summaryY);
+        summaryY += 5;
+        // Discount if any
+        if (globalDiscount > 0) {
+            doc.text(`Discount : - Rs. ${globalDiscount.toFixed(2)}`, 14, summaryY);
+            summaryY += 5;
+        }
+        // VAT if applicable
+        if (formData.include_vat) {
+            doc.text(`VAT (18%) : Rs. ${vatAmount.toFixed(2)}`, 14, summaryY);
+            summaryY += 5;
+        }
+        // Applied custom taxes
+        appliedTaxes.forEach((tax: any) => {
+            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
+            doc.text(`${tax.tax_name} (${tax.tax_rate}%): Rs. ${amt.toFixed(2)}`, 14, summaryY);
+            summaryY += 5;
+        });
+
+        // Grand Total bar (styled) - left side bar, value on right
+        // Grand Total bar removed – handled later below the items table.
+
         // --- ITEMS TABLE with footer totals ---
         const tableColumn = ["#", "Description of Goods", "U/M", "Order Qty", "Unit Rate (Rs.)", "Item Dis.%", "Amount (Rs.)"];
         const tableRows = items.filter(i => i.item_id).map((item, index) => [
@@ -464,13 +491,14 @@ const InvoiceCreate: React.FC = () => {
         tableFootRows.push(['', '', '', '', '', 'Grand Total (Rs.) :', grandTotal.toFixed(2)]);
         const grandTotalRowIndex = tableFootRows.length - 1;
 
-        autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
-            foot: tableFootRows,
-            showFoot: 'lastPage',
-            startY: startY + (formData.invoice_type === 'Tax Invoice' ? 22 : 17),
-            theme: 'grid',
+            autoTable(doc, {
+                head: [tableColumn],
+                body: tableRows,
+                foot: tableFootRows,
+                showFoot: 'lastPage',
+                startY: summaryY + 6,
+                startX: pageWidth / 2 + 10,
+                theme: 'grid',
             styles: { fontSize: 8, cellPadding: 2 },
             headStyles: { fillColor: [218, 165, 32], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8 },
             footStyles: { fillColor: [248, 250, 255], textColor: [40, 40, 40], fontStyle: 'normal', fontSize: 8 },
@@ -495,7 +523,7 @@ const InvoiceCreate: React.FC = () => {
                         data.cell.styles.textColor  = [255, 255, 255];
                     }
 
-                    // Grand Total row: blue background, white bold text
+                    // Grand Total moved to right side: blue background, white bold text
                     if (isGrandTotalRow && !isEmptyCol) {
                         data.cell.styles.fillColor  = [29, 78, 216];
                         data.cell.styles.textColor  = [255, 255, 255];
@@ -507,8 +535,19 @@ const InvoiceCreate: React.FC = () => {
             }
         });
 
-        const finalY = (doc as any).lastAutoTable.finalY || (startY + 40);
+        const finalY = (doc as any).lastAutoTable?.finalY || (startY + 40);
         let currentY = finalY + 6;
+
+        // Grand Total (Rs.) right-aligned below items table
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Grand Total : Rs. ${grandTotal.toFixed(2)}`, pageWidth - 14, currentY, { align: 'right' });
+        currentY += 6;
+
+        // Grand Total displayed in table footer
+        currentY += 6;
+        currentY += 6;
 
         // --- AMOUNT IN WORDS ---
         doc.setFontSize(8);
