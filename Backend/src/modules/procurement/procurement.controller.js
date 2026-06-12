@@ -173,6 +173,55 @@ class ProcurementController {
         }
     }
 
+    static async getSuppliers(req, res) {
+        try {
+            const [suppliers] = await db.query(
+                "SELECT id, supplier_code, supplier_name, supplier_email FROM suppliers WHERE deleted_at IS NULL AND is_active = 1 ORDER BY supplier_name ASC"
+            );
+            res.json({ success: true, data: suppliers });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    static async addSupplierToRFQ(req, res) {
+        try {
+            const { id } = req.params; // rfq_id
+            const { supplier_id } = req.body;
+
+            if (!supplier_id) {
+                return res.status(400).json({ success: false, message: 'Supplier ID is required' });
+            }
+
+            // Check if already linked
+            const [existing] = await db.query(
+                'SELECT id FROM procurement_rfq_suppliers WHERE rfq_id = ? AND supplier_id = ?',
+                [id, supplier_id]
+            );
+            if (existing.length > 0) {
+                return res.status(409).json({ success: false, message: 'Supplier is already linked to this RFQ' });
+            }
+
+            await db.query(
+                "INSERT INTO procurement_rfq_suppliers (rfq_id, supplier_id, status) VALUES (?, ?, 'Sent')",
+                [id, supplier_id]
+            );
+            res.json({ success: true, message: 'Supplier added to RFQ successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    static async removeSupplierFromRFQ(req, res) {
+        try {
+            const { id, supplier_id } = req.params; // rfq_id, supplier_id (rfq_supplier row id)
+            await db.query('DELETE FROM procurement_rfq_suppliers WHERE id = ? AND rfq_id = ?', [supplier_id, id]);
+            res.json({ success: true, message: 'Supplier removed from RFQ' });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
     static async getRFQs(req, res) {
         try {
             const query = `

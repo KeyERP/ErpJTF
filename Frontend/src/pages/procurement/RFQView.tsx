@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Printer, CheckCircle, XCircle, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, Mail, Printer, CheckCircle, XCircle, ShoppingCart, Plus, Trash2, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -54,6 +54,13 @@ interface Criteria {
   max_points: number;
 }
 
+interface AvailableSupplier {
+  id: number;
+  supplier_code: string;
+  supplier_name: string;
+  supplier_email: string;
+}
+
 const RFQView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -62,7 +69,11 @@ const RFQView: React.FC = () => {
   
   const [rfq, setRfq] = useState<RFQDetail | null>(null);
   const [criteria, setCriteria] = useState<Criteria[]>([]);
+  const [allSuppliers, setAllSuppliers] = useState<AvailableSupplier[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAddSupplier, setShowAddSupplier] = useState(false);
+  const [selectedNewSupplier, setSelectedNewSupplier] = useState('');
+  const [addingSupplier, setAddingSupplier] = useState(false);
   
   // Matrix state
   const [evalMatrix, setEvalMatrix] = useState<Record<string, string>>({}); // "supplierId_criteriaId": points
@@ -71,7 +82,20 @@ const RFQView: React.FC = () => {
   useEffect(() => {
     fetchRFQ();
     fetchCriteria();
+    fetchAllSuppliers();
   }, [id]);
+
+  const fetchAllSuppliers = async () => {
+    try {
+      const response = await authenticatedFetch('/api/procurement/suppliers');
+      const data = await response.json();
+      if (data.success) {
+        setAllSuppliers(data.data);
+      }
+    } catch (e) {
+      console.error('Failed to fetch suppliers:', e);
+    }
+  };
 
   const fetchCriteria = async () => {
     try {
@@ -113,6 +137,52 @@ const RFQView: React.FC = () => {
       toast.error('Error fetching RFQ');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddSupplier = async () => {
+    if (!selectedNewSupplier) {
+      toast.error('Please select a supplier');
+      return;
+    }
+    setAddingSupplier(true);
+    try {
+      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/suppliers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ supplier_id: Number(selectedNewSupplier) })
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Supplier added to RFQ');
+        setSelectedNewSupplier('');
+        setShowAddSupplier(false);
+        fetchRFQ();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error('Failed to add supplier');
+    } finally {
+      setAddingSupplier(false);
+    }
+  };
+
+  const handleRemoveSupplier = async (rfqSupplierId: number) => {
+    if (!window.confirm('Remove this supplier from the RFQ?')) return;
+    try {
+      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/suppliers/${rfqSupplierId}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Supplier removed');
+        fetchRFQ();
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error('Failed to remove supplier');
     }
   };
 
@@ -194,7 +264,7 @@ const RFQView: React.FC = () => {
       const data = await response.json();
       if (data.success) {
         toast.success('POs generated successfully');
-        navigate('/srm/purchase-orders');
+        navigate('/srm/pos');
       } else {
         toast.error(data.message);
       }
@@ -207,24 +277,23 @@ const RFQView: React.FC = () => {
     return criteria.reduce((sum, crit) => sum + (Number(evalMatrix[`${supplierId}_${crit.id}`]) || 0), 0);
   };
 
+  // Suppliers not yet linked to this RFQ
+  const unlinkedSuppliers = allSuppliers.filter(
+    s => !rfq?.suppliers.some(rs => rs.supplier_id === s.id)
+  );
+
   const getStatusColor = (status: string) => {
     if (isDark) {
       switch (status) {
-        case 'Draft': 
-          return 'bg-slate-900 text-slate-400 border-slate-800';
-        case 'Sent': 
-          return 'bg-blue-950/40 text-blue-400 border-blue-900/30';
-        default: 
-          return 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30';
+        case 'Draft': return 'bg-slate-900 text-slate-400 border-slate-800';
+        case 'Sent': return 'bg-blue-950/40 text-blue-400 border-blue-900/30';
+        default: return 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30';
       }
     }
     switch (status) {
-      case 'Draft': 
-        return 'bg-gray-150 text-gray-750 border-gray-200';
-      case 'Sent': 
-        return 'bg-blue-50 text-blue-800 border-blue-200';
-      default: 
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      case 'Draft': return 'bg-gray-100 text-gray-700 border-gray-200';
+      case 'Sent': return 'bg-blue-50 text-blue-800 border-blue-200';
+      default: return 'bg-emerald-50 text-emerald-800 border-emerald-200';
     }
   };
 
@@ -232,21 +301,15 @@ const RFQView: React.FC = () => {
     const val = status || 'Pending';
     if (isDark) {
       switch (val) {
-        case 'Approved': 
-          return 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30';
-        case 'Rejected': 
-          return 'bg-rose-950/40 text-rose-400 border-rose-900/30';
-        default: 
-          return 'bg-amber-950/40 text-amber-400 border-amber-900/30';
+        case 'Approved': return 'bg-emerald-950/40 text-emerald-400 border-emerald-900/30';
+        case 'Rejected': return 'bg-rose-950/40 text-rose-400 border-rose-900/30';
+        default: return 'bg-amber-950/40 text-amber-400 border-amber-900/30';
       }
     }
     switch (val) {
-      case 'Approved': 
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
-      case 'Rejected': 
-        return 'bg-rose-50 text-rose-800 border-rose-200';
-      default: 
-        return 'bg-amber-50 text-amber-800 border-amber-200';
+      case 'Approved': return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      case 'Rejected': return 'bg-rose-50 text-rose-800 border-rose-200';
+      default: return 'bg-amber-50 text-amber-800 border-amber-200';
     }
   };
 
@@ -263,6 +326,7 @@ const RFQView: React.FC = () => {
 
   return (
     <div className={`p-6 max-w-7xl mx-auto space-y-6 ${theme.textPrimary}`}>
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div className="flex items-center">
           <Link 
@@ -293,6 +357,7 @@ const RFQView: React.FC = () => {
         </div>
       </div>
 
+      {/* Admin Approval Banner */}
       {(rfq.approval_status === 'Pending' || !rfq.approval_status) && (
         <div className={`p-5 rounded-2xl border-l-4 border shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between ${
           isDark ? 'bg-amber-950/20 border-amber-900/40 border-l-amber-500' : 'bg-amber-50 border-amber-200 border-l-amber-500'
@@ -318,13 +383,14 @@ const RFQView: React.FC = () => {
         </div>
       )}
 
+      {/* Send to Suppliers Banner */}
       {rfq.approval_status === 'Approved' && rfq.status === 'Draft' && (
         <div className={`p-5 rounded-2xl border-l-4 border shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between ${
           isDark ? 'bg-indigo-955/20 border-indigo-900/40 border-l-indigo-500' : 'bg-blue-50 border-blue-200 border-l-blue-500'
         }`}>
           <div>
             <h3 className={`text-lg font-bold ${isDark ? 'text-indigo-400' : 'text-blue-900'}`}>Ready to Send</h3>
-            <p className={`text-sm ${isDark ? 'text-slate-350' : 'text-slate-650'}`}>This RFQ is approved and ready to be sent to {rfq.suppliers.length} suppliers.</p>
+            <p className={`text-sm ${isDark ? 'text-slate-350' : 'text-slate-650'}`}>This RFQ is approved and ready to be sent to {rfq.suppliers.length} supplier(s).</p>
           </div>
           <button 
             onClick={sendEmail} 
@@ -335,163 +401,252 @@ const RFQView: React.FC = () => {
         </div>
       )}
 
+      {/* Info + Suppliers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* RFQ Info */}
         <div className={`p-6 rounded-2xl border shadow-sm ${
           isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
         }`}>
-          <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-105'}`}>RFQ Information</h2>
+          <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>RFQ Information</h2>
           <div className="space-y-3">
             <p className="flex items-center"><span className={`w-32 inline-block font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Date:</span> <span className="font-semibold">{new Date(rfq.rfq_date).toLocaleDateString()}</span></p>
             <p className="flex items-center"><span className={`w-32 inline-block font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>PRF Ref:</span> <span className="font-semibold">{rfq.pr_number}</span></p>
           </div>
         </div>
         
+        {/* Suppliers Panel */}
         <div className={`p-6 rounded-2xl border shadow-sm ${
           isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
         }`}>
-          <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-105'}`}>Suppliers ({rfq.suppliers.length})</h2>
-          <ul className={`space-y-2.5 divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-            {rfq.suppliers.map((s, idx) => (
-              <li key={s.id} className={`flex justify-between items-center ${idx > 0 ? 'pt-2.5' : ''}`}>
-                <span className="font-medium">{s.supplier_name}</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  s.status === 'Sent' ? 'bg-blue-100/50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-green-100/50 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                }`}>{s.status}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="flex items-center justify-between mb-4 border-b pb-2" style={{ borderColor: isDark ? '#1e293b' : '#f1f5f9' }}>
+            <h2 className={`text-lg font-bold ${theme.headingText}`}>Suppliers ({rfq.suppliers.length})</h2>
+            {unlinkedSuppliers.length > 0 && (
+              <button
+                onClick={() => setShowAddSupplier(!showAddSupplier)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  isDark
+                    ? 'bg-indigo-950/40 text-indigo-400 hover:bg-indigo-900/40 border border-indigo-900/40'
+                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" /> Add Supplier
+              </button>
+            )}
+          </div>
+
+          {/* Add Supplier Panel */}
+          {showAddSupplier && (
+            <div className={`mb-4 p-3 rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+              <p className={`text-xs font-semibold mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>SELECT A SUPPLIER TO ADD</p>
+              <div className="flex gap-2">
+                <select
+                  value={selectedNewSupplier}
+                  onChange={e => setSelectedNewSupplier(e.target.value)}
+                  className={`flex-1 border rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:outline-none ${
+                    isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-gray-300 text-gray-700'
+                  }`}
+                >
+                  <option value="">-- Choose Supplier --</option>
+                  {unlinkedSuppliers.map(s => (
+                    <option key={s.id} value={s.id}>{s.supplier_name}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleAddSupplier}
+                  disabled={addingSupplier || !selectedNewSupplier}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-all active:scale-95"
+                >
+                  <Plus className="w-4 h-4" />
+                  {addingSupplier ? 'Adding...' : 'Add'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {rfq.suppliers.length === 0 ? (
+            <div className={`flex flex-col items-center justify-center py-8 rounded-xl border-2 border-dashed ${
+              isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-400'
+            }`}>
+              <UserPlus className="w-8 h-8 mb-2 opacity-40" />
+              <p className="text-sm font-medium">No suppliers linked yet</p>
+              <p className="text-xs mt-1 opacity-70">Click "Add Supplier" above to link suppliers to this RFQ</p>
+            </div>
+          ) : (
+            <ul className={`space-y-2 divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+              {rfq.suppliers.map((s, idx) => (
+                <li key={s.id} className={`flex justify-between items-center ${idx > 0 ? 'pt-2' : ''}`}>
+                  <div>
+                    <span className="font-medium">{s.supplier_name}</span>
+                    {s.supplier_email && (
+                      <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{s.supplier_email}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      s.status === 'Sent' ? 'bg-blue-100/50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-green-100/50 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                    }`}>{s.status}</span>
+                    <button
+                      onClick={() => handleRemoveSupplier(s.id)}
+                      className={`p-1.5 rounded-lg transition-all ${
+                        isDark ? 'text-slate-600 hover:text-rose-400 hover:bg-rose-950/30' : 'text-slate-300 hover:text-rose-500 hover:bg-rose-50'
+                      }`}
+                      title="Remove supplier"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
       {/* Supplier Evaluation Matrix */}
-      <div className={`p-6 rounded-2xl border shadow-sm ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-      }`}>
-        <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-105'}`}>Supplier Evaluation Matrix</h2>
-        <div className="overflow-x-auto rounded-xl border border-transparent">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
-                isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
-              }`}>
-                <th className="px-4 py-3">Criteria</th>
-                {rfq.suppliers.map(s => (
-                  <th key={s.id} className="px-4 py-3 text-center">{s.supplier_name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {criteria.map(crit => (
-                <tr key={crit.id} className={isDark ? 'hover:bg-slate-800/20' : 'hover:bg-slate-50/20'}>
-                  <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                    {crit.name} <span className={`text-xs font-normal ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>(Max: {crit.max_points})</span>
-                  </td>
+      {rfq.suppliers.length > 0 && (
+        <div className={`p-6 rounded-2xl border shadow-sm ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>Supplier Evaluation Matrix</h2>
+          <div className="overflow-x-auto rounded-xl border border-transparent">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
+                  isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
+                }`}>
+                  <th className="px-4 py-3">Criteria</th>
                   {rfq.suppliers.map(s => (
-                    <td key={s.id} className="px-4 py-3 text-center">
-                      <input
-                        type="number"
-                        min="0"
-                        max={crit.max_points}
-                        value={evalMatrix[`${s.supplier_id}_${crit.id}`] || ''}
-                        onChange={e => setEvalMatrix(prev => ({ ...prev, [`${s.supplier_id}_${crit.id}`]: e.target.value }))}
-                        className={`w-20 border rounded-xl p-2 text-center focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
-                          isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-350 text-slate-900'
-                        }`}
-                      />
+                    <th key={s.id} className="px-4 py-3 text-center">{s.supplier_name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+                {criteria.map(crit => (
+                  <tr key={crit.id} className={isDark ? 'hover:bg-slate-800/20' : 'hover:bg-slate-50/20'}>
+                    <td className={`px-4 py-3 text-sm font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      {crit.name} <span className={`text-xs font-normal ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>(Max: {crit.max_points})</span>
+                    </td>
+                    {rfq.suppliers.map(s => (
+                      <td key={s.id} className="px-4 py-3 text-center">
+                        <input
+                          type="number"
+                          min="0"
+                          max={crit.max_points}
+                          value={evalMatrix[`${s.supplier_id}_${crit.id}`] || ''}
+                          onChange={e => setEvalMatrix(prev => ({ ...prev, [`${s.supplier_id}_${crit.id}`]: e.target.value }))}
+                          className={`w-20 border rounded-xl p-2 text-center focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
+                            isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-slate-900'
+                          }`}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <tr className={isDark ? 'bg-slate-950/40 font-bold' : 'bg-gray-50/50 font-bold'}>
+                  <td className={`px-4 py-4 text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>Total Score</td>
+                  {rfq.suppliers.map(s => (
+                    <td key={s.id} className="px-4 py-4 text-center text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                      {totalPointsPerSupplier(s.supplier_id)}
                     </td>
                   ))}
                 </tr>
-              ))}
-              <tr className={isDark ? 'bg-slate-950/40 font-bold' : 'bg-gray-50/50 font-bold'}>
-                <td className={`px-4 py-4 text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>Total Score</td>
-                {rfq.suppliers.map(s => (
-                  <td key={s.id} className="px-4 py-4 text-center text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
-                    {totalPointsPerSupplier(s.supplier_id)}
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Item Split & Supplier Selection */}
       <div className={`p-6 rounded-2xl border shadow-sm ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}>
-        <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-105'}`}>Item Split & Supplier Selection</h2>
-        <div className="overflow-x-auto rounded-xl border border-transparent">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
-                isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
-              }`}>
-                <th className="px-4 py-3">Item</th>
-                <th className="px-4 py-3">Qty Needed</th>
-                <th className="px-4 py-3">Select Supplier</th>
-                <th className="px-4 py-3">Qty to Order</th>
-              </tr>
-            </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
-              {rfq.items.map(item => (
-                <tr key={item.id} className={isDark ? 'hover:bg-slate-800/20' : 'hover:bg-slate-50/20'}>
-                  <td className="px-4 py-3 text-sm">
-                    <div className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>{item.description}</div>
-                    <div className={`text-xs font-mono ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>{item.stock_number}</div>
-                  </td>
-                  <td className={`px-4 py-3 text-sm font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity} {item.uom}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      className={`border rounded-xl p-2.5 text-sm w-full focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
-                        isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-gray-700'
-                      }`}
-                      value={itemSelections[item.id]?.supplier_id || ''}
-                      onChange={(e) => setItemSelections(prev => ({
-                        ...prev,
-                        [item.id]: {
-                          supplier_id: Number(e.target.value),
-                          quantity: prev[item.id]?.quantity || item.quantity
-                        }
-                      }))}
-                    >
-                      <option value="">-- Select --</option>
-                      {rfq.suppliers.map(s => (
-                        <option key={s.id} value={s.supplier_id}>{s.supplier_name}</option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="number"
-                      className={`w-24 border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
-                        isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-slate-900'
-                      }`}
-                      value={itemSelections[item.id]?.quantity || ''}
-                      max={item.quantity}
-                      onChange={(e) => setItemSelections(prev => ({
-                        ...prev,
-                        [item.id]: {
-                          supplier_id: prev[item.id]?.supplier_id || 0,
-                          quantity: Number(e.target.value)
-                        }
-                      }))}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-6 flex justify-end">
-          <button 
-            onClick={submitEvaluation} 
-            className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md hover:shadow-lg active:scale-95 font-semibold transition-all duration-200"
-          >
-            Save Evaluation & Selections
-          </button>
-        </div>
+        <h2 className={`text-lg font-bold mb-4 border-b pb-2 ${theme.headingText} ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>Item Split &amp; Supplier Selection</h2>
+
+        {rfq.suppliers.length === 0 ? (
+          <div className={`flex flex-col items-center justify-center py-10 rounded-xl border-2 border-dashed ${
+            isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-400'
+          }`}>
+            <UserPlus className="w-10 h-10 mb-3 opacity-30" />
+            <p className="text-base font-semibold">No suppliers linked to this RFQ</p>
+            <p className="text-sm mt-1 opacity-70">Please add at least one supplier using the panel above to assign items.</p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto rounded-xl border border-transparent">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
+                    isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
+                  }`}>
+                    <th className="px-4 py-3">Item</th>
+                    <th className="px-4 py-3">Qty Needed</th>
+                    <th className="px-4 py-3">Select Supplier</th>
+                    <th className="px-4 py-3">Qty to Order</th>
+                  </tr>
+                </thead>
+                <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+                  {rfq.items.map(item => (
+                    <tr key={item.id} className={isDark ? 'hover:bg-slate-800/20' : 'hover:bg-slate-50/20'}>
+                      <td className="px-4 py-3 text-sm">
+                        <div className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>{item.description}</div>
+                        <div className={`text-xs font-mono ${isDark ? 'text-slate-450' : 'text-slate-500'}`}>{item.stock_number}</div>
+                      </td>
+                      <td className={`px-4 py-3 text-sm font-extrabold ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity} {item.uom}</td>
+                      <td className="px-4 py-3">
+                        <select
+                          className={`border rounded-xl p-2.5 text-sm w-full focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
+                            isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-gray-700'
+                          }`}
+                          value={itemSelections[item.id]?.supplier_id || ''}
+                          onChange={(e) => setItemSelections(prev => ({
+                            ...prev,
+                            [item.id]: {
+                              supplier_id: Number(e.target.value),
+                              quantity: prev[item.id]?.quantity || item.quantity
+                            }
+                          }))}
+                        >
+                          <option value="">-- Select Supplier --</option>
+                          {rfq.suppliers.map(s => (
+                            <option key={s.id} value={s.supplier_id}>{s.supplier_name}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          className={`w-24 border rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
+                            isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-slate-900'
+                          }`}
+                          value={itemSelections[item.id]?.quantity || ''}
+                          max={item.quantity}
+                          onChange={(e) => setItemSelections(prev => ({
+                            ...prev,
+                            [item.id]: {
+                              supplier_id: prev[item.id]?.supplier_id || 0,
+                              quantity: Number(e.target.value)
+                            }
+                          }))}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button 
+                onClick={submitEvaluation} 
+                className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-md hover:shadow-lg active:scale-95 font-semibold transition-all duration-200"
+              >
+                Save Evaluation &amp; Selections
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
+      {/* Generate POs */}
       {rfq.status === 'Evaluated' && rfq.selections.length > 0 && (
         <div className={`p-6 rounded-2xl border shadow-sm mb-6 flex flex-col sm:flex-row gap-4 items-center justify-between ${
           isDark ? 'bg-purple-950/20 border-purple-900/40' : 'bg-purple-50 border-purple-150'

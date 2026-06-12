@@ -126,7 +126,7 @@ const PRFView: React.FC = () => {
       const data = await response.json();
       if (data.success) {
         toast.success('Successfully created PO for Sole Agent');
-        navigate('/srm/purchase-orders');
+        navigate('/srm/pos');
       } else {
         toast.error(data.message);
       }
