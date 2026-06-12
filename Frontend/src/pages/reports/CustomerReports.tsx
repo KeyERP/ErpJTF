@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
+import { FiDownload, FiCalendar, FiUser, FiRefreshCw, FiPrinter, FiMail } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
 import { authenticatedFetch } from '../../utils/api';
+import EmailReportModal from '../../components/EmailReportModal';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -24,6 +25,7 @@ const CustomerReports: React.FC = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [emailModalOpen, setEmailModalOpen] = useState(false);
 
     const fetchData = async () => {
         setIsLoading(true);
@@ -106,7 +108,7 @@ const CustomerReports: React.FC = () => {
                             <tr>
                                 {keys.map(k => (
                                     <th key={k} className="px-8 py-5 whitespace-nowrap">
-                                        {k.replace(/_/g, ' ')}
+                                        {(k === 'total_revenue' ? 'Total Purchase' : k.replace(/_/g, ' '))}
                                     </th>
                                 ))}
                             </tr>
@@ -149,7 +151,7 @@ const CustomerReports: React.FC = () => {
                         <p className={`text-xs ${theme.textSecondary} opacity-60`}>Engagement and financial standing analytics</p>
                     </div>
                 </div>
-                <div className="flex gap-3 w-full lg:w-auto">
+                <div className="flex flex-wrap gap-3 w-full lg:w-auto no-print">
                     <button
                         onClick={() => handleExport('excel')}
                         className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
@@ -158,9 +160,21 @@ const CustomerReports: React.FC = () => {
                     </button>
                     <button
                         onClick={() => handleExport('pdf')}
-                        className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-500/25 transition-all active:scale-95"
+                        className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
                     >
                         <FiDownload /> PDF
+                    </button>
+                    <button
+                        onClick={() => window.print()}
+                        className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-amber-600 text-white hover:bg-amber-700 shadow-lg shadow-amber-500/25 transition-all active:scale-95"
+                    >
+                        <FiPrinter /> Print
+                    </button>
+                    <button
+                        onClick={() => setEmailModalOpen(true)}
+                        className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-purple-600 text-white hover:bg-purple-700 shadow-lg shadow-purple-500/25 transition-all active:scale-95"
+                    >
+                        <FiMail /> Email
                     </button>
                 </div>
             </div>
@@ -236,7 +250,7 @@ const CustomerReports: React.FC = () => {
                     <div className="flex items-center justify-between mb-8">
                         <div>
                             <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>High-Value Customers</h3>
-                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top clientele ranked by total lifetime value</p>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top clientele ranked by total purchase</p>
                         </div>
                     </div>
                     <div className="h-[450px] w-full">
@@ -255,7 +269,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Purchase">
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
@@ -266,10 +280,140 @@ const CustomerReports: React.FC = () => {
                 </div>
             )}
 
+            {/* Credit Limit Visualization */}
+            {activeTab === 'credit_limit' && data.length > 0 && (
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Credit Limits by Customer</h3>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Configured customer credit limitations</p>
+                        </div>
+                    </div>
+                    <div className="h-[350px] w-full">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
+                                <Bar dataKey="customer_credit_limit" fill="#3b82f6" radius={[6, 6, 0, 0]} name="Credit Limit" barSize={30} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
+
+            {/* Cash Credit Process Visualization */}
+            {activeTab === 'cash_credit_process' && data.length > 0 && (
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Payment Terms Breakdown</h3>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Invoiced amounts categorized by credit terms</p>
+                        </div>
+                    </div>
+                    <div className="h-[350px] w-full">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
+                                <Bar dataKey="total_amount" fill="#8b5cf6" radius={[6, 6, 0, 0]} name="Total Invoiced" barSize={30} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
+
+            {/* Payment Information Visualization */}
+            {activeTab === 'payment_information' && data.length > 0 && (
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Payments Received</h3>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Recent transaction payments by customer</p>
+                        </div>
+                    </div>
+                    <div className="h-[350px] w-full">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
+                                <Bar dataKey="received_amount" fill="#10b981" radius={[6, 6, 0, 0]} name="Received Amount" barSize={30} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
+
+            {/* Outstanding Details Visualization */}
+            {activeTab === 'outstanding_details' && data.length > 0 && (
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Outstanding Accounts Analysis</h3>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Comparison between Invoiced, Paid, and Outstanding balances</p>
+                        </div>
+                    </div>
+                    <div className="h-[350px] w-full">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
+                                <Bar dataKey="total_invoiced" fill="#3b82f6" name="Total Invoiced" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="total_paid" fill="#10b981" name="Total Paid" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="outstanding_amount" fill="#ef4444" name="Outstanding Balance" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
+
+            {/* Pending Delivery Visualization */}
+            {activeTab === 'pending_delivery' && data.length > 0 && (
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center justify-between mb-8">
+                        <div>
+                            <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Pending Order Deliveries</h3>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Quantities ordered vs pending delivery</p>
+                        </div>
+                    </div>
+                    <div className="h-[350px] w-full">
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                                <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
+                                <Bar dataKey="order_quantity" fill="#6366f1" name="Ordered Qty" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="delivered_quantity" fill="#10b981" name="Delivered Qty" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="pending_quantity" fill="#f59e0b" name="Pending Qty" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            )}
+
             {/* Dynamic Table Render */}
             <div className="animate-in slide-in-from-bottom-5 duration-700">
                 {renderDynamicTable()}
             </div>
+
+            <EmailReportModal
+                isOpen={emailModalOpen}
+                onClose={() => setEmailModalOpen(false)}
+                domain="customer"
+                reportType={activeTab}
+                filters={{
+                    startDate,
+                    endDate
+                }}
+            />
 
             {/* Custom Styles */}
             <style>{`

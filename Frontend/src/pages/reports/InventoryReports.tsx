@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useNavigate } from 'react-router-dom';
 import { 
-    FiDownload, FiBox, FiActivity, 
-    FiMapPin, FiUsers, FiArrowUpRight, FiArrowDownRight, FiDollarSign
+    FiDownload, FiBox, FiActivity, FiFileText,
+    FiMapPin, FiUsers, FiArrowUpRight, FiArrowDownRight, FiDollarSign, FiPrinter, FiMail, FiClock, FiRefreshCw
 } from 'react-icons/fi';
+import EmailReportModal from '../../components/EmailReportModal';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
     ResponsiveContainer, PieChart, Pie, Cell, Legend
@@ -26,7 +28,16 @@ const InventoryReports: React.FC = () => {
     const [customerData, setCustomerData] = useState<any[]>([]);
     const [locationData, setLocationData] = useState<any[]>([]);
     const [valuationData, setValuationData] = useState<any[]>([]);
+    const [productionData, setProductionData] = useState<any[]>([]);
+    const [dispatchStatusData, setDispatchStatusData] = useState<any[]>([]);
+    const [conversionData, setConversionData] = useState<any[]>([]);
+    const [productionPeriod, setProductionPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+    const [productionLoading, setProductionLoading] = useState(false);
+    const [dispatchLoading, setDispatchLoading] = useState(false);
+    const [conversionLoading, setConversionLoading] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [emailModalOpen, setEmailModalOpen] = useState(false);
+    const navigate = useNavigate();
 
     // Activity Pagination State
     const [activityPage, setActivityPage] = useState(1);
@@ -39,6 +50,10 @@ const InventoryReports: React.FC = () => {
         fetchMetadata();
         fetchReports();
     }, []);
+
+    useEffect(() => {
+        fetchProductionReport();
+    }, [productionPeriod]);
 
     const fetchMetadata = async () => {
         try {
@@ -59,6 +74,73 @@ const InventoryReports: React.FC = () => {
         }
     };
 
+    const fetchProductionReport = async () => {
+        setProductionLoading(true);
+        try {
+            const query = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end,
+                period: productionPeriod
+            }).toString();
+            const res = await authenticatedFetch(`/api/reports/production/summary?${query}`);
+            if (res.ok) {
+                const json = await res.json();
+                setProductionData(json.data || []);
+            } else {
+                setProductionData([]);
+            }
+        } catch (err) {
+            console.error(err);
+            setProductionData([]);
+        } finally {
+            setProductionLoading(false);
+        }
+    };
+
+    const fetchDispatchStatus = async () => {
+        setDispatchLoading(true);
+        try {
+            const query = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end
+            }).toString();
+            const res = await authenticatedFetch(`/api/reports/inventory/finished_goods_dispatch_status?${query}`);
+            if (res.ok) {
+                const json = await res.json();
+                setDispatchStatusData(json.data || []);
+            } else {
+                setDispatchStatusData([]);
+            }
+        } catch (err) {
+            console.error(err);
+            setDispatchStatusData([]);
+        } finally {
+            setDispatchLoading(false);
+        }
+    };
+
+    const fetchStockConversionReport = async () => {
+        setConversionLoading(true);
+        try {
+            const query = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end
+            }).toString();
+            const res = await authenticatedFetch(`/api/reports/inventory/stock_conversion?${query}`);
+            if (res.ok) {
+                const json = await res.json();
+                setConversionData(json.data || []);
+            } else {
+                setConversionData([]);
+            }
+        } catch (err) {
+            console.error(err);
+            setConversionData([]);
+        } finally {
+            setConversionLoading(false);
+        }
+    };
+
     const fetchReports = async () => {
         setLoading(true);
         // Reset page to 1 on full refresh
@@ -73,13 +155,27 @@ const InventoryReports: React.FC = () => {
                 limit: activityLimit.toString()
             }).toString();
 
-            const [activity, fast, slow, customers, locs, valuation] = await Promise.all([
+            const productionQuery = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end,
+                period: productionPeriod
+            }).toString();
+
+            const summaryQuery = new URLSearchParams({
+                startDate: dateRange.start,
+                endDate: dateRange.end
+            }).toString();
+
+            const [activity, fast, slow, customers, locs, valuation, production, dispatch, conversion] = await Promise.all([
                 authenticatedFetch(`/api/reports/inventory/activity_history?${query}`),
                 authenticatedFetch(`/api/reports/inventory/fast_moving?${query}`),
                 authenticatedFetch(`/api/reports/inventory/slow_moving?${query}`),
                 authenticatedFetch(`/api/reports/inventory/customer_issuance?${query}`),
                 authenticatedFetch(`/api/reports/inventory/location_issuance?${query}`),
-                authenticatedFetch(`/api/reports/inventory/valuation?${query}`)
+                authenticatedFetch(`/api/reports/inventory/valuation?${summaryQuery}`),
+                authenticatedFetch(`/api/reports/production/summary?${productionQuery}`),
+                authenticatedFetch(`/api/reports/inventory/finished_goods_dispatch_status?${summaryQuery}`),
+                authenticatedFetch(`/api/reports/inventory/stock_conversion?${summaryQuery}`)
             ]);
 
             if (activity.ok) {
@@ -106,6 +202,18 @@ const InventoryReports: React.FC = () => {
             if (valuation.ok) {
                 const res = await valuation.json();
                 setValuationData(res.data || []);
+            }
+            if (production.ok) {
+                const res = await production.json();
+                setProductionData(res.data || []);
+            }
+            if (dispatch.ok) {
+                const res = await dispatch.json();
+                setDispatchStatusData(res.data || []);
+            }
+            if (conversion.ok) {
+                const res = await conversion.json();
+                setConversionData(res.data || []);
             }
         } catch (err) {
             toast.error("Failed to load report data");
@@ -213,7 +321,7 @@ const InventoryReports: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex gap-2 w-full lg:w-auto">
+                    <div className="flex flex-wrap gap-2 w-full lg:w-auto no-print">
                         <button
                             onClick={fetchReports}
                             disabled={loading}
@@ -223,13 +331,69 @@ const InventoryReports: React.FC = () => {
                         </button>
                         <button
                             onClick={() => handleExport('excel')}
-                            className={`p-2.5 rounded-xl border transition-all ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
+                            className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
                             title="Export Excel"
                         >
-                            <FiDownload size={20} />
+                            <FiDownload /> Excel
+                        </button>
+                        <button
+                            onClick={() => handleExport('pdf')}
+                            className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
+                            title="Export PDF"
+                        >
+                            <FiDownload /> PDF
+                        </button>
+                        <button
+                            onClick={() => window.print()}
+                            className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-600 text-white hover:bg-amber-700 shadow-lg shadow-amber-500/25 transition-all active:scale-95"
+                            title="Print Report"
+                        >
+                            <FiPrinter /> Print
+                        </button>
+                        <button
+                            onClick={() => setEmailModalOpen(true)}
+                            className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-purple-600 text-white hover:bg-purple-700 shadow-lg shadow-purple-500/25 transition-all active:scale-95"
+                            title="Email Report"
+                        >
+                            <FiMail /> Email
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <div className={`grid grid-cols-1 md:grid-cols-2 gap-4`}> 
+                <button
+                    type="button"
+                    onClick={() => navigate('/inventory/reports/transactions')}
+                    className={`group rounded-3xl p-6 border ${theme.borderColor} ${theme.cardBg} shadow-xl shadow-black/5 transition hover:-translate-y-1 hover:shadow-2xl`}
+                >
+                    <div className="flex items-center gap-3 mb-3">
+                        <div className="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                            <FiActivity size={20} />
+                        </div>
+                        <div>
+                            <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.textSecondary}`}>Stock Management</p>
+                            <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Item-wise Transaction History</h3>
+                        </div>
+                    </div>
+                    <p className={`text-sm ${theme.textSecondary} opacity-80`}>Detailed item transaction log with running balance for stock on hand.</p>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => navigate('/inventory/reports/mrs')}
+                    className={`group rounded-3xl p-6 border ${theme.borderColor} ${theme.cardBg} shadow-xl shadow-black/5 transition hover:-translate-y-1 hover:shadow-2xl`}
+                >
+                    <div className="flex items-center gap-3 mb-3">
+                        <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
+                            <FiFileText size={20} />
+                        </div>
+                        <div>
+                            <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.textSecondary}`}>Stock Management</p>
+                            <h3 className={`text-lg font-bold ${theme.textPrimary}`}>MRS Date-wise Report</h3>
+                        </div>
+                    </div>
+                    <p className={`text-sm ${theme.textSecondary} opacity-80`}>Material return summary by date, customer and location for stock reconciliation.</p>
+                </button>
             </div>
 
             {/* Stock Valuation Analytics */}
@@ -293,6 +457,133 @@ const InventoryReports: React.FC = () => {
                                 </div>
                             ))}
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Production and Conversion Insights */}
+            <div className="space-y-8">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                    <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                        <div className="flex items-start justify-between gap-4 mb-8">
+                            <div>
+                                <div className="flex items-center gap-3 mb-3">
+                                    <div className="p-2 rounded-2xl bg-cyan-500/10 text-cyan-500"><FiClock size={20} /></div>
+                                    <div>
+                                        <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.textSecondary}`}>Production Report</p>
+                                        <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Finished Goods Production Trend</h3>
+                                    </div>
+                                </div>
+                                <p className={`text-sm ${theme.textSecondary} opacity-80`}>Daily, weekly or monthly production quantities from job orders.</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {(['daily', 'weekly', 'monthly'] as const).map(period => (
+                                    <button
+                                        key={period}
+                                        type="button"
+                                        onClick={() => setProductionPeriod(period)}
+                                        className={`px-3 py-2 rounded-full text-xs font-semibold transition ${productionPeriod === period ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'} ${isDark ? 'dark:bg-slate-700 dark:text-white' : ''}`}
+                                    >
+                                        {period.charAt(0).toUpperCase() + period.slice(1)}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="h-[320px]">
+                            {productionLoading ? (
+                                <div className="flex items-center justify-center h-full text-sm text-slate-500">
+                                    Loading production summary...
+                                </div>
+                            ) : productionData.length === 0 ? (
+                                <div className="flex items-center justify-center h-full text-sm text-slate-500">
+                                    No production summary data for the selected range.
+                                </div>
+                            ) : (
+                                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                                    <BarChart data={productionData} margin={{ top: 10, right: 10, left: 0, bottom: 40 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.08} />
+                                        <XAxis dataKey="period" fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} angle={-35} textAnchor="end" interval={0} />
+                                        <YAxis fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} />
+                                        <Tooltip cursor={{ fill: 'rgba(59, 130, 246, 0.05)' }} contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }} />
+                                        <Bar dataKey="total_quantity" fill="#3b82f6" radius={[6, 6, 0, 0]} barSize={32} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="p-2 rounded-2xl bg-indigo-500/10 text-indigo-500"><FiActivity size={20} /></div>
+                            <div>
+                                <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.textSecondary}`}>Dispatch Status</p>
+                                <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Finished Goods Dispatched</h3>
+                            </div>
+                        </div>
+                        <div className="h-[320px]">
+                            {dispatchLoading ? (
+                                <div className="flex items-center justify-center h-full text-sm text-slate-500">
+                                    Loading dispatch status...
+                                </div>
+                            ) : dispatchStatusData.length === 0 ? (
+                                <div className="flex items-center justify-center h-full text-sm text-slate-500">
+                                    No finished goods dispatch records found.
+                                </div>
+                            ) : (
+                                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                                    <BarChart data={dispatchStatusData.slice(0, 8)} margin={{ top: 10, right: 10, left: 0, bottom: 45 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.08} />
+                                        <XAxis dataKey="item_name" fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} interval={0} angle={-35} textAnchor="end" />
+                                        <YAxis fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} />
+                                        <Tooltip cursor={{ fill: 'rgba(79, 70, 229, 0.05)' }} contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }} />
+                                        <Bar dataKey="dispatched_qty" fill="#4f46e5" radius={[6, 6, 0, 0]} barSize={28} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="p-2 rounded-2xl bg-amber-500/10 text-amber-500"><FiRefreshCw size={20} /></div>
+                        <div>
+                            <p className={`text-xs uppercase tracking-[0.2em] font-semibold ${theme.textSecondary}`}>Stock Conversion</p>
+                            <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Material to Finished Goods Ratio</h3>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                            <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
+                                <tr>
+                                    <th className="px-6 py-4">Job Order</th>
+                                    <th className="px-6 py-4">Item</th>
+                                    <th className="px-6 py-4 text-right">Produced Qty</th>
+                                    <th className="px-6 py-4 text-right">Raw Material Qty</th>
+                                    <th className="px-6 py-4 text-right">Conversion Ratio</th>
+                                </tr>
+                            </thead>
+                            <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
+                                {conversionLoading ? (
+                                    <tr>
+                                        <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">Loading conversion report...</td>
+                                    </tr>
+                                ) : conversionData.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">No stock conversion records available.</td>
+                                    </tr>
+                                ) : conversionData.map((row, i) => (
+                                    <tr key={i} className="hover:bg-blue-500/5 transition-colors">
+                                        <td className={`px-6 py-4 font-medium ${theme.textPrimary}`}>{row.job_order || 'N/A'}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{row.item_name}</td>
+                                        <td className="px-6 py-4 text-right">{Number(row.produced_qty).toLocaleString()}</td>
+                                        <td className="px-6 py-4 text-right">{Number(row.raw_material_qty).toLocaleString()}</td>
+                                        <td className="px-6 py-4 text-right">{row.conversion_ratio !== null ? Number(row.conversion_ratio).toFixed(4) : 'N/A'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -493,6 +784,19 @@ const InventoryReports: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            <EmailReportModal
+                isOpen={emailModalOpen}
+                onClose={() => setEmailModalOpen(false)}
+                domain="inventory"
+                reportType="activity_history"
+                filters={{
+                    startDate: dateRange.start,
+                    endDate: dateRange.end,
+                    itemId: filters.itemId,
+                    locationId: filters.locationId
+                }}
+            />
         </div>
     );
 };

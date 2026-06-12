@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/fi';
+import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp, FiPrinter, FiMail } from 'react-icons/fi';
+import {
+    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+} from 'recharts';
 import { authenticatedFetch } from '../../utils/api';
+import EmailReportModal from '../../components/EmailReportModal';
 
 const SupplyReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [data, setData] = useState<any[]>([]);
+    const [emailModalOpen, setEmailModalOpen] = useState(false);
 
     useEffect(() => {
         const fetchSupplyData = async () => {
@@ -45,7 +50,7 @@ const SupplyReports: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3 no-print">
                     <button
                         onClick={() => handleExport('excel')}
                         className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
@@ -54,9 +59,21 @@ const SupplyReports: React.FC = () => {
                     </button>
                     <button
                         onClick={() => handleExport('pdf')}
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/25 transition-all active:scale-95"
+                        className={`flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold border transition-all active:scale-95 ${isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-200 hover:bg-gray-50 text-gray-700 shadow-sm'}`}
                     >
                         <FiDownload /> PDF
+                    </button>
+                    <button
+                        onClick={() => window.print()}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-amber-600 text-white hover:bg-amber-700 shadow-lg shadow-amber-500/25 transition-all active:scale-95"
+                    >
+                        <FiPrinter /> Print
+                    </button>
+                    <button
+                        onClick={() => setEmailModalOpen(true)}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-purple-600 text-white hover:bg-purple-700 shadow-lg shadow-purple-500/25 transition-all active:scale-95"
+                    >
+                        <FiMail /> Email
                     </button>
                 </div>
             </div>
@@ -84,7 +101,7 @@ const SupplyReports: React.FC = () => {
                         <div className={`bg-indigo-500/10 text-indigo-500 p-3 rounded-2xl w-fit mb-4`}>
                             <FiBox size={24} />
                         </div>
-                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Purchase Volume</p>
+                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
                         <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
@@ -103,6 +120,49 @@ const SupplyReports: React.FC = () => {
                 </div>
             </div>
 
+            {/* Charts Section */}
+            <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+                <div className="flex items-center justify-between mb-8">
+                    <div>
+                        <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Supplier Supply Volume</h3>
+                        <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top suppliers by total procurement value</p>
+                    </div>
+                </div>
+                <div className="h-[400px]">
+                    {data.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full opacity-50">
+                            <p className={`text-sm font-medium ${theme.textSecondary}`}>No supplier data available</p>
+                        </div>
+                    ) : (
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <BarChart data={[...data].sort((a, b) => (b.total_purchased || 0) - (a.total_purchased || 0)).slice(0, 10)} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
+                                <defs>
+                                    <linearGradient id="supplierGrad" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8} />
+                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.2} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
+                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <YAxis dataKey="supplier_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    cursor={{ fill: isDark ? '#334155' : '#f8fafc', opacity: 0.4 }}
+                                    contentStyle={{ 
+                                        backgroundColor: isDark ? '#1e293b' : '#fff', 
+                                        borderColor: isDark ? '#334155' : '#e2e8f0', 
+                                        borderRadius: '16px',
+                                        boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
+                                        padding: '12px'
+                                    }}
+                                    formatter={(value: any) => [`$${value.toLocaleString()}`, 'Total Purchased']}
+                                />
+                                <Bar dataKey="total_purchased" fill="url(#supplierGrad)" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Supply" />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    )}
+                </div>
+            </div>
+
             {/* Table */}
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
@@ -115,10 +175,10 @@ const SupplyReports: React.FC = () => {
                     <table className="w-full text-sm text-left">
                         <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
                             <tr>
-                                <th className="px-8 py-5">Supplier Entity</th>
-                                <th className="px-8 py-5">Partner ID</th>
-                                <th className="px-8 py-5">Communication</th>
-                                <th className="px-8 py-5 text-right">Total Volume</th>
+                                <th className="px-8 py-5">Supplier Name</th>
+                                <th className="px-8 py-5">Supplier ID</th>
+                                <th className="px-8 py-5">Contact</th>
+                                <th className="px-8 py-5 text-right">Total Supply</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
@@ -142,6 +202,14 @@ const SupplyReports: React.FC = () => {
                     </table>
                 </div>
             </div>
+
+            <EmailReportModal
+                isOpen={emailModalOpen}
+                onClose={() => setEmailModalOpen(false)}
+                domain="supply"
+                reportType="activity"
+                filters={{}}
+            />
         </div>
     );
 };

@@ -107,7 +107,7 @@ const CustomerReports: React.FC = () => {
                             <tr>
                                 {keys.map(k => (
                                     <th key={k} className="px-8 py-5 whitespace-nowrap">
-                                        {k.replace(/_/g, ' ')}
+                                        {(k === 'total_revenue' ? 'Total Purchase' : k.replace(/_/g, ' '))}
                                     </th>
                                 ))}
                             </tr>
@@ -237,7 +237,7 @@ const CustomerReports: React.FC = () => {
                     <div className="flex items-center justify-between mb-8">
                         <div>
                             <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>High-Value Customers</h3>
-                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top clientele ranked by total lifetime value</p>
+                            <p className={`text-sm ${theme.textSecondary} opacity-60`}>Top clientele ranked by total purchase</p>
                         </div>
                     </div>
                     <div className="h-[450px] w-full">
@@ -256,7 +256,7 @@ const CustomerReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                 />
-                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500}>
+                                <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Purchase">
                                     {data.map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}

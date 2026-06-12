@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiDownload, FiMapPin, FiHome, FiLayers, FiLink } from 'react-icons/fi';
+import { FiDownload, FiMapPin, FiHome, FiLayers, FiLink, FiPrinter, FiMail } from 'react-icons/fi';
+import {
+    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+} from 'recharts';
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
 import { formatLocationCode } from '../../utils/locationFormatter';
+import EmailReportModal from '../../components/EmailReportModal';
 
 const WarehouseReports: React.FC = () => {
   const { theme, currentTheme } = useTheme();
@@ -16,6 +20,7 @@ const WarehouseReports: React.FC = () => {
   const [summary, setSummary] = useState<any[]>([]);
   const [locationSummary, setLocationSummary] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   useEffect(() => {
     fetchMetadata();
@@ -124,18 +129,30 @@ const WarehouseReports: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 no-print">
             <button
               onClick={() => handleExport('warehouse_summary', 'excel')}
               className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 transition-all`}
             >
-              <FiDownload /> Export Warehouse Summary
+              <FiDownload /> Excel
             </button>
             <button
-              onClick={() => handleExport('warehouse_locations', 'excel')}
-              className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl border ${theme.borderColor} ${isDark ? 'text-white' : 'text-slate-700'} hover:bg-slate-100 transition-all`}
+              onClick={() => handleExport('warehouse_summary', 'pdf')}
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all`}
             >
-              <FiDownload /> Export Location Snapshot
+              <FiDownload /> PDF
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-600 text-white hover:bg-amber-700 transition-all"
+            >
+              <FiPrinter /> Print
+            </button>
+            <button
+              onClick={() => setEmailModalOpen(true)}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-purple-600 text-white hover:bg-purple-700 transition-all"
+            >
+              <FiMail /> Email
             </button>
           </div>
         </div>
@@ -161,6 +178,61 @@ const WarehouseReports: React.FC = () => {
           <p className="text-xs uppercase font-bold opacity-60">Tracked Quantity</p>
           <p className="text-3xl font-black mt-3 text-amber-500">{totalQuantity.toLocaleString()}</p>
           <p className={`text-sm ${theme.textSecondary} mt-2`}>Total stock units across warehouses.</p>
+        </div>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Stock Value by Warehouse */}
+        <div className={`p-6 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-indigo-500/10 text-indigo-500 rounded-lg"><FiLayers size={20} /></div>
+            <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Stock Value by Warehouse</h3>
+          </div>
+          <div className="h-[300px]">
+            {summary.length === 0 ? (
+              <div className="flex items-center justify-center h-full opacity-50 text-sm">No data available</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                <BarChart data={summary}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.05} />
+                  <XAxis dataKey="warehouse_name" fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} />
+                  <YAxis fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                  <Tooltip
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+                    formatter={(value: any) => [`$${value.toLocaleString()}`, 'Stock Value']}
+                  />
+                  <Bar dataKey="total_stock_value" fill="#6366f1" radius={[6, 6, 0, 0]} barSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Distinct Items by Warehouse */}
+        <div className={`p-6 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg"><FiLayers size={20} /></div>
+            <h3 className={`text-lg font-bold ${theme.textPrimary}`}>Distinct SKUs by Warehouse</h3>
+          </div>
+          <div className="h-[300px]">
+            {summary.length === 0 ? (
+              <div className="flex items-center justify-center h-full opacity-50 text-sm">No data available</div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                <BarChart data={summary}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.05} />
+                  <XAxis dataKey="warehouse_name" fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} />
+                  <YAxis fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} />
+                  <Tooltip
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+                    formatter={(value: any) => [value, 'Distinct Items']}
+                  />
+                  <Bar dataKey="distinct_items" fill="#10b981" radius={[6, 6, 0, 0]} barSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
         </div>
       </div>
 
@@ -269,6 +341,14 @@ const WarehouseReports: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <EmailReportModal
+        isOpen={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        domain="inventory"
+        reportType="warehouse_summary"
+        filters={{}}
+      />
     </div>
   );
 };

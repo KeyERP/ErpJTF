@@ -1,26 +1,30 @@
 import React, { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiTrendingUp, FiShoppingBag, FiUsers, FiBox } from 'react-icons/fi';
+import { FiArrowLeft, FiTrendingUp, FiShoppingBag, FiUsers, FiBox, FiRefreshCw, FiActivity } from 'react-icons/fi';
 import SalesReports from './SalesReports';
 import SupplyReports from './SupplyReports_Premium';
 import CustomerReports from './CustomerReports_Premium';
 import InventoryReports from './InventoryReports';
 import DemandDistributionReports from './DemandDistributionReports';
+import MRSReport from './MRSReport';
+import StockTransactionReport from './StockTransactionReport';
 
 const ReportsDashboard: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
 
-    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer' | 'inventory' | 'demand'>('sales');
+    const [activeTab, setActiveTab] = useState<'sales' | 'supply' | 'customer' | 'inventory' | 'demand' | 'mrs' | 'stock_txn'>('sales');
 
     const tabs = [
-        { id: 'sales', label: 'Sales Reports', icon: FiTrendingUp },
-        { id: 'inventory', label: 'Inventory Control', icon: FiBox },
-        { id: 'supply', label: 'Supply Activity', icon: FiShoppingBag },
-        { id: 'customer', label: 'Customer Activity', icon: FiUsers },
-        { id: 'demand', label: 'Demand Planning', icon: FiTrendingUp }, // Using FiTrendingUp as a placeholder for demand
+        { id: 'sales',     label: 'Sales Reports',      icon: FiTrendingUp },
+        { id: 'inventory', label: 'Inventory Control',   icon: FiBox },
+        { id: 'stock_txn', label: 'Stock Transactions',  icon: FiActivity },
+        { id: 'supply',    label: 'Supply Activity',     icon: FiShoppingBag },
+        { id: 'customer',  label: 'Customer Activity',   icon: FiUsers },
+        { id: 'demand',    label: 'Demand Planning',     icon: FiTrendingUp },
+        { id: 'mrs',       label: 'MRS Report',          icon: FiRefreshCw },
     ];
 
     return (
@@ -74,11 +78,13 @@ const ReportsDashboard: React.FC = () => {
             {/* Main Content Area with elegant transition */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
                 <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
-                    {activeTab === 'sales' && <SalesReports />}
-                    {activeTab === 'inventory' && <InventoryReports />}
-                    {activeTab === 'supply' && <SupplyReports />}
-                    {activeTab === 'customer' && <CustomerReports />}
-                    {activeTab === 'demand' && <DemandDistributionReports />}
+                    {activeTab === 'sales'     && <SalesReports />}
+                    {activeTab === 'inventory'  && <InventoryReports />}
+                    {activeTab === 'stock_txn'  && <StockTransactionReport />}
+                    {activeTab === 'supply'     && <SupplyReports />}
+                    {activeTab === 'customer'   && <CustomerReports />}
+                    {activeTab === 'demand'     && <DemandDistributionReports />}
+                    {activeTab === 'mrs'        && <MRSReport />}
                 </div>
             </main>
 

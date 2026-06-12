@@ -65,6 +65,8 @@ import TransferCreate from './pages/inventory/TransferCreate';
 import Issues from './pages/inventory/Issues';
 import IssueCreate from './pages/inventory/IssueCreate';
 import IssueDetail from './pages/inventory/IssueDetail';
+import StockTransactionReport from './pages/reports/StockTransactionReport';
+import MRSReport from './pages/reports/MRSReport';
 import DistributionDashboard from './pages/distribution/DistributionDashboard';
 import DistributorIssueForm from './pages/distribution/DistributorIssueForm';
 import StockTransferDistributor from './pages/distribution/StockTransferDistributor';
@@ -184,6 +186,8 @@ const App: React.FC = () => {
               <Route path="/inventory/issues" element={<Issues />} />
               <Route path="/inventory/issues/create" element={<IssueCreate />} />
                <Route path="/inventory/issues/:id" element={<IssueDetail />} />
+              <Route path="/inventory/reports/transactions" element={<StockTransactionReport />} />
+              <Route path="/inventory/reports/mrs" element={<MRSReport />} />
               <Route path="/distribution" element={<DistributionDashboard />} />
               <Route path="/distribution/transfer" element={<StockTransferDistributor />} />
               <Route path="/distribution/issue" element={<DistributorIssueForm />} />

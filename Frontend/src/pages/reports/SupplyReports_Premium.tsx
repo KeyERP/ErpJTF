@@ -84,7 +84,7 @@ const SupplyReports: React.FC = () => {
                         <div className={`bg-indigo-500/10 text-indigo-500 p-3 rounded-2xl w-fit mb-4`}>
                             <FiBox size={24} />
                         </div>
-                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Purchase Volume</p>
+                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
                         <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
@@ -115,10 +115,10 @@ const SupplyReports: React.FC = () => {
                     <table className="w-full text-sm text-left">
                         <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
                             <tr>
-                                <th className="px-8 py-5">Supplier Entity</th>
-                                <th className="px-8 py-5">Partner ID</th>
-                                <th className="px-8 py-5">Communication</th>
-                                <th className="px-8 py-5 text-right">Total Volume</th>
+                                <th className="px-8 py-5">Supplier Name</th>
+                                <th className="px-8 py-5"> Supplier ID</th>
+                                <th className="px-8 py-5">Contact</th>
+                                <th className="px-8 py-5 text-right">Total Supply</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>

@@ -29,6 +29,7 @@ import {
   FiRefreshCcw,
   FiTrendingUp,
   FiCrosshair,
+  FiActivity,
   FiFileText
 } from 'react-icons/fi';
 
@@ -447,6 +448,8 @@ const Sidebar: React.FC = () => {
                           { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut },
                           { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings },
                           { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck },
+                          { to: "/inventory/reports/transactions", label: "Item Transactions", icon: FiActivity },
+                          { to: "/inventory/reports/mrs", label: "MRS Date-wise", icon: FiFileText },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink
