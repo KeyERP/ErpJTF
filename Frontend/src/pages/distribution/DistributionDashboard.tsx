@@ -81,7 +81,7 @@ const DistributionDashboard: React.FC = () => {
                 {[
                     { label: 'Active Distributors', val: distributors.length.toString(), icon: FiTruck, color: 'text-blue-500', bg: 'bg-blue-500/10' },
                     { label: 'Secondary Transactions', val: issues.length.toString(), icon: FiBox, color: 'text-orange-500', bg: 'bg-orange-500/10' },
-                    { label: 'Secondary Revenue', val: `$${issues.reduce((acc, curr) => acc + Number(curr.total_amount || 0), 0).toLocaleString()}`, icon: FiDollarSign, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+                    { label: 'Secondary Revenue', val: `Rs ${issues.reduce((acc, curr) => acc + Number(curr.total_amount || 0), 0).toLocaleString()}`, icon: FiDollarSign, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
                 ].map((stat, i) => (
                     <div key={i} className={`p-8 rounded-[32px] ${theme.cardBg} border ${theme.borderColor} shadow-xl relative overflow-hidden group hover:scale-[1.05] transition-all duration-500`}>
                         <div className={`absolute -right-4 -top-4 opacity-5 ${stat.color} group-hover:scale-150 transition-transform duration-700`}>
@@ -174,7 +174,7 @@ const DistributionDashboard: React.FC = () => {
                                         <td className={`p-6 text-sm font-bold ${theme.textSecondary}`}>{issue.distributor_name}</td>
                                         <td className={`p-6 text-sm font-bold ${theme.textSecondary}`}>{issue.end_customer_name || 'Generic'}</td>
                                         <td className={`p-6 text-sm font-medium ${theme.textSecondary}`}>{new Date(issue.issue_date).toLocaleDateString()}</td>
-                                        <td className={`p-6 text-right font-black ${theme.textPrimary}`}>${Number(issue.total_amount || 0).toLocaleString()}</td>
+                                        <td className={`p-6 text-right font-black ${theme.textPrimary}`}>Rs {Number(issue.total_amount || 0).toLocaleString()}</td>
                                         <td className="p-6 text-center">
                                             <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
                                                 issue.status === 3 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-orange-500/10 text-orange-500'

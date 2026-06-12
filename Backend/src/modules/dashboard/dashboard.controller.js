@@ -32,8 +32,7 @@ const DashboardController = {
         try {
             console.log("Fetching Dashboard Stats...");
 
-            // 1. Invoice Counts & Totals
-            // Using COALESCE to handle nulls if table is empty
+            // 1. Invoice Counts & Totals — ALL TIME (for display on card)
             const [invoiceStats] = await db.query(`
                 SELECT 
                     COUNT(*) as total_count, 
@@ -42,23 +41,99 @@ const DashboardController = {
                 WHERE deleted_at IS NULL
             `);
 
-            // 2. Paid vs Overdue amounts
+            // 1a. Current-week invoice count (for % increment calculation)
+            const [currentWeekInvoice] = await db.query(`
+                SELECT COUNT(*) as total_count
+                FROM invoice 
+                WHERE deleted_at IS NULL
+                AND invoice_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            `);
+
+            // 1a. Invoice Counts for Previous Week (for percentage calculations)
+            const [prevInvoiceStats] = await db.query(`
+                SELECT 
+                    COUNT(*) as total_count, 
+                    COALESCE(SUM(grand_total), 0) as total_value 
+                FROM invoice 
+                WHERE deleted_at IS NULL
+                AND invoice_date BETWEEN DATE_SUB(CURDATE(), INTERVAL 14 DAY) AND DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            `);
+
+            // 2. Paid amounts — ALL TIME (for display on card)
             const [paymentStats] = await db.query(`
                 SELECT COALESCE(SUM(received_amount), 0) as paid_val
                 FROM customer_payment_updates
                 WHERE deleted_at IS NULL
             `);
+
+            // 2b. Current-week paid amount (for % growth calculation)
+            const [currentWeekPayment] = await db.query(`
+                SELECT COALESCE(SUM(received_amount), 0) as paid_val
+                FROM customer_payment_updates
+                WHERE deleted_at IS NULL
+                AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            `);
+
+            // 2a. Paid amounts for Previous Week (for percentage calculations)
+            const [prevPaymentStats] = await db.query(`
+                SELECT COALESCE(SUM(received_amount), 0) as paid_val
+                FROM customer_payment_updates
+                WHERE deleted_at IS NULL
+                AND created_at BETWEEN DATE_SUB(CURDATE(), INTERVAL 14 DAY) AND DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+            `);
             const paidAmount = Number(paymentStats[0].paid_val || 0);
 
+            // Overdue amounts (Current Week)
             const [overdueStats] = await db.query(`
                 SELECT COALESCE(SUM(grand_total), 0) as overdue_val
                 FROM invoice
                 WHERE deleted_at IS NULL
                   AND invoice_date < DATE_SUB(CURDATE(), INTERVAL 30 DAY)
             `);
+
+            // Overdue amounts for Previous Week (for reduction calculation)
+            const [prevOverdueStats] = await db.query(`
+                SELECT COALESCE(SUM(grand_total), 0) as overdue_val
+                FROM invoice
+                WHERE deleted_at IS NULL
+                  AND invoice_date BETWEEN DATE_SUB(CURDATE(), INTERVAL 60 DAY) AND DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+            `);
             const overdueAmount = Number(overdueStats[0].overdue_val || 0);
 
-            // 3. Recent/Outstanding Invoices (Last 5)
+            // ── Sparkline trends (last 7 days) for the 3 summary cards ──
+
+            // Total Invoice count per day
+            const [totalInvoiceTrend] = await db.query(`
+                SELECT DATE_FORMAT(invoice_date, '%a') as name, COUNT(*) as value
+                FROM invoice
+                WHERE deleted_at IS NULL
+                  AND invoice_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+                GROUP BY DATE(invoice_date)
+                ORDER BY DATE(invoice_date) ASC
+            `);
+
+            // Paid amount per day
+            const [paidInvoiceTrend] = await db.query(`
+                SELECT DATE_FORMAT(DATE(created_at), '%a') as name, COALESCE(SUM(received_amount), 0) as value
+                FROM customer_payment_updates
+                WHERE deleted_at IS NULL
+                  AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+                GROUP BY DATE(created_at)
+                ORDER BY DATE(created_at) ASC
+            `);
+
+            // Overdue invoice total per day (invoices older than 30 days, grouped by date)
+            const [overdueInvoiceTrend] = await db.query(`
+                SELECT DATE_FORMAT(invoice_date, '%a') as name, COALESCE(SUM(grand_total), 0) as value
+                FROM invoice
+                WHERE deleted_at IS NULL
+                  AND invoice_date < DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                  AND invoice_date >= DATE_SUB(CURDATE(), INTERVAL 37 DAY)
+                GROUP BY DATE(invoice_date)
+                ORDER BY DATE(invoice_date) ASC
+            `);
+
+
             const [recentInvoices] = await db.query(`
                 SELECT i.id, i.invoice_number, i.invoice_date, i.grand_total, i.created_at, c.customer_name as client
                 FROM invoice i
@@ -86,18 +161,23 @@ const DashboardController = {
                 LIMIT 5
             `);
 
-            // 5. Weekly Sales Trend (Last 7 days or weeks)
+            // 5. Weekly Sales Trend (Monday to Sunday of the current week)
             const [salesTrend] = await db.query(`
-                SELECT DATE_FORMAT(invoice_date, '%a') as name, SUM(grand_total) as sales
+                SELECT WEEKDAY(invoice_date) as day_index, SUM(grand_total) as sales
                 FROM invoice
                 WHERE deleted_at IS NULL
-                GROUP BY invoice_date
-                ORDER BY invoice_date DESC
-                LIMIT 7
+                  AND DATE(invoice_date) >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+                  AND DATE(invoice_date) <= DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY)
+                GROUP BY WEEKDAY(invoice_date)
             `);
-            const chronologicalSales = salesTrend.reverse().map(item => ({
-                name: item.name,
-                sales: Number(item.sales || 0)
+            const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const salesByDay = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+            salesTrend.forEach(row => {
+                salesByDay[row.day_index] = Number(row.sales || 0);
+            });
+            const chronologicalSales = daysOfWeek.map((name, index) => ({
+                name,
+                sales: salesByDay[index]
             }));
 
             // 6. Monthly Sales Trend (Last 6 active months)
@@ -137,7 +217,7 @@ const DashboardController = {
                 activities.push({
                     timestamp: new Date(inv.created_at || inv.invoice_date),
                     time: formatActivityTime(inv.created_at || inv.invoice_date),
-                    action: `Invoice ${inv.invoice_number} created for $${Number(inv.grand_total).toLocaleString()}`
+                    action: `Invoice ${inv.invoice_number} created for Rs ${Number(inv.grand_total).toLocaleString()}`
                 });
             });
 
@@ -153,7 +233,7 @@ const DashboardController = {
                 activities.push({
                     timestamp: new Date(pay.created_at),
                     time: formatActivityTime(pay.created_at),
-                    action: `Payment of $${Number(pay.received_amount).toLocaleString()} received for Inv ${pay.invoice_no}`
+                    action: `Payment of Rs ${Number(pay.received_amount).toLocaleString()} received for Inv ${pay.invoice_no}`
                 });
             });
 
@@ -196,13 +276,24 @@ const DashboardController = {
                 action: act.action
             }));
 
+            // Calculate percentage changes
+            const prevTotal = Number(prevInvoiceStats[0].total_count) || 0;
+            const totalIncrementPercent = prevTotal ? Math.round(((Number(invoiceStats[0].total_count) - prevTotal) / prevTotal) * 100) : 0;
+            const prevPaid = Number(prevPaymentStats[0].paid_val) || 0;
+            const paidGrowthPercent = prevPaid ? Math.round(((paidAmount - prevPaid) / prevPaid) * 100) : 0;
+            const prevOverdue = Number(prevOverdueStats[0].overdue_val) || 0;
+            const overdueReductionPercent = prevOverdue ? Math.round(((prevOverdue - overdueAmount) / prevOverdue) * 100) : 0;
+
             res.json({
                 success: true,
                 counts: {
                     total_invoices: Number(invoiceStats[0].total_count),
                     total_sales: Number(invoiceStats[0].total_value || 0),
                     paid_amount: paidAmount,
-                    overdue_amount: overdueAmount
+                    overdue_amount: overdueAmount,
+                    total_increment_percent: totalIncrementPercent,
+                    paid_growth_percent: paidGrowthPercent,
+                    overdue_reduction_percent: overdueReductionPercent
                 },
                 recent_invoices: recentInvoices.map(inv => ({
                     id: inv.invoice_number,
@@ -215,8 +306,12 @@ const DashboardController = {
                 customer_stats: customerStatsData,
                 sales_trend: chronologicalSales,
                 monthly_sales_trend: chronologicalMonthly,
-                daily_activities: finalActivities
+                daily_activities: finalActivities,
+                total_invoice_trend: totalInvoiceTrend.map(r => ({ name: r.name, value: Number(r.value) })),
+                paid_invoice_trend: paidInvoiceTrend.map(r => ({ name: r.name, value: Number(r.value) })),
+                overdue_invoice_trend: overdueInvoiceTrend.map(r => ({ name: r.name, value: Number(r.value) }))
             });
+
 
         } catch (err) {
             console.error("DASHBOARD STATS ERROR:", err);

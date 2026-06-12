@@ -17,6 +17,8 @@ import {
   Cell,
   AreaChart,
   Area,
+  LineChart,
+  Line,
 } from 'recharts';
 import {
   FiTrendingUp, FiTrendingDown, FiDollarSign, FiUsers,
@@ -33,6 +35,20 @@ const weeklySalesData = [
   { name: 'Fri', sales: 1890 },
   { name: 'Sat', sales: 2390 },
   { name: 'Sun', sales: 3490 },
+];
+
+// Fallback sparkline data for the 3 invoice summary cards
+const fallbackTotalTrend = [
+  { name: 'Mon', value: 3 }, { name: 'Tue', value: 5 }, { name: 'Wed', value: 4 },
+  { name: 'Thu', value: 7 }, { name: 'Fri', value: 6 }, { name: 'Sat', value: 9 }, { name: 'Sun', value: 8 },
+];
+const fallbackPaidTrend = [
+  { name: 'Mon', value: 1200 }, { name: 'Tue', value: 1800 }, { name: 'Wed', value: 1500 },
+  { name: 'Thu', value: 2200 }, { name: 'Fri', value: 1900 }, { name: 'Sat', value: 2600 }, { name: 'Sun', value: 3000 },
+];
+const fallbackOverdueTrend = [
+  { name: 'Mon', value: 5000 }, { name: 'Tue', value: 4500 }, { name: 'Wed', value: 4200 },
+  { name: 'Thu', value: 3900 }, { name: 'Fri', value: 3600 }, { name: 'Sat', value: 3200 }, { name: 'Sun', value: 3000 },
 ];
 
 const monthlySalesData = [
@@ -59,9 +75,9 @@ const slowMovingItems = [
 ];
 
 const outstandingInvoices = [
-  { id: '#INV-001', client: 'Acme Corp', amount: '$1,200', due: '2 days ago' },
-  { id: '#INV-002', client: 'Globex', amount: '$3,400', due: '5 days ago' },
-  { id: '#INV-003', client: 'Soylent', amount: '$850', due: '1 week ago' },
+  { id: '#INV-001', client: 'Acme Corp', amount: 'Rs 1,200', due: '2 days ago' },
+  { id: '#INV-002', client: 'Globex', amount: 'Rs 3,400', due: '5 days ago' },
+  { id: '#INV-003', client: 'Soylent', amount: 'Rs 850', due: '1 week ago' },
 ];
 
 const customerStatsData = [
@@ -182,7 +198,7 @@ const Dashboard: React.FC = () => {
   >
     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.25),transparent_60%)] opacity-75" />
     <div className="absolute -top-8 -right-8 w-36 h-36 bg-sky-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-    <div className="relative z-10">
+      <div className="relative z-10">
       <div className="flex justify-between items-center">
         <div>
           <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Total Invoices</p>
@@ -195,7 +211,8 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
       <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingUp className="mr-1.5 text-base" /> +12.5% INCREMENT
+        <FiTrendingUp className="mr-1.5 text-base" />
+        {(() => { const p = stats?.counts?.total_increment_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% INCREMENT`; })()}
       </div>
     </div>
   </motion.div>
@@ -208,12 +225,12 @@ const Dashboard: React.FC = () => {
   >
     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.22),transparent_65%)] opacity-70" />
     <div className="absolute -top-8 -right-8 w-36 h-36 bg-emerald-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-    <div className="relative z-10">
+      <div className="relative z-10">
       <div className="flex justify-between items-center">
         <div>
           <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Paid Invoices</p>
           <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-            {isLoading ? '...' : `$${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+            {isLoading ? '...' : `Rs ${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
           </h3>
         </div>
         <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
@@ -221,7 +238,8 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
       <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingUp className="mr-1.5 text-base" /> +8.2% GROWTH
+        <FiTrendingUp className="mr-1.5 text-base" />
+        {(() => { const p = stats?.counts?.paid_growth_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% GROWTH`; })()}
       </div>
     </div>
   </motion.div>
@@ -234,12 +252,12 @@ const Dashboard: React.FC = () => {
   >
     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.20),transparent_65%)] opacity-70" />
     <div className="absolute -top-8 -right-8 w-36 h-36 bg-red-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-    <div className="relative z-10">
+      <div className="relative z-10">
       <div className="flex justify-between items-center">
         <div>
           <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Overdue Invoices</p>
           <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-            {isLoading ? '...' : `$${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+            {isLoading ? '...' : `Rs ${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
           </h3>
         </div>
         <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
@@ -247,7 +265,8 @@ const Dashboard: React.FC = () => {
         </div>
       </div>
       <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingDown className="mr-1.5 text-base" /> -2.1% REDUCTION
+        <FiTrendingDown className="mr-1.5 text-base" />
+        {(() => { const p = stats?.counts?.overdue_reduction_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% REDUCTION`; })()}
       </div>
     </div>
   </motion.div>
@@ -268,7 +287,7 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#e2e8f0'} strokeOpacity={isDark ? 0.3 : 0.5} />
                   <XAxis dataKey="name" stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value}`} />
+                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `Rs ${value}`} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -304,7 +323,7 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#e2e8f0'} strokeOpacity={isDark ? 0.3 : 0.5} />
                   <XAxis dataKey="name" stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value}`} />
+                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `Rs ${value}`} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -416,7 +435,7 @@ const Dashboard: React.FC = () => {
                       <td className={`py-3 pl-2 font-medium ${theme.textPrimary}`}>{inv.id}</td>
                       <td className={`py-3 font-medium ${theme.textPrimary}`}>{inv.client}</td>
                       <td className={`py-3 text-right font-medium ${theme.textPrimary}`}>
-                        {typeof inv.amount === 'number' ? `$${Number(inv.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : inv.amount}
+                        {typeof inv.amount === 'number' ? `Rs ${Number(inv.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : inv.amount}
                       </td>
                       <td className="py-3 text-right text-red-500 font-medium">
                         {inv.due && !isNaN(Date.parse(inv.due)) ? new Date(inv.due).toLocaleDateString() : inv.due}

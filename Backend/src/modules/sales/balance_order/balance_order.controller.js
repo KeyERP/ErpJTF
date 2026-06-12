@@ -65,14 +65,20 @@ const BalanceOrderController = {
         try {
             const { id } = req.params;
             const [orders] = await db.query(`
-                SELECT b.*, c.customer_name, c.tin_number as customer_tin,
+                SELECT b.*, i.invoice_number, d.remarks as remarks, c.customer_name, c.tin_number as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
-                       c.customer_mobile_number as customer_tel
+                       c.customer_mobile_number as customer_tel,
+                       w.warehouse_code as warehouse_code,
+                       cn.credit_note_no as credit_note_no
                 FROM balance_orders b
                 LEFT JOIN invoice i ON b.invoice_id = i.id
                 LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN delivery_orders d ON i.id = d.invoice_id
+                LEFT JOIN warehouses w ON d.warehouse_id = w.id
+                LEFT JOIN credit_notes cn ON i.id = cn.linked_invoice_id
                 WHERE b.id = ?
+                LIMIT 1
             `, [id]);
             
             if (orders.length === 0) {
@@ -80,10 +86,13 @@ const BalanceOrderController = {
             }
             const order = orders[0];
             const [items] = await db.query(`
-                SELECT b.*, s.description as item_name 
+                SELECT b.*, MAX(s.description) as item_name, MAX(ii.price) as price, (b.quantity * MAX(ii.price)) as total
                 FROM balance_order_items b
                 LEFT JOIN stock_items s ON b.item_id = s.id
+                LEFT JOIN balance_orders bo ON b.balance_order_id = bo.id
+                LEFT JOIN invoice_items ii ON bo.invoice_id = ii.invoice_id AND b.item_id = ii.item_id
                 WHERE b.balance_order_id = ?
+                GROUP BY b.id
             `, [id]);
             res.json({ ...order, items });
         } catch (err) {
