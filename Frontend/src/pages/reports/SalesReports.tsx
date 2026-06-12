@@ -74,8 +74,8 @@ const SalesReports: React.FC = () => {
 
         const fmt = (v: number) =>
             v >= 1000
-                ? `$${(v / 1000).toFixed(1)}k`
-                : `$${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                ? `Rs ${(v / 1000).toFixed(1)}k`
+                : `Rs ${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
         return [
             { label: 'Total Revenue', value: fmt(totalRevenue), icon: FiDollarSign, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -228,8 +228,8 @@ const SalesReports: React.FC = () => {
                                     axisLine={false}
                                     tickFormatter={(val) => {
                                         const num = Number(val);
-                                        if (isNaN(num)) return '$0';
-                                        return num >= 1000 ? `$${(num / 1000).toFixed(1)}k` : `$${num}`;
+                                        if (isNaN(num)) return 'Rs 0';
+                                        return num >= 1000 ? `Rs ${(num / 1000).toFixed(1)}k` : `Rs ${num}`;
                                     }}
                                     dx={-10}
                                 />
@@ -242,7 +242,7 @@ const SalesReports: React.FC = () => {
                                         padding: '12px'
                                     }}
                                     itemStyle={{ fontWeight: 'bold' }}
-                                    formatter={(value: number) => [`$${value.toLocaleString()}`, 'Revenue']}
+                                    formatter={(value: number) => [`Rs ${value.toLocaleString()}`, 'Revenue']}
                                     labelFormatter={(label) => {
                                         try {
                                             const d = new Date(label + 'T00:00:00');
@@ -301,13 +301,13 @@ const SalesReports: React.FC = () => {
                                         <td className={`px-8 py-5 font-bold ${theme.textPrimary}`}>{formatDate(row.date)}</td>
                                         <td className={`px-8 py-5 text-center font-medium ${theme.textSecondary}`}>{row.total_invoices}</td>
                                         <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>
-                                            ${row.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            Rs {row.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                         <td className={`px-8 py-5 text-right font-medium text-purple-500`}>
-                                            ${row.total_vat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            Rs {row.total_vat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                         <td className={`px-8 py-5 text-right font-medium text-emerald-500`}>
-                                            ${row.total_net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            Rs {row.total_net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                         <td className="px-8 py-5 text-center">
                                             <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 uppercase tracking-widest">

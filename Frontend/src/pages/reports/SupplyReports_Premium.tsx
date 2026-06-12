@@ -88,7 +88,7 @@ const SupplyReports: React.FC = () => {
                             <FiBox size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Purchase Volume</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>Rs {totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
 
@@ -101,7 +101,7 @@ const SupplyReports: React.FC = () => {
                             <FiTrendingUp size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Avg Purchase</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${avgVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>Rs {avgVolume.toLocaleString()}</h3>
                     </div>
                 </div>
             </div>
@@ -123,7 +123,7 @@ const SupplyReports: React.FC = () => {
                                 fontSize={11} 
                                 tickLine={false} 
                                 axisLine={false} 
-                                tickFormatter={(val) => `$${val/1000}k`}
+                                tickFormatter={(val) => `Rs ${val/1000}k`}
                                 dx={-10}
                             />
                             <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
@@ -174,7 +174,7 @@ const SupplyReports: React.FC = () => {
                                         <div className="text-xs opacity-60">{row.phone}</div>
                                     </td>
                                     <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>
-                                        ${(row.total_purchased || 0).toLocaleString()}
+                                        Rs {(row.total_purchased || 0).toLocaleString()}
                                     </td>
                                 </tr>
                             ))}

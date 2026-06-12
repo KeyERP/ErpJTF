@@ -245,7 +245,7 @@ const InventoryReports: React.FC = () => {
                     <div className="text-right">
                         <p className={`text-[10px] font-bold uppercase ${theme.textSecondary}`}>Total Valuation</p>
                         <p className="text-2xl font-black text-blue-500">
-                            ${valuationData.reduce((acc, curr) => acc + Number(curr.total_value), 0).toLocaleString()}
+                            Rs {valuationData.reduce((acc, curr) => acc + Number(curr.total_value), 0).toLocaleString()}
                         </p>
                     </div>
                 </div>
@@ -263,7 +263,7 @@ const InventoryReports: React.FC = () => {
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.05} />
                                 <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} />
-                                <YAxis fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} tickFormatter={(val) => `$${val/1000}k`} />
+                                <YAxis fontSize={10} axisLine={false} tickLine={false} stroke={isDark ? '#94a3b8' : '#64748b'} tickFormatter={(val) => `Rs ${val/1000}k`} />
                                 <Tooltip 
                                     cursor={{fill: 'rgba(59, 130, 246, 0.05)'}}
                                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
@@ -287,8 +287,8 @@ const InventoryReports: React.FC = () => {
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-sm font-black text-blue-500">${Number(item.total_value).toLocaleString()}</p>
-                                        <p className={`text-[10px] ${theme.textSecondary} opacity-50`}>${item.price} / unit</p>
+                                        <p className="text-sm font-black text-blue-500">Rs {Number(item.total_value).toLocaleString()}</p>
+                                        <p className={`text-[10px] ${theme.textSecondary} opacity-50`}>Rs {item.price} / unit</p>
                                     </div>
                                 </div>
                             ))}
