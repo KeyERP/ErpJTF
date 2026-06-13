@@ -91,6 +91,7 @@ import Warehouse from './pages/master/warehouse';
 import Section from './pages/master/section';
 import Location from './pages/master/Location';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { setupEnterNavigation } from './utils/enterNavigation';
 
 const RequireAuth = () => {
   const { isAuthenticated } = useAuth();
@@ -113,6 +114,11 @@ const App: React.FC = () => {
       .then(res => res.json())
       .then(data => console.log("Backend response:", data))
       .catch(err => console.error("API error:", err));
+  }, []);
+
+  useEffect(() => {
+    const cleanup = setupEnterNavigation();
+    return cleanup;
   }, []);
 
   return (
