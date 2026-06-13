@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import { fetchDashboardStats } from '../services/dashboardService';
@@ -116,27 +116,35 @@ const Dashboard: React.FC = () => {
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const fetchInProgress = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    let isInitial = true;
     const loadStats = async () => {
-      if (isInitial) {
-        setIsLoading(true);
-      }
-      const data = await fetchDashboardStats();
-      if (data) {
-        setStats(data);
-      }
-      if (isInitial) {
+      if (fetchInProgress.current) return; // prevent overlapping fetches
+      fetchInProgress.current = true;
+      setIsLoading(true);
+      try {
+        const data = await fetchDashboardStats();
+        if (data) setStats(data);
+      } catch (e) {
+        console.error('Dashboard stats fetch error', e);
+      } finally {
         setIsLoading(false);
-        isInitial = false;
+        fetchInProgress.current = false;
       }
     };
-    loadStats();
 
-    // Poll every 5 seconds to keep the dashboard "lively" as inputs update
+    // initial fetch
+    loadStats();
+    // set up interval
     const interval = setInterval(loadStats, 5000);
-    return () => clearInterval(interval);
+    // abort controller for potential fetch cancellations (future use)
+    abortControllerRef.current = new AbortController();
+    return () => {
+      clearInterval(interval);
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   const containerVariants = {
@@ -278,7 +286,12 @@ const Dashboard: React.FC = () => {
           <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <BarChart data={stats?.sales_trend && stats.sales_trend.length > 0 ? stats.sales_trend : weeklySalesData}>
+                <BarChart data={(() => {
+                    const trend = stats?.sales_trend;
+                    const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
+                    return hasRealData ? trend : weeklySalesData;
+                  })()}>
+
                   <defs>
                     <linearGradient id="weeklySalesGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#3B82F6" />
