@@ -54,9 +54,8 @@ export const fetchDashboardStats = async (): Promise<DashboardStats | null> => {
             return null;
         }
         const data = await res.json();
-        if (data.success) {
-            return data;
-        }
+        const { success, ...stats } = data;
+            return stats as any;
         return null;
     } catch (error) {
         console.error("Error fetching dashboard stats:", error);
