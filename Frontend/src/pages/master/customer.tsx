@@ -34,11 +34,10 @@ const columns = [
             e.stopPropagation();
             window.dispatchEvent(new CustomEvent('toggle-distributor', { detail: row }));
           }}
-          className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${
-            isDist 
-              ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20' 
+          className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase transition-all ${isDist
+              ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20'
               : 'bg-slate-500/10 text-slate-500 hover:bg-blue-500 hover:text-white'
-          }`}
+            }`}
         >
           {isDist ? 'Is Distributor' : 'Assign Distributor'}
         </button>
