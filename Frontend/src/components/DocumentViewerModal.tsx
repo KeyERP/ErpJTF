@@ -696,11 +696,45 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.text("VIS ERP SYSTEM", pageWidth / 2, 20, { align: 'center' });
 
+        const showQr = docType !== 'Invoice';
+        const isoVatX = showQr ? pageWidth - 42 : pageWidth - 14;
+
         // ISO & VAT (Top right)
-        doc.setFontSize(10);
+        doc.setFontSize(8);
         doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-        doc.text("ISO 9001: 2015", pageWidth - 14, 15, { align: "right" });
-        doc.text("VAT NO: 174022291 - 7000", pageWidth - 14, 20, { align: "right" });
+        doc.text("ISO 9001: 2015", isoVatX, 16, { align: "right" });
+        doc.text("VAT NO: 174022291 - 7000", isoVatX, 21, { align: "right" });
+
+        // DATE and DOCUMENT NO Row values resolved early for QR
+        const docNum = data.grn_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.adjustment_number || data.transfer_number || 'N/A';
+        const docDate = data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || 'N/A';
+        const purchaserName = data.customer_name || 'N/A';
+        const displayGrandTotal = Number(data.grand_total || 0) > 0 ? Number(data.grand_total) : (data.items || []).reduce((s: number, i: any) => s + Number(i.total || i.total_price || 0), 0);
+
+        // Generate and Add QR Code for non-invoice documents
+        if (showQr) {
+            try {
+                let qrText = `DOCUMENT: ${docType}\n`;
+                qrText += `NUMBER: ${docNum}\n`;
+                qrText += `DATE: ${docDate}\n`;
+                if (purchaserName) qrText += `CUSTOMER: ${purchaserName}\n`;
+                if (displayGrandTotal !== undefined) qrText += `TOTAL: ${displayGrandTotal.toFixed(2)}\n`;
+                qrText += `SYSTEM: VIS ERP SYSTEM`;
+
+                const qrDataUrl = await QRCode.toDataURL(qrText, {
+                    width: 200,
+                    margin: 1,
+                    color: {
+                        dark: '#000000',
+                        light: '#ffffff'
+                    }
+                });
+
+                doc.addImage(qrDataUrl, 'PNG', pageWidth - 38, 8, 24, 24);
+            } catch (e) {
+                console.error("QR Generation Error", e);
+            }
+        }
 
         // Watermark
         doc.saveGraphicsState();
@@ -713,7 +747,6 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         currentY = 35;
 
         // DATE and DOCUMENT NO Row
-        const docNum = data.grn_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.adjustment_number || data.transfer_number || 'N/A';
         const docNumLabel = {
             'GRN': 'GRN NO',
             'Invoice': 'INVOICE NO',
@@ -883,34 +916,99 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         currentY = (doc as any).lastAutoTable.finalY;
 
-        // Footer Section
-        const footerStartY = Math.max(currentY + 5, doc.internal.pageSize.getHeight() - 60);
+        // ── FOOTER SECTION ──────────────────────────────────────────────────
+        // Calculate grand total from data (use saved value or compute from items)
+        const savedGrandTotal = Number(data.grand_total || 0);
+        const computedSubTotal = (data.items || []).reduce((s: number, i: any) => s + Number(i.total || i.total_price || 0), 0);
+        const footerGrandTotal = savedGrandTotal > 0 ? savedGrandTotal : computedSubTotal;
 
+        const footerStartY = Math.max(currentY + 5, doc.internal.pageSize.getHeight() - 65);
+        const footerWidth = pageWidth - 28;
+
+        // Outer footer box
         doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-        doc.rect(startX, footerStartY, pageWidth - 28, 35);
+        doc.setLineWidth(0.3);
+        doc.rect(startX, footerStartY, footerWidth, 40);
 
+        // ── ROW 1 : Cheques notice ──────────────────────────────────────────
         doc.setFontSize(7);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(150, 150, 0);
-        doc.text(`CHEQUES TO BE DRAWN IN FAVOUR OF "VIS ERP SYSTEM" AND CROSSED "A/C PAYEE" ONLY.`, startX + 2, footerStartY + 5);
+        doc.text(
+            `CHEQUES TO BE DRAWN IN FAVOUR OF "VIS ERP SYSTEM" AND CROSSED "A/C PAYEE" ONLY.`,
+            startX + 2, footerStartY + 5
+        );
 
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.line(startX, footerStartY + 7, pageWidth - 14, footerStartY + 7);
 
-        doc.setTextColor(50, 50, 50);
+        // ── ROW 2 : Amount in Words (left) + Grand Total box (right) ────────
+        // Grand Total box dimensions (right side, like Janatha sample)
+        const gtBoxW = 72;
+        const gtBoxH = 10;
+        const gtBoxX = startX + footerWidth - gtBoxW;
+        const gtBoxY = footerStartY + 8;
+
+        // Grand Total label cell (blue background)
+        const gtLabelW = 40;
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(gtBoxX, gtBoxY, gtLabelW, gtBoxH, 'F');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text("Grand Total (Rs.)", gtBoxX + gtLabelW / 2, gtBoxY + 6.5, { align: 'center' });
+
+        // Grand Total value cell (white background, blue border)
+        const gtValueW = gtBoxW - gtLabelW;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(gtBoxX + gtLabelW, gtBoxY, gtValueW, gtBoxH, 'FD');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text(
+            footerGrandTotal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            gtBoxX + gtLabelW + gtValueW - 2,
+            gtBoxY + 6.5,
+            { align: 'right' }
+        );
+
+        // Amount in words (left of grand total row)
+        doc.setFontSize(7.5);
         doc.setFont("helvetica", "normal");
-        doc.text(`AMOUNT IN WORDS: ${data.amount_in_words || ''}`, startX + 2, footerStartY + 12);
-        doc.text(`MODE OF PAYMENT: ${data.payment_mode || 'Credit'}`, startX + 2, footerStartY + 18);
+        doc.setTextColor(50, 50, 50);
+        const amtWords = data.amount_in_words || '';
+        const amtLines = doc.splitTextToSize(`AMOUNT IN WORDS: ${amtWords}`, gtBoxX - startX - 4);
+        doc.text(amtLines, startX + 2, footerStartY + 13);
 
-        doc.line(startX, footerStartY + 23, pageWidth - 14, footerStartY + 23);
+        // ── ROW 3 : Mode of Payment (left) ──────────────────────────────────
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(50, 50, 50);
+        doc.text(`MODE OF PAYMENT: ${data.payment_mode || 'Credit'}`, startX + 2, footerStartY + 22);
 
-        doc.setFontSize(6);
-        doc.text(`USER ID & TIME: ${data.created_by || 'ADMIN'} ${new Date().toLocaleString()}`, startX + 2, footerStartY + 28);
-        doc.text(`SALES CODE: ${data.sales_code || 'SC-001'}`, startX + 70, footerStartY + 28);
+        // Horizontal separator before bottom strip
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.line(startX, footerStartY + 28, pageWidth - 14, footerStartY + 28);
 
+        // ── ROW 4 : User/Time | Sales Code | Approved By ────────────────────
+        doc.setFontSize(6.5);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(50, 50, 50);
+        doc.text(
+            `USER ID & TIME: ${data.creator_name || data.created_by || 'ADMIN'} ${new Date().toLocaleString()}`,
+            startX + 2, footerStartY + 33
+        );
+        doc.text(`SALES CODE: ${data.sales_code || 'SC-001'}`, startX + 72, footerStartY + 33);
+
+        // Approved By signature (right-aligned)
         doc.setFontSize(8);
         doc.setFont("helvetica", "bold");
-        doc.text("Approved by", pageWidth - 20, footerStartY + 28, { align: "right" });
-        doc.line(pageWidth - 40, footerStartY + 26, pageWidth - 16, footerStartY + 26);
+        doc.setTextColor(40, 40, 40);
+        doc.text("Approved by", pageWidth - 18, footerStartY + 38, { align: "right" });
+        doc.setDrawColor(100, 100, 100);
+        doc.setLineWidth(0.3);
+        doc.line(pageWidth - 44, footerStartY + 35, pageWidth - 16, footerStartY + 35);
 
         // Bottom contact bar
         const bottomY = doc.internal.pageSize.getHeight() - 10;

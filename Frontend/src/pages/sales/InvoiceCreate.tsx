@@ -10,6 +10,9 @@ import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { addStandardHeader } from '@/utils/pdfHeader';
 import numberToWords from '@/utils/AmountInWords';
 
+import { useAuth } from '@/contexts/AuthContext';
+import QRCode from 'qrcode';
+
 interface InvoiceItem {
     id?: number; // local temp id or db id
     item_id: number | '';
@@ -26,6 +29,7 @@ const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", 
 
 const InvoiceCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const editId = searchParams.get('id');
@@ -68,6 +72,14 @@ const InvoiceCreate: React.FC = () => {
         amount_in_words: '',
         user_id_time: '',   // Admin-editable USER ID & TIME
         sales_code: '',     // Admin-editable Sales Code
+        // Fields populated from backend when loading an existing invoice
+        customer_name: '',
+        customer_tin: '',
+        customer_address: '',
+        customer_email: '',
+        customer_tel: '',
+        remarks: '',
+        creator_name: '',
     });
 
     const [appliedTaxes, setAppliedTaxes] = useState<any[]>([]);
@@ -398,228 +410,313 @@ const InvoiceCreate: React.FC = () => {
         const doc = new jsPDF('p', 'mm', 'a4');
         const cust = customers.find(c => c.id == formData.customer_id);
         const pageWidth = doc.internal.pageSize.getWidth();
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const rightMargin = 14;
-        const alignX = pageWidth - rightMargin;
+        const startX = 14;
+        let currentY = 15;
 
-        // Capture extract time at print moment
-        const extractTime = new Date().toLocaleString('en-GB', {
-            day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit', hour12: true
-        });
+        // Colors
+        const primaryBlue: [number, number, number] = [29, 78, 216];
+        const headerLightBlue: [number, number, number] = [219, 234, 254];
 
-        // --- STANDARDISED HEADER (logo, company name, QR) ---
-        const startY = await addStandardHeader(doc, {
-            docType: formData.invoice_type || 'Invoice',
-            docNumber: formData.invoice_number || 'Provisional',
-            date: formData.invoice_date,
-            customerName: cust?.customer_name,
-            grandTotal: grandTotal.toFixed(2)
-        });
-
-        // --- CUSTOMER & INVOICE DETAILS ---
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(0, 0, 0);
-        doc.text(`Customer : ${cust?.customer_name || 'N/A'}`, 14, startY);
-        doc.text(`Date       : ${formData.invoice_date}`, 14, startY + 5);
-        doc.setFont("helvetica", "bold");
-        doc.text(`Invoice # : ${formData.invoice_number || 'NEW'}`, 14, startY + 10);
-        doc.setFont("helvetica", "normal");
-
-        if (formData.invoice_type === 'Tax Invoice') {
-            doc.text(`TIN : ${formData.purchaser_tin || 'N/A'}`, 14, startY + 15);
-            doc.text(`Place of Supply : ${formData.place_of_supply || 'N/A'}`, 110, startY + 15);
-        }
-        if (formData.date_of_delivery) {
-            doc.text(`Date of Delivery : ${formData.date_of_delivery}`, 110, startY + 5);
-        }
-
-        // --- LEFT SIDE TOTALS SUMMARY ---
-        let summaryY = startY + 20;
-        doc.setFontSize(9);
-        doc.setTextColor(0, 0, 0);
-        // Subtotal
-        doc.text(`Subtotal : Rs. ${subTotal.toFixed(2)}`, 14, summaryY);
-        summaryY += 5;
-        // Discount if any
-        if (globalDiscount > 0) {
-            doc.text(`Discount : - Rs. ${globalDiscount.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        }
-        // VAT if applicable
-        if (formData.include_vat) {
-            doc.text(`VAT (18%) : Rs. ${vatAmount.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        }
-        // Applied custom taxes
-        appliedTaxes.forEach((tax: any) => {
-            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            doc.text(`${tax.tax_name} (${tax.tax_rate}%): Rs. ${amt.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        });
-
-        // Grand Total bar (styled) - left side bar, value on right
-        // Grand Total bar removed – handled later below the items table.
-
-        // --- ITEMS TABLE with footer totals ---
-        const tableColumn = ["#", "Description of Goods", "U/M", "Order Qty", "Unit Rate (Rs.)", "Item Dis.%", "Amount (Rs.)"];
-        const tableRows = items.filter(i => i.item_id).map((item, index) => [
-            index + 1,
-            item.item_name,
-            item.uom,
-            item.quantity,
-            item.price.toFixed(2),
-            `${item.discount_percentage}%`,
-            item.total.toFixed(2)
-        ]);
-
-        // Build footer rows — label in col 5, value in col 6; cols 0-4 empty
-        const tableFootRows: any[][] = [];
-        tableFootRows.push(['', '', '', '', '', 'Subtotal :', `Rs. ${subTotal.toFixed(2)}`]);
-        if (globalDiscount > 0) {
-            tableFootRows.push(['', '', '', '', '', 'Discount :', `- Rs. ${globalDiscount.toFixed(2)}`]);
-        }
-        if (formData.include_vat) {
-            tableFootRows.push(['', '', '', '', '', 'VAT (18%) :', `Rs. ${vatAmount.toFixed(2)}`]);
-        }
-        appliedTaxes.forEach((tax: any) => {
-            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            tableFootRows.push(['', '', '', '', '', `${tax.tax_name} (${tax.tax_rate}%) :`, `Rs. ${amt.toFixed(2)}`]);
-        });
-        // Grand Total is always the last footer row
-        tableFootRows.push(['', '', '', '', '', 'Grand Total (Rs.) :', grandTotal.toFixed(2)]);
-        const grandTotalRowIndex = tableFootRows.length - 1;
-
-            autoTable(doc, {
-                head: [tableColumn],
-                body: tableRows,
-                foot: tableFootRows,
-                showFoot: 'lastPage',
-                startY: summaryY + 6,
-                startX: pageWidth / 2 + 10,
-                theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 2 },
-            headStyles: { fillColor: [218, 165, 32], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8 },
-            footStyles: { fillColor: [248, 250, 255], textColor: [40, 40, 40], fontStyle: 'normal', fontSize: 8 },
-            columnStyles: {
-                0: { cellWidth: 8,  halign: 'center' },
-                1: { cellWidth: 'auto' },
-                2: { cellWidth: 14, halign: 'center' },
-                3: { cellWidth: 18, halign: 'center' },
-                4: { cellWidth: 26, halign: 'right' },
-                5: { cellWidth: 24, halign: 'right' },
-                6: { cellWidth: 28, halign: 'right' }
-            },
-            didParseCell: (data: any) => {
-                if (data.section === 'foot') {
-                    const isGrandTotalRow = data.row.index === grandTotalRowIndex;
-                    const isEmptyCol = data.column.index <= 4;
-
-                    // Hide left empty cells — no border, white fill
-                    if (isEmptyCol) {
-                        data.cell.styles.lineWidth = 0;
-                        data.cell.styles.fillColor = [255, 255, 255];
-                        data.cell.styles.textColor  = [255, 255, 255];
-                    }
-
-                    // Grand Total moved to right side: blue background, white bold text
-                    if (isGrandTotalRow && !isEmptyCol) {
-                        data.cell.styles.fillColor  = [29, 78, 216];
-                        data.cell.styles.textColor  = [255, 255, 255];
-                        data.cell.styles.fontStyle  = 'bold';
-                        data.cell.styles.fontSize   = 9;
-                        data.cell.styles.lineColor  = [29, 78, 216];
-                    }
-                }
+        // Logo & Company Header
+        try {
+            const logoUrl = '/IT_logo.png';
+            const img = new Image();
+            img.src = logoUrl;
+            await new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+            });
+            if (img.complete && img.naturalWidth > 0) {
+                doc.addImage(img, 'PNG', startX, 10, 24, 24);
             }
-        });
+        } catch (e) { }
 
-        const finalY = (doc as any).lastAutoTable?.finalY || (startY + 40);
-        let currentY = finalY + 6;
+        // Company Details (Center)
+        doc.setFontSize(24);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("VIS ERP SYSTEM", pageWidth / 2, 20, { align: 'center' });
 
-        // Grand Total (Rs.) right-aligned below items table
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(0, 0, 0);
-        doc.text(`Grand Total : Rs. ${grandTotal.toFixed(2)}`, pageWidth - 14, currentY, { align: 'right' });
-        currentY += 6;
-
-        // Grand Total displayed in table footer
-        currentY += 6;
-        currentY += 6;
-
-        // --- AMOUNT IN WORDS ---
+        // ISO & VAT (Top right, shifted left for QR)
         doc.setFontSize(8);
-        doc.setFont("helvetica", "italic");
-        doc.setTextColor(60, 60, 60);
-        doc.text(`Amount in Words : ${numberToWords(grandTotal)}`, 14, currentY);
-        currentY += 5;
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("ISO 9001: 2015", pageWidth - 42, 16, { align: "right" });
+        doc.text("VAT NO: 174022291 - 7000", pageWidth - 42, 21, { align: "right" });
 
-        // --- MODE OF PAYMENT ---
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(0, 0, 0);
-        if (formData.payment_mode) {
-            doc.text(`Mode of Payment : ${formData.payment_mode}`, 14, currentY);
-            currentY += 5;
+        // DATE and DOCUMENT NO Row values resolved early for QR
+        const docNum = formData.invoice_number || 'NEW';
+        const docNumLabel = 'INVOICE NO';
+        const docDate = formData.invoice_date || 'N/A';
+        const purchaserName = formData.customer_name || cust?.customer_name || 'N/A';
+
+        // Generate and Add QR Code
+        try {
+            let qrText = `DOCUMENT: Invoice\n`;
+            qrText += `NUMBER: ${docNum}\n`;
+            qrText += `DATE: ${docDate}\n`;
+            if (purchaserName) qrText += `CUSTOMER: ${purchaserName}\n`;
+            if (grandTotal !== undefined) qrText += `TOTAL: ${grandTotal.toFixed(2)}\n`;
+            qrText += `SYSTEM: VIS ERP SYSTEM`;
+
+            const qrDataUrl = await QRCode.toDataURL(qrText, {
+                width: 200,
+                margin: 1,
+                color: {
+                    dark: '#000000',
+                    light: '#ffffff'
+                }
+            });
+
+            doc.addImage(qrDataUrl, 'PNG', pageWidth - 38, 8, 24, 24);
+        } catch (e) {
+            console.error("QR Generation Error", e);
         }
 
-        // === BOTTOM FOOTER BAR ===
-        // Push footer near page bottom but never overlap content
-        const footerY = Math.max(currentY + 8, pageHeight - 38);
+        // Watermark
+        doc.saveGraphicsState();
+        doc.setGState(new (doc as any).GState({ opacity: 0.1 }));
+        doc.setFontSize(60);
+        doc.setTextColor(200, 200, 200);
+        doc.text("VIS ERP", pageWidth / 2, doc.internal.pageSize.getHeight() / 2, { align: 'center', angle: 45 });
+        doc.restoreGraphicsState();
 
-        // Separator line
-        doc.setDrawColor(160, 160, 160);
-        doc.setLineWidth(0.4);
-        doc.line(14, footerY, pageWidth - 14, footerY);
+        currentY = 35;
 
-        // Three-column layout
-        const col1X = 16;
-        const col2X = pageWidth / 3 + 6;
-        const col3X = (pageWidth / 3) * 2 + 4;
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(startX, currentY, pageWidth - 28, 10);
+        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 10);
 
-        // --- COL 1 : USER ID & TIME ---
-        doc.setFontSize(7.5);
+        doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text("USER ID & TIME :", col1X, footerY + 7);
-        doc.setFont("helvetica", "normal");
+        doc.text(`DATE : ${formData.invoice_date || 'N/A'}`, startX + 2, currentY + 6);
+        doc.text(`${docNumLabel} : ${docNum}`, pageWidth / 2 + 2, currentY + 6);
+
+        currentY += 10;
+
+        // Details Boxes (Supplier and Purchaser)
+        const detailsHeight = 40;
+        doc.rect(startX, currentY, pageWidth - 28, detailsHeight);
+        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + detailsHeight);
+
+        // Default Company Info
+        const companyInfo = {
+            tin: "174022291",
+            name: "VIS ERP SYSTEM",
+            address: "Main Street, Colombo, Sri Lanka",
+            email: "info@vis-erp.lk",
+            tel: "011 2345678"
+        };
+
+        const leftTitle = "Supplier's Details";
+        const leftDetails = { ...companyInfo, tin: formData.supplier_tin || companyInfo.tin };
+        
+        const rightTitle = "Purchaser's Details";
+        const rightDetails = {
+            tin: formData.purchaser_tin || formData.customer_tin || cust?.tin_number || '',
+            name: formData.customer_name || cust?.customer_name || 'N/A',
+            address: formData.customer_address || cust?.address || cust?.customer_address || 'N/A',
+            email: formData.customer_email || cust?.email || cust?.customer_email || 'N/A',
+            tel: formData.customer_tel || cust?.telephone || cust?.phone || cust?.customer_tel || 'N/A'
+        };
+
+        const drawDetailSection = (title: string, details: any, x: number, y: number) => {
+            doc.setFontSize(8);
+            doc.setFont("helvetica", "bold");
+            doc.text(title, x + (pageWidth / 2 - startX) / 2, y + 4, { align: "center" });
+
+            const subY = y + 9;
+            const drawRow = (label: string, value: string, rowY: number) => {
+                doc.setFont("helvetica", "bold");
+                doc.text(label, x + 2, rowY);
+                doc.setFont("helvetica", "normal");
+                const valLines = doc.splitTextToSize(`: ${value || ''}`, (pageWidth / 2 - startX) - 16);
+                doc.text(valLines, x + 15, rowY);
+                return rowY + (valLines.length * 4);
+            };
+
+            let nextY = subY;
+            nextY = drawRow("TIN", details.tin, nextY);
+            nextY = drawRow("Name", details.name, nextY);
+            nextY = drawRow("Address", details.address, nextY);
+
+            const emailTelY = y + 30;
+            drawRow("Email", details.email, emailTelY);
+            drawRow("Tel No", details.tel, emailTelY + 5);
+        };
+
+        drawDetailSection(leftTitle, leftDetails, startX, currentY);
+        drawDetailSection(rightTitle, rightDetails, pageWidth / 2, currentY);
+
+        currentY += detailsHeight;
+
+        // Delivery Info Row
+        doc.rect(startX, currentY, pageWidth - 28, 8);
+        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Date of Delivery : ${formData.date_of_delivery || formData.invoice_date || ''}`, startX + 2, currentY + 5);
+        doc.text(`Place of Supply : ${formData.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5);
+
+        currentY += 8;
+
+        // Additional Information
+        doc.rect(startX, currentY, pageWidth - 28, 8);
+        doc.text(`Additional Information if any : ${formData.remarks || ''}`, startX + 2, currentY + 5);
+
+        currentY += 10;
+
+        // Table
+        const tableColumn = ["Ref.", "Description of Goods", "U/M", "Order Qty", "Unit Rate", "Item Amount", "Item Dis.%", "Amount"];
+        const tableRows = items.filter(i => i.item_id).map((item: any) => {
+            const stockItem = stockItems.find(s => s.id == item.item_id);
+            return [
+                stockItem?.stock_number || '-',
+                item.item_name || item.item_id,
+                item.uom || '-',
+                item.quantity || '0',
+                item.price ? Number(item.price).toFixed(2) : '-',
+                (item.price && item.quantity) ? Number(item.price * item.quantity).toFixed(2) : '-',
+                item.discount_percentage ? Number(item.discount_percentage).toFixed(2) : '0.00',
+                item.total ? Number(item.total).toFixed(2) : '-'
+            ];
+        });
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: currentY,
+            theme: 'grid',
+            headStyles: {
+                fillColor: headerLightBlue,
+                textColor: primaryBlue,
+                fontStyle: 'bold',
+                lineColor: primaryBlue,
+                lineWidth: 0.1,
+                halign: 'center'
+            },
+            styles: {
+                fontSize: 8,
+                cellPadding: 2,
+                textColor: [30, 41, 59] as [number, number, number],
+                fillColor: [255, 255, 255] as [number, number, number],
+                lineColor: primaryBlue,
+                lineWidth: 0.1
+            },
+            columnStyles: {
+                0: { cellWidth: 15 },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 15, halign: 'center' },
+                3: { cellWidth: 15, halign: 'right' },
+                4: { cellWidth: 20, halign: 'right' },
+                5: { cellWidth: 22, halign: 'right' },
+                6: { cellWidth: 18, halign: 'right' },
+                7: { cellWidth: 22, halign: 'right' }
+            },
+            margin: { left: startX, right: 14 }
+        });
+
+        currentY = (doc as any).lastAutoTable.finalY;
+
+        // ── FOOTER SECTION ──────────────────────────────────────────────────
+        const footerStartY = Math.max(currentY + 5, doc.internal.pageSize.getHeight() - 65);
+        const footerWidth = pageWidth - 28;
+
+        // Outer footer box
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(startX, footerStartY, footerWidth, 40);
+
+        // ── ROW 1 : Cheques notice ──────────────────────────────────────────
         doc.setFontSize(7);
-        const userIdLine = formData.user_id_time
-            ? `${formData.user_id_time}`
-            : '—';
-        doc.text(userIdLine, col1X, footerY + 12);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`Extracted : ${extractTime}`, col1X, footerY + 17);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(150, 150, 0);
+        doc.text(
+            `CHEQUES TO BE DRAWN IN FAVOUR OF "VIS ERP SYSTEM" AND CROSSED "A/C PAYEE" ONLY.`,
+            startX + 2, footerStartY + 5
+        );
 
-        // --- COL 2 : SALES CODE ---
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.line(startX, footerStartY + 7, pageWidth - 14, footerStartY + 7);
+
+        // ── ROW 2 : Amount in Words (left) + Grand Total box (right) ────────
+        const gtBoxW = 72;
+        const gtBoxH = 10;
+        const gtBoxX = startX + footerWidth - gtBoxW;
+        const gtBoxY = footerStartY + 8;
+
+        // Grand Total label cell (blue background)
+        const gtLabelW = 40;
+        doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(gtBoxX, gtBoxY, gtLabelW, gtBoxH, 'F');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text("Grand Total (Rs.)", gtBoxX + gtLabelW / 2, gtBoxY + 6.5, { align: 'center' });
+
+        // Grand Total value cell (white background, blue border)
+        const gtValueW = gtBoxW - gtLabelW;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.rect(gtBoxX + gtLabelW, gtBoxY, gtValueW, gtBoxH, 'FD');
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text(
+            grandTotal.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            gtBoxX + gtLabelW + gtValueW - 2,
+            gtBoxY + 6.5,
+            { align: 'right' }
+        );
+
+        // Amount in words (left of grand total row)
         doc.setFontSize(7.5);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(50, 50, 50);
+        const amtWords = numberToWords(grandTotal);
+        const amtLines = doc.splitTextToSize(`AMOUNT IN WORDS: ${amtWords}`, gtBoxX - startX - 4);
+        doc.text(amtLines, startX + 2, footerStartY + 13);
+
+        // ── ROW 3 : Mode of Payment (left) ──────────────────────────────────
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(50, 50, 50);
+        doc.text(`MODE OF PAYMENT: ${formData.payment_mode || 'Credit'}`, startX + 2, footerStartY + 22);
+
+        // Horizontal separator before bottom strip
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.line(startX, footerStartY + 28, pageWidth - 14, footerStartY + 28);
+
+        // ── ROW 4 : User/Time | Sales Code | Approved By ────────────────────
+        doc.setFontSize(6.5);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(50, 50, 50);
+        doc.text(
+            `USER ID & TIME: ${formData.creator_name || formData.user_id_time || user?.name || 'ADMIN'} ${new Date().toLocaleString()}`,
+            startX + 2, footerStartY + 33
+        );
+        doc.text(`SALES CODE: ${formData.sales_code || 'SC-001'}`, startX + 72, footerStartY + 33);
+
+        // Approved By signature (right-aligned)
+        doc.setFontSize(8);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(40, 40, 40);
-        doc.text("SALES CODE :", col2X, footerY + 7);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.setTextColor(29, 78, 216);
-        doc.text(formData.sales_code || '—', col2X, footerY + 14);
-        doc.setTextColor(0, 0, 0);
+        doc.text("Approved by", pageWidth - 18, footerStartY + 38, { align: "right" });
+        doc.setDrawColor(100, 100, 100);
+        doc.setLineWidth(0.3);
+        doc.line(pageWidth - 44, footerStartY + 35, pageWidth - 16, footerStartY + 35);
 
-        // --- COL 3 : APPROVED BY (dots ABOVE, label BELOW) ---
-        // Signature dots line sits above the label
-        doc.setFontSize(7.5);
+        // Bottom contact bar
+        const bottomY = doc.internal.pageSize.getHeight() - 10;
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(1.5);
+        doc.line(startX, bottomY - 5, pageWidth - 14, bottomY - 5);
+
+        doc.setFontSize(8);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text("Approved by", col3X, footerY + 17);   // label at bottom
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.setTextColor(120, 120, 120);
-        doc.text("................................", col3X, footerY + 11); // dots ABOVE label
-        doc.setTextColor(0, 0, 0);
-
-        // Bottom thin line
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.2);
-        doc.line(14, footerY + 21, pageWidth - 14, footerY + 21);
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("+94-773732310", 40, bottomY);
+        doc.text("+94-773732310", 110, bottomY);
+        doc.text("sales@vis-erp.lk", 170, bottomY);
 
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
 

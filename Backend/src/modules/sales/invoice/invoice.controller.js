@@ -102,12 +102,13 @@ const InvoiceController = {
 
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
                 if (!customer) throw new Error("Invalid Customer ID");
-                if (!customer.tin_number) {
+                if (!customer.tin_number && !bodyData.purchaser_tin) {
                     console.warn(`Customer '${customer.customer_name}' does not have a TIN Number. Proceeding to create Tax Invoice without it.`);
                 }
-                invoiceData.purchaser_tin = customer.tin_number || null;
+                invoiceData.purchaser_tin = bodyData.purchaser_tin || customer.tin_number || null;
             } else {
-                if (invoiceData.customer_id) {
+                invoiceData.purchaser_tin = bodyData.purchaser_tin || null;
+                if (!invoiceData.purchaser_tin && invoiceData.customer_id) {
                     const customer = await CustomerModel.findById(invoiceData.customer_id);
                     if (customer && customer.tin_number) {
                         invoiceData.purchaser_tin = customer.tin_number;
@@ -204,7 +205,7 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -221,6 +222,8 @@ const InvoiceController = {
                         invoiceData.payment_mode || null,
                         invoiceData.place_of_supply || null,
                         invoiceData.date_of_delivery || null,
+                        bodyData.sales_code || null,
+                        req.user?.id || null,
                         new Date()
                     ]
                 );
@@ -313,6 +316,97 @@ const InvoiceController = {
         }
     },
 
+    update: async (req, res) => {
+        const { id } = req.params;
+        const { items, applied_taxes, ...bodyData } = req.body;
+
+        const connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            // 1. Calculate values
+            let totalValueSupply = 0;
+            if (items && Array.isArray(items)) {
+                items.forEach(item => {
+                    const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
+                    item.total = lineAmount;
+                    totalValueSupply += lineAmount;
+                });
+            }
+
+            const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
+            const vatRate = 0.18;
+            const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
+
+            let totalTaxesAmount = 0;
+            const taxes = applied_taxes || [];
+            taxes.forEach(tax => {
+                const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
+                tax.calculated_amount = taxAmount;
+                totalTaxesAmount += taxAmount;
+            });
+
+            const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
+
+            const invoiceData = {
+                ...bodyData,
+                sub_total: totalValueSupply,
+                vat_amount: vatAmount,
+                include_vat: includeVat ? 1 : 0,
+                grand_total: grandTotal,
+                amount_in_words: numberToWords(grandTotal)
+            };
+
+            // Remove non-db / auditing fields
+            const cleanedInvoiceData = InvoiceModel._normalizeForDb(invoiceData);
+            delete cleanedInvoiceData.bill_type_id;
+            delete cleanedInvoiceData.special_discount;
+            delete cleanedInvoiceData.special_discount_reason;
+            delete cleanedInvoiceData.crm_request_id;
+            delete cleanedInvoiceData.id;
+
+            // Add Audit info
+            if (req.user && req.user.id) {
+                cleanedInvoiceData.updated_by = req.user.id;
+            }
+
+            // 2. Update Invoice Header
+            await connection.query("UPDATE invoice SET ? WHERE id = ?", [cleanedInvoiceData, id]);
+
+            // 3. Update Items (delete old and insert new)
+            await connection.query("DELETE FROM invoice_items WHERE invoice_id = ?", [id]);
+            if (items && Array.isArray(items)) {
+                for (const item of items) {
+                    await connection.query(
+                        "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        [id, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
+                    );
+                }
+            }
+
+            // 4. Update Applied Taxes (delete old and insert new)
+            await connection.query("DELETE FROM invoice_applied_taxes WHERE invoice_id = ?", [id]);
+            if (taxes && Array.isArray(taxes)) {
+                for (const tax of taxes) {
+                    await connection.query(
+                        "INSERT INTO invoice_applied_taxes (invoice_id, tax_id, tax_name, tax_rate, tax_amount) VALUES (?, ?, ?, ?, ?)",
+                        [id, tax.tax_id || tax.id, tax.tax_name, tax.tax_rate, tax.calculated_amount || tax.tax_amount]
+                    );
+                }
+            }
+
+            await connection.commit();
+            res.json({ success: true, message: "Invoice updated successfully" });
+
+        } catch (err) {
+            await connection.rollback();
+            console.error("UPDATE INVOICE ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        } finally {
+            connection.release();
+        }
+    },
+
     post: async (req, res) => {
         const { id } = req.params;
         const connection = await db.getConnection();
@@ -348,13 +442,15 @@ const InvoiceController = {
         try {
             const { id } = req.params;
 
-            const [invoices] = await db.query(`
-                SELECT i.*, c.customer_name, c.tin_number as customer_tin,
+             const [invoices] = await db.query(`
+                SELECT i.*, c.customer_name, COALESCE(i.purchaser_tin, c.tin_number) as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
-                       c.customer_mobile_number as customer_tel
+                       c.customer_mobile_number as customer_tel,
+                       u.name as creator_name
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN users u ON i.created_by = u.id
                 WHERE i.id = ?
             `, [id]);
             

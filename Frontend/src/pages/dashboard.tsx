@@ -37,19 +37,7 @@ const weeklySalesData = [
   { name: 'Sun', sales: 3490 },
 ];
 
-// Fallback sparkline data for the 3 invoice summary cards
-const fallbackTotalTrend = [
-  { name: 'Mon', value: 3 }, { name: 'Tue', value: 5 }, { name: 'Wed', value: 4 },
-  { name: 'Thu', value: 7 }, { name: 'Fri', value: 6 }, { name: 'Sat', value: 9 }, { name: 'Sun', value: 8 },
-];
-const fallbackPaidTrend = [
-  { name: 'Mon', value: 1200 }, { name: 'Tue', value: 1800 }, { name: 'Wed', value: 1500 },
-  { name: 'Thu', value: 2200 }, { name: 'Fri', value: 1900 }, { name: 'Sat', value: 2600 }, { name: 'Sun', value: 3000 },
-];
-const fallbackOverdueTrend = [
-  { name: 'Mon', value: 5000 }, { name: 'Tue', value: 4500 }, { name: 'Wed', value: 4200 },
-  { name: 'Thu', value: 3900 }, { name: 'Fri', value: 3600 }, { name: 'Sat', value: 3200 }, { name: 'Sun', value: 3000 },
-];
+
 
 const monthlySalesData = [
   { name: 'Week 1', sales: 12000 },
@@ -117,28 +105,35 @@ const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const fetchInProgress = useRef(false);
+  const isFirstFetch = useRef(true);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const loadStats = async () => {
       if (fetchInProgress.current) return; // prevent overlapping fetches
       fetchInProgress.current = true;
-      setIsLoading(true);
+      // Only show loading spinner on the very first fetch to avoid card flickering
+      if (isFirstFetch.current) {
+        setIsLoading(true);
+      }
       try {
         const data = await fetchDashboardStats();
         if (data) setStats(data);
       } catch (e) {
         console.error('Dashboard stats fetch error', e);
       } finally {
-        setIsLoading(false);
+        if (isFirstFetch.current) {
+          setIsLoading(false);
+          isFirstFetch.current = false;
+        }
         fetchInProgress.current = false;
       }
     };
 
     // initial fetch
     loadStats();
-    // set up interval
-    const interval = setInterval(loadStats, 5000);
+    // Refresh every 30 seconds — no flickering on background updates
+    const interval = setInterval(loadStats, 30000);
     // abort controller for potential fetch cancellations (future use)
     abortControllerRef.current = new AbortController();
     return () => {
