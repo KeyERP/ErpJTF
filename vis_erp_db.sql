@@ -472,7 +472,44 @@ CREATE TABLE `customer_payment_updates` (
   `deleted_at` datetime DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
   `updated_by` int(11) DEFAULT NULL,
-  `deleted_by` int(11) DEFAULT NULL
+  `deleted_by` int(11) DEFAULT NULL,
+  `cash_payment_type` varchar(50) DEFAULT NULL,
+  `cheque_against` varchar(50) DEFAULT NULL,
+  `branch_name` varchar(255) DEFAULT NULL,
+  `cheque_details` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `supplier_payments`
+--
+
+CREATE TABLE `supplier_payments` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `payment_code` varchar(50) DEFAULT NULL,
+  `supplier_code` varchar(50) DEFAULT NULL,
+  `supplier_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `outstanding_amount` decimal(15,2) DEFAULT NULL,
+  `received_amount` decimal(15,2) DEFAULT NULL,
+  `invoice_no` varchar(50) DEFAULT NULL,
+  `reference_no` varchar(50) DEFAULT NULL,
+  `received_date` date DEFAULT NULL,
+  `payment_mode` varchar(50) DEFAULT NULL,
+  `bank` varchar(100) DEFAULT NULL,
+  `cheque_no` varchar(50) DEFAULT NULL,
+  `branch_name` varchar(255) DEFAULT NULL,
+  `cheque_against` varchar(50) DEFAULT NULL,
+  `cheque_details` text DEFAULT NULL,
+  `cash_payment_type` varchar(50) DEFAULT NULL,
+  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `is_active` tinyint(1) DEFAULT 1,
+  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `deleted_by` bigint(20) UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

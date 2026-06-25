@@ -22,4 +22,7 @@ router.post("/pos", srmController.createPurchaseOrder); // Admin only
 router.get("/pos/active", srmController.getActivePOs);
 router.get("/pos/:id", srmController.getPurchaseOrderDetails);
 
+// Supplier Payments routes
+router.use("/supplier-payments", require("./supplier_payments/supplier_payments.routes"));
+
 module.exports = router;

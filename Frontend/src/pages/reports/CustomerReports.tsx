@@ -12,6 +12,9 @@ const TABS = [
     { id: 'cash_credit_process', label: 'Cash/Credit Process' },
     { id: 'payment_information', label: 'Payment Information' },
     { id: 'outstanding_details', label: 'Outstanding Details' },
+    { id: 'outstanding_invoice_breakdown', label: 'Invoice Breakdown' },
+    { id: 'outstanding_aging', label: 'Aging Report' },
+    { id: 'successful_payment_customers', label: 'Successful Payments' },
     { id: 'pending_delivery', label: 'Pending Delivery' },
 ];
 
@@ -116,10 +119,16 @@ const CustomerReports: React.FC = () => {
                                 <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
                                     {keys.map(k => {
                                         const value = row[k];
-                                        const isCurrency = k.toLowerCase().includes('amount') || k.toLowerCase().includes('revenue') || k.toLowerCase().includes('spent') || k.toLowerCase().includes('bal');
+                                        const isCurrency = k.toLowerCase().includes('amount') || 
+                                            k.toLowerCase().includes('revenue') || 
+                                            k.toLowerCase().includes('spent') || 
+                                            k.toLowerCase().includes('bal') ||
+                                            k.toLowerCase().includes('total') ||
+                                            k.toLowerCase().includes('paid') ||
+                                            (k.toLowerCase().includes('days') && !k.toLowerCase().includes('overdue'));
                                         const displayValue = value === null ? '-' : 
                                             (typeof value === 'number' && isCurrency) 
-                                            ? `$${Number(value).toLocaleString()}` : value;
+                                            ? `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value;
                                         
                                         return (
                                             <td key={k} className={`px-8 py-4 whitespace-nowrap ${theme.textPrimary} ${typeof value === 'number' ? 'font-mono text-right' : 'font-medium'}`}>
