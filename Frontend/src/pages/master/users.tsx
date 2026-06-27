@@ -10,8 +10,8 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'User ID', type: 'number' as const },
-  { id: 'name', label: 'Name', type: 'string' as const },
-  { id: 'email', label: 'Email', type: 'string' as const },
+  { id: 'name', label: 'Name', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-]*$/ },
+  { id: 'email', label: 'Email', type: 'string' as const, required: true },
   { id: 'role', label: 'Role', type: 'enum' as const, enumValues: ['admin', 'manager', 'user'] },
   { id: 'email_verified_at', label: 'Email Verified At', type: 'date' as const },
   { id: 'is_active', label: 'Status', type: 'boolean' as const },

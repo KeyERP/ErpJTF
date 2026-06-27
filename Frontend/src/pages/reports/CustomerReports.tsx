@@ -119,16 +119,17 @@ const CustomerReports: React.FC = () => {
                                 <tr key={i} className={`group hover:bg-blue-500/5 transition-colors cursor-default`}>
                                     {keys.map(k => {
                                         const value = row[k];
-                                        const isCurrency = k.toLowerCase().includes('amount') || 
+                                        const isCurrency = (k.toLowerCase().includes('amount') || 
                                             k.toLowerCase().includes('revenue') || 
                                             k.toLowerCase().includes('spent') || 
                                             k.toLowerCase().includes('bal') ||
                                             k.toLowerCase().includes('total') ||
                                             k.toLowerCase().includes('paid') ||
-                                            (k.toLowerCase().includes('days') && !k.toLowerCase().includes('overdue'));
+                                            (k.toLowerCase().includes('days') && !k.toLowerCase().includes('overdue'))) &&
+                                            !k.toLowerCase().includes('invoice');
                                         const displayValue = value === null ? '-' : 
                                             (typeof value === 'number' && isCurrency) 
-                                            ? `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value;
+                                            ? `Rs ${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value;
                                         
                                         return (
                                             <td key={k} className={`px-8 py-4 whitespace-nowrap ${theme.textPrimary} ${typeof value === 'number' ? 'font-mono text-right' : 'font-medium'}`}>
@@ -175,12 +176,12 @@ const CustomerReports: React.FC = () => {
             </div>
 
             {/* Premium Navigation Tabs */}
-            <div className={`flex flex-wrap lg:flex-nowrap gap-1 p-1 rounded-2xl border ${theme.borderColor} ${theme.cardBg} shadow-sm overflow-x-auto no-scrollbar`}>
+            <div className={`flex flex-nowrap gap-1 p-1 rounded-2xl border ${theme.borderColor} ${theme.cardBg} shadow-sm overflow-x-auto no-scrollbar`}>
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex-1 min-w-[150px] lg:min-w-0 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all duration-300 ${activeTab === tab.id ? (isDark ? 'bg-blue-600 text-white shadow-lg' : 'bg-blue-500 text-white shadow-md') : (isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-gray-500 hover:bg-gray-50')}`}
+                        className={`px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all duration-300 flex-shrink-0 ${activeTab === tab.id ? (isDark ? 'bg-blue-600 text-white shadow-lg' : 'bg-blue-500 text-white shadow-md') : (isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-gray-500 hover:bg-gray-50')}`}
                     >
                         {tab.label}
                     </button>
@@ -251,7 +252,7 @@ const CustomerReports: React.FC = () => {
                     <div className="h-[450px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                             <BarChart data={data} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
-                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val/1000}k`} />
+                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `Rs ${val/1000}k`} />
                                 <YAxis dataKey="customer_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <Tooltip

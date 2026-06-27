@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiHome, FiPlus, FiEdit, FiTrash2, FiX, FiCheckCircle, FiDollarSign, FiCreditCard } from 'react-icons/fi';
+import { FiHome, FiPlus, FiEdit, FiX, FiCheckCircle, FiDollarSign, FiCreditCard } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
@@ -11,6 +11,7 @@ const columns = [
     { id: 'payment_code', label: 'Payment Code', type: 'string' as const },
     { id: 'customer_code', label: 'Customer Code', type: 'string' as const },
     { id: 'received_amount', label: 'Received Amount', type: 'number' as const },
+    { id: 'payment_currency', label: 'Currency', type: 'string' as const },
     { id: 'payment_mode', label: 'Payment Mode', type: 'string' as const },
     { id: 'received_date', label: 'Received Date', type: 'string' as const },
     { id: 'cash_payment_type', label: 'Cash Payment Type', type: 'string' as const },
@@ -48,6 +49,31 @@ const CustomerPayments: React.FC = () => {
     const [chequeNo, setChequeNo] = useState<string>('');
     const [chequeAmount, setChequeAmount] = useState<string>('');
     const [chequeDetails, setChequeDetails] = useState<string>('');
+    const [paymentCurrency, setPaymentCurrency] = useState<string>('LKR');
+
+    const currencyLocales: Record<string, string> = {
+        LKR: 'en-LK',
+        USD: 'en-US',
+        EUR: 'en-IE',
+        GBP: 'en-GB',
+        JPY: 'ja-JP',
+    };
+
+    const formatPaymentCurrency = (amount: string | number, currency: string) => {
+        const value = typeof amount === 'string' ? parseFloat(amount) : amount;
+        if (Number.isNaN(value)) return '';
+
+        try {
+            return new Intl.NumberFormat(currencyLocales[currency] || 'en-US', {
+                style: 'currency',
+                currency,
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            }).format(value);
+        } catch {
+            return `${currency} ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+    };
 
     const fetchData = async () => {
         setLoading(true);
@@ -117,6 +143,7 @@ const CustomerPayments: React.FC = () => {
         setSelectedPayment(row);
         setSelectedCustomer(row.customer_id || '');
         setPaymentMode(row.payment_mode || 'Cash');
+        setPaymentCurrency(row.payment_currency || 'LKR');
         setTransferDate(row.received_date ? row.received_date.split('T')[0] : new Date().toISOString().split('T')[0]);
 
         if (row.payment_mode === 'Cash') {
@@ -153,6 +180,7 @@ const CustomerPayments: React.FC = () => {
             customer_id,
             customer_code,
             payment_mode: paymentMode,
+            payment_currency: paymentCurrency,
             received_date: transferDate
         };
 
@@ -243,6 +271,16 @@ const CustomerPayments: React.FC = () => {
 
     const customerInvoices = invoices.filter(inv => String(inv.customer_id) === String(selectedCustomer));
 
+    const paymentColumns = columns.map(col => {
+        if (col.id === 'received_amount') {
+            return {
+                ...col,
+                render: (row: any) => formatPaymentCurrency(row.received_amount, row.payment_currency || 'LKR'),
+            };
+        }
+        return col;
+    });
+
     return (
         <div className={`min-h-screen p-6 ${theme.mainBg} ${theme.textPrimary} space-y-6`}>
             <div className="flex justify-between items-center">
@@ -264,7 +302,7 @@ const CustomerPayments: React.FC = () => {
             </div>
 
             <SalesDataTable
-                columns={columns}
+                columns={paymentColumns}
                 rows={rows}
                 loading={loading}
                 onRefresh={fetchData}
@@ -363,6 +401,21 @@ const CustomerPayments: React.FC = () => {
                                 />
                             </div>
 
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Payment Currency</label>
+                                <select
+                                    value={paymentCurrency}
+                                    onChange={(e) => setPaymentCurrency(e.target.value)}
+                                    className={`border rounded-xl p-3 text-sm transition-all outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900 shadow-sm'}`}
+                                >
+                                    <option value="LKR">Rs (LKR)</option>
+                                    <option value="USD">$ (USD)</option>
+                                    <option value="EUR">€ (EUR)</option>
+                                    <option value="GBP">£ (GBP)</option>
+                                    <option value="JPY">¥ (JPY)</option>
+                                </select>
+                            </div>
+
                             {/* Conditional Panels */}
 
                             {/* CASH OPTIONS */}
@@ -392,6 +445,9 @@ const CustomerPayments: React.FC = () => {
                                             required
                                             className={`border rounded-xl p-3 text-sm transition-all outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900 shadow-sm'}`}
                                         />
+                                        {transferredAmount && (
+                                            <p className="text-xs text-slate-500">Formatted: {formatPaymentCurrency(transferredAmount, paymentCurrency)}</p>
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -434,6 +490,9 @@ const CustomerPayments: React.FC = () => {
                                             required
                                             className={`border rounded-xl p-3 text-sm transition-all outline-none focus:ring-2 focus:ring-emerald-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900 shadow-sm'}`}
                                         />
+                                        {transferredAmount && (
+                                            <p className="text-xs text-slate-500">Formatted: {formatPaymentCurrency(transferredAmount, paymentCurrency)}</p>
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -525,18 +584,10 @@ const CustomerPayments: React.FC = () => {
                                                 required
                                                 className={`border rounded-xl p-3 text-sm transition-all outline-none focus:ring-2 focus:ring-amber-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900 shadow-sm'}`}
                                             />
+                                            {chequeAmount && (
+                                                <p className="text-xs text-slate-500">Formatted: {formatPaymentCurrency(chequeAmount, paymentCurrency)}</p>
+                                            )}
                                         </div>
-                                    </div>
-
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-xs font-bold uppercase tracking-wider text-amber-500">Cheque Details (Additional Info)</label>
-                                        <textarea
-                                            placeholder="Enter check clearing / drawer instructions or other info..."
-                                            value={chequeDetails}
-                                            onChange={(e) => setChequeDetails(e.target.value)}
-                                            rows={3}
-                                            className={`border rounded-xl p-3 text-sm transition-all outline-none focus:ring-2 focus:ring-amber-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900 shadow-sm'}`}
-                                        />
                                     </div>
                                 </div>
                             )}

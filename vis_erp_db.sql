@@ -464,6 +464,7 @@ CREATE TABLE `customer_payment_updates` (
   `reference_no` varchar(50) DEFAULT NULL,
   `received_date` date DEFAULT NULL,
   `payment_mode` varchar(50) DEFAULT NULL,
+  `payment_currency` varchar(10) DEFAULT 'LKR',
   `bank` varchar(100) DEFAULT NULL,
   `cheque_no` varchar(50) DEFAULT NULL,
   `created_by` int(11) DEFAULT NULL,

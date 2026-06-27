@@ -15,6 +15,12 @@ interface Column {
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
+  required?: boolean;
+  pattern?: RegExp;
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
 }
 
 interface Row {

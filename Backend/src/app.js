@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, '..', '.env') });
 
 const db = require("./config/db"); // ✅ correct path inside src/
 
@@ -53,6 +54,8 @@ app.get("/api/db-health", async (req, res) => {
   }
 });
 
+const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
+
 // ✅ Startup DB check (safe, no crash loop)
 (async () => {
   try {
@@ -62,6 +65,7 @@ app.get("/api/db-health", async (req, res) => {
     }
     await db.query("SELECT 1");
     console.log("✅ MySQL connected");
+    await migratePaymentColumns();
   } catch (err) {
     console.log("⚠️ MySQL not connected. Using JSON fallback:", err.sqlMessage || err.message);
   }

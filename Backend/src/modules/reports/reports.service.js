@@ -395,9 +395,9 @@ const ReportsService = {
             if (reportType === 'payment_information') {
                 const query = `
                     SELECT 
-                        c.customer_code,
+                        COALESCE(c.customer_code, p.customer_code) AS customer_code,
                         p.payment_code, 
-                        c.customer_name, 
+                        COALESCE(c.customer_name, 'Unknown Customer') AS customer_name, 
                         p.invoice_no, 
                         p.received_amount, 
                         p.payment_mode, 
