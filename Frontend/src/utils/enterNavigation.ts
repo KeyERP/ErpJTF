@@ -101,7 +101,6 @@ export function setupEnterNavigation(): () => void {
 
     const tagName = activeElement.tagName;
     const isInput = tagName === 'INPUT';
-    const isSelect = tagName === 'SELECT';
     const isButton = tagName === 'BUTTON';
 
     // Find closest container to search inside
@@ -109,7 +108,7 @@ export function setupEnterNavigation(): () => void {
     if (!container) {
       // Look for a modal or panel/card wrapper
       container = activeElement.closest(
-        '.modal-content, [role="dialog"], .p-6, .rounded-2xl, .bg-white, .bg-slate-900'
+        '.modal-content, [role="dialog"], .p-6, .rounded-2xl, .bg-white, .bg-slate-900, .fixed, .z-50'
       ) as HTMLElement | null;
     }
     if (!container) {

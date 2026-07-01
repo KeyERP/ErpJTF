@@ -29,7 +29,13 @@ import {
   FiRefreshCcw,
   FiTrendingUp,
   FiCrosshair,
-  FiFileText
+  FiFileText,
+  FiDatabase,
+  FiNavigation,
+  FiArrowDownCircle,
+  FiArrowUpCircle,
+  FiSliders,
+  FiActivity
 } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
@@ -46,6 +52,7 @@ const Sidebar: React.FC = () => {
   const [isDemandDistOpen, setIsDemandDistOpen] = useState(false);
   const [isProductionOpen, setIsProductionOpen] = useState(false);
   const [isProcurementOpen, setIsProcurementOpen] = useState(false);
+  const [isWmsOpen, setIsWmsOpen] = useState(false);
   const isDark = currentTheme === 'theme_dark_pro';
 
   const navItemClasses = (isActive: boolean) => `
@@ -447,6 +454,58 @@ const Sidebar: React.FC = () => {
                           { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut },
                           { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings },
                           { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck },
+                        ].map((item) => (
+                          <li key={item.to}>
+                            <NavLink
+                              to={item.to}
+                              className={({ isActive }) => `
+                                 flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                                 ${isActive
+                                  ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                  : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                }
+                               `}
+                            >
+                              <item.icon className="text-xs" />
+                              {item.label}
+                            </NavLink>
+                          </li>
+                        ))}
+                      </motion.ul>
+                    )}
+                  </AnimatePresence>
+                </li>
+
+                {/* WMS Group */}
+                <li>
+                  <button
+                    onClick={() => setIsWmsOpen(!isWmsOpen)}
+                    className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                      bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                    `}
+                  >
+                    <div className="flex items-center gap-3">
+                      <FiDatabase className="text-lg group-hover:scale-110 transition-transform" />
+                      <span className="font-semibold text-sm">Warehouse Mgmt</span>
+                    </div>
+                    <FiChevronRight className={`transition-transform duration-300 ${isWmsOpen ? 'rotate-90' : ''}`} />
+                  </button>
+
+                  <AnimatePresence>
+                    {isWmsOpen && (
+                      <motion.ul
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="ml-6 mt-1 space-y-1 overflow-hidden"
+                      >
+                        {[
+                          { to: "/wms/setup", label: "Warehouse Setup", icon: FiNavigation },
+                          { to: "/wms/balances", label: "Stock Balances", icon: FiBox },
+                          { to: "/wms/receive", label: "Goods Receiving", icon: FiArrowDownCircle },
+                          { to: "/wms/issue", label: "Goods Issuing", icon: FiArrowUpCircle },
+                          { to: "/wms/control", label: "Inventory Control", icon: FiSliders },
+                          { to: "/wms/transactions", label: "Transactions", icon: FiActivity },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink

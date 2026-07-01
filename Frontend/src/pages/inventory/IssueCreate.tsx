@@ -257,7 +257,11 @@ const IssueCreate: React.FC = () => {
                             className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                         >
                             <option value="">Select Customer</option>
-                            {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+                            {customers.map(c => (
+                                <option key={c.id} value={c.id}>
+                                    {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
+                                </option>
+                            ))}
                         </select>
                     </div>
                 )}

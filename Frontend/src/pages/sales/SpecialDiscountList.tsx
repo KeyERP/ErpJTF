@@ -155,7 +155,11 @@ const SpecialDiscountList: React.FC = () => {
                                             }`}
                                     >
                                         <option value="">Select Customer</option>
-                                        {customers.map((c: any) => <option key={c.id} value={c.id}>{c.customer_name} ({c.customer_code})</option>)}
+                                        {customers.map((c: any) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             ) : (
