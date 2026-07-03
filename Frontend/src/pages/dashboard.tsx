@@ -17,8 +17,6 @@ import {
   Cell,
   AreaChart,
   Area,
-  LineChart,
-  Line,
 } from 'recharts';
 import {
   FiTrendingUp, FiTrendingDown, FiDollarSign, FiUsers,

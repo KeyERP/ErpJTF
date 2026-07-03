@@ -67,7 +67,7 @@ const Requests: React.FC = () => {
 
     const handleConvert = async (id: number) => {
         try {
-            await srmService.convertRequestToOrder(id);
+            await srmService.convertRequestToPO(id);
             toast.success("Successfully converted to Purchase Order");
             fetchData();
             if (showDetail) setShowDetail(false);
@@ -78,7 +78,7 @@ const Requests: React.FC = () => {
 
     const viewDetails = async (request: any) => {
         try {
-            const fullData = await srmService.getRequestById(request.id);
+            const fullData = await srmService.getRequestDetails(request.id);
             setSelectedRequest(fullData);
             setShowDetail(true);
         } catch (err: any) {
@@ -91,6 +91,7 @@ const Requests: React.FC = () => {
             case 'Approved': return 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400';
             case 'Rejected': return 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400';
             case 'Converted': return 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400';
+            case 'Pending':
             case 'Submitted': return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400';
             default: return 'bg-gray-100 text-gray-700 dark:bg-gray-500/10 dark:text-gray-400';
         }
@@ -101,6 +102,7 @@ const Requests: React.FC = () => {
             case 'Approved': return <FiCheckCircle />;
             case 'Rejected': return <FiXCircle />;
             case 'Converted': return <FiCheckCircle />;
+            case 'Pending':
             case 'Submitted': return <FiClock />;
             default: return <FiFileText />;
         }
@@ -140,7 +142,7 @@ const Requests: React.FC = () => {
                                 <FiEye className="w-4 h-4" />
                             </button>
 
-                            {isAdmin && row.org_status === 'Submitted' && (
+                            {isAdmin && (row.org_status === 'Submitted' || row.org_status === 'Pending') && (
                                 <>
                                     <button
                                         onClick={(e) => { e.stopPropagation(); handleStatusUpdate(Number(row.id), 'Approved'); }}
@@ -254,7 +256,7 @@ const Requests: React.FC = () => {
                             </div>
 
                             <div className="p-8 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-end gap-4 bg-slate-50/50 dark:bg-slate-900/50">
-                                {isAdmin && selectedRequest.status === 'Submitted' && (
+                                {isAdmin && (selectedRequest.status === 'Submitted' || selectedRequest.status === 'Pending') && (
                                     <>
                                         <button
                                             onClick={() => handleStatusUpdate(Number(selectedRequest.id), 'Approved')}

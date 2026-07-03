@@ -373,7 +373,7 @@ const CustomerPayments: React.FC = () => {
                     const os = Number(inv.outstanding);
                     const isPaid = os <= 0;
                     return (
-                      <tr key={inv.invoice_id} className={`border-b ${isDark ? 'border-gray-700/50' : 'border-gray-100'}`}>
+                      <tr key={inv.id} className={`border-b ${isDark ? 'border-gray-700/50' : 'border-gray-100'}`}>
                         <td className="py-3 px-3 font-mono font-semibold text-blue-500">{inv.invoice_number}</td>
                         <td className="py-3 px-3">{fmtDate(inv.invoice_date)}</td>
                         <td className="py-3 px-3">{fmt(inv.invoice_amount)}</td>

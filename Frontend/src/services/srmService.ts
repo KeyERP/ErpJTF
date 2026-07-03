@@ -82,5 +82,18 @@ export const srmService = {
             throw new Error(err.error || 'Failed to create Purchase Order');
         }
         return response.json();
+    },
+
+    updateRequestStatus: async (id: number, status: string) => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/requests/${id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status }),
+        });
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.error || 'Failed to update request status');
+        }
+        return response.json();
     }
 };

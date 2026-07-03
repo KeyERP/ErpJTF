@@ -673,8 +673,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         let currentY = 15;
 
         // Colors
-        const primaryBlue = [29, 78, 216];
-        const headerLightBlue = [219, 234, 254];
+        const primaryBlue: [number, number, number] = [29, 78, 216];
+        const headerLightBlue: [number, number, number] = [219, 234, 254];
 
         // Logo & Company Header
         try {

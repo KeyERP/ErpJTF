@@ -14,6 +14,7 @@ router.post("/catalog/update", srmController.updateCatalogItem); // Admin only
 router.post("/requests", srmController.submitRequest);
 router.get("/requests", srmController.getRequests);
 router.get("/requests/:id", srmController.getRequestDetails);
+router.patch("/requests/:id/status", srmController.updateRequestStatus); // Admin only
 router.post("/requests/:id/convert", srmController.convertRequestToPO); // Admin only
 
 // Purchase Order routes
