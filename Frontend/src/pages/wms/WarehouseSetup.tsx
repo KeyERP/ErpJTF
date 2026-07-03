@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiGrid, FiPlus, FiInfo, FiHome } from 'react-icons/fi';
+import { FiSave, FiGrid, FiPlus, FiInfo, FiHome, FiSearch } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
 interface LocationCell {
@@ -16,13 +16,14 @@ interface LocationCell {
 }
 
 const WarehouseSetup: React.FC = () => {
-  const { theme, currentTheme } = useTheme();
+  const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
 
   const [warehouses, setWarehouses] = useState<any[]>([]);
   const [layoutWarehouse, setLayoutWarehouse] = useState<any | null>(null);
   const [layoutLocations, setLayoutLocations] = useState<LocationCell[]>([]);
   const [selectedCell, setSelectedCell] = useState<LocationCell | null>(null);
+  const [layoutSearch, setLayoutSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     warehouse_code: '',
@@ -85,6 +86,23 @@ const WarehouseSetup: React.FC = () => {
   };
 
   const totalLocations = parseInt(formData.no_of_bays || '0') * parseInt(formData.no_of_rows || '0') * parseInt(formData.no_of_racks || '0') * parseInt(formData.no_of_shelves || '0');
+
+  const filteredLocations = layoutLocations.filter(loc => {
+    const query = layoutSearch.toLowerCase();
+    if (!query) return true;
+    const itemMatches = (loc.items || []).some(it =>
+      [it.stock_number, it.item_name, it.location_code, it.unit, it.lot_number, it.serial_number]
+        .some(val => String(val || '').toLowerCase().includes(query))
+    );
+    return (
+      loc.location_code?.toLowerCase().includes(query) ||
+      loc.location_name?.toLowerCase().includes(query) ||
+      loc.bay_code?.toLowerCase().includes(query) ||
+      loc.row_code?.toLowerCase().includes(query) ||
+      loc.rack_code?.toLowerCase().includes(query) ||
+      itemMatches
+    );
+  });
 
   const fieldClass = `w-full px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500
     ${isDark ? 'bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-500' : 'bg-white border-gray-200 text-gray-800 placeholder-gray-400'}`;
@@ -225,13 +243,25 @@ const WarehouseSetup: React.FC = () => {
             <button onClick={() => setLayoutWarehouse(null)} className={`text-xs px-3 py-1.5 rounded-lg ${isDark ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>Close</button>
           </div>
 
+          <div className={`flex items-center gap-2 mt-2 mb-4 px-3 py-2 rounded-xl border ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
+            <FiSearch className="text-gray-400 shrink-0" />
+            <input
+              id="warehouse-layout-search"
+              className="flex-1 bg-transparent text-sm focus:outline-none"
+              placeholder="Search location, stock no., or description"
+              value={layoutSearch}
+              onChange={e => setLayoutSearch(e.target.value)}
+            />
+            <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{filteredLocations.length} locations</span>
+          </div>
+
           {/* Group by Bay */}
           <div className="space-y-4 max-h-[500px] overflow-y-auto">
-            {Array.from(new Set(layoutLocations.map(l => l.bay_code))).map(bay => (
+            {Array.from(new Set(filteredLocations.map(l => l.bay_code))).map(bay => (
               <div key={bay}>
                 <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>Bay {bay}</p>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
-                  {layoutLocations.filter(l => l.bay_code === bay).map(loc => {
+                  {filteredLocations.filter(l => l.bay_code === bay).map(loc => {
                     const hasStock = loc.items && loc.items.length > 0;
                     return (
                       <button key={loc.location_code} id={`loc-${loc.location_code}`}

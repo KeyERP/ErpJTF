@@ -533,6 +533,8 @@ exports.getBalances = async (req, res) => {
             // Detailed locations breakdown for a single item
             const query = `
                 SELECT sb.*, si.stock_number, si.description as item_name, si.unit,
+                       si.cost_price as unit_price,
+                       si.minimum_qty, si.maximum_qty,
                        l.location_code, l.location_name, w.warehouse_name
                 FROM stock_balances sb
                 JOIN stock_items si ON sb.item_id = si.id

@@ -538,7 +538,7 @@ const Sidebar: React.FC = () => {
                   >
                     <div className="flex items-center gap-3">
                       <FiTrendingUp className="text-lg group-hover:scale-110 transition-transform" />
-                      <span className="font-semibold text-sm">Demand Forecasting</span>
+                      <span className="font-semibold text-[12px]">Demand Forecasting</span>
                     </div>
                     <FiChevronRight className={`transition-transform duration-300 ${isDemandOpen ? 'rotate-90' : ''}`} />
                   </button>
@@ -686,7 +686,7 @@ const Sidebar: React.FC = () => {
                   >
                     <div className="flex items-center gap-3">
                       <FiBriefcase className="text-lg group-hover:scale-110 transition-transform" />
-                      <span className="font-semibold text-[12px]">Procurement</span>
+                      <span className="font-semibold text-sm">Procurement</span>
                     </div>
                     <FiChevronRight className={`transition-transform duration-300 ${isProcurementOpen ? 'rotate-90' : ''}`} />
                   </button>

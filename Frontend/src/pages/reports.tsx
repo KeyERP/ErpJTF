@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiTrendingUp, FiLayers, FiDollarSign, FiArchive, FiPieChart, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers } from 'react-icons/fi';
+import { FiTrendingUp, FiLayers, FiArchive, FiPieChart, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers, FiPackage } from 'react-icons/fi';
 import SalesReports from './reports/SalesReports';
 import SupplyReports from './reports/SupplyReports';
 import CustomerReports from './reports/CustomerReports';
 import InventoryReports from './reports/InventoryReports';
+import WarehouseReports from './reports/WarehouseReports';
 import { motion } from 'framer-motion';
 
 const Reports: React.FC = () => {
@@ -46,12 +47,12 @@ const Reports: React.FC = () => {
       gradient: 'from-emerald-500 to-emerald-600'
     },
     {
-      id: 'finance',
-      label: 'Financial Overview',
-      icon: FiDollarSign,
-      description: 'Profit & Loss, expense tracking, and financial health summaries.',
-      color: 'bg-amber-500',
-      gradient: 'from-amber-500 to-amber-600'
+      id: 'warehouse',
+      label: 'Warehouse (WMS)',
+      icon: FiPackage,
+      description: 'Warehouse stock movement, occupancy, and location analytics.',
+      color: 'bg-cyan-500',
+      gradient: 'from-cyan-500 to-teal-600'
     },
     {
       id: 'audit',
@@ -73,6 +74,8 @@ const Reports: React.FC = () => {
         return <CustomerReports />;
       case 'inventory':
         return <InventoryReports />;
+      case 'warehouse':
+        return <WarehouseReports />;
       case 'overview':
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

@@ -11,6 +11,9 @@ interface ItemBalance {
   item_name: string;
   unit: string;
   total_qty_on_hand: number;
+  unit_price?: number;
+  minimum_qty?: number;
+  maximum_qty?: number;
 }
 
 interface LocationBalance {
@@ -25,10 +28,13 @@ interface LocationBalance {
   warehouse_name: string;
   lot_number: string;
   serial_number: string;
+  unit_price: number;
+  minimum_qty: number;
+  maximum_qty: number;
 }
 
 const WmsStockBalance: React.FC = () => {
-  const { theme, currentTheme } = useTheme();
+  const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
 
   const [items, setItems] = useState<ItemBalance[]>([]);
@@ -160,24 +166,38 @@ const WmsStockBalance: React.FC = () => {
                       {locationBalances.length === 0 ? (
                         <p className={`text-xs italic ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>No location records found.</p>
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                          {locationBalances.map(lb => (
-                            <div key={lb.id} className={`rounded-xl px-4 py-3 border ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-                              <div className="flex items-center justify-between">
-                                <div>
-                                  <p className="text-xs font-black font-mono text-indigo-500">{lb.location_code || 'N/A'}</p>
-                                  <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{lb.location_name || lb.warehouse_name}</p>
-                                  {lb.lot_number && <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Lot: {lb.lot_number}</p>}
-                                </div>
-                                <div className="text-right">
-                                  <p className={`text-base font-black ${Number(lb.qty_on_hand) > 0 ? 'text-emerald-500' : 'text-red-400'}`}>
-                                    {Number(lb.qty_on_hand).toFixed(2)}
-                                  </p>
-                                  <p className="text-xs text-gray-400">{item.unit}</p>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                        <div className="overflow-hidden rounded-xl border">
+                          <table className="min-w-full text-left text-xs">
+                            <thead className={`${isDark ? 'bg-gray-900 text-gray-400' : 'bg-gray-100 text-gray-500'}`}>
+                              <tr>
+                                <th className="px-3 py-2 font-semibold">Stock No.</th>
+                                <th className="px-3 py-2 font-semibold">Description</th>
+                                <th className="px-3 py-2 font-semibold">Location</th>
+                                <th className="px-3 py-2 font-semibold">UOM</th>
+                                <th className="px-3 py-2 font-semibold">Unit Price</th>
+                                <th className="px-3 py-2 font-semibold">Min Qty</th>
+                                <th className="px-3 py-2 font-semibold">Max Qty</th>
+                                <th className="px-3 py-2 font-semibold text-right">Qty On Hand</th>
+                              </tr>
+                            </thead>
+                            <tbody className={`${isDark ? 'divide-y divide-gray-800' : 'divide-y divide-gray-200'}`}>
+                              {locationBalances.map(lb => (
+                                <tr key={lb.id} className={`${isDark ? 'hover:bg-gray-800/50' : 'hover:bg-white'}`}>
+                                  <td className="px-3 py-2 font-semibold text-indigo-500">{lb.stock_number || item.stock_number}</td>
+                                  <td className="px-3 py-2" title={lb.item_name || item.item_name}>{lb.item_name || item.item_name}</td>
+                                  <td className="px-3 py-2">
+                                    <div className="font-mono text-[11px] font-bold text-indigo-500">{lb.location_code || 'N/A'}</div>
+                                    <div className={`text-[10px] ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{lb.location_name || lb.warehouse_name}</div>
+                                  </td>
+                                  <td className="px-3 py-2">{lb.unit || item.unit}</td>
+                                  <td className="px-3 py-2">{Number(lb.unit_price ?? item.unit_price ?? 0).toFixed(2)}</td>
+                                  <td className="px-3 py-2">{Number(lb.minimum_qty ?? item.minimum_qty ?? 0).toFixed(2)}</td>
+                                  <td className="px-3 py-2">{Number(lb.maximum_qty ?? item.maximum_qty ?? 0).toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right font-bold">{Number(lb.qty_on_hand).toFixed(2)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
                       )}
                     </div>

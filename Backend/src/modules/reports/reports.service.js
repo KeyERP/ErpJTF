@@ -9,6 +9,10 @@ const ReportsService = {
     getData: async (domain, reportType, filters) => {
         const { startDate, endDate, branchId } = filters;
 
+        if (domain === 'wms') {
+            return ReportsService.getWmsData(reportType, filters);
+        }
+
         // --- SALES REPORTS ---
         if (domain === 'sales') {
             if (reportType === 'summary') {
@@ -477,7 +481,181 @@ const ReportsService = {
             }
         }
 
+        // --- WMS (WAREHOUSE) REPORTS ---
         throw new Error(`Report type '${domain}/${reportType}' not implemented.`);
+    },
+
+    getWmsData: async (reportType, filters) => {
+        const { startDate, endDate, warehouseId } = filters;
+
+        // 1. Location-wise stock items (how many stock qty per location)
+        if (reportType === 'location_wise_stock') {
+            let query = `
+                SELECT 
+                    l.location_code as name,
+                    w.warehouse_name as warehouse,
+                    COALESCE(SUM(sb.qty_on_hand), 0) as value
+                FROM locations l
+                JOIN warehouses w ON l.warehouse_id = w.id
+                LEFT JOIN stock_balances sb ON sb.location_id = l.id
+                WHERE l.is_active = 1
+            `;
+            const params = [];
+            if (warehouseId) {
+                query += ` AND l.warehouse_id = ?`;
+                params.push(warehouseId);
+            }
+            query += ` GROUP BY l.id, l.location_code, w.warehouse_name
+                       HAVING value > 0
+                       ORDER BY value DESC LIMIT 20`;
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 2. Stock item-wise locations (how many locations each item occupies)
+        if (reportType === 'item_wise_locations') {
+            let query = `
+                SELECT 
+                    si.description as name,
+                    si.stock_number as item_code,
+                    COUNT(DISTINCT sb.location_id) as value,
+                    SUM(sb.qty_on_hand) as total_qty
+                FROM stock_balances sb
+                JOIN stock_items si ON sb.item_id = si.id
+                WHERE sb.qty_on_hand > 0
+            `;
+            const params = [];
+            if (warehouseId) {
+                query += ` AND sb.warehouse_id = ?`;
+                params.push(warehouseId);
+            }
+            query += ` GROUP BY si.id ORDER BY value DESC, total_qty DESC LIMIT 15`;
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 3. Fast moving items (top issued by qty)
+        if (reportType === 'fast_moving') {
+            let query = `
+                SELECT 
+                    si.description as name,
+                    si.stock_number as item_code,
+                    w.warehouse_name as warehouse,
+                    SUM(st.quantity) as value
+                FROM stock_transactions st
+                JOIN stock_items si ON st.item_id = si.id
+                LEFT JOIN warehouses w ON COALESCE(st.from_warehouse_id, st.to_warehouse_id) = w.id
+                WHERE st.txn_type = 'ISSUE'
+            `;
+            const params = [];
+            if (startDate) { query += ` AND st.txn_date >= ?`; params.push(startDate); }
+            if (endDate)   { query += ` AND st.txn_date <= ?`; params.push(endDate); }
+            if (warehouseId) {
+                query += ` AND COALESCE(st.from_warehouse_id, st.to_warehouse_id) = ?`;
+                params.push(warehouseId);
+                query += ` GROUP BY si.id, w.id ORDER BY value DESC LIMIT 10`;
+            } else {
+                query += ` GROUP BY si.id ORDER BY value DESC LIMIT 10`;
+            }
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 4. Slow moving items (lowest issued by qty)
+        if (reportType === 'slow_moving') {
+            let query = `
+                SELECT 
+                    si.description as name,
+                    si.stock_number as item_code,
+                    w.warehouse_name as warehouse,
+                    COALESCE(SUM(st.quantity), 0) as value
+                FROM stock_items si
+                LEFT JOIN stock_transactions st ON st.item_id = si.id AND st.txn_type = 'ISSUE'
+                LEFT JOIN warehouses w ON COALESCE(st.from_warehouse_id, st.to_warehouse_id) = w.id
+                WHERE si.deleted_at IS NULL
+            `;
+            const params = [];
+            if (startDate) { query += ` AND (st.txn_date >= ? OR st.txn_date IS NULL)`; params.push(startDate); }
+            if (endDate)   { query += ` AND (st.txn_date <= ? OR st.txn_date IS NULL)`; params.push(endDate); }
+            if (warehouseId) {
+                query += ` AND (COALESCE(st.from_warehouse_id, st.to_warehouse_id) = ? OR st.id IS NULL)`;
+                params.push(warehouseId);
+                query += ` GROUP BY si.id, w.id ORDER BY value ASC LIMIT 10`;
+            } else {
+                query += ` GROUP BY si.id ORDER BY value ASC LIMIT 10`;
+            }
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 5. Stocks received per warehouse
+        if (reportType === 'warehouse_received') {
+            let query = `
+                SELECT 
+                    w.warehouse_name as name,
+                    COALESCE(SUM(st.quantity), 0) as value
+                FROM warehouses w
+                LEFT JOIN stock_transactions st ON st.to_warehouse_id = w.id AND st.txn_type = 'GRN'
+                WHERE w.deleted_at IS NULL
+            `;
+            const params = [];
+            if (startDate) { query += ` AND (st.txn_date >= ? OR st.txn_date IS NULL)`; params.push(startDate); }
+            if (endDate)   { query += ` AND (st.txn_date <= ? OR st.txn_date IS NULL)`; params.push(endDate); }
+            query += ` GROUP BY w.id ORDER BY value DESC`;
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 6. Stocks issued per warehouse
+        if (reportType === 'warehouse_issued') {
+            let query = `
+                SELECT 
+                    w.warehouse_name as name,
+                    COALESCE(SUM(st.quantity), 0) as value
+                FROM warehouses w
+                LEFT JOIN stock_transactions st ON st.from_warehouse_id = w.id AND st.txn_type = 'ISSUE'
+                WHERE w.deleted_at IS NULL
+            `;
+            const params = [];
+            if (startDate) { query += ` AND (st.txn_date >= ? OR st.txn_date IS NULL)`; params.push(startDate); }
+            if (endDate)   { query += ` AND (st.txn_date <= ? OR st.txn_date IS NULL)`; params.push(endDate); }
+            query += ` GROUP BY w.id ORDER BY value DESC`;
+            const [rows] = await db.query(query, params);
+            return rows;
+        }
+
+        // 7. Warehouse occupancy (occupied locations vs total locations)
+        if (reportType === 'warehouse_occupancy') {
+            const query = `
+                SELECT 
+                    w.id as warehouse_id,
+                    w.warehouse_name as warehouse,
+                    w.warehouse_code,
+                    COUNT(DISTINCT l.id) as total_locations,
+                    COUNT(DISTINCT CASE WHEN sb.qty_on_hand > 0 THEN sb.location_id END) as occupied_locations,
+                    (COUNT(DISTINCT l.id) - COUNT(DISTINCT CASE WHEN sb.qty_on_hand > 0 THEN sb.location_id END)) as empty_locations,
+                    COALESCE(SUM(sb.qty_on_hand), 0) as total_stock_qty,
+                    w.warehouse_floor_area as floor_area
+                FROM warehouses w
+                LEFT JOIN locations l ON l.warehouse_id = w.id AND l.is_active = 1
+                LEFT JOIN stock_balances sb ON sb.location_id = l.id
+                WHERE w.deleted_at IS NULL
+                GROUP BY w.id
+                ORDER BY w.warehouse_name
+            `;
+            const [rows] = await db.query(query);
+            return rows;
+        }
+
+        // 8. List all warehouses (for filter dropdowns)
+        if (reportType === 'warehouses_list') {
+            const [rows] = await db.query(
+                `SELECT id, warehouse_name, warehouse_code FROM warehouses WHERE deleted_at IS NULL ORDER BY warehouse_name`
+            );
+            return rows;
+        }
+
+        throw new Error(`WMS report type '${reportType}' not found.`);
     },
 
     /**

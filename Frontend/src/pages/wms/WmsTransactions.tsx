@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSearch, FiFilter, FiHome, FiRefreshCw, FiDownload } from 'react-icons/fi';
+import { FiSearch, FiFilter, FiHome, FiRefreshCw } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
 const TXN_TYPES = ['', 'GRN', 'ISSUE', 'ADJUSTMENT', 'TRANSFER', 'RETURN', 'LOAN_RECEIVE', 'LOAN_ISSUE', 'DISPOSAL'];
@@ -38,6 +38,11 @@ interface Transaction {
   txn_date: string;
 }
 
+const formatReference = (txn: Transaction) => {
+  if (!txn.reference_doc_type) return '—';
+  return `${txn.reference_doc_type}${txn.reference_doc_id ? ` #${txn.reference_doc_id}` : ''}`;
+};
+
 const WmsTransactions: React.FC = () => {
   const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
@@ -51,7 +56,7 @@ const WmsTransactions: React.FC = () => {
   });
   const [localSearch, setLocalSearch] = useState('');
 
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -64,16 +69,20 @@ const WmsTransactions: React.FC = () => {
       setTransactions(data.data || []);
     } catch { toast.error('Failed to load transactions'); }
     finally { setLoading(false); }
-  };
+  }, [filters.stock_number, filters.txn_type, filters.start_date, filters.end_date]);
 
-  useEffect(() => { fetchTransactions(); }, []);
+  useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
   const displayed = transactions.filter(t =>
     !localSearch ||
     t.stock_number?.toLowerCase().includes(localSearch.toLowerCase()) ||
     t.item_name?.toLowerCase().includes(localSearch.toLowerCase()) ||
     t.from_location_code?.toLowerCase().includes(localSearch.toLowerCase()) ||
-    t.to_location_code?.toLowerCase().includes(localSearch.toLowerCase())
+    t.to_location_code?.toLowerCase().includes(localSearch.toLowerCase()) ||
+    t.from_warehouse_name?.toLowerCase().includes(localSearch.toLowerCase()) ||
+    t.to_warehouse_name?.toLowerCase().includes(localSearch.toLowerCase()) ||
+    t.reference_doc_type?.toLowerCase().includes(localSearch.toLowerCase()) ||
+    String(t.reference_doc_id || '').includes(localSearch)
   );
 
   const cardClass = `rounded-2xl ${isDark ? 'bg-gray-900 border border-gray-800' : 'bg-white border border-gray-100 shadow-lg'}`;
@@ -164,7 +173,7 @@ const WmsTransactions: React.FC = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className={`${isDark ? 'bg-gray-800 text-gray-400' : 'bg-gray-50 text-gray-500'} text-xs uppercase tracking-wider`}>
-                {['Doc Type', 'Stock No.', 'Description', 'UOM', 'Qty', 'From Location', 'To Location', 'Lot No.', 'Date'].map(h => (
+                {['Doc Type', 'Reference', 'Stock No.', 'Description', 'UOM', 'Qty', 'From Location', 'To Location', 'Date'].map(h => (
                   <th key={h} className="text-left px-4 py-3 font-semibold whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -183,6 +192,7 @@ const WmsTransactions: React.FC = () => {
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${TYPE_BADGES[txn.txn_type] || 'bg-gray-100 text-gray-600'}`}>{txn.txn_type}</span>
                   </td>
+                  <td className="px-4 py-3 text-xs font-semibold text-sky-500" title={formatReference(txn)}>{formatReference(txn)}</td>
                   <td className="px-4 py-3 font-mono text-xs font-bold">{txn.stock_number}</td>
                   <td className="px-4 py-3 max-w-[200px] truncate" title={txn.item_name}>{txn.item_name}</td>
                   <td className="px-4 py-3 text-xs text-gray-400">{txn.unit}</td>
@@ -201,7 +211,6 @@ const WmsTransactions: React.FC = () => {
                       <span className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-300'}`}>—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-gray-400">{txn.lot_number || '—'}</td>
                   <td className="px-4 py-3 text-xs text-gray-400 whitespace-nowrap">
                     {txn.txn_date ? new Date(txn.txn_date).toLocaleString() : '—'}
                   </td>
