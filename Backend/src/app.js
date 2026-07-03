@@ -54,9 +54,7 @@ app.get("/api/db-health", async (req, res) => {
   }
 });
 
-const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
-
-// ✅ Startup DB check (safe, no crash loop)
+// ✅ Startup DB check + safe migration (never crashes the server)
 (async () => {
   try {
     if (!db) {
@@ -65,7 +63,14 @@ const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
     }
     await db.query("SELECT 1");
     console.log("✅ MySQL connected");
-    await migratePaymentColumns();
+
+    // Run payment-table migrations safely
+    try {
+      const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
+      await migratePaymentColumns();
+    } catch (migErr) {
+      console.warn("⚠️  Payment migration skipped:", migErr.message);
+    }
   } catch (err) {
     console.log("⚠️ MySQL not connected. Using JSON fallback:", err.sqlMessage || err.message);
   }

@@ -1,76 +1,107 @@
-const mysql = require('mysql2/promise');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+// scripts/migrate_payment_columns.js
+/**
+ * Safe, idempotent migration – runs on every server startup.
+ * Creates & alters tables for banks, payment_deposits, payment_lines, payments.
+ * Uses MySQL syntax (INT AUTO_INCREMENT, DECIMAL, ?, backticks).
+ */
+
+const db = require('../src/config/db');
 
 async function migratePaymentColumns() {
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST ?? '192.168.2.9',
-    port: Number(process.env.DB_PORT ?? 3306),
-    user: process.env.DB_USER ?? 'vis_user',
-    password: process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'vis123',
-    database: process.env.DB_NAME ?? 'vis_erp_db'
-  });
+  // Helper: add a column if it doesn't already exist
+  const addColumnIfMissing = async (table, column, definition) => {
+    try {
+      const [rows] = await db.query(
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [table, column]
+      );
+      if (rows.length === 0) {
+        await db.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
+        console.log(`  ✅ Added column ${table}.${column}`);
+      }
+    } catch (err) {
+      console.warn(`  ⚠️  Could not add ${table}.${column}:`, err.message);
+    }
+  };
 
   try {
-    console.log('Checking database table structure for customer_payment_updates...');
+    // ── 1. payment_deposits: add customer_id + payment meta columns ──────────
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS \`payment_deposits\` (
+        \`id\`            INT AUTO_INCREMENT PRIMARY KEY,
+        \`deposit_code\`  VARCHAR(20),
+        \`customer_id\`   INT,
+        \`received_date\` DATE,
+        \`payment_mode\`  VARCHAR(30) DEFAULT 'Cash',
+        \`bank_name\`     VARCHAR(100),
+        \`branch_name\`   VARCHAR(100),
+        \`account_no\`    VARCHAR(50),
+        \`cheque_no\`     VARCHAR(50),
+        \`total_amount\`  DECIMAL(12,2) NOT NULL DEFAULT 0,
+        \`notes\`         TEXT,
+        \`created_by\`    INT,
+        \`updated_by\`    INT,
+        \`deleted_by\`    INT,
+        \`created_at\`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        \`updated_at\`    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        \`deleted_at\`    TIMESTAMP NULL DEFAULT NULL
+      )
+    `);
 
-    const [tables] = await connection.query("SHOW TABLES LIKE 'customer_payment_updates'");
-    if (!tables.length) {
-      console.warn('Table customer_payment_updates does not exist; skipping payment column migration.');
-      return;
-    }
+    // Ensure all needed columns exist (safe for existing tables)
+    await addColumnIfMissing('payment_deposits', 'customer_id',   'INT NULL');
+    await addColumnIfMissing('payment_deposits', 'received_date', 'DATE NULL');
+    await addColumnIfMissing('payment_deposits', 'payment_mode',  "VARCHAR(30) DEFAULT 'Cash'");
+    await addColumnIfMissing('payment_deposits', 'bank_name',     'VARCHAR(100) NULL');
+    await addColumnIfMissing('payment_deposits', 'branch_name',   'VARCHAR(100) NULL');
+    await addColumnIfMissing('payment_deposits', 'account_no',    'VARCHAR(50) NULL');
+    await addColumnIfMissing('payment_deposits', 'cheque_no',     'VARCHAR(50) NULL');
+    await addColumnIfMissing('payment_deposits', 'total_amount',  'DECIMAL(12,2) NOT NULL DEFAULT 0');
+    await addColumnIfMissing('payment_deposits', 'notes',         'TEXT NULL');
 
-    const [columns] = await connection.query('SHOW COLUMNS FROM `customer_payment_updates`');
-    const columnNames = columns.map((c) => c.Field);
+    // ── 2. payment_lines: link deposit → invoice with allocated amount ────────
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS \`payment_lines\` (
+        \`id\`               INT AUTO_INCREMENT PRIMARY KEY,
+        \`deposit_id\`       INT NOT NULL,
+        \`invoice_id\`       INT NOT NULL,
+        \`allocated_amount\` DECIMAL(12,2) NOT NULL DEFAULT 0,
+        \`created_by\`       INT,
+        \`updated_by\`       INT,
+        \`deleted_by\`       INT,
+        \`created_at\`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        \`updated_at\`       TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        \`deleted_at\`       TIMESTAMP NULL DEFAULT NULL
+      )
+    `);
 
-    const queries = [];
-    if (!columnNames.includes('payment_currency')) {
-      queries.push("ADD COLUMN `payment_currency` VARCHAR(10) DEFAULT 'LKR'");
-    }
-    if (!columnNames.includes('cash_payment_type')) {
-      queries.push('ADD COLUMN `cash_payment_type` VARCHAR(50) DEFAULT NULL');
-    }
-    if (!columnNames.includes('cheque_against')) {
-      queries.push('ADD COLUMN `cheque_against` VARCHAR(50) DEFAULT NULL');
-    }
-    if (!columnNames.includes('branch_name')) {
-      queries.push('ADD COLUMN `branch_name` VARCHAR(255) DEFAULT NULL');
-    }
-    if (!columnNames.includes('cheque_details')) {
-      queries.push('ADD COLUMN `cheque_details` TEXT DEFAULT NULL');
-    }
-    if (!columnNames.includes('deleted_at')) {
-      queries.push('ADD COLUMN `deleted_at` DATETIME DEFAULT NULL');
-    }
-    if (!columnNames.includes('is_active')) {
-      queries.push('ADD COLUMN `is_active` TINYINT(1) DEFAULT 1');
-    }
-    if (!columnNames.includes('updated_by')) {
-      queries.push('ADD COLUMN `updated_by` INT DEFAULT NULL');
-    }
-    if (!columnNames.includes('deleted_by')) {
-      queries.push('ADD COLUMN `deleted_by` INT DEFAULT NULL');
-    }
+    await addColumnIfMissing('payment_lines', 'deposit_id',       'INT NULL');
+    await addColumnIfMissing('payment_lines', 'invoice_id',       'INT NULL');
+    await addColumnIfMissing('payment_lines', 'allocated_amount', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
 
-    if (queries.length > 0) {
-      const sql = `ALTER TABLE \`customer_payment_updates\` ${queries.join(', ')}`;
-      console.log('Executing migration:', sql);
-      await connection.query(sql);
-      console.log('Migration successful.');
-    } else {
-      console.log('All fields already exist in customer_payment_updates.');
-    }
-  } catch (error) {
-    console.error('Error during migration:', error);
-  } finally {
-    await connection.end();
+    // ── 3. bank_accounts: ensure it exists ───────────────────────────────────
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS \`bank_accounts\` (
+        \`id\`             INT AUTO_INCREMENT PRIMARY KEY,
+        \`bank_name\`      VARCHAR(100) NOT NULL,
+        \`branch_name\`    VARCHAR(100),
+        \`account_number\` VARCHAR(50),
+        \`account_type\`   VARCHAR(30),
+        \`swift_code\`     VARCHAR(30),
+        \`created_by\`     INT,
+        \`updated_by\`     INT,
+        \`deleted_by\`     INT,
+        \`created_at\`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        \`updated_at\`     TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        \`deleted_at\`     TIMESTAMP NULL DEFAULT NULL
+      )
+    `);
+
+    console.log('✅ Payment tables migrated successfully (MySQL).');
+  } catch (err) {
+    console.warn('⚠️  Payment migration warning:', err.message);
   }
 }
 
-if (require.main === module) {
-  migratePaymentColumns();
-}
-
-module.exports = {
-  migratePaymentColumns,
-};
+module.exports = { migratePaymentColumns };
