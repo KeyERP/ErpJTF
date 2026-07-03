@@ -124,7 +124,11 @@ const MaterialReturn: React.FC = () => {
                     <label className="block text-sm font-medium mb-1">Customer</label>
                     <select value={String(formData.customer_id)} disabled className="w-full p-2 border rounded-lg bg-gray-100 dark:bg-gray-800">
                         <option value="">Select Customer</option>
-                        {customers.map(c => <option key={c.id} value={c.id}>{c.customer_name}</option>)}
+                        {customers.map(c => (
+                            <option key={c.id} value={c.id}>
+                                {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
+                            </option>
+                        ))}
                     </select>
                 </div>
                 <div>

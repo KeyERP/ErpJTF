@@ -161,14 +161,18 @@ const DashboardController = {
                 LIMIT 5
             `);
 
-            // 5. Weekly Sales Trend (Monday to Sunday of the current week)
+            // 5. Weekly Sales Trend (last 7 days, rolling window, Mon-Sun labels)
             const [salesTrend] = await db.query(`
-                SELECT WEEKDAY(invoice_date) as day_index, SUM(grand_total) as sales
+                SELECT 
+                    WEEKDAY(invoice_date) as day_index,
+                    DATE_FORMAT(invoice_date, '%a') as day_label,
+                    COALESCE(SUM(grand_total), 0) as sales
                 FROM invoice
                 WHERE deleted_at IS NULL
-                  AND DATE(invoice_date) >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
-                  AND DATE(invoice_date) <= DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 6 DAY)
-                GROUP BY WEEKDAY(invoice_date)
+                  AND DATE(invoice_date) >= CURDATE() - INTERVAL 6 DAY
+                  AND DATE(invoice_date) <= CURDATE()
+                GROUP BY WEEKDAY(invoice_date), DATE_FORMAT(invoice_date, '%a')
+                ORDER BY WEEKDAY(invoice_date) ASC
             `);
             const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
             const salesByDay = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };

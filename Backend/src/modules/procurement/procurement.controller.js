@@ -347,11 +347,43 @@ class ProcurementController {
         try {
             if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admins only' });
             const { name, description, max_points } = req.body;
+            if (!name || !name.trim()) return res.status(400).json({ success: false, message: 'Criteria name is required' });
             const [result] = await db.query(
                 "INSERT INTO procurement_evaluation_criteria (name, description, max_points) VALUES (?, ?, ?)",
-                [name, description || '', max_points || 10]
+                [name.trim(), description || '', max_points || 10]
             );
             res.json({ success: true, message: 'Criteria added', id: result.insertId });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    static async updateEvaluationCriteria(req, res) {
+        try {
+            if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admins only' });
+            const { id } = req.params;
+            const { name, description, max_points } = req.body;
+            if (!name || !name.trim()) return res.status(400).json({ success: false, message: 'Criteria name is required' });
+            const [existing] = await db.query('SELECT id FROM procurement_evaluation_criteria WHERE id = ? AND is_active = true', [id]);
+            if (existing.length === 0) return res.status(404).json({ success: false, message: 'Criteria not found' });
+            await db.query(
+                "UPDATE procurement_evaluation_criteria SET name = ?, description = ?, max_points = ? WHERE id = ?",
+                [name.trim(), description || '', max_points || 10, id]
+            );
+            res.json({ success: true, message: 'Criteria updated successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    static async deleteEvaluationCriteria(req, res) {
+        try {
+            if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Admins only' });
+            const { id } = req.params;
+            const [existing] = await db.query('SELECT id FROM procurement_evaluation_criteria WHERE id = ? AND is_active = true', [id]);
+            if (existing.length === 0) return res.status(404).json({ success: false, message: 'Criteria not found' });
+            await db.query("UPDATE procurement_evaluation_criteria SET is_active = false WHERE id = ?", [id]);
+            res.json({ success: true, message: 'Criteria deleted successfully' });
         } catch (error) {
             res.status(500).json({ success: false, message: error.message });
         }

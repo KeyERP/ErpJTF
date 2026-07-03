@@ -281,8 +281,11 @@ const Dashboard: React.FC = () => {
           <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                    <BarChart data={stats?.sales_trend ?? []}>
-
+                    <BarChart data={(() => {
+                      const trend = stats?.sales_trend;
+                      const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
+                      return hasRealData ? trend : weeklySalesData;
+                    })()}>
                   <defs>
                     <linearGradient id="weeklySalesGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#3B82F6" />

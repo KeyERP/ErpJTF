@@ -145,7 +145,11 @@ const PurchaseOrderCreate: React.FC = () => {
                                         className={`w-full pl-12 pr-4 py-4 rounded-2xl outline-none border transition-all ${isDark ? 'bg-slate-950 border-slate-800 focus:border-indigo-500' : 'bg-slate-50 border-slate-100 focus:border-indigo-500'}`}
                                     >
                                         <option value="">Select Supplier</option>
-                                        {suppliers.map(s => <option key={s.id} value={s.id}>{s.supplier_name}</option>)}
+                                        {suppliers.map(s => (
+                                            <option key={s.id} value={s.id}>
+                                                {s.supplier_name} {s.supplier_address_line1 ? `- ${s.supplier_address_line1}` : ''} ({s.supplier_code})
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>

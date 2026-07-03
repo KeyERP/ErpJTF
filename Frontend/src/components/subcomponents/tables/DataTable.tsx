@@ -349,7 +349,17 @@ export default function DataTable({
                       className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
                         ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                     >
-                      {col.render ? col.render(row[col.id], row) : String(row[col.id] ?? '')}
+                      {col.render ? col.render(row[col.id], row) : (
+                        col.id.toLowerCase().endsWith('status') && col.type !== 'enum' && (row[col.id] === 1 || row[col.id] === 0 || row[col.id] === '1' || row[col.id] === '0') ? (
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                            (row[col.id] === 1 || row[col.id] === '1')
+                              ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                              : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                          }`}>
+                            {(row[col.id] === 1 || row[col.id] === '1') ? 'Active' : 'No Active'}
+                          </span>
+                        ) : String(row[col.id] ?? '')
+                      )}
                     </td>
                   ))}
                   {(onEdit || onDelete) && (

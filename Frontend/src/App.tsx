@@ -90,6 +90,15 @@ import Equipmentregistration from './pages/master/equipmentregistarion';
 import Warehouse from './pages/master/warehouse';
 import Section from './pages/master/section';
 import Location from './pages/master/Location';
+
+// WMS Imports
+import WarehouseSetup from './pages/wms/WarehouseSetup';
+import WmsStockBalance from './pages/wms/WmsStockBalance';
+import WmsGoodsReceiving from './pages/wms/WmsGoodsReceiving';
+import WmsGoodsIssuing from './pages/wms/WmsGoodsIssuing';
+import WmsInventoryControl from './pages/wms/WmsInventoryControl';
+import WmsTransactions from './pages/wms/WmsTransactions';
+
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { setupEnterNavigation } from './utils/enterNavigation';
 
@@ -217,6 +226,14 @@ const App: React.FC = () => {
               <Route path="/master/warehouse" element={<Warehouse />} />
               <Route path="/master/section" element={<Section />} />
               <Route path="/master/location" element={<Location />} />
+
+              {/* WMS Routes */}
+              <Route path="/wms/setup" element={<WarehouseSetup />} />
+              <Route path="/wms/balances" element={<WmsStockBalance />} />
+              <Route path="/wms/receive" element={<WmsGoodsReceiving />} />
+              <Route path="/wms/issue" element={<WmsGoodsIssuing />} />
+              <Route path="/wms/control" element={<WmsInventoryControl />} />
+              <Route path="/wms/transactions" element={<WmsTransactions />} />
             </Route>
           </Route>
         </Routes>

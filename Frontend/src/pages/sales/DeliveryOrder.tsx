@@ -420,7 +420,9 @@ const DeliveryOrder: React.FC = () => {
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
-                            <option key={c.id} value={c.id}>{c.customer_name}</option>
+                            <option key={c.id} value={c.id}>
+                                {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
+                            </option>
                         ))}
                     </select>
                 </div>

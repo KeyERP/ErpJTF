@@ -81,6 +81,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/master", masterRoutes);
 app.use("/api/sales", salesRoutes);
 app.use("/api/inventory", require("./modules/inventory"));
+app.use("/api/wms", require("./modules/wms"));
 app.use("/api/crm", require("./modules/crm/crm.routes"));
 app.use("/api/srm", require("./modules/srm/srm.routes"));
 app.use("/api/dashboard", dashboardRoutes);

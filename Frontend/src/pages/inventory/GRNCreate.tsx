@@ -247,7 +247,11 @@ const GRNCreate: React.FC = () => {
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Supplier</option>
-                        {suppliers.map(s => <option key={s.id} value={s.id}>{s.supplier_name}</option>)}
+                        {suppliers.map(s => (
+                            <option key={s.id} value={s.id}>
+                                {s.supplier_name} {s.supplier_address_line1 ? `- ${s.supplier_address_line1}` : ''} ({s.supplier_code})
+                            </option>
+                        ))}
                     </select>
                 </div>
                 <div>

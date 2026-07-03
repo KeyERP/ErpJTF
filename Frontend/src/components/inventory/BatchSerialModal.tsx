@@ -13,6 +13,13 @@ interface BatchData {
     serials: string[];
 }
 
+// interface BatchData {
+//     batch_number: string;
+//     quantity: number;
+//     expiry_date: string;
+//     serials: string[]; 
+// }
+
 interface BatchSerialModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -21,6 +28,15 @@ interface BatchSerialModalProps {
     initialBatches?: BatchData[];
     onSave: (batches: BatchData[]) => void;
 }
+
+// interface BatchSerialModalProps{
+//     isOpen: boolean;
+//     onClose: () => void;
+//     itemName: string;
+//     totalQuantity: number;
+//     initialBatches?: BatchData[];
+//     onSave: (batches: BatchData[]) => void;
+// }
 
 const BatchSerialModal: React.FC<BatchSerialModalProps> = ({ 
     isOpen, onClose, itemName, totalQuantity, initialBatches, onSave 

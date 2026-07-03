@@ -8,6 +8,8 @@ router.use(authMiddleware);
 // Evaluation Criteria
 router.get('/criteria', ProcurementController.getEvaluationCriteria);
 router.post('/criteria', ProcurementController.addEvaluationCriteria);
+router.put('/criteria/:id', ProcurementController.updateEvaluationCriteria);
+router.delete('/criteria/:id', ProcurementController.deleteEvaluationCriteria);
 
 // PRF Routes
 router.get('/pending-requests', ProcurementController.getPendingRequests);
