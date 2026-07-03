@@ -529,6 +529,8 @@ exports.getBalances = async (req, res) => {
     try {
         const { item_id } = req.query;
 
+        const { location_id } = req.query;
+
         if (item_id) {
             // Detailed locations breakdown for a single item
             const query = `
@@ -543,6 +545,23 @@ exports.getBalances = async (req, res) => {
                 WHERE sb.item_id = ? AND sb.qty_on_hand > 0 AND sb.is_active = 1
             `;
             const [rows] = await db.query(query, [item_id]);
+            return res.json({ success: true, data: rows });
+        }
+
+        if (location_id) {
+            // Detailed items breakdown for a single location
+            const query = `
+                SELECT sb.*, si.stock_number, si.description as item_name, si.unit,
+                       si.cost_price as unit_price,
+                       si.minimum_qty, si.maximum_qty,
+                       l.location_code, l.location_name, w.warehouse_name
+                FROM stock_balances sb
+                JOIN stock_items si ON sb.item_id = si.id
+                LEFT JOIN locations l ON sb.location_id = l.id
+                LEFT JOIN warehouses w ON sb.warehouse_id = w.id
+                WHERE sb.location_id = ? AND sb.qty_on_hand > 0 AND sb.is_active = 1
+            `;
+            const [rows] = await db.query(query, [location_id]);
             return res.json({ success: true, data: rows });
         }
 

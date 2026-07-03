@@ -492,6 +492,7 @@ const ReportsService = {
         if (reportType === 'location_wise_stock') {
             let query = `
                 SELECT 
+                    l.id as id,
                     l.location_code as name,
                     w.warehouse_name as warehouse,
                     COALESCE(SUM(sb.qty_on_hand), 0) as value
@@ -516,6 +517,7 @@ const ReportsService = {
         if (reportType === 'item_wise_locations') {
             let query = `
                 SELECT 
+                    si.id as id,
                     si.description as name,
                     si.stock_number as item_code,
                     COUNT(DISTINCT sb.location_id) as value,

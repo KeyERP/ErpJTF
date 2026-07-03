@@ -33,13 +33,18 @@ const WarehouseReports: React.FC = () => {
   const [warehouses, setWarehouses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [locationData, setLocationData] = useState<any[]>([]);
-  const [itemLocationData, setItemLocationData] = useState<any[]>([]);
   const [fastMovingData, setFastMovingData] = useState<any[]>([]);
   const [slowMovingData, setSlowMovingData] = useState<any[]>([]);
   const [receivedData, setReceivedData] = useState<any[]>([]);
   const [issuedData, setIssuedData] = useState<any[]>([]);
   const [occupancyData, setOccupancyData] = useState<any[]>([]);
+
+  const [locations, setLocations] = useState<any[]>([]);
+  const [items, setItems] = useState<any[]>([]);
+  const [selectedLocationId, setSelectedLocationId] = useState('');
+  const [selectedItemId, setSelectedItemId] = useState('');
+  const [locationItems, setLocationItems] = useState<any[]>([]);
+  const [itemLocations, setItemLocations] = useState<any[]>([]);
 
   const fetchWarehouses = async () => {
     try {
@@ -57,6 +62,25 @@ const WarehouseReports: React.FC = () => {
     }
   };
 
+  const fetchMetadata = async (warehouseFilter = '') => {
+    try {
+      const [locsRes, itemsRes] = await Promise.all([
+        authenticatedFetch(warehouseFilter ? `/api/master/locations?warehouse_id=${warehouseFilter}` : '/api/master/locations'),
+        authenticatedFetch('/api/master/stock-items')
+      ]);
+      if (locsRes.ok) {
+        const result = await locsRes.json();
+        setLocations(Array.isArray(result) ? result : result.data || []);
+      }
+      if (itemsRes.ok) {
+        const result = await itemsRes.json();
+        setItems(Array.isArray(result) ? result : result.data || []);
+      }
+    } catch (err) {
+      console.error('Failed to load location/item metadata', err);
+    }
+  };
+
   const fetchReports = async (selectedWarehouse = viewMode === 'warehouse' ? warehouseId : '') => {
     setLoading(true);
     try {
@@ -66,9 +90,7 @@ const WarehouseReports: React.FC = () => {
         warehouseId: selectedWarehouse || ''
       }).toString();
 
-      const [locationRes, itemLocationRes, fastRes, slowRes, receivedRes, issuedRes, occupancyRes] = await Promise.all([
-        authenticatedFetch(`/api/reports/wms/location_wise_stock?${query}`),
-        authenticatedFetch(`/api/reports/wms/item_wise_locations?${query}`),
+      const [fastRes, slowRes, receivedRes, issuedRes, occupancyRes] = await Promise.all([
         authenticatedFetch(`/api/reports/wms/fast_moving?${query}`),
         authenticatedFetch(`/api/reports/wms/slow_moving?${query}`),
         authenticatedFetch(`/api/reports/wms/warehouse_received?${query}`),
@@ -76,14 +98,6 @@ const WarehouseReports: React.FC = () => {
         authenticatedFetch(`/api/reports/wms/warehouse_occupancy?${query}`)
       ]);
 
-      if (locationRes.ok) {
-        const result = await locationRes.json();
-        setLocationData(result.data || []);
-      }
-      if (itemLocationRes.ok) {
-        const result = await itemLocationRes.json();
-        setItemLocationData(result.data || []);
-      }
       if (fastRes.ok) {
         const result = await fastRes.json();
         setFastMovingData(result.data || []);
@@ -114,6 +128,7 @@ const WarehouseReports: React.FC = () => {
 
   useEffect(() => {
     fetchWarehouses();
+    fetchMetadata();
   }, []);
 
   useEffect(() => {
@@ -121,6 +136,18 @@ const WarehouseReports: React.FC = () => {
       setWarehouseId(String(warehouses[0].id));
     }
   }, [warehouses, warehouseId]);
+
+  useEffect(() => {
+    if (viewMode === 'warehouse') {
+      fetchMetadata(warehouseId);
+    } else {
+      fetchMetadata();
+    }
+    setSelectedLocationId('');
+    setSelectedItemId('');
+    setLocationItems([]);
+    setItemLocations([]);
+  }, [viewMode, warehouseId]);
 
 //   useEffect(() =>{
 //     if (warehouses.length && !warehouseId) {
@@ -133,6 +160,40 @@ const WarehouseReports: React.FC = () => {
       fetchReports(viewMode === 'warehouse' ? warehouseId : '');
     }
   }, [viewMode]);
+
+  const fetchLocationItems = async (locationId: string) => {
+    if (!locationId) {
+      setLocationItems([]);
+      return;
+    }
+    try {
+      const res = await authenticatedFetch(`/api/wms/balances?location_id=${locationId}`);
+      if (res.ok) {
+        const result = await res.json();
+        setLocationItems(result.data || []);
+      }
+    } catch (err) {
+      console.error('Failed to load items for location', err);
+      setLocationItems([]);
+    }
+  };
+
+  const fetchItemLocations = async (itemId: string) => {
+    if (!itemId) {
+      setItemLocations([]);
+      return;
+    }
+    try {
+      const res = await authenticatedFetch(`/api/wms/balances?item_id=${itemId}`);
+      if (res.ok) {
+        const result = await res.json();
+        setItemLocations(result.data || []);
+      }
+    } catch (err) {
+      console.error('Failed to load locations for item', err);
+      setItemLocations([]);
+    }
+  };
 
 // useEffect(() => {
 //     if (warehouses.length) {
@@ -255,18 +316,18 @@ const WarehouseReports: React.FC = () => {
 
             <div className="flex flex-col gap-1">
               <label className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-50">Warehouse Scope</label>
-              <div className="flex rounded-xl border p-1 ${isDark ? 'border-slate-700 bg-slate-800/70' : 'border-gray-200 bg-gray-50'}">
+              <div className={`flex flex-wrap gap-1 rounded-xl border p-1 ${isDark ? 'border-slate-700 bg-slate-800/70' : 'border-gray-200 bg-gray-50'}`}>
                 <button
                   type="button"
                   onClick={() => setViewMode('all')}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-all ${viewMode === 'all' ? 'bg-cyan-600 text-white' : isDark ? 'text-slate-300' : 'text-gray-600'}`}
+                  className={`flex-1 min-w-[140px] rounded-lg px-2 py-2 text-xs font-semibold transition-all ${viewMode === 'all' ? 'bg-cyan-600 text-white' : isDark ? 'text-slate-300' : 'text-gray-600'}`}
                 >
                   All Warehouses
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode('warehouse')}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-all ${viewMode === 'warehouse' ? 'bg-cyan-600 text-white' : isDark ? 'text-slate-300' : 'text-gray-600'}`}
+                  className={`flex-1 min-w-[140px] rounded-lg px-2 py-2 text-xs font-semibold transition-all ${viewMode === 'warehouse' ? 'bg-cyan-600 text-white' : isDark ? 'text-slate-300' : 'text-gray-600'}`}
                 >
                   Per Warehouse
                 </button>
@@ -305,29 +366,141 @@ const WarehouseReports: React.FC = () => {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <div className={`rounded-3xl border p-6 ${theme.cardBg} ${theme.borderColor}`}>
-          <div className="mb-4 flex items-center gap-3">
-            <div className="rounded-2xl bg-cyan-600/10 p-2 text-cyan-600">
-              <FiPackage size={18} />
-            </div>
-            <div>
-              <h3 className={`text-lg font-black ${theme.headingText}`}>Location-wise Stock Items</h3>
-              <p className={`text-sm ${theme.textSecondary}`}>Current stock levels by location</p>
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="rounded-2xl bg-cyan-600/10 p-2 text-cyan-600">
+                <FiPackage size={18} />
+              </div>
+              <div>
+                <h3 className={`text-lg font-black ${theme.headingText}`}>Location-wise Stock Items</h3>
+                <p className={`text-sm ${theme.textSecondary}`}>Select a location to view items stored there</p>
+              </div>
             </div>
           </div>
-          {renderBarChart(locationData, '#0f766e', true)}
+
+          <div className="mb-4 ml-12">
+            <select
+              value={selectedLocationId}
+              onChange={(e) => {
+                setSelectedLocationId(e.target.value);
+                fetchLocationItems(e.target.value);
+              }}
+              className={`w-100 rounded-xl border px-3 py-2.5 text-sm outline-none transition-all ${isDark ? 'border-slate-700 bg-slate-800/70 text-white' : 'border-gray-200 bg-white text-gray-900'}`}
+            >
+              <option value="">Select location</option>
+              {locations.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.location_code} {location.warehouse_name ? `(${location.warehouse_name})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedLocationId ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 text-sm">
+                <thead>
+                  <tr>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Item</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Qty</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Unit</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Lot</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Serial</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {locationItems.length ? locationItems.map((item) => (
+                    <tr key={`${item.item_id}-${item.location_id}-${item.lot_number || 'nok'}`}>
+                      <td className="px-4 py-3">{item.item_name || item.stock_number}</td>
+                      <td className="px-4 py-3">{item.qty_on_hand}</td>
+                      <td className="px-4 py-3">{item.unit || '-'}</td>
+                      <td className="px-4 py-3">{item.lot_number || '-'}</td>
+                      <td className="px-4 py-3">{item.serial_number || '-'}</td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td className="px-4 py-6 text-center text-sm text-slate-500" colSpan={5}>
+                        No items available for this location.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className={`flex h-64 items-center justify-center rounded-2xl border ${isDark ? 'border-slate-700 bg-slate-800/50' : 'border-gray-200 bg-gray-50'} text-sm opacity-70`}>
+              Select a location to view items in stock.
+            </div>
+          )}
         </div>
 
         <div className={`rounded-3xl border p-6 ${theme.cardBg} ${theme.borderColor}`}>
-          <div className="mb-4 flex items-center gap-3">
-            <div className="rounded-2xl bg-cyan-600/10 p-2 text-cyan-600">
-              <FiBarChart2 size={18} />
-            </div>
-            <div>
-              <h3 className={`text-lg font-black ${theme.headingText}`}>Stock Item-wise Locations</h3>
-              <p className={`text-sm ${theme.textSecondary}`}>How many locations each item occupies</p>
+          <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="rounded-2xl bg-cyan-600/10 p-2 text-cyan-600">
+                <FiBarChart2 size={18} />
+              </div>
+              <div>
+                <h3 className={`text-lg font-black ${theme.headingText}`}>Stock Item-wise Locations</h3>
+                <p className={`text-sm ${theme.textSecondary}`}>Select an item to view its locations</p>
+              </div>
             </div>
           </div>
-          {renderBarChart(itemLocationData, '#2563eb', true)}
+
+          <div className="mb-4 ml-12">
+              <select
+              value={selectedItemId}
+              onChange={(e) => {
+                setSelectedItemId(e.target.value);
+                fetchItemLocations(e.target.value);
+              }}
+              className={`w-100 rounded-xl border px-3 py-2.5 text-sm outline-none transition-all ${isDark ? 'border-slate-700 bg-slate-800/70 text-white' : 'border-gray-200 bg-white text-gray-900'}`}
+            >
+              <option value="">Select item</option>
+              {items.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.description || item.stock_number}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedItemId ? (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 text-sm">
+                <thead>
+                  <tr>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Location</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Warehouse</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Qty</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Unit</th>
+                    <th className="px-4 py-3 text-left font-semibold uppercase tracking-[0.12em] text-slate-500">Lot</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {itemLocations.length ? itemLocations.map((row) => (
+                    <tr key={`${row.location_id}-${row.warehouse_id}-${row.lot_number || 'nok'}`}>
+                      <td className="px-4 py-3">{row.location_code || '-'}</td>
+                      <td className="px-4 py-3">{row.warehouse_name || '-'}</td>
+                      <td className="px-4 py-3">{row.qty_on_hand}</td>
+                      <td className="px-4 py-3">{row.unit || '-'}</td>
+                      <td className="px-4 py-3">{row.lot_number || '-'}</td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td className="px-4 py-6 text-center text-sm text-slate-500" colSpan={5}>
+                        No locations found for this item.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className={`flex h-64 items-center justify-center rounded-2xl border ${isDark ? 'border-slate-700 bg-slate-800/50' : 'border-gray-200 bg-gray-50'} text-sm opacity-70`}>
+              Select an item to view its stored locations.
+            </div>
+          )}
         </div>
       </div>
 
