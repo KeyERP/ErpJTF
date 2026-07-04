@@ -277,3 +277,4 @@ const ForecastCreate: React.FC = () => {
 };
 
 export default ForecastCreate;
+

@@ -464,3 +464,5 @@ const StockTransactionReport: React.FC = () => {
 };
 
 export default StockTransactionReport;
+
+

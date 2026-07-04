@@ -386,3 +386,4 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
 };
 
 export default BatchSerialModal;
+

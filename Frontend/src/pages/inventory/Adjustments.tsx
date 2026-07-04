@@ -100,3 +100,4 @@ const Adjustments: React.FC = () => {
 };
 
 export default Adjustments;
+

@@ -93,6 +93,8 @@ import Warehouse from './pages/master/warehouse';
 import Section from './pages/master/section';
 import Location from './pages/master/Location';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { setupEnterNavigation } from './utils/enterNavigation';
+
 
 const RequireAuth = () => {
   const { isAuthenticated } = useAuth();
@@ -115,6 +117,14 @@ const App: React.FC = () => {
       .then(res => res.json())
       .then(data => console.log("Backend response:", data))
       .catch(err => console.error("API error:", err));
+
+    // Initialize global Enter key navigation
+    const cleanupEnterNav = setupEnterNavigation();
+    
+    // Cleanup on unmount
+    return () => {
+      cleanupEnterNav();
+    };
   }, []);
 
   return (
@@ -185,14 +195,14 @@ const App: React.FC = () => {
               <Route path="/inventory/transfers/create" element={<TransferCreate />} />
               <Route path="/inventory/issues" element={<Issues />} />
               <Route path="/inventory/issues/create" element={<IssueCreate />} />
-               <Route path="/inventory/issues/:id" element={<IssueDetail />} />
+              <Route path="/inventory/issues/:id" element={<IssueDetail />} />
               <Route path="/inventory/reports/transactions" element={<StockTransactionReport />} />
               <Route path="/inventory/reports/mrs" element={<MRSReport />} />
               <Route path="/distribution" element={<DistributionDashboard />} />
               <Route path="/distribution/transfer" element={<StockTransferDistributor />} />
               <Route path="/distribution/issue" element={<DistributorIssueForm />} />
               <Route path="/reports" element={<Reports />} />
-              
+
               {/* Procurement Routes */}
               <Route path="/procurement/prf" element={<PRFList />} />
               <Route path="/procurement/prf/create" element={<PRFCreate />} />

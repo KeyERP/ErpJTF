@@ -9,12 +9,21 @@ import PDFExportModal from './PDFExportModal';
 interface Column {
   id: string;
   label: string;
-  type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email';
+  type?: "string" | "integer" | "number" | "float" | "double" | "boolean" | "array" | "object" | "date" | "datetime" | "email" | "url" | "uuid" | "json" | "enum" | "password" | "phone" | "creditCard" | "ip" | "hexColor";
   enumValues?: string[];
+  required?: boolean;
+  optional?: boolean;
+  nullable?: boolean;
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: RegExp;
   options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
+  hideInTable?: boolean;
 }
 
 interface Row {
@@ -174,6 +183,8 @@ export default function DataTable({
     ? columns.find(c => c.id === searchColumn)?.label
     : 'all fields';
 
+  const tableColumns = columns.filter(col => !col.hideInTable);
+
   return (
     <div className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-2xl shadow-xl p-6 w-full flex flex-col border ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
       {/* Header Controls */}
@@ -298,7 +309,7 @@ export default function DataTable({
         <table className="w-full text-left border-collapse min-w-[800px]">
           <thead className={`sticky top-0 z-10 ${isDark ? 'bg-gray-900 shadow-sm shadow-gray-800' : 'bg-gray-50 shadow-sm shadow-gray-100'}`}>
             <tr>
-              {columns.map((col) => (
+              {tableColumns.map((col) => (
                 <th
                   key={col.id}
                   onClick={() => handleSort(col.id)}
@@ -325,7 +336,7 @@ export default function DataTable({
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="animate-pulse">
-                  {columns.map((_, j) => (
+                  {tableColumns.map((_, j) => (
                     <td key={j} className="px-6 py-4"><div className={`h-4 rounded ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`} /></td>
                   ))}
                   <td className="px-6 py-4"><div className={`h-8 w-20 mx-auto rounded-lg ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`} /></td>
@@ -337,7 +348,7 @@ export default function DataTable({
                   key={row.id || i}
                   className={`group transition-colors ${isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30'}`}
                 >
-                  {columns.map((col) => (
+                  {tableColumns.map((col) => (
                     <td
                       key={col.id}
                       className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
@@ -374,7 +385,7 @@ export default function DataTable({
               ))
             ) : (
               <tr>
-                <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="px-6 py-12 text-center text-gray-500 text-sm italic font-medium uppercase tracking-widest opacity-30">
+                <td colSpan={tableColumns.length + (onEdit || onDelete ? 1 : 0)} className="px-6 py-12 text-center text-gray-500 text-sm italic font-medium uppercase tracking-widest opacity-30">
                   No data found
                 </td>
               </tr>
@@ -463,3 +474,4 @@ export default function DataTable({
     </div>
   );
 }
+

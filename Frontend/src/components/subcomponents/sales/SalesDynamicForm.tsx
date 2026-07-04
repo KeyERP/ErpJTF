@@ -205,3 +205,4 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
         </div>
     );
 }
+

@@ -14,7 +14,7 @@ interface Criteria {
 const CriteriaSettings: React.FC = () => {
   const { theme, currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
-
+  
   const [criteria, setCriteria] = useState<Criteria[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -189,16 +189,20 @@ const CriteriaSettings: React.FC = () => {
                   min="1"
                   max="100"
                   placeholder="e.g. 25"
-                  className={inputClass}
+                  className={`mt-1.5 block w-full rounded-xl p-2.5 border focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
+                    isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-slate-905'
+                  }`}
                   value={formData.max_points}
                   onChange={(e) => setFormData({ ...formData, max_points: parseInt(e.target.value) || 10 })}
                 />
                 <p className={`mt-1 text-xs ${theme.textSecondary}`}>Higher = more important</p>
               </div>
               <div className="md:col-span-3">
-                <label className={labelClass}>Description</label>
+                <label className={`block text-xs font-bold uppercase tracking-wider ${theme.textSecondary}`}>Description</label>
                 <textarea
-                  className={inputClass}
+                  className={`mt-1.5 block w-full rounded-xl p-2.5 border focus:ring-2 focus:ring-indigo-500/20 focus:outline-none transition-all ${
+                    isDark ? 'bg-slate-950 border-slate-850 text-white' : 'bg-white border-gray-300 text-slate-905'
+                  }`}
                   rows={2}
                   placeholder="Briefly describe what this criteria measures..."
                   value={formData.description}
@@ -226,8 +230,6 @@ const CriteriaSettings: React.FC = () => {
           </form>
         </div>
       )}
-
-      {/* Criteria Table */}
       <div className={`rounded-2xl border shadow-sm overflow-hidden ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}>
@@ -443,3 +445,6 @@ const CriteriaSettings: React.FC = () => {
 };
 
 export default CriteriaSettings;
+
+
+

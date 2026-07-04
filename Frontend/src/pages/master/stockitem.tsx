@@ -204,3 +204,5 @@ const StockItem: React.FC = () => {
 };
 
 export default StockItem;
+
+

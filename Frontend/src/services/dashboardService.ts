@@ -6,6 +6,9 @@ export interface DashboardStats {
         total_sales: number;
         paid_amount: number;
         overdue_amount: number;
+        total_increment_percent: number;
+        paid_growth_percent: number;
+        overdue_reduction_percent: number;
     };
     recent_invoices: {
         id: string; // invoice_number
@@ -37,7 +40,11 @@ export interface DashboardStats {
         time: string;
         action: string;
     }[];
+    total_invoice_trend?: { name: string; value: number }[];
+    paid_invoice_trend?: { name: string; value: number }[];
+    overdue_invoice_trend?: { name: string; value: number }[];
 }
+
 
 export const fetchDashboardStats = async (): Promise<DashboardStats | null> => {
     try {
@@ -47,9 +54,8 @@ export const fetchDashboardStats = async (): Promise<DashboardStats | null> => {
             return null;
         }
         const data = await res.json();
-        if (data.success) {
-            return data;
-        }
+        const { success, ...stats } = data;
+            return stats as any;
         return null;
     } catch (error) {
         console.error("Error fetching dashboard stats:", error);

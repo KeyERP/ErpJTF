@@ -281,3 +281,4 @@ const PriceRules: React.FC = () => {
 };
 
 export default PriceRules;
+

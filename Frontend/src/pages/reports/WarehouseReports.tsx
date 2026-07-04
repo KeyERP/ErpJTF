@@ -20,6 +20,9 @@ const WarehouseReports: React.FC = () => {
   const [summary, setSummary] = useState<any[]>([]);
   const [locationSummary, setLocationSummary] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [metaLoading, setMetaLoading] = useState(false);
+  const [metaError, setMetaError] = useState<string | null>(null);
+  const [reportsError, setReportsError] = useState<string | null>(null);
   const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   useEffect(() => {
@@ -28,24 +31,36 @@ const WarehouseReports: React.FC = () => {
   }, []);
 
   const fetchMetadata = async () => {
+    setMetaLoading(true);
+    setMetaError(null);
     try {
       const [whRes, locRes] = await Promise.all([
         authenticatedFetch('/api/master/warehouses'),
         authenticatedFetch('/api/master/locations'),
       ]);
 
-      if (whRes.ok) {
+      if (whRes && whRes.ok) {
         const data = await whRes.json();
         setWarehouses(Array.isArray(data) ? data : data.data || []);
+      } else if (whRes) {
+        const txt = await whRes.text().catch(() => '');
+        setMetaError(`Warehouses load failed: ${whRes.status} ${txt}`);
       }
 
-      if (locRes.ok) {
+      if (locRes && locRes.ok) {
         const data = await locRes.json();
         setLocations(Array.isArray(data) ? data : data.data || []);
+      } else if (locRes) {
+        const txt = await locRes.text().catch(() => '');
+        setMetaError((prev) => prev ? prev + ' | ' + `Locations load failed: ${locRes.status} ${txt}` : `Locations load failed: ${locRes.status} ${txt}`);
       }
-    } catch (err) {
+    } catch (err: any) {
+      const msg = err?.message || String(err) || 'Unknown';
+      setMetaError(`Failed to load warehouse metadata: ${msg}`);
       toast.error('Failed to load warehouse metadata');
       console.error(err);
+    } finally {
+      setMetaLoading(false);
     }
   };
 
@@ -57,6 +72,7 @@ const WarehouseReports: React.FC = () => {
     };
 
     setLoading(true);
+    setReportsError(null);
     try {
       const [summaryRes, locationsRes] = await Promise.all([
         authenticatedFetch('/api/reports/inventory/warehouse_summary'),
@@ -71,7 +87,9 @@ const WarehouseReports: React.FC = () => {
         const data = await locationsRes.json();
         setLocationSummary(parseReportData(data));
       }
-    } catch (err) {
+    } catch (err: any) {
+      const msg = err?.message || String(err) || 'Unknown';
+      setReportsError(`Failed to load warehouse reports: ${msg}`);
       toast.error('Failed to load warehouse reports');
       console.error(err);
     } finally {
@@ -237,13 +255,32 @@ const WarehouseReports: React.FC = () => {
       </div>
 
       <div className={`p-6 rounded-3xl border ${theme.cardBg} ${theme.borderColor} shadow-xl shadow-black/5`}>
-        <div className="flex items-center justify-between gap-4 mb-6">
+          <div className="flex items-center justify-between gap-4 mb-6">
           <div>
             <h3 className={`text-xl font-bold ${theme.textPrimary}`}>Warehouse Inventory Summary</h3>
             <p className={`text-sm ${theme.textSecondary} opacity-70`}>Aggregated inventory control data per warehouse.</p>
           </div>
-          <span className={`text-xs uppercase tracking-[0.2em] font-bold ${theme.textSecondary}`}>Updated {loading ? '...' : 'now'}</span>
+          <span className={`text-xs uppercase tracking-[0.2em] font-bold ${theme.textSecondary}`}>
+            Updated {metaLoading || loading ? (
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-t-2 border-current animate-spin" /> Loading</span>
+            ) : (metaError || reportsError ? 'Failed' : 'now')}
+          </span>
         </div>
+
+        {(metaError || reportsError) && (
+          <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 border border-red-100">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <strong className="block">There was a problem loading reports</strong>
+                <div className="text-sm opacity-80 mt-1">{metaError && <div>{metaError}</div>}{reportsError && <div>{reportsError}</div>}</div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => fetchMetadata()} className="px-3 py-1 rounded bg-white border">Retry Metadata</button>
+                <button onClick={() => fetchReports()} className="px-3 py-1 rounded bg-white border">Retry Reports</button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">

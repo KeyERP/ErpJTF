@@ -17,7 +17,7 @@ export default function StatsCard() {
     { value: '1,234', label: 'Active Users', color: statColors.users },
     { value: '98%', label: 'Uptime', color: statColors.uptime },
     { value: '456', label: 'Orders Today', color: statColors.orders },
-    { value: '$12,345', label: 'Revenue', color: statColors.revenue },
+    { value: 'Rs 12,345', label: 'Revenue', color: statColors.revenue },
   ];
 
   return (

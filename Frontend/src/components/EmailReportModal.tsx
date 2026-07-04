@@ -185,3 +185,4 @@ const EmailReportModal: React.FC<EmailReportModalProps> = ({ isOpen, onClose, do
 };
 
 export default EmailReportModal;
+

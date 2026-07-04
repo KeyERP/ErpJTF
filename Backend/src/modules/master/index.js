@@ -15,6 +15,8 @@ router.use("/fleet-registrations", require("./fleetRegistration/fleetRegistratio
 router.use("/departments", require("./department/department.routes"));
 router.use("/sections", require("./section/section.routes"));
 router.use("/employees", require("./employee/employee.routes"));
+router.use("/leave-types", require("./leaveType/leaveType.routes"));
+router.use("/employee-leaves", require("./employeeLeave/employeeLeave.routes"));
 router.use("/tax-creations", require("./taxCreation/taxCreation.routes"));
 router.use("/plant-registrations", require("./plantRegistration/plantRegistration.routes"));
 router.use("/equipment-registrations", require("./equipmentRegistration/equipmentRegistration.routes"));

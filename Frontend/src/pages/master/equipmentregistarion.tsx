@@ -133,3 +133,5 @@ const Equipment_Registration: React.FC = () => {
 };
 
 export default Equipment_Registration;
+
+

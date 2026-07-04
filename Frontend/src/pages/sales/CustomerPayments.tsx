@@ -106,3 +106,4 @@ const CustomerPayments: React.FC = () => {
 };
 
 export default CustomerPayments;
+

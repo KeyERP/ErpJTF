@@ -83,3 +83,4 @@ const DeliveryOrderList: React.FC = () => {
 };
 
 export default DeliveryOrderList;
+
