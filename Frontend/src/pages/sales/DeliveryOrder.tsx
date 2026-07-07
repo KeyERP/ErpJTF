@@ -8,6 +8,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { addStandardHeader } from '@/utils/pdfHeader';
+import { generatePrePrintedDeliveryOrder } from '@/utils/generatePrePrintedDeliveryOrder';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DOItem {
     id?: number;
@@ -24,6 +26,7 @@ const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", 
 
 const DeliveryOrder: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const editId = searchParams.get('id');
@@ -41,6 +44,8 @@ const DeliveryOrder: React.FC = () => {
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
 
 
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
+
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
         warehouse_id: '' as string | number,
@@ -52,7 +57,11 @@ const DeliveryOrder: React.FC = () => {
         do_number: '',
         ref_number: '',
         remarks: '',
-        status: 1
+        status: 1,
+        vehicle_number: '',
+        receiver_name: '',
+        nic_no: '',
+        bo_number: ''
     });
 
     const [items, setItems] = useState<DOItem[]>([
@@ -295,8 +304,38 @@ const DeliveryOrder: React.FC = () => {
     };
 
     const handlePrint = async () => {
-        const doc = new jsPDF('p', 'mm', 'a4');
         const cust = customers.find(c => c.id == formData.customer_id);
+        const warehouse = warehouses.find(w => w.id == formData.warehouse_id);
+
+        if (printFormat === 'preprinted') {
+            const doData = {
+                customer_name: cust?.customer_name || "",
+                invoice_number: formData.ref_number?.startsWith("INV:") ? formData.ref_number.replace("INV:", "").trim() : "",
+                invoice_date: formData.do_date,
+                do_number: formData.do_number || "Provisional",
+                warehouse_code: warehouse?.warehouse_code || warehouse?.warehouse_name || formData.warehouse_id || "",
+                items: items.filter(i => i.item_id).map(item => ({
+                    stock_number: stockItems.find(s => s.id == item.item_id)?.stock_number || "",
+                    item_name: item.item_name,
+                    uom: item.uom,
+                    quantity: item.quantity,
+                    ordered_qty: item.quantity,
+                    issued_qty: item.quantity,
+                })),
+                bo_number: formData.bo_number || "",
+                receiver_name: formData.receiver_name || "",
+                nic_no: formData.nic_no || "",
+                vehicle_number: formData.vehicle_number || "",
+                creator_name: user?.name || user?.email || "N/A",
+                created_at: new Date().toISOString()
+            };
+
+            const doc = await generatePrePrintedDeliveryOrder(doData);
+            doc.save(`DO_${formData.do_number || 'new'}.pdf`);
+            return;
+        }
+
+        const doc = new jsPDF('p', 'mm', 'a4');
 
         // Standardized Header with QR
         const startY = await addStandardHeader(doc, {
@@ -350,7 +389,15 @@ const DeliveryOrder: React.FC = () => {
                     </button>
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>Delivery Order</h1>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 items-center">
+                    <select
+                        value={printFormat}
+                        onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                        className={`p-2 border rounded-lg font-medium text-sm ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value="design">Design DO (A4)</option>
+                        <option value="preprinted">Pre-printed DO (Custom)</option>
+                    </select>
                     <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
                         <FiSave /> {loading ? 'Saving...' : 'Save DO'}
                     </button>
@@ -447,6 +494,36 @@ const DeliveryOrder: React.FC = () => {
                             <option key={w.id} value={w.id}>{w.warehouse_name}</option>
                         ))}
                     </select>
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Vehicle Number</label>
+                    <input
+                        type="text"
+                        value={formData.vehicle_number || ''}
+                        onChange={e => setFormData({ ...formData, vehicle_number: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        placeholder="e.g. WP-ABC-1234"
+                    />
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Receiver Name</label>
+                    <input
+                        type="text"
+                        value={formData.receiver_name || ''}
+                        onChange={e => setFormData({ ...formData, receiver_name: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        placeholder="e.g. John Doe"
+                    />
+                </div>
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Receiver NIC</label>
+                    <input
+                        type="text"
+                        value={formData.nic_no || ''}
+                        onChange={e => setFormData({ ...formData, nic_no: e.target.value })}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                        placeholder="e.g. 199012345678"
+                    />
                 </div>
 
                 <div className="md:col-span-3">

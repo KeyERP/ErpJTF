@@ -196,7 +196,12 @@ const DeliveryOrderController = {
                     [boNewStatus, doData.balance_order_id]
                 );
             }
-
+            if (boNumber) {
+                await connection.query(
+                    "UPDATE delivery_orders SET bo_number = ? WHERE id = ?",
+                    [boNumber, doId]
+                );
+            }
 
             await connection.commit();
             res.status(201).json({
@@ -230,10 +235,13 @@ const DeliveryOrderController = {
                 SELECT d.*, c.customer_name, c.tin_number as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
-                       c.customer_mobile_number as customer_tel
+                       c.customer_mobile_number as customer_tel,
+                       i.invoice_number as invoice_number, i.invoice_date as invoice_date,
+                       u.name as creator_name
                 FROM delivery_orders d
                 LEFT JOIN invoice i ON d.invoice_id = i.id
                 LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN users u ON d.created_by = u.id
                 WHERE d.id = ?
             `, [id]);
             

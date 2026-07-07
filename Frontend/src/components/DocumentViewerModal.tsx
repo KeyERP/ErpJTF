@@ -7,6 +7,9 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
 import { addStandardHeader } from '../utils/pdfHeader';
+import { generateInvoicePDF, type InvoicePDFData } from '../utils/generateInvoicePDF';
+import { generatePrePrintedInvoice } from '../utils/generatePrePrintedInvoice';
+import { generatePrePrintedDeliveryOrder } from '../utils/generatePrePrintedDeliveryOrder';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -21,6 +24,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [sendingEmail, setSendingEmail] = useState(false);
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
 
     useEffect(() => {
         if (isOpen && docId) {
@@ -56,8 +60,64 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         }
     };
 
+    const mapToInvoicePDFData = (raw: any): InvoicePDFData => ({
+        invoice_number: raw.invoice_number,
+        invoice_date: raw.invoice_date,
+        invoice_type: raw.invoice_type === 'Tax Invoice' ? 'Tax Invoice' : 'Non-Tax Invoice',
+        date_of_delivery: raw.date_of_delivery,
+        place_of_supply: raw.place_of_supply,
+        customer: {
+            name: raw.customer_name || 'N/A',
+            address: raw.customer_address,
+            email: raw.customer_email,
+            tel: raw.customer_tel,
+            tin: raw.purchaser_tin || raw.customer_tin,
+        },
+        supplier: raw.supplier_tin ? { tin: raw.supplier_tin } : undefined,
+        items: (raw.items || []).map((item: any) => ({
+            item_name: item.item_name || item.item_id,
+            stock_number: item.stock_number,
+            uom: item.uom,
+            quantity: Number(item.quantity) || 0,
+            unit_price: Number(item.unit_price ?? item.price) || 0,
+            discount_percentage: Number(item.discount_percentage) || 0,
+            total: Number(item.total_price ?? item.total) || 0,
+        })),
+        subTotal: Number(raw.sub_total) || 0,
+        discountAmount: Number(raw.discount) || 0,
+        includeVat: raw.include_vat !== 0 && raw.include_vat !== false,
+        vatAmount: Number(raw.vat_amount) || 0,
+        appliedTaxes: (raw.applied_taxes || []).map((t: any) => ({
+            tax_name: t.tax_name,
+            tax_rate: Number(t.tax_rate) || 0,
+            tax_amount: Number(t.tax_amount) || 0,
+        })),
+        grandTotal: Number(raw.grand_total) || 0,
+        paymentMode: raw.payment_mode,
+        salesCode: raw.sales_code || 'N/A',
+        salesmanCode: raw.salesman_code || 'N/A',
+        preparedBy: raw.created_by || 'N/A',
+        preparedAt: new Date().toLocaleString(),
+    });
+
     const generatePDF = async (shouldSave = true) => {
         if (!data) return null;
+
+        if (docType === 'Invoice') {
+            const pdfData = mapToInvoicePDFData(data);
+            const doc = printFormat === 'preprinted' 
+                ? await generatePrePrintedInvoice(pdfData) 
+                : await generateInvoicePDF(pdfData);
+            if (shouldSave) doc.save(`Invoice_${docId}.pdf`);
+            return doc;
+        }
+
+        if (docType === 'Delivery Order' && printFormat === 'preprinted') {
+            const doc = await generatePrePrintedDeliveryOrder(data);
+            if (shouldSave) doc.save(`DeliveryOrder_${docId}.pdf`);
+            return doc;
+        }
+
         const doc = new jsPDF('p', 'mm', 'a4');
 
         // Use the modern "Janatha Style" format for all documents except Balance Orders
@@ -1122,7 +1182,17 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 </div>
 
                 {/* Footer Actions */}
-                <div className={`p-6 border-t flex justify-end gap-3 ${isDark ? 'border-gray-800 bg-gray-900/50' : 'bg-gray-50'}`}>
+                <div className={`p-6 border-t flex items-center justify-end gap-3 ${isDark ? 'border-gray-800 bg-gray-900/50' : 'bg-gray-50'}`}>
+                    {(docType === 'Invoice' || docType === 'Delivery Order') && (
+                        <select
+                            value={printFormat}
+                            onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                            className={`px-4 py-2.5 rounded-xl border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
+                        >
+                            <option value="design">{docType === 'Invoice' ? 'Design Invoice (A4)' : 'Design DO (A4)'}</option>
+                            <option value="preprinted">{docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : 'Pre-printed DO (Custom)'}</option>
+                        </select>
+                    )}
                     <button
                         onClick={() => generatePDF()}
                         className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-green-600 text-white text-sm font-bold hover:bg-green-700 transition-all shadow-lg shadow-green-500/20 active:scale-95"

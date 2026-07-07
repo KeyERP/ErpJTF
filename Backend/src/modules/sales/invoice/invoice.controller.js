@@ -204,7 +204,7 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -221,6 +221,9 @@ const InvoiceController = {
                         invoiceData.payment_mode || null,
                         invoiceData.place_of_supply || null,
                         invoiceData.date_of_delivery || null,
+                        invoiceData.sales_code || null,
+                        invoiceData.salesman_code || null,
+                        invoiceData.created_by || null,
                         new Date()
                     ]
                 );

@@ -4,11 +4,12 @@ import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck } from 'react-icons/fi';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
-import { addStandardHeader } from '@/utils/pdfHeader';
 import numberToWords from '@/utils/AmountInWords';
+import { useAuth } from '@/contexts/AuthContext';
+import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoicePDF';
+import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
+import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 
 interface InvoiceItem {
     id?: number; // local temp id or db id
@@ -26,6 +27,7 @@ const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", 
 
 const InvoiceCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const editId = searchParams.get('id');
@@ -43,6 +45,7 @@ const InvoiceCreate: React.FC = () => {
 
     const [availableTaxes, setAvailableTaxes] = useState<any[]>([]);
     const [showTypeModal, setShowTypeModal] = useState(!editId); // Show only for new invoices
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
 
     // Form State
     const [formData, setFormData] = useState({
@@ -66,8 +69,8 @@ const InvoiceCreate: React.FC = () => {
         purchaser_tin: '',
         supplier_tin: '174022291',
         amount_in_words: '',
-        user_id_time: '',   // Admin-editable USER ID & TIME
-        sales_code: '',     // Admin-editable Sales Code
+        sales_code: '',      // auto-generated, see fetchMasters()
+        salesman_code: '',   // auto-generated from the logged-in user
     });
 
     const [appliedTaxes, setAppliedTaxes] = useState<any[]>([]);
@@ -84,13 +87,14 @@ const InvoiceCreate: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, billRes, taxRes, dnRes, doRes] = await Promise.all([
+                const [custRes, stockRes, billRes, taxRes, dnRes, doRes, invRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
                     authenticatedFetch('/api/master/stock-items'),
                     authenticatedFetch('/api/sales/bill-types'),
                     authenticatedFetch('/api/master/tax-creations'),
                     authenticatedFetch('/api/sales/dispatch-notes'),
-                    authenticatedFetch('/api/sales/delivery-orders')
+                    authenticatedFetch('/api/sales/delivery-orders'),
+                    authenticatedFetch('/api/sales/invoices')
                 ]);
 
 
@@ -118,13 +122,28 @@ const InvoiceCreate: React.FC = () => {
                     const data = await doRes.json();
                     setDeliveryOrders(Array.isArray(data) ? data : data.data || []);
                 }
+                if (invRes.ok) {
+                    const data = await invRes.json();
+                    const invoiceList = Array.isArray(data) ? data : data.data || [];
+                    // Auto-generate Sales Code / Salesman Code — only for a brand
+                    // new invoice. When editing an existing one, loadInvoice()
+                    // below will overwrite these with the values already saved
+                    // on that record, so a code never changes after creation.
+                    if (!editId) {
+                        setFormData(prev => ({
+                            ...prev,
+                            sales_code: getNextSalesCode(invoiceList),
+                            salesman_code: user ? getSalesmanCode(user.id) : prev.salesman_code,
+                        }));
+                    }
+                }
             } catch (err) {
 
                 toast.error("Failed to load master data");
             }
         };
         fetchMasters();
-    }, []);
+    }, [editId, user]);
 
     // Calculations
     const subTotal = items.reduce((sum, item) => sum + (item.total || 0), 0);
@@ -295,6 +314,11 @@ const InvoiceCreate: React.FC = () => {
                 grand_total: grandTotal,
                 discount: globalDiscount,
                 amount_in_words: numberToWords(grandTotal), // Generate here too
+                // Persisted once at creation so they never change afterwards,
+                // and so the invoice viewer can read them back later.
+                created_by: user?.name || user?.email || 'Unknown',
+                sales_code: formData.sales_code,
+                salesman_code: formData.salesman_code,
                 category: 1,
                 type: 1,
                 crm_request_id: requestId
@@ -394,233 +418,59 @@ const InvoiceCreate: React.FC = () => {
         }
     }, [editId, requestId, doIdParam]);
 
-    const handlePrint = async () => {
-        const doc = new jsPDF('p', 'mm', 'a4');
+    // Builds the canonical InvoicePDFData from the current form state and
+    // hands it to the SAME generator DocumentViewerModal uses, so the PDF
+    // printed here is pixel-for-pixel identical to the one downloaded later
+    // from the invoice list.
+    const buildInvoicePDFData = (): InvoicePDFData => {
         const cust = customers.find(c => c.id == formData.customer_id);
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const rightMargin = 14;
-        const alignX = pageWidth - rightMargin;
-
-        // Capture extract time at print moment
-        const extractTime = new Date().toLocaleString('en-GB', {
-            day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit', hour12: true
-        });
-
-        // --- STANDARDISED HEADER (logo, company name, QR) ---
-        const startY = await addStandardHeader(doc, {
-            docType: formData.invoice_type || 'Invoice',
-            docNumber: formData.invoice_number || 'Provisional',
-            date: formData.invoice_date,
-            customerName: cust?.customer_name,
-            grandTotal: grandTotal.toFixed(2)
-        });
-
-        // --- CUSTOMER & INVOICE DETAILS ---
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(0, 0, 0);
-        doc.text(`Customer : ${cust?.customer_name || 'N/A'}`, 14, startY);
-        doc.text(`Date       : ${formData.invoice_date}`, 14, startY + 5);
-        doc.setFont("helvetica", "bold");
-        doc.text(`Invoice # : ${formData.invoice_number || 'NEW'}`, 14, startY + 10);
-        doc.setFont("helvetica", "normal");
-
-        if (formData.invoice_type === 'Tax Invoice') {
-            doc.text(`TIN : ${formData.purchaser_tin || 'N/A'}`, 14, startY + 15);
-            doc.text(`Place of Supply : ${formData.place_of_supply || 'N/A'}`, 110, startY + 15);
-        }
-        if (formData.date_of_delivery) {
-            doc.text(`Date of Delivery : ${formData.date_of_delivery}`, 110, startY + 5);
-        }
-
-        // --- LEFT SIDE TOTALS SUMMARY ---
-        let summaryY = startY + 20;
-        doc.setFontSize(9);
-        doc.setTextColor(0, 0, 0);
-        // Subtotal
-        doc.text(`Subtotal : Rs. ${subTotal.toFixed(2)}`, 14, summaryY);
-        summaryY += 5;
-        // Discount if any
-        if (globalDiscount > 0) {
-            doc.text(`Discount : - Rs. ${globalDiscount.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        }
-        // VAT if applicable
-        if (formData.include_vat) {
-            doc.text(`VAT (18%) : Rs. ${vatAmount.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        }
-        // Applied custom taxes
-        appliedTaxes.forEach((tax: any) => {
-            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            doc.text(`${tax.tax_name} (${tax.tax_rate}%): Rs. ${amt.toFixed(2)}`, 14, summaryY);
-            summaryY += 5;
-        });
-
-        // Grand Total bar (styled) - left side bar, value on right
-        // Grand Total bar removed – handled later below the items table.
-
-        // --- ITEMS TABLE with footer totals ---
-        const tableColumn = ["#", "Description of Goods", "U/M", "Order Qty", "Unit Rate (Rs.)", "Item Dis.%", "Amount (Rs.)"];
-        const tableRows = items.filter(i => i.item_id).map((item, index) => [
-            index + 1,
-            item.item_name,
-            item.uom,
-            item.quantity,
-            item.price.toFixed(2),
-            `${item.discount_percentage}%`,
-            item.total.toFixed(2)
-        ]);
-
-        // Build footer rows — label in col 5, value in col 6; cols 0-4 empty
-        const tableFootRows: any[][] = [];
-        tableFootRows.push(['', '', '', '', '', 'Subtotal :', `Rs. ${subTotal.toFixed(2)}`]);
-        if (globalDiscount > 0) {
-            tableFootRows.push(['', '', '', '', '', 'Discount :', `- Rs. ${globalDiscount.toFixed(2)}`]);
-        }
-        if (formData.include_vat) {
-            tableFootRows.push(['', '', '', '', '', 'VAT (18%) :', `Rs. ${vatAmount.toFixed(2)}`]);
-        }
-        appliedTaxes.forEach((tax: any) => {
-            const amt = taxableAmount * (Number(tax.tax_rate) / 100);
-            tableFootRows.push(['', '', '', '', '', `${tax.tax_name} (${tax.tax_rate}%) :`, `Rs. ${amt.toFixed(2)}`]);
-        });
-        // Grand Total is always the last footer row
-        tableFootRows.push(['', '', '', '', '', 'Grand Total (Rs.) :', grandTotal.toFixed(2)]);
-        const grandTotalRowIndex = tableFootRows.length - 1;
-
-            autoTable(doc, {
-                head: [tableColumn],
-                body: tableRows,
-                foot: tableFootRows,
-                showFoot: 'lastPage',
-                startY: summaryY + 6,
-                startX: pageWidth / 2 + 10,
-                theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 2 },
-            headStyles: { fillColor: [218, 165, 32], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8 },
-            footStyles: { fillColor: [248, 250, 255], textColor: [40, 40, 40], fontStyle: 'normal', fontSize: 8 },
-            columnStyles: {
-                0: { cellWidth: 8,  halign: 'center' },
-                1: { cellWidth: 'auto' },
-                2: { cellWidth: 14, halign: 'center' },
-                3: { cellWidth: 18, halign: 'center' },
-                4: { cellWidth: 26, halign: 'right' },
-                5: { cellWidth: 24, halign: 'right' },
-                6: { cellWidth: 28, halign: 'right' }
+        return {
+            invoice_number: formData.invoice_number || 'Provisional',
+            invoice_date: formData.invoice_date,
+            invoice_type: formData.invoice_type === 'Tax Invoice' ? 'Tax Invoice' : 'Non-Tax Invoice',
+            date_of_delivery: formData.date_of_delivery,
+            place_of_supply: formData.place_of_supply,
+            customer: {
+                name: cust?.customer_name || 'N/A',
+                address: cust?.customer_address,
+                email: cust?.customer_email,
+                tel: cust?.customer_tel,
+                tin: formData.purchaser_tin,
             },
-            didParseCell: (data: any) => {
-                if (data.section === 'foot') {
-                    const isGrandTotalRow = data.row.index === grandTotalRowIndex;
-                    const isEmptyCol = data.column.index <= 4;
+            supplier: formData.supplier_tin ? { tin: formData.supplier_tin } : undefined,
+            items: items.filter(i => i.item_id).map(item => ({
+                item_name: item.item_name,
+                uom: item.uom,
+                quantity: Number(item.quantity) || 0,
+                unit_price: Number(item.price) || 0,
+                discount_percentage: Number(item.discount_percentage) || 0,
+                total: Number(item.total) || 0,
+            })),
+            subTotal,
+            discountAmount: globalDiscount,
+            includeVat: formData.include_vat,
+            vatAmount,
+            appliedTaxes: appliedTaxes.map(tax => ({
+                tax_name: tax.tax_name,
+                tax_rate: Number(tax.tax_rate) || 0,
+                tax_amount: taxableAmount * (Number(tax.tax_rate) || 0) / 100,
+            })),
+            grandTotal,
+            paymentMode: formData.payment_mode,
+            salesCode: formData.sales_code || 'N/A',
+            salesmanCode: formData.salesman_code || 'N/A',
+            preparedBy: user?.name || user?.email || 'Unknown',
+            preparedAt: new Date().toLocaleString('en-GB', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', hour12: true
+            }),
+        };
+    };
 
-                    // Hide left empty cells — no border, white fill
-                    if (isEmptyCol) {
-                        data.cell.styles.lineWidth = 0;
-                        data.cell.styles.fillColor = [255, 255, 255];
-                        data.cell.styles.textColor  = [255, 255, 255];
-                    }
-
-                    // Grand Total moved to right side: blue background, white bold text
-                    if (isGrandTotalRow && !isEmptyCol) {
-                        data.cell.styles.fillColor  = [29, 78, 216];
-                        data.cell.styles.textColor  = [255, 255, 255];
-                        data.cell.styles.fontStyle  = 'bold';
-                        data.cell.styles.fontSize   = 9;
-                        data.cell.styles.lineColor  = [29, 78, 216];
-                    }
-                }
-            }
-        });
-
-        const finalY = (doc as any).lastAutoTable?.finalY || (startY + 40);
-        let currentY = finalY + 6;
-
-        // Grand Total (Rs.) right-aligned below items table
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(0, 0, 0);
-        doc.text(`Grand Total : Rs. ${grandTotal.toFixed(2)}`, pageWidth - 14, currentY, { align: 'right' });
-        currentY += 6;
-
-        // Grand Total displayed in table footer
-        currentY += 6;
-        currentY += 6;
-
-        // --- AMOUNT IN WORDS ---
-        doc.setFontSize(8);
-        doc.setFont("helvetica", "italic");
-        doc.setTextColor(60, 60, 60);
-        doc.text(`Amount in Words : ${numberToWords(grandTotal)}`, 14, currentY);
-        currentY += 5;
-
-        // --- MODE OF PAYMENT ---
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(0, 0, 0);
-        if (formData.payment_mode) {
-            doc.text(`Mode of Payment : ${formData.payment_mode}`, 14, currentY);
-            currentY += 5;
-        }
-
-        // === BOTTOM FOOTER BAR ===
-        // Push footer near page bottom but never overlap content
-        const footerY = Math.max(currentY + 8, pageHeight - 38);
-
-        // Separator line
-        doc.setDrawColor(160, 160, 160);
-        doc.setLineWidth(0.4);
-        doc.line(14, footerY, pageWidth - 14, footerY);
-
-        // Three-column layout
-        const col1X = 16;
-        const col2X = pageWidth / 3 + 6;
-        const col3X = (pageWidth / 3) * 2 + 4;
-
-        // --- COL 1 : USER ID & TIME ---
-        doc.setFontSize(7.5);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text("USER ID & TIME :", col1X, footerY + 7);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7);
-        const userIdLine = formData.user_id_time
-            ? `${formData.user_id_time}`
-            : '—';
-        doc.text(userIdLine, col1X, footerY + 12);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`Extracted : ${extractTime}`, col1X, footerY + 17);
-
-        // --- COL 2 : SALES CODE ---
-        doc.setFontSize(7.5);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text("SALES CODE :", col2X, footerY + 7);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.setTextColor(29, 78, 216);
-        doc.text(formData.sales_code || '—', col2X, footerY + 14);
-        doc.setTextColor(0, 0, 0);
-
-        // --- COL 3 : APPROVED BY (dots ABOVE, label BELOW) ---
-        // Signature dots line sits above the label
-        doc.setFontSize(7.5);
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(40, 40, 40);
-        doc.text("Approved by", col3X, footerY + 17);   // label at bottom
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        doc.setTextColor(120, 120, 120);
-        doc.text("................................", col3X, footerY + 11); // dots ABOVE label
-        doc.setTextColor(0, 0, 0);
-
-        // Bottom thin line
-        doc.setDrawColor(200, 200, 200);
-        doc.setLineWidth(0.2);
-        doc.line(14, footerY + 21, pageWidth - 14, footerY + 21);
-
+    const handlePrint = async () => {
+        const doc = printFormat === 'preprinted'
+            ? await generatePrePrintedInvoice(buildInvoicePDFData())
+            : await generateInvoicePDF(buildInvoicePDFData());
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
 
         if (editId) {
@@ -661,9 +511,19 @@ const InvoiceCreate: React.FC = () => {
                         </>
                     )}
                     {formData.status > 1 && (
-                        <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 shadow-lg shadow-green-500/20">
-                            <FiPrinter /> Print / PDF
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <select
+                                value={printFormat}
+                                onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                                className={`px-4 py-2 rounded-lg border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
+                            >
+                                <option value="design">Design Invoice</option>
+                                <option value="preprinted">Pre-printed</option>
+                            </select>
+                            <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 shadow-lg shadow-green-500/20">
+                                <FiPrinter /> Print / PDF
+                            </button>
+                        </div>
                     )}
                 </div>
             </div>
@@ -836,35 +696,27 @@ const InvoiceCreate: React.FC = () => {
                     />
                 </div>
 
-                {/* Admin-editable: USER ID & TIME */}
+                {/* Auto-detected: PREPARED BY (real name from the logged-in session) */}
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                        USER ID &amp; TIME
-                        <span className="ml-1 text-xs text-amber-500 font-normal">(Admin)</span>
+                        Prepared By
+                        <span className="ml-1 text-xs text-emerald-500 font-normal">(Auto-detected)</span>
                     </label>
-                    <input
-                        type="text"
-                        value={formData.user_id_time || ''}
-                        onChange={e => setFormData({ ...formData, user_id_time: e.target.value })}
-                        placeholder="e.g. ADM001 / 10:30 AM"
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    />
-                    <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Extract time is auto-stamped on PDF print.</p>
+                    <div className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800/50 border-gray-700 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+                        {user?.name || user?.email || 'Unknown user'}
+                    </div>
+                    <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Print time is auto-stamped on the PDF.</p>
                 </div>
 
-                {/* Admin-editable: SALES CODE */}
+                {/* Auto-generated: SALES CODE / SALESMAN CODE */}
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                        Sales Code
-                        <span className="ml-1 text-xs text-amber-500 font-normal">(Admin)</span>
+                        Sales Code / Salesman Code
+                        <span className="ml-1 text-xs text-emerald-500 font-normal">(Auto-generated)</span>
                     </label>
-                    <input
-                        type="text"
-                        value={formData.sales_code || ''}
-                        onChange={e => setFormData({ ...formData, sales_code: e.target.value })}
-                        placeholder="e.g. SC-2026-001"
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    />
+                    <div className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800/50 border-gray-700 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'}`}>
+                        {formData.sales_code || '—'} / {formData.salesman_code || '—'}
+                    </div>
                 </div>
             </div>
 
