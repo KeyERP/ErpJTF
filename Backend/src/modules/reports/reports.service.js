@@ -2,6 +2,153 @@ const db = require('../../config/db');
 const excel = require('exceljs');
 const PDFDocument = require('pdfkit');
 
+async function getCustomerLedgerData(filters) {
+    const { startDate, endDate } = filters;
+    const targetDate = endDate || null;
+    
+    let invoicesQuery = `
+        SELECT 
+            i.id as invoice_id, 
+            i.customer_id, 
+            i.invoice_number, 
+            i.invoice_date, 
+            i.grand_total,
+            c.customer_code, 
+            c.customer_name
+        FROM invoice i 
+        JOIN customers c ON i.customer_id = c.id 
+        WHERE i.deleted_at IS NULL
+    `;
+    const invoicesParams = [];
+    if (startDate) {
+        invoicesQuery += ` AND i.invoice_date >= ?`;
+        invoicesParams.push(startDate);
+    }
+    if (targetDate) {
+        invoicesQuery += ` AND i.invoice_date <= ?`;
+        invoicesParams.push(targetDate);
+    }
+    invoicesQuery += ` ORDER BY i.invoice_date ASC, i.id ASC`;
+
+    let paymentsQuery = `
+        SELECT 
+            p.id as payment_id, 
+            p.customer_id, 
+            p.received_amount, 
+            p.invoice_no, 
+            p.received_date
+        FROM customer_payment_updates p 
+        WHERE p.deleted_at IS NULL
+    `;
+    const paymentsParams = [];
+    if (startDate) {
+        paymentsQuery += ` AND p.received_date >= ?`;
+        paymentsParams.push(startDate);
+    }
+    if (targetDate) {
+        paymentsQuery += ` AND p.received_date <= ?`;
+        paymentsParams.push(targetDate);
+    }
+    paymentsQuery += ` ORDER BY p.received_date ASC, p.id ASC`;
+
+    const [invoices] = await db.query(invoicesQuery, invoicesParams);
+    const [payments] = await db.query(paymentsQuery, paymentsParams);
+
+    const customerMap = {};
+
+    const [allCustomers] = await db.query(`SELECT id, customer_code, customer_name FROM customers WHERE deleted_at IS NULL`);
+    allCustomers.forEach(cust => {
+        customerMap[cust.id] = {
+            customer_code: cust.customer_code,
+            customer_name: cust.customer_name,
+            invoices: [],
+            payments: [],
+            total_invoiced: 0,
+            total_paid: 0,
+            outstanding: 0
+        };
+    });
+
+    invoices.forEach(inv => {
+        const cid = inv.customer_id;
+        if (!customerMap[cid]) {
+            customerMap[cid] = {
+                customer_code: inv.customer_code,
+                customer_name: inv.customer_name,
+                invoices: [],
+                payments: [],
+                total_invoiced: 0,
+                total_paid: 0,
+                outstanding: 0
+            };
+        }
+        customerMap[cid].invoices.push({
+            id: inv.invoice_id,
+            invoice_number: inv.invoice_number,
+            invoice_date: inv.invoice_date,
+            grand_total: Number(inv.grand_total),
+            paid: 0,
+            outstanding: Number(inv.grand_total)
+        });
+        customerMap[cid].total_invoiced += Number(inv.grand_total);
+    });
+
+    payments.forEach(pay => {
+        const cid = pay.customer_id;
+        if (!customerMap[cid]) {
+            return;
+        }
+        customerMap[cid].payments.push({
+            id: pay.payment_id,
+            received_amount: Number(pay.received_amount),
+            invoice_no: pay.invoice_no,
+            received_date: pay.received_date
+        });
+        customerMap[cid].total_paid += Number(pay.received_amount);
+    });
+
+    Object.keys(customerMap).forEach(cid => {
+        const cust = customerMap[cid];
+        
+        cust.payments.forEach(pay => {
+            if (pay.invoice_no) {
+                const inv = cust.invoices.find(i => i.invoice_number === pay.invoice_no);
+                if (inv) {
+                    const alloc = Math.min(pay.received_amount, inv.outstanding);
+                    inv.paid += alloc;
+                    inv.outstanding -= alloc;
+                    pay.received_amount -= alloc;
+                }
+            }
+        });
+
+        cust.payments.forEach(pay => {
+            let remPay = pay.received_amount;
+            if (remPay <= 0) return;
+
+            for (let i = 0; i < cust.invoices.length; i++) {
+                const inv = cust.invoices[i];
+                if (inv.outstanding > 0) {
+                    const alloc = Math.min(remPay, inv.outstanding);
+                    inv.paid += alloc;
+                    inv.outstanding -= alloc;
+                    remPay -= alloc;
+                    if (remPay <= 0) break;
+                }
+            }
+            pay.received_amount = remPay;
+        });
+
+        let totalOutstanding = 0;
+        cust.invoices.forEach(inv => {
+            totalOutstanding += inv.outstanding;
+        });
+        cust.outstanding = totalOutstanding;
+    });
+
+    return customerMap;
+}
+
 const ReportsService = {
     /**
      * Main Data Aggregator
@@ -252,9 +399,9 @@ const ReportsService = {
             if (reportType === 'payment_information') {
                 const query = `
                     SELECT 
-                        c.customer_code,
+                        COALESCE(c.customer_code, p.customer_code) AS customer_code,
                         p.payment_code, 
-                        c.customer_name, 
+                        COALESCE(c.customer_name, 'Unknown Customer') AS customer_name, 
                         p.invoice_no, 
                         p.received_amount, 
                         p.payment_mode, 
@@ -269,20 +416,92 @@ const ReportsService = {
                 return rows;
             }
             if (reportType === 'outstanding_details') {
-                const query = `
-                    SELECT 
-                        c.customer_code, 
-                        c.customer_name, 
-                        SUM(i.grand_total) as total_invoiced, 
-                        (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL) as total_paid, 
-                        (SUM(i.grand_total) - (SELECT COALESCE(SUM(received_amount), 0) FROM customer_payment_updates p WHERE p.customer_id = c.id AND p.deleted_at IS NULL)) as outstanding_amount 
-                    FROM customers c 
-                    JOIN invoice i ON c.id = i.customer_id 
-                    WHERE i.deleted_at IS NULL 
-                    GROUP BY c.id
-                `;
-                const [rows] = await db.query(query);
-                return rows;
+                const customerMap = await getCustomerLedgerData(filters);
+                const list = Object.values(customerMap).map(c => ({
+                    customer_code: c.customer_code,
+                    customer_name: c.customer_name,
+                    total_invoiced: Number(c.total_invoiced.toFixed(2)),
+                    total_paid: Number(c.total_paid.toFixed(2)),
+                    outstanding_amount: Number(c.outstanding.toFixed(2))
+                }));
+                return list.sort((a, b) => b.outstanding_amount - a.outstanding_amount);
+            }
+            if (reportType === 'outstanding_invoice_breakdown') {
+                const customerMap = await getCustomerLedgerData(filters);
+                const list = [];
+                Object.values(customerMap).forEach(c => {
+                    c.invoices.forEach(inv => {
+                        if (inv.outstanding > 0) {
+                            const invDate = new Date(inv.invoice_date);
+                            const curDate = new Date();
+                            const diffTime = Math.abs(curDate - invDate);
+                            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                            list.push({
+                                customer_code: c.customer_code,
+                                customer_name: c.customer_name,
+                                invoice_number: inv.invoice_number,
+                                invoice_date: new Date(inv.invoice_date).toISOString().split('T')[0],
+                                grand_total: Number(inv.grand_total.toFixed(2)),
+                                paid_amount: Number(inv.paid.toFixed(2)),
+                                outstanding_amount: Number(inv.outstanding.toFixed(2)),
+                                days_overdue: diffDays
+                            });
+                        }
+                    });
+                });
+                return list.sort((a, b) => b.days_overdue - a.days_overdue);
+            }
+            if (reportType === 'outstanding_aging') {
+                const customerMap = await getCustomerLedgerData(filters);
+                const list = [];
+                Object.values(customerMap).forEach(c => {
+                    if (c.outstanding <= 0) return;
+                    let bucket_0_30 = 0;   // 0-30 days
+                    let bucket_31_50 = 0;  // 31-50 days
+                    let bucket_51_plus = 0; // 51+ days
+                    
+                    c.invoices.forEach(inv => {
+                        if (inv.outstanding > 0) {
+                            const invDate = new Date(inv.invoice_date);
+                            const curDate = new Date();
+                            const diffTime = Math.abs(curDate - invDate);
+                            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                            if (diffDays <= 30) {
+                                bucket_0_30 += inv.outstanding;
+                            } else if (diffDays <= 50) {
+                                bucket_31_50 += inv.outstanding;
+                            } else {
+                                bucket_51_plus += inv.outstanding;
+                            }
+                        }
+                    });
+
+                    list.push({
+                        customer_code: c.customer_code,
+                        customer_name: c.customer_name,
+                        total_outstanding: Number(c.outstanding.toFixed(2)),
+                        "0_30_days": Number(bucket_0_30.toFixed(2)),
+                        "31_50_days": Number(bucket_31_50.toFixed(2)),
+                        "51_plus_days": Number(bucket_51_plus.toFixed(2))
+                    });
+                });
+                return list.sort((a, b) => b.total_outstanding - a.total_outstanding);
+            }
+            if (reportType === 'successful_payment_customers') {
+                const customerMap = await getCustomerLedgerData(filters);
+                const list = [];
+                Object.values(customerMap).forEach(c => {
+                    if (c.total_invoiced > 0 && c.outstanding <= 0) {
+                        list.push({
+                            customer_code: c.customer_code,
+                            customer_name: c.customer_name,
+                            total_invoiced: Number(c.total_invoiced.toFixed(2)),
+                            total_paid: Number(c.total_paid.toFixed(2)),
+                            outstanding_amount: Number(c.outstanding.toFixed(2))
+                        });
+                    }
+                });
+                return list.sort((a, b) => b.total_paid - a.total_paid);
             }
             if (reportType === 'pending_delivery') {
                 const query = `

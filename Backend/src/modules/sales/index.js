@@ -22,5 +22,12 @@ router.use("/material-returns", materialReturnRoutes);
 router.use("/balance-orders", balanceOrderRoutes);
 router.use("/special-discounts", specialDiscountRoutes);
 router.use("/dispatch-notes", dispatchNoteRoutes);
+const bankAccountsRoutes = require("./bank_accounts/bank_accounts.routes");
+const paymentDepositsRoutes = require("./payment_deposits/payment_deposits.routes");
+const paymentLinesRoutes = require("./payment_lines/payment_lines.routes");
+
+router.use("/bank-accounts", bankAccountsRoutes);
+router.use("/payment-deposits", paymentDepositsRoutes);
+router.use("/payment-lines", paymentLinesRoutes);
 
 module.exports = router;

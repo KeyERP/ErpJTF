@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import { fetchDashboardStats } from '../services/dashboardService';
@@ -17,8 +17,6 @@ import {
   Cell,
   AreaChart,
   Area,
-  LineChart,
-  Line,
 } from 'recharts';
 import {
   FiTrendingUp, FiTrendingDown, FiDollarSign, FiUsers,
@@ -37,19 +35,7 @@ const weeklySalesData = [
   { name: 'Sun', sales: 3490 },
 ];
 
-// Fallback sparkline data for the 3 invoice summary cards
-const fallbackTotalTrend = [
-  { name: 'Mon', value: 3 }, { name: 'Tue', value: 5 }, { name: 'Wed', value: 4 },
-  { name: 'Thu', value: 7 }, { name: 'Fri', value: 6 }, { name: 'Sat', value: 9 }, { name: 'Sun', value: 8 },
-];
-const fallbackPaidTrend = [
-  { name: 'Mon', value: 1200 }, { name: 'Tue', value: 1800 }, { name: 'Wed', value: 1500 },
-  { name: 'Thu', value: 2200 }, { name: 'Fri', value: 1900 }, { name: 'Sat', value: 2600 }, { name: 'Sun', value: 3000 },
-];
-const fallbackOverdueTrend = [
-  { name: 'Mon', value: 5000 }, { name: 'Tue', value: 4500 }, { name: 'Wed', value: 4200 },
-  { name: 'Thu', value: 3900 }, { name: 'Fri', value: 3600 }, { name: 'Sat', value: 3200 }, { name: 'Sun', value: 3000 },
-];
+
 
 const monthlySalesData = [
   { name: 'Week 1', sales: 12000 },
@@ -116,27 +102,42 @@ const Dashboard: React.FC = () => {
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const fetchInProgress = useRef(false);
+  const isFirstFetch = useRef(true);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    let isInitial = true;
     const loadStats = async () => {
-      if (isInitial) {
+      if (fetchInProgress.current) return; // prevent overlapping fetches
+      fetchInProgress.current = true;
+      // Only show loading spinner on the very first fetch to avoid card flickering
+      if (isFirstFetch.current) {
         setIsLoading(true);
       }
-      const data = await fetchDashboardStats();
-      if (data) {
-        setStats(data);
-      }
-      if (isInitial) {
-        setIsLoading(false);
-        isInitial = false;
+      try {
+        const data = await fetchDashboardStats();
+        if (data) setStats(data);
+      } catch (e) {
+        console.error('Dashboard stats fetch error', e);
+      } finally {
+        if (isFirstFetch.current) {
+          setIsLoading(false);
+          isFirstFetch.current = false;
+        }
+        fetchInProgress.current = false;
       }
     };
-    loadStats();
 
-    // Poll every 5 seconds to keep the dashboard "lively" as inputs update
-    const interval = setInterval(loadStats, 5000);
-    return () => clearInterval(interval);
+    // initial fetch
+    loadStats();
+    // Refresh every 30 seconds — no flickering on background updates
+    const interval = setInterval(loadStats, 30000);
+    // abort controller for potential fetch cancellations (future use)
+    abortControllerRef.current = new AbortController();
+    return () => {
+      clearInterval(interval);
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
   const containerVariants = {
@@ -278,11 +279,11 @@ const Dashboard: React.FC = () => {
           <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <BarChart data={(() => {
-                    const trend = stats?.sales_trend;
-                    const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
-                    return hasRealData ? trend : weeklySalesData;
-                  })()}>
+                    <BarChart data={(() => {
+                      const trend = stats?.sales_trend;
+                      const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
+                      return hasRealData ? trend : weeklySalesData;
+                    })()}>
                   <defs>
                     <linearGradient id="weeklySalesGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#3B82F6" />
@@ -303,7 +304,7 @@ const Dashboard: React.FC = () => {
                     itemStyle={{ color: isDark ? '#cbd5e1' : '#475569' }}
                     labelStyle={{ color: isDark ? '#94a3b8' : '#64748b', fontWeight: 'bold' }}
                   />
-                  <Bar dataKey="sales" fill="url(#weeklySalesGradient)" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="sales" fill="url(#weeklySalesGradient)" radius={[6, 6, 0, 0]} minPointSize={5} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

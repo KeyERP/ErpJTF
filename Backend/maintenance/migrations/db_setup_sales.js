@@ -45,8 +45,13 @@ async function setupTables() {
         reference_no VARCHAR(50),
         received_date DATE,
         payment_mode VARCHAR(50),
+        payment_currency VARCHAR(10) DEFAULT 'LKR',
         bank VARCHAR(100),
         cheque_no VARCHAR(50),
+        branch_name VARCHAR(255),
+        cheque_against VARCHAR(50),
+        cheque_details TEXT,
+        cash_payment_type VARCHAR(50),
         created_by INT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

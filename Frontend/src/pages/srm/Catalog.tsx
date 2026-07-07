@@ -108,7 +108,7 @@ const Catalog: React.FC = () => {
                     quoted_price: item.price
                 }))
             };
-            await srmService.createRequest(payload);
+            await srmService.submitRequest(payload);
             toast.success("Supply Request submitted successfully!");
             setCart([]);
             setShowDrawer(false);

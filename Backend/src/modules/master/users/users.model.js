@@ -20,6 +20,18 @@ class UsersModel extends BaseModel {
       // Return raw row including password for auth check
       return rows[0] || null;
     } catch (err) {
+      // If the users table has no deleted_at column, retry without that filter.
+      if (err.code === 'ER_BAD_FIELD_ERROR' || String(err.message).includes('deleted_at')) {
+        try {
+          const [rows] = await db.query(
+            `SELECT * FROM \`${this.table}\` WHERE email = ? LIMIT 1`,
+            [email]
+          );
+          return rows[0] || null;
+        } catch (fallbackErr) {
+          console.warn(`[UsersModel] findByEmail fallback query failed:`, fallbackErr.message);
+        }
+      }
       console.warn(`[UsersModel] DB Error in findByEmail:`, err.message);
       const rows = await this._readJson();
       const row = rows.find((r) => String(r.email).toLowerCase() === String(email).toLowerCase());

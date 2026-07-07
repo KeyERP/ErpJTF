@@ -63,8 +63,8 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         let currentY = 15;
 
         // Colors
-        const primaryRed = [190, 18, 60]; // rose-700
-        const headerYellow = [254, 240, 138]; // yellow-200
+        const primaryRed: [number, number, number] = [190, 18, 60]; // rose-700
+        const headerYellow: [number, number, number] = [254, 240, 138]; // yellow-200
 
         // 1. Draw Red Header Border
         doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);

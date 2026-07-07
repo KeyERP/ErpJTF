@@ -183,7 +183,7 @@ const GRNCreate: React.FC = () => {
         }
     };
 
-    const handleSave = async (isPost = false) => {
+    const handleSave = async () => {
         if (!formData.supplier_id || !formData.warehouse_id || !formData.po_number) {
             toast.error("Please select supplier, warehouse and a valid Purchase Order");
             return;
@@ -195,6 +195,8 @@ const GRNCreate: React.FC = () => {
             toast.error(`Please configure batches/serials for ${invalidItem.item_name}`);
             return;
         }
+
+        const validItems = items.filter(i => i.item_id && i.quantity > 0);
 
         setLoading(true);
         try {

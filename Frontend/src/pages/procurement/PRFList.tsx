@@ -89,17 +89,15 @@ const PRFList: React.FC = () => {
         </Link>
       </div>
 
-      <div className={`rounded-2xl border shadow-sm overflow-hidden ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-      }`}>
+      <div className={`rounded-2xl border shadow-sm overflow-hidden ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${
-                isDark
+              <tr className={`text-xs uppercase tracking-wider font-semibold border-b ${isDark
                   ? 'bg-slate-950/40 text-slate-400 border-slate-800'
                   : 'bg-slate-50 text-slate-500 border-slate-100'
-              }`}>
+                }`}>
                 <th className="px-6 py-4">PR Number</th>
                 <th className="px-6 py-4">Date</th>
                 <th className="px-6 py-4">Status</th>
@@ -139,11 +137,10 @@ const PRFList: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <Link
                         to={`/procurement/prf/${prf.id}`}
-                        className={`p-2 rounded-lg transition-all inline-flex items-center justify-center ${
-                          isDark
+                        className={`p-2 rounded-lg transition-all inline-flex items-center justify-center ${isDark
                             ? 'text-slate-400 hover:text-indigo-400 hover:bg-indigo-950/30'
                             : 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'
-                        }`}
+                          }`}
                       >
                         <Eye className="w-5 h-5" />
                       </Link>

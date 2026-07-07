@@ -68,8 +68,8 @@ const Employee: React.FC = () => {
     // employee_reg_no is hidden in form but shown in table
     { id: 'employee_reg_no', label: 'Employee Reg No', type: 'string' as const },
     { id: 'employee_epf_no', label: 'Employee EPF No', type: 'string' as const },
-    { id: 'employee_fullname', label: 'Employee Full Name', type: 'string' as const, required: true },
-    { id: 'employee_name_with_initial', label: 'Employee Name With Initial', type: 'string' as const, required: true },
+    { id: 'employee_fullname', label: 'Employee Full Name', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-]*$/ },
+    { id: 'employee_name_with_initial', label: 'Employee Name With Initial', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-.]*$/ },
     { id: 'residential_address_line1', label: 'Residential Address Line 1', type: 'string' as const, required: true },
     { id: 'residential_address_line2', label: 'Residential Address Line 2', type: 'string' as const },
     { id: 'postal_address_line1', label: 'Postal Address Line 1', type: 'string' as const },
@@ -77,7 +77,7 @@ const Employee: React.FC = () => {
     { id: 'date_of_birth', label: 'Date of Birth', type: 'date' as const, required: true },
     { id: 'gender', label: 'Gender', type: 'enum' as const, enumValues: ['Male', 'Female', 'Other'], required: true },
     { id: 'civil_status', label: 'Civil Status', type: 'enum' as const, enumValues: ['Single', 'Married', 'Divorced', 'Widowed'], required: true },
-    { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const, required: true },
+    { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const, required: true, pattern: /^\d+$/ },
     {
       id: 'employee_mobile_number',
       label: 'Employee Mobile No',

@@ -13,6 +13,7 @@ interface Column {
     type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email' | 'document';
     enumValues?: string[];
     align?: 'left' | 'right' | 'center';
+    render?: (row: Row) => React.ReactNode;
 }
 
 interface Row {
@@ -360,7 +361,9 @@ export default function SalesDataTable({
                                             className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
                                             ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                                         >
-                                            {col.type === 'document' ? (
+                                            {col.render ? (
+                                                col.render(row)
+                                            ) : col.type === 'document' ? (
                                                 <button
                                                     onClick={() => handleDocClick(row.id, col.label)}
                                                     className="text-blue-500 hover:text-blue-700 hover:underline cursor-pointer"

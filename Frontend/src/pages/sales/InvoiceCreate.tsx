@@ -11,6 +11,9 @@ import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoice
 import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
 import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 
+import { useAuth } from '@/contexts/AuthContext';
+import QRCode from 'qrcode';
+
 interface InvoiceItem {
     id?: number; // local temp id or db id
     item_id: number | '';
@@ -71,6 +74,15 @@ const InvoiceCreate: React.FC = () => {
         amount_in_words: '',
         sales_code: '',      // auto-generated, see fetchMasters()
         salesman_code: '',   // auto-generated from the logged-in user
+        user_id_time: '',   // Admin-editable USER ID & TIME
+        // Fields populated from backend when loading an existing invoice
+        customer_name: '',
+        customer_tin: '',
+        customer_address: '',
+        customer_email: '',
+        customer_tel: '',
+        remarks: '',
+        creator_name: '',
     });
 
     const [appliedTaxes, setAppliedTaxes] = useState<any[]>([]);
@@ -431,11 +443,11 @@ const InvoiceCreate: React.FC = () => {
             date_of_delivery: formData.date_of_delivery,
             place_of_supply: formData.place_of_supply,
             customer: {
-                name: cust?.customer_name || 'N/A',
-                address: cust?.customer_address,
-                email: cust?.customer_email,
-                tel: cust?.customer_tel,
-                tin: formData.purchaser_tin,
+                name: formData.customer_name || cust?.customer_name || 'N/A',
+                address: formData.customer_address || cust?.address || cust?.customer_address || 'N/A',
+                email: formData.customer_email || cust?.email || cust?.customer_email || 'N/A',
+                tel: formData.customer_tel || cust?.telephone || cust?.phone || cust?.customer_tel || 'N/A',
+                tin: formData.purchaser_tin || formData.customer_tin || cust?.tin_number || '',
             },
             supplier: formData.supplier_tin ? { tin: formData.supplier_tin } : undefined,
             items: items.filter(i => i.item_id).map(item => ({
@@ -459,7 +471,7 @@ const InvoiceCreate: React.FC = () => {
             paymentMode: formData.payment_mode,
             salesCode: formData.sales_code || 'N/A',
             salesmanCode: formData.salesman_code || 'N/A',
-            preparedBy: user?.name || user?.email || 'Unknown',
+            preparedBy: formData.creator_name || formData.user_id_time || user?.name || user?.email || 'Unknown',
             preparedAt: new Date().toLocaleString('en-GB', {
                 day: '2-digit', month: '2-digit', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', hour12: true

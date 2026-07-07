@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, '..', '.env') });
 
 const db = require("./config/db"); // ✅ correct path inside src/
 
@@ -53,7 +54,7 @@ app.get("/api/db-health", async (req, res) => {
   }
 });
 
-// ✅ Startup DB check (safe, no crash loop)
+// ✅ Startup DB check + safe migration (never crashes the server)
 (async () => {
   try {
     if (!db) {
@@ -62,6 +63,14 @@ app.get("/api/db-health", async (req, res) => {
     }
     await db.query("SELECT 1");
     console.log("✅ MySQL connected");
+
+    // Run payment-table migrations safely
+    try {
+      const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
+      await migratePaymentColumns();
+    } catch (migErr) {
+      console.warn("⚠️  Payment migration skipped:", migErr.message);
+    }
   } catch (err) {
     console.log("⚠️ MySQL not connected. Using JSON fallback:", err.sqlMessage || err.message);
   }
