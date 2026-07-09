@@ -332,7 +332,7 @@ const ReportsService = {
                         st.serial_number,
                         si.description as item_name,
                         si.stock_number as stock_no,
-                        COALESCE(si.uom, si.unit_of_measure, '') as uom,
+                        COALESCE(si.unit, '') as uom,
                         w.warehouse_name,
                         l.location_code
                     FROM stock_transactions st
