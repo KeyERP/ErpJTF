@@ -237,3 +237,4 @@ const SpecialDiscountList: React.FC = () => {
 };
 
 export default SpecialDiscountList;
+

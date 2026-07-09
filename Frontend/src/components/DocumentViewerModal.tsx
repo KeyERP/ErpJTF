@@ -1522,3 +1522,4 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         </div>
     );
 }
+

@@ -133,3 +133,4 @@ const StockBalanceList: React.FC = () => {
 };
 
 export default StockBalanceList;
+

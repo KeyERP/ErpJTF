@@ -346,3 +346,4 @@ const SupplierCatalog: React.FC = () => {
 };
 
 export default SupplierCatalog;
+

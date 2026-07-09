@@ -62,6 +62,34 @@ const Employee: React.FC = () => {
 
   const handleRefresh = () => fetchEmployees();
 
+  const calculateNetPayment = (data: Record<string, any>) => {
+    const parseNumber = (key: string) => Number(data[key] ?? 0);
+    const basic = parseNumber('basic_salary');
+    const transport = parseNumber('allowance_transport');
+    const food = parseNumber('allowance_food');
+    const budget = parseNumber('allowance_budget');
+    const incentive = parseNumber('incentive');
+    const commission = parseNumber('commission');
+    const fuel = parseNumber('fuel_allowance');
+    const traveling = parseNumber('traveling_allowance');
+    const stationary = parseNumber('stationary_allowance');
+    const other1 = parseNumber('other_allowance_1');
+    const other2 = parseNumber('other_allowance_2');
+    const other3 = parseNumber('other_allowance_3');
+    const tax = parseNumber('tax_deduction');
+    const epf = parseNumber('epf_deduction');
+    return basic + transport + food + budget + incentive + commission + fuel + traveling + stationary + other1 + other2 + other3 - tax - epf;
+  };
+
+  const salaryOnChangeHook = (_newValue: any, currentFormData: Record<string, any>) => {
+    const updated = { ...currentFormData };
+    if (currentFormData.basic_salary !== undefined) {
+      updated.epf_deduction = Number(currentFormData.basic_salary || 0) * 0.08;
+    }
+    updated.net_payment = calculateNetPayment(updated);
+    return updated;
+  };
+
   // Define columns dynamically to include fetched options
   const columns = useMemo(() => [
     { id: 'id', label: 'ID', type: 'number' as const },
@@ -74,33 +102,93 @@ const Employee: React.FC = () => {
     { id: 'residential_address_line2', label: 'Residential Address Line 2', type: 'string' as const },
     { id: 'postal_address_line1', label: 'Postal Address Line 1', type: 'string' as const },
     { id: 'postal_address_line2', label: 'Postal Address Line 2', type: 'string' as const },
+    { id: 'casual_leaves', label: 'Casual Leaves', type: 'number' as const, min: 0, hideInTable: true },
+    { id: 'medical_leaves', label: 'Medical Leaves', type: 'number' as const, min: 0, hideInTable: true },
+    { id: 'other_leave_1', label: 'Other Leave 1', type: 'number' as const, min: 0, hideInTable: true },
+    { id: 'other_leave_2', label: 'Other Leave 2', type: 'number' as const, min: 0, hideInTable: true },
+    { id: 'basic_salary', label: 'Basic Salary', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'allowance_transport', label: 'Transport Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'allowance_food', label: 'Food Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'allowance_budget', label: 'Budget Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'incentive', label: 'Incentive', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'commission', label: 'Commission', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'fuel_allowance', label: 'Fuel Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'traveling_allowance', label: 'Traveling Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'stationary_allowance', label: 'Stationary Allowance', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'other_allowance_1', label: 'Other Allowance 1', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'other_allowance_2', label: 'Other Allowance 2', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'other_allowance_3', label: 'Other Allowance 3', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'epf_deduction', label: 'EPF Deduction (8%)', type: 'number' as const, min: 0, required: true, hideInTable: true },
+    { id: 'tax_deduction', label: 'Tax Deduction', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
+    { id: 'net_payment', label: 'Net Payment', type: 'number' as const, min: 0, required: true, hideInTable: true },
     { id: 'date_of_birth', label: 'Date of Birth', type: 'date' as const, required: true },
     { id: 'gender', label: 'Gender', type: 'enum' as const, enumValues: ['Male', 'Female', 'Other'], required: true },
     { id: 'civil_status', label: 'Civil Status', type: 'enum' as const, enumValues: ['Single', 'Married', 'Divorced', 'Widowed'], required: true },
     { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const, required: true, pattern: /^\d+$/ },
     {
       id: 'employee_mobile_number',
-      label: 'Employee Mobile No',
-      type: 'string' as const, // Changed to string to support regex clearly, though number input works too
+      label: 'Employee Mobile No (10 digits)',
+      type: 'string' as const,
       required: true,
       pattern: /^\d{10}$/,
       minLength: 10,
       maxLength: 10
     },
-    { id: 'employee_residential_phone_number', label: 'Employee Home No', type: 'string' as const, pattern: /^\d+$/ },
+    {
+      id: 'employee_residential_phone_number',
+      label: 'Employee Home No (10 digits)',
+      type: 'string' as const,
+      pattern: /^\d{10}$/,
+      minLength: 10,
+      maxLength: 10
+    },
     { id: 'employee_email', label: 'Employee Email', type: 'email' as const },
-    { id: 'employee_type_id', label: 'Employee Type', type: 'number' as const, required: true },
+    { id: 'blood_group', label: 'Blood Group', type: 'enum' as const, enumValues: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] },
+    { id: 'food_allergies', label: 'Food Allergies', type: 'string' as const, hideInTable: true },
+    { id: 'special_medical_care', label: 'Special Medical Care', type: 'string' as const, hideInTable: true },
+    { id: 'emergency_contact_name', label: 'Emergency Contact Name', type: 'string' as const, hideInTable: true },
+    { id: 'emergency_contact_phone', label: 'Emergency Contact Phone (10 digits)', type: 'string' as const, pattern: /^\d{10}$/, minLength: 10, maxLength: 10, hideInTable: true },
+    { id: 'emergency_contact_relation', label: 'Emergency Contact Relation', type: 'string' as const, hideInTable: true },
+    { id: 'bank_name', label: 'Bank Name', type: 'string' as const, hideInTable: true },
+    { id: 'bank_branch', label: 'Bank Branch', type: 'string' as const, hideInTable: true },
+    { id: 'bank_account_type', label: 'Bank Account Type', type: 'enum' as const, enumValues: ['Savings', 'Current', 'Other'], hideInTable: true },
+    { id: 'bank_account_number', label: 'Bank Account Number', type: 'string' as const, pattern: /^\d+$/, hideInTable: true },
+    { 
+      id: 'employee_photo', 
+      label: 'Photo', 
+      type: 'string' as const, 
+      hideInTable: false,
+      render: (val: any) => val ? <img src={val} alt="Photo" className="w-10 h-10 rounded-full object-cover border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 shadow-sm" /> : <span className="text-gray-400 italic text-xs">No Photo</span>
+    },
+    { id: 'academic_qualification_1', label: 'Academic Qualification 1', type: 'string' as const, hideInTable: true },
+    { id: 'academic_qualification_2', label: 'Academic Qualification 2', type: 'string' as const, hideInTable: true },
+    { id: 'academic_qualification_3', label: 'Academic Qualification 3', type: 'string' as const, hideInTable: true },
+    { id: 'academic_qualification_4', label: 'Academic Qualification 4', type: 'string' as const, hideInTable: true },
+    { id: 'academic_qualification_5', label: 'Academic Qualification 5', type: 'string' as const, hideInTable: true },
+    { id: 'professional_qualification', label: 'Professional Qualification', type: 'string' as const, hideInTable: true },
+    { id: 'contract_type', label: 'Contract Type', type: 'enum' as const, enumValues: ['Permanent', 'Contract', 'Temporary', 'Casual'], hideInTable: true },
+    { id: 'previous_experience', label: 'Previous Experience', type: 'string' as const, hideInTable: true },
+    {
+      id: 'employee_type_id',
+      label: 'Employee Type',
+      type: 'string' as const,
+      required: true,
+      pattern: /^[a-zA-Z\s]+$/,
+      minLength: 2,
+      maxLength: 100
+    },
     {
       id: 'section_id',
       label: 'Section',
-      type: 'number' as const,
+      type: 'string' as const,
       required: true,
-      options: sections
+      options: sections,
+      creatable: true  // user can type a new section name or pick an existing one
     },
     {
       id: 'department_id',
       label: 'Department',
-      type: 'number' as const,
+      type: 'string' as const,
       required: true,
       options: departments
     },
@@ -111,7 +199,9 @@ const Employee: React.FC = () => {
       label: 'Designation',
       type: 'string' as const,
       required: true,
-      pattern: /^[a-zA-Z\s]+$/
+      pattern: /^[a-zA-Z\s]+$/,
+      minLength: 2,
+      maxLength: 150
     },
     { id: 'remark', label: 'Remark', type: 'string' as const },
     {
@@ -127,7 +217,12 @@ const Employee: React.FC = () => {
     },
     { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
     { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
-    { id: 'employee_status', label: 'Employee Status', type: 'number' as const },
+    {
+      id: 'employee_status',
+      label: 'Employee Status',
+      type: 'enum' as const,
+      enumValues: ['Active', 'Inactive', 'On Leave', 'Terminated', 'Probation']
+    },
   ], [departments, sections]);
 
 
@@ -146,18 +241,57 @@ const Employee: React.FC = () => {
         residential_address_line2: formData.residential_address_line2,
         postal_address_line1: formData.postal_address_line1,
         postal_address_line2: formData.postal_address_line2,
-        date_of_birth: formData.date_of_birth,
+        casual_leaves: formData.casual_leaves,
+        medical_leaves: formData.medical_leaves,
+        other_leave_1: formData.other_leave_1,
+        other_leave_2: formData.other_leave_2,
+        basic_salary: formData.basic_salary,
+        allowance_transport: formData.allowance_transport,
+        allowance_food: formData.allowance_food,
+        allowance_budget: formData.allowance_budget,
+        incentive: formData.incentive,
+        commission: formData.commission,
+        fuel_allowance: formData.fuel_allowance,
+        traveling_allowance: formData.traveling_allowance,
+        stationary_allowance: formData.stationary_allowance,
+        other_allowance_1: formData.other_allowance_1,
+        other_allowance_2: formData.other_allowance_2,
+        other_allowance_3: formData.other_allowance_3,
+        epf_deduction: formData.epf_deduction,
+        tax_deduction: formData.tax_deduction,
+        net_payment: formData.net_payment,
+        date_of_birth: formData.date_of_birth ? String(formData.date_of_birth).slice(0, 10) : undefined,
         gender: formData.gender,
         civil_status: formData.civil_status,
         employee_nic_no: formData.employee_nic_no,
         employee_mobile_number: formData.employee_mobile_number,
+        blood_group: formData.blood_group,
+        food_allergies: formData.food_allergies,
+        special_medical_care: formData.special_medical_care,
+        emergency_contact_name: formData.emergency_contact_name,
+        emergency_contact_phone: formData.emergency_contact_phone,
+        emergency_contact_relation: formData.emergency_contact_relation,
+        bank_name: formData.bank_name,
+        bank_branch: formData.bank_branch,
+        bank_account_type: formData.bank_account_type,
+        bank_account_number: formData.bank_account_number,
+        employee_photo: formData.employee_photo,
+        academic_qualification_1: formData.academic_qualification_1,
+        academic_qualification_2: formData.academic_qualification_2,
+        academic_qualification_3: formData.academic_qualification_3,
+        academic_qualification_4: formData.academic_qualification_4,
+        academic_qualification_5: formData.academic_qualification_5,
+        professional_qualification: formData.professional_qualification,
+        contract_type: formData.contract_type,
+        previous_experience: formData.previous_experience,
+
         employee_residential_phone_number: formData.employee_residential_phone_number,
         employee_email: formData.employee_email,
         employee_type_id: formData.employee_type_id,
         section_id: formData.section_id,
         department_id: formData.department_id,
-        join_date: formData.join_date,
-        last_date: formData.last_date,
+        join_date: formData.join_date ? String(formData.join_date).slice(0, 10) : undefined,
+        last_date: formData.last_date ? String(formData.last_date).slice(0, 10) : undefined,
         designation: formData.designation,
         remark: formData.remark,
         role_id: formData.role_id,
@@ -211,6 +345,42 @@ const Employee: React.FC = () => {
     });
   };
 
+  // Photo upload state & handler
+  const [photoEmployeeId, setPhotoEmployeeId] = useState<number | ''>('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+
+  const handlePhotoUpload = async () => {
+    if (!photoEmployeeId) return toast.error('Select an employee ID to upload photo');
+    if (!photoFile) return toast.error('Select a photo file');
+
+    try {
+      const token = localStorage.getItem('token');
+      const form = new FormData();
+      form.append('photo', photoFile);
+
+      const res = await fetch(`/api/master/employees/${photoEmployeeId}/photo`, {
+        method: 'POST',
+        body: form,
+        headers: token ? { 'Authorization': `Bearer ${token}` } : undefined
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      const payload = contentType.includes('application/json') ? await res.json() : await res.text();
+
+      if (!res.ok) {
+        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      }
+
+      toast.success('Photo uploaded');
+      setPhotoFile(null);
+      setPhotoEmployeeId('');
+      fetchEmployees();
+    } catch (err: any) {
+      console.error('Photo upload failed:', err);
+      toast.error(err?.message || 'Photo upload failed');
+    }
+  };
+
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
@@ -230,9 +400,47 @@ const Employee: React.FC = () => {
         onSave={handleFormSubmit}
         formColumnsFilter={(col) => !['id', 'employee_reg_no', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
+
+      {/* Photo upload panel */}
+      <div className={`mt-6 p-4 rounded-lg border ${theme.borderColor} ${theme.cardBg} shadow-sm`}>
+        <h3 className="font-semibold mb-3 text-slate-900 dark:text-slate-100">Upload Employee Photo</h3>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <select
+            value={photoEmployeeId as any}
+            onChange={(e) => setPhotoEmployeeId(e.target.value ? Number(e.target.value) : '')}
+            className={`border ${theme.borderColor} ${theme.cardBg} ${theme.textPrimary} rounded px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all`}
+          >
+            <option value="">Select Employee</option>
+            {rows.map(r => (
+              <option key={r.id} value={r.id}>{r.id} - {r.employee_fullname || r.employee_name_with_initial || r.employee_reg_no}</option>
+            ))}
+          </select>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setPhotoFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)}
+              className={`border ${theme.borderColor} ${theme.cardBg} ${theme.textPrimary} rounded px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all`}
+            />
+            {photoFile && (
+              <span className={`text-sm ${theme.textSecondary}`}>{photoFile.name}</span>
+            )}
+          </div>
+
+          <button
+            onClick={handlePhotoUpload}
+            className="px-4 py-2 bg-blue-600 text-white rounded shadow-sm hover:bg-blue-700 transition"
+          >
+            Upload
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
 
 export default Employee;
+
+
 

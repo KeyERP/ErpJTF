@@ -1,0 +1,71 @@
+-- Payroll and Attendance DB Setup
+
+CREATE TABLE IF NOT EXISTS `payroll_structures` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `basic_salary` decimal(15,2) DEFAULT 0.00,
+  `transport_allowance` decimal(15,2) DEFAULT 0.00,
+  `food_allowance` decimal(15,2) DEFAULT 0.00,
+  `budget_allowance` decimal(15,2) DEFAULT 0.00,
+  `incentive` decimal(15,2) DEFAULT 0.00,
+  `commission` decimal(15,2) DEFAULT 0.00,
+  `fuel_allowance` decimal(15,2) DEFAULT 0.00,
+  `traveling_allowance` decimal(15,2) DEFAULT 0.00,
+  `stationary_allowance` decimal(15,2) DEFAULT 0.00,
+  `other_allowance_1` decimal(15,2) DEFAULT 0.00,
+  `other_allowance_2` decimal(15,2) DEFAULT 0.00,
+  `other_allowance_3` decimal(15,2) DEFAULT 0.00,
+  `epf_deduction_rate` decimal(5,2) DEFAULT 8.00,
+  `tax_deduction` decimal(15,2) DEFAULT 0.00,
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` int DEFAULT NULL,
+  `updated_by` int DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  `deleted_by` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_payroll_struct_emp` (`employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `salary_slips` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `month` int NOT NULL,
+  `year` int NOT NULL,
+  `basic_salary` decimal(15,2) DEFAULT 0.00,
+  `total_allowances` decimal(15,2) DEFAULT 0.00,
+  `gross_salary` decimal(15,2) DEFAULT 0.00,
+  `epf_amount` decimal(15,2) DEFAULT 0.00,
+  `tax_amount` decimal(15,2) DEFAULT 0.00,
+  `net_salary` decimal(15,2) DEFAULT 0.00,
+  `status` enum('Draft','Approved','Paid') DEFAULT 'Draft',
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` int DEFAULT NULL,
+  `updated_by` int DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  `deleted_by` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_salary_slip_emp` (`employee_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `attendance_logs` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `employee_id` bigint(20) unsigned NOT NULL,
+  `date` date NOT NULL,
+  `check_in_time` datetime DEFAULT NULL,
+  `check_out_time` datetime DEFAULT NULL,
+  `total_hours` decimal(5,2) DEFAULT 0.00,
+  `status` enum('Present','Absent','Leave','Half Day') DEFAULT 'Present',
+  `is_active` tinyint(1) DEFAULT 1,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `created_by` int DEFAULT NULL,
+  `updated_by` int DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  `deleted_by` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_attendance_emp_date` (`employee_id`, `date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

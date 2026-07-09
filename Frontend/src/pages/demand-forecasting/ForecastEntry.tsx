@@ -196,3 +196,4 @@ const ForecastEntry: React.FC = () => {
 };
 
 export default ForecastEntry;
+

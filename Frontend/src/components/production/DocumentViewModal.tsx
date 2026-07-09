@@ -235,3 +235,4 @@ const DetailItem = ({ label, value, theme, isBadge = false }: { label: string, v
 );
 
 export default DocumentViewModal;
+

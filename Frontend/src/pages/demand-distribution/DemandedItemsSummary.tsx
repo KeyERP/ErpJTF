@@ -694,3 +694,4 @@ const DemandedItemsSummary: React.FC = () => {
 };
 
 export default DemandedItemsSummary;
+

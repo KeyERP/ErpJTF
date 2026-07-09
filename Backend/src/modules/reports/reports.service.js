@@ -155,6 +155,7 @@ const ReportsService = {
      */
     getData: async (domain, reportType, filters) => {
         const { startDate, endDate, branchId } = filters;
+        const period = filters.period || 'daily';
 
         if (domain === 'wms') {
             return ReportsService.getWmsData(reportType, filters);
@@ -187,6 +188,70 @@ const ReportsService = {
                 }
 
                 query += ` GROUP BY DATE_FORMAT(invoice_date, '%Y-%m-%d') ORDER BY date DESC`;
+
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'staff_status') {
+                let query = `
+                    SELECT
+                        COALESCE(u.name, 'Unknown') as staff_name,
+                        COUNT(i.id) as invoice_count,
+                        ROUND(COALESCE(SUM(i.grand_total), 0), 2) + 0 as total_revenue,
+                        ROUND(COALESCE(SUM(i.vat_amount), 0), 2) + 0 as total_vat,
+                        ROUND(COALESCE(SUM(i.sub_total), 0), 2) + 0 as total_net,
+                        SUM(CASE WHEN i.status = 1 THEN 1 ELSE 0 END) as draft_invoices,
+                        SUM(CASE WHEN i.status = 2 THEN 1 ELSE 0 END) as posted_invoices,
+                        SUM(CASE WHEN i.status = 3 THEN 1 ELSE 0 END) as closed_invoices
+                    FROM invoice i
+                    LEFT JOIN users u ON i.created_by = u.id
+                    WHERE i.deleted_at IS NULL
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND i.invoice_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND i.invoice_date <= ?`;
+                    params.push(endDate);
+                }
+                query += ` GROUP BY i.created_by ORDER BY total_revenue DESC`;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+        }
+
+        if (domain === 'production') {
+            if (reportType === 'summary') {
+                let periodExpr = `DATE_FORMAT(created_at, '%Y-%m-%d')`;
+                if (period === 'weekly') {
+                    periodExpr = `CONCAT('W', WEEK(created_at, 1), ' / ', YEAR(created_at))`;
+                } else if (period === 'monthly') {
+                    periodExpr = `DATE_FORMAT(created_at, '%Y-%m')`;
+                }
+
+                let query = `
+                    SELECT
+                        ${periodExpr} as period,
+                        COUNT(id) as order_count,
+                        ROUND(COALESCE(SUM(quantity), 0), 2) + 0 as total_quantity,
+                        SUM(CASE WHEN status IN ('Completed', 'Closed') OR status = 3 THEN 1 ELSE 0 END) as completed_orders,
+                        SUM(CASE WHEN status NOT IN ('Completed', 'Closed') AND status != 3 THEN 1 ELSE 0 END) as in_progress
+                    FROM production_job_orders
+                    WHERE deleted_at IS NULL
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND created_at >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND created_at <= ?`;
+                    params.push(endDate);
+                }
+                query += ` GROUP BY ${periodExpr} ORDER BY period DESC`;
 
                 const [rows] = await db.query(query, params);
                 return rows;
@@ -244,15 +309,30 @@ const ReportsService = {
                         st.reference_doc_id as doc_no,
                         st.txn_type as transaction_type,
                         CASE 
+                            WHEN st.txn_type = 'ISSUE'      THEN 'stock_location_issued'
+                            WHEN st.txn_type = 'GRN'        THEN 'stock_grn_received'
+                            WHEN st.txn_type = 'ADJUSTMENT' THEN 'stock_adjustment'
+                            ELSE LOWER(st.txn_type)
+                        END as transaction_name,
+                        CASE 
+                            WHEN st.txn_type = 'ISSUE'      THEN 'deduct'
+                            WHEN st.txn_type = 'GRN'        THEN 'add'
+                            WHEN st.txn_type = 'ADJUSTMENT' AND st.to_warehouse_id IS NOT NULL   THEN 'add'
+                            WHEN st.txn_type = 'ADJUSTMENT' AND st.from_warehouse_id IS NOT NULL THEN 'deduct'
+                            ELSE 'adjust'
+                        END as txn_direction,
+                        CASE 
                             WHEN st.txn_type = 'ISSUE' THEN -ABS(st.quantity)
-                            WHEN st.txn_type = 'GRN' THEN ABS(st.quantity)
-                            WHEN st.txn_type = 'ADJUSTMENT' AND st.to_warehouse_id IS NOT NULL THEN ABS(st.quantity)
+                            WHEN st.txn_type = 'GRN'   THEN  ABS(st.quantity)
+                            WHEN st.txn_type = 'ADJUSTMENT' AND st.to_warehouse_id   IS NOT NULL THEN  ABS(st.quantity)
                             WHEN st.txn_type = 'ADJUSTMENT' AND st.from_warehouse_id IS NOT NULL THEN -ABS(st.quantity)
                             ELSE st.quantity 
                         END as quantity,
                         st.lot_number,
                         st.serial_number,
                         si.description as item_name,
+                        si.stock_number as stock_no,
+                        COALESCE(si.uom, si.unit_of_measure, '') as uom,
                         w.warehouse_name,
                         l.location_code
                     FROM stock_transactions st
@@ -260,7 +340,7 @@ const ReportsService = {
                     LEFT JOIN warehouses w ON COALESCE(st.to_warehouse_id, st.from_warehouse_id) = w.id
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     ${whereClause}
-                    ORDER BY st.txn_date DESC
+                    ORDER BY st.txn_date ASC, st.id ASC
                 `;
 
                 // Handle Pagination for UI only (skip for exports)
@@ -280,6 +360,7 @@ const ReportsService = {
                     return rows;
                 }
             }
+
 
             if (reportType === 'fast_moving' || reportType === 'slow_moving') {
                 const order = reportType === 'fast_moving' ? 'DESC' : 'ASC';
@@ -360,6 +441,84 @@ const ReportsService = {
                     GROUP BY l.id
                     ORDER BY value DESC
                 `;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'finished_goods_dispatch_status') {
+                const params = [];
+                let query = `
+                    SELECT
+                        si.id as item_id,
+                        si.description as item_name,
+                        si.stock_number as item_code,
+                        SUM(st.quantity) as dispatched_qty,
+                        COUNT(*) as dispatch_count,
+                        GROUP_CONCAT(DISTINCT st.reference_doc_type SEPARATOR ', ') as reference_documents
+                    FROM stock_transactions st
+                    JOIN stock_items si ON st.item_id = si.id
+                    WHERE st.txn_type = 'ISSUE'
+                `;
+
+                if (startDate) {
+                    query += ` AND st.txn_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND st.txn_date <= ?`;
+                    params.push(endDate);
+                }
+
+                query += `
+                    GROUP BY si.id
+                    ORDER BY dispatched_qty DESC
+                    LIMIT 15
+                `;
+
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'stock_conversion') {
+                const params = [];
+                let query = `
+                    SELECT
+                        COALESCE(jo.jo_number, CONCAT('JO-', fg.job_order_id)) as job_order,
+                        si.stock_number as item_code,
+                        si.description as item_name,
+                        ROUND(SUM(CASE WHEN st.txn_type = 'FGRN' THEN st.quantity ELSE 0 END), 2) as produced_qty,
+                        ROUND(COALESCE(raw.raw_material_qty, 0), 2) as raw_material_qty,
+                        CASE WHEN COALESCE(raw.raw_material_qty, 0) = 0 THEN NULL
+                             ELSE ROUND(SUM(CASE WHEN st.txn_type = 'FGRN' THEN st.quantity ELSE 0 END) / raw.raw_material_qty, 4)
+                        END as conversion_ratio
+                    FROM stock_transactions st
+                    JOIN stock_items si ON st.item_id = si.id
+                    LEFT JOIN production_fgrns fg ON st.reference_doc_type = 'FGRN' AND st.reference_doc_id = fg.id
+                    LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
+                    LEFT JOIN (
+                        SELECT reference_doc_id as iid_id, SUM(ABS(quantity)) as raw_material_qty
+                        FROM stock_transactions
+                        WHERE txn_type = 'IID'
+                        GROUP BY reference_doc_id
+                    ) raw ON raw.iid_id = fg.iid_id
+                    WHERE st.txn_type = 'FGRN'
+                `;
+
+                if (startDate) {
+                    query += ` AND st.txn_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND st.txn_date <= ?`;
+                    params.push(endDate);
+                }
+
+                query += `
+                    GROUP BY fg.id, si.id, jo.jo_number
+                    ORDER BY produced_qty DESC
+                    LIMIT 20
+                `;
+
                 const [rows] = await db.query(query, params);
                 return rows;
             }

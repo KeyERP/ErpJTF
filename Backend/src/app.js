@@ -91,6 +91,7 @@ app.use("/api/demand-distribution", require("./modules/demand-distribution/deman
 app.use("/api/production", require("./modules/production"));
 app.use("/api/distribution", require("./modules/distribution/distribution.routes"));
 app.use("/api/procurement", require("./modules/procurement/procurement.routes"));
+app.use("/api/hr", require("./modules/hr"));
 
 app.use(notFound);
 app.use(errorHandler);

@@ -140,3 +140,47 @@ select option {
 [class*="theme_dark"] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #475569; /* slate-600 */
 }
+
+/* Print Styles */
+@media print {
+  aside, 
+  nav, 
+  header, 
+  button, 
+  .no-print, 
+  .no-print * {
+    display: none !important;
+  }
+
+  body, html, main, #root {
+    background: white !important;
+    color: black !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-container {
+    width: 100% !important;
+    padding: 20px !important;
+    margin: 0 !important;
+  }
+
+  /* Make sure tables are printed fully */
+  table {
+    page-break-inside: auto;
+    width: 100% !important;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tfoot {
+    display: table-footer-group;
+  }
+}

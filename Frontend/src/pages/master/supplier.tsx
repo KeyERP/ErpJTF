@@ -143,3 +143,5 @@ const Supplier: React.FC = () => {
 };
 
 export default Supplier;
+
+

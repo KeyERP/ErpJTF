@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/fi';
-import {
-    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
-} from 'recharts';
 import { authenticatedFetch } from '../../utils/api';
 
 const SupplyReports: React.FC = () => {
@@ -87,8 +84,8 @@ const SupplyReports: React.FC = () => {
                         <div className={`bg-indigo-500/10 text-indigo-500 p-3 rounded-2xl w-fit mb-4`}>
                             <FiBox size={24} />
                         </div>
-                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Purchase Volume</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>Rs {totalVolume.toLocaleString()}</h3>
+                        <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
 
@@ -106,43 +103,6 @@ const SupplyReports: React.FC = () => {
                 </div>
             </div>
 
-            {/* Chart */}
-            <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h3 className={`text-xl font-extrabold tracking-tight ${theme.textPrimary}`}>Top Suppliers by Volume</h3>
-                        <p className={`text-sm ${theme.textSecondary} opacity-60`}>Leading partners by procurement value</p>
-                    </div>
-                </div>
-                <div className="h-96">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                        <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <XAxis dataKey="supplier_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} dy={10} />
-                            <YAxis 
-                                stroke={isDark ? '#475569' : '#94a3b8'} 
-                                fontSize={11} 
-                                tickLine={false} 
-                                axisLine={false} 
-                                tickFormatter={(val) => `Rs ${val/1000}k`}
-                                dx={-10}
-                            />
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
-                            <Tooltip
-                                cursor={{ fill: isDark ? '#334155' : '#f8fafc', opacity: 0.4 }}
-                                contentStyle={{ 
-                                    backgroundColor: isDark ? '#1e293b' : '#fff', 
-                                    borderColor: isDark ? '#334155' : '#e2e8f0', 
-                                    borderRadius: '16px',
-                                    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
-                                    padding: '12px'
-                                }}
-                            />
-                            <Bar dataKey="total_purchased" fill="#6366f1" radius={[8, 8, 0, 0]} barSize={48} animationDuration={1500} />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
-
             {/* Table */}
             <div className={`rounded-3xl border ${theme.borderColor} overflow-hidden shadow-xl shadow-black/5 ${theme.cardBg}`}>
                 <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between">
@@ -155,10 +115,10 @@ const SupplyReports: React.FC = () => {
                     <table className="w-full text-sm text-left">
                         <thead className={`${isDark ? 'bg-slate-800/30' : 'bg-gray-50/50'} ${theme.textSecondary} font-bold text-[11px] uppercase tracking-wider`}>
                             <tr>
-                                <th className="px-8 py-5">Supplier Entity</th>
-                                <th className="px-8 py-5">Partner ID</th>
-                                <th className="px-8 py-5">Communication</th>
-                                <th className="px-8 py-5 text-right">Total Volume</th>
+                                <th className="px-8 py-5">Supplier Name</th>
+                                <th className="px-8 py-5"> Supplier ID</th>
+                                <th className="px-8 py-5">Contact</th>
+                                <th className="px-8 py-5 text-right">Total Supply</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
@@ -187,3 +147,5 @@ const SupplyReports: React.FC = () => {
 };
 
 export default SupplyReports;
+
+

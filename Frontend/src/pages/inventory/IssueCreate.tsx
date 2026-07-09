@@ -352,3 +352,4 @@ const IssueCreate: React.FC = () => {
 };
 
 export default IssueCreate;
+
