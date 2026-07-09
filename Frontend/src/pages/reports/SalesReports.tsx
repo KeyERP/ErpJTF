@@ -10,7 +10,7 @@ import EmailReportModal from '../../components/EmailReportModal';
 interface SalesRow {
     date: string;
     total_invoices: number;
-    total: number;
+    total_revenue: number;
     total_vat: number;
     total_net: number;
 }
@@ -125,7 +125,7 @@ const SalesReports: React.FC = () => {
 
     // Dynamic stats computed from fetched data
     const stats = useMemo(() => {
-        const totalRevenue = data.reduce((sum, r) => sum + r.total, 0);
+        const totalRevenue = data.reduce((sum, r) => sum + r.total_revenue, 0);
         const totalVat = data.reduce((sum, r) => sum + r.total_vat, 0);
         const totalNet = data.reduce((sum, r) => sum + r.total_net, 0);
 
