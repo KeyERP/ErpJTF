@@ -11,7 +11,6 @@ import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoice
 import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
 import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 
-import { useAuth } from '@/contexts/AuthContext';
 import QRCode from 'qrcode';
 
 interface InvoiceItem {

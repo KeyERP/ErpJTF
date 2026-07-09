@@ -23,8 +23,8 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
     );
 
     // Metadata Row: Invoice Date | Invoice No | D.O. No | Location
-    const invDate = data.invoice_date 
-        ? new Date(data.invoice_date).toLocaleDateString('en-GB') 
+    const invDate = data.invoice_date
+        ? new Date(data.invoice_date).toLocaleDateString('en-GB')
         : (data.do_date ? new Date(data.do_date).toLocaleDateString('en-GB') : "");
 
     drawText(doc, invDate, PREPRINTED_DO_LAYOUT.metadata.invoiceDateX, PREPRINTED_DO_LAYOUT.metadata.y);
@@ -37,13 +37,22 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
     const items = data.items || [];
 
     // Max 10 rows on this half-sheet form to prevent overflow
-    items.slice(0, 10).forEach((item: any) => {
+    items.slice(0, 10).forEach((item: any, idx: number) => {
         const orderedQty = Number(item.ordered_qty || item.quantity || 0);
-        const issuedQty  = Number(item.issued_qty  || item.quantity || 0);
+        const issuedQty = Number(item.issued_qty || item.quantity || 0);
         const balanceQty = Math.max(0, orderedQty - issuedQty);
+
+        // Line No. (No.)
+        drawText(doc, String(idx + 1), PREPRINTED_DO_LAYOUT.table.lineNoX || 9, y);
+
+
+
+
 
         // Stock No.
         drawText(doc, String(item.stock_number || ""), PREPRINTED_DO_LAYOUT.table.stockNoX, y);
+
+
 
         // Description
         const desc = String(item.item_name || item.description || item.item_id || "");
@@ -52,8 +61,15 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
         drawText(doc, truncatedDesc, PREPRINTED_DO_LAYOUT.table.descriptionX, y);
 
         // UOM
-        const uom = String(item.uom || "").trim().toLowerCase() === 'each' ? 'EA' : String(item.uom || "");
+        let uom = String(item.uom || "").trim();
+        const uomLower = uom.toLowerCase();
+        if (uomLower === 'each') {
+            uom = 'EA';
+        } else if (uomLower === 'liter' || uomLower === 'liters' || uomLower === 'ltr') {
+            uom = 'Ltr';
+        }
         drawText(doc, uom, PREPRINTED_DO_LAYOUT.table.uomX, y);
+
 
         // Ordered Qty
         drawText(doc, orderedQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.orderedQtyX, y, { align: "right" });
@@ -75,9 +91,9 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
     // Footer Row 2: Vehicle No. | User ID | Time
     drawText(doc, data.vehicle_number || "", PREPRINTED_DO_LAYOUT.footer.vehicleNoX, PREPRINTED_DO_LAYOUT.footer.y2);
     drawText(doc, String(data.creator_name || data.created_by || data.user_id || "N/A"), PREPRINTED_DO_LAYOUT.footer.userIdX, PREPRINTED_DO_LAYOUT.footer.y2);
-    
+
     // Time formatted nicely
-    const timeStr = data.created_at 
+    const timeStr = data.created_at
         ? new Date(data.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
         : new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
     drawText(doc, timeStr, PREPRINTED_DO_LAYOUT.footer.timeX, PREPRINTED_DO_LAYOUT.footer.y2);

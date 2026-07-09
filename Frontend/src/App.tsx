@@ -13,7 +13,9 @@ import ClientDashboard from './pages/ClientDashboard';
 import BillTypes from './pages/sales/BillTypes';
 import CustomerPayments from './pages/sales/CustomerPayments';
 import CreditNotes from './pages/sales/CreditNotes';
+import CreditNoteCreate from './pages/sales/CreditNoteCreate';
 import CreditLimits from './pages/sales/CreditLimits';
+
 import InvoiceList from './pages/sales/InvoiceList';
 import InvoiceCreate from './pages/sales/InvoiceCreate';
 import DeliveryOrder from './pages/sales/DeliveryOrder';
@@ -169,7 +171,9 @@ const App: React.FC = () => {
               <Route path="/sales/bill-types" element={<BillTypes />} />
               <Route path="/sales/customer-payments" element={<CustomerPayments />} />
               <Route path="/sales/credit-notes" element={<CreditNotes />} />
+              <Route path="/sales/credit-notes/create" element={<CreditNoteCreate />} />
               <Route path="/sales/credit-limits" element={<CreditLimits />} />
+
               <Route path="/sales/invoices" element={<InvoiceList />} />
               <Route path="/sales/invoices/create" element={<InvoiceCreate />} />
               <Route path="/sales/delivery-orders/list" element={<DeliveryOrderList />} />

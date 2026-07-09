@@ -57,32 +57,74 @@ const MaterialReturnController = {
             }
 
             // 3. Automatically Create Credit Note (Reverse Logistics)
-            // Note: Total amount calculation might be needed if not provided in returnData
-            const creditNoteData = {
-                customer_id: returnData.customer_id,
-                linked_invoice_id: returnData.invoice_id || null,
-                return_id: returnId,
-                amount: returnData.total_amount || 0, // Assuming frontend sends this
-                reason: returnData.remarks || "Material Return",
-                status: 'Open',
-                created_by: req.user?.id || null,
-                credit_note_date: new Date().toISOString().slice(0, 10)
-            };
+            let customerCode = null;
+            if (returnData.customer_id) {
+                const [cust] = await connection.query("SELECT customer_code FROM customers WHERE id = ?", [returnData.customer_id]);
+                if (cust.length > 0) customerCode = cust[0].customer_code;
+            }
+            let invoiceNo = null;
+            if (returnData.invoice_id) {
+                const [inv] = await connection.query("SELECT invoice_number FROM invoice WHERE id = ?", [returnData.invoice_id]);
+                if (inv.length > 0) invoiceNo = inv[0].invoice_number;
+            }
 
+            const creditNoteNo = `CN-RET-${returnId}-${Date.now().toString().slice(-4)}`;
             const [cnResult] = await connection.query(
-                "INSERT INTO credit_notes (customer_id, linked_invoice_id, return_id, credit_note_no, amount, reason, status, created_by, credit_note_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO credit_notes (customer_code, invoice_no, linked_invoice_id, return_id, credit_note_no, grand_total, created_by, credit_note_date, reference_no, reference_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
-                    creditNoteData.customer_id,
-                    creditNoteData.linked_invoice_id,
-                    creditNoteData.return_id,
-                    `CN-RET-${returnId}-${Date.now().toString().slice(-4)}`,
-                    creditNoteData.amount,
-                    creditNoteData.reason,
-                    creditNoteData.status,
-                    creditNoteData.created_by,
-                    creditNoteData.credit_note_date
+                    customerCode,
+                    invoiceNo,
+                    returnData.invoice_id || null,
+                    returnId,
+                    creditNoteNo,
+                    returnData.total_amount || 0,
+                    req.user?.id || null,
+                    new Date().toISOString().slice(0, 10),
+                    result.return_number || returnData.return_number || `MR-${returnId}`,
+                    'Material Return'
                 ]
             );
+
+            const cnId = cnResult.insertId;
+            if (items && Array.isArray(items)) {
+                for (const item of items) {
+                    // Find the unit price from the invoice
+                    let price = 0;
+                    if (returnData.invoice_id) {
+                        const [invItem] = await connection.query(
+                            "SELECT price FROM invoice_items WHERE invoice_id = ? AND item_id = ? LIMIT 1",
+                            [returnData.invoice_id, item.item_id]
+                        );
+                        if (invItem.length > 0) {
+                            price = Number(invItem[0].price);
+                        }
+                    }
+
+                    // Get item name
+                    let itemName = item.item_name;
+                    if (!itemName) {
+                        const [stock] = await connection.query("SELECT description FROM stock_items WHERE id = ? LIMIT 1", [item.item_id]);
+                        if (stock.length > 0) {
+                            itemName = stock[0].description;
+                        }
+                    }
+
+                    await connection.query(
+                        "INSERT INTO credit_note_items (credit_note_id, item_id, item_name, quantity, uom, price) VALUES (?, ?, ?, ?, ?, ?)",
+                        [
+                            cnId,
+                            item.item_id,
+                            itemName || null,
+                            item.quantity,
+                            item.uom || null,
+                            price
+                        ]
+                    );
+                }
+            }
+
+
+
 
             await connection.commit();
             res.status(201).json({

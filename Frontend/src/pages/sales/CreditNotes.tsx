@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -24,6 +24,7 @@ const columns = [
 
 const CreditNotes: React.FC = () => {
     const { theme } = useTheme();
+    const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -93,14 +94,15 @@ const CreditNotes: React.FC = () => {
                 rows={rows}
                 loading={loading}
                 onRefresh={fetchData}
-                onAdd={() => { }}
+                onAdd={() => navigate('/sales/credit-notes/create')}
                 onEdit={() => { }}
                 onDelete={handleDelete}
                 onSave={handleFormSubmit}
                 formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'created_by'].includes(col.id)}
+                defaultDocType="Credit Note"
             />
         </div>
     );
 };
-
 export default CreditNotes;
+

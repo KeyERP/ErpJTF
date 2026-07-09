@@ -1,11 +1,15 @@
 const express = require("express");
 const router = express.Router();
 const controller = require("./credit_notes.controller");
+const verifyToken = require("../../../middlewares/auth.middleware");
 
-router.get("/", controller.list);
-router.get("/:id", controller.getById);
-router.post("/", controller.create);
-router.put("/:id", controller.update);
-router.delete("/:id", controller.remove);
+router.get("/", verifyToken, controller.list);
+router.get("/reference-docs", verifyToken, controller.getReferenceDocs);
+router.get("/reference-items", verifyToken, controller.getReferenceItems);
+router.get("/:id", verifyToken, controller.getById);
+router.post("/", verifyToken, controller.create);
+router.put("/:id", verifyToken, controller.update);
+router.delete("/:id", verifyToken, controller.remove);
 
 module.exports = router;
+

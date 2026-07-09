@@ -10,6 +10,7 @@ import { addStandardHeader } from '../utils/pdfHeader';
 import { generateInvoicePDF, type InvoicePDFData } from '../utils/generateInvoicePDF';
 import { generatePrePrintedInvoice } from '../utils/generatePrePrintedInvoice';
 import { generatePrePrintedDeliveryOrder } from '../utils/generatePrePrintedDeliveryOrder';
+import { generatePrePrintedCreditNote } from '../utils/generatePrePrintedCreditNote';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -118,6 +119,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             return doc;
         }
 
+        if (docType === 'Credit Note' && printFormat === 'preprinted') {
+            const doc = await generatePrePrintedCreditNote(data);
+            if (shouldSave) doc.save(`CreditNote_${docId}.pdf`);
+            return doc;
+        }
+
         const doc = new jsPDF('p', 'mm', 'a4');
 
         // Use the modern "Janatha Style" format for all documents except Balance Orders
@@ -126,9 +133,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             await generateBalanceOrderFormat(doc, data);
         } else if (docType === 'Delivery Order') {
             await generateDeliveryOrderFormat(doc, data);
+        } else if (docType === 'Credit Note') {
+            await generateCreditNoteFormat(doc, data);
         } else {
             await generateModernFormat(doc, data, false);
         }
+
 
         if (shouldSave) {
             doc.save(`${docType}_${docId}.pdf`);
@@ -727,7 +737,197 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text('+94-773732310   |   sales@vis-erp.lk   |   vis-erp.lk', cardX + cardW / 2, bottomBarY + 4, { align: 'center' });
     };
 
+    const generateCreditNoteFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 14;
+        let currentY = 15;
+
+        const primaryBlue: [number, number, number] = [29, 78, 216];
+        const headerLightBlue: [number, number, number] = [219, 234, 254];
+
+        // Header Title
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("CREDIT NOTE", pageWidth / 2, currentY, { align: "center" });
+
+        currentY += 8;
+
+        // Draw boundaries for Header details
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.3);
+        doc.rect(margin, currentY, pageWidth - margin * 2, 42);
+        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 42);
+
+        // Left Side: Partner details
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("M/s :", margin + 4, currentY + 7);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.customer_name || 'N/A'), margin + 35, currentY + 7);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("VAT Reg No :", margin + 4, currentY + 15);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.customer_tin || '-'), margin + 35, currentY + 15);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("SVAT NO :", margin + 4, currentY + 23);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.customer_svat || '-'), margin + 35, currentY + 23);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Invoice Date :", margin + 4, currentY + 31);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        const invDateStr = data.linked_invoice_date ? new Date(data.linked_invoice_date).toLocaleDateString('en-GB') : (data.invoice_date ? new Date(data.invoice_date).toLocaleDateString('en-GB') : '-');
+        doc.text(invDateStr, margin + 35, currentY + 31);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Invoice number :", margin + 4, currentY + 39);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.linked_invoice_number || data.invoice_no || 'N/A'), margin + 35, currentY + 39);
+
+        // Right Side: Credit Note details
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Credit note number :", pageWidth / 2 + 4, currentY + 7);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.credit_note_no || 'N/A'), pageWidth / 2 + 45, currentY + 7);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Credit note Date :", pageWidth / 2 + 4, currentY + 15);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        const cnDateStr = data.credit_note_date ? new Date(data.credit_note_date).toLocaleDateString('en-GB') : '-';
+        doc.text(cnDateStr, pageWidth / 2 + 45, currentY + 15);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Hand chit date :", pageWidth / 2 + 4, currentY + 23);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        const hcDateStr = data.hand_chit_date ? new Date(data.hand_chit_date).toLocaleDateString('en-GB') : '-';
+        doc.text(hcDateStr, pageWidth / 2 + 45, currentY + 23);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("Less Invoice NO :", pageWidth / 2 + 4, currentY + 31);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.less_invoice_no || '-'), pageWidth / 2 + 45, currentY + 31);
+
+        currentY += 46;
+
+        // Table
+        const tableColumn = ["No.", "Ref Doc No. (DO/MRS/BO)", "Quantity", "Items", "Unit Rate", "Sales value", "VAT(18%)", "Total sales"];
+        const tableRows = (data.items || []).map((item: any, idx: number) => [
+            String(idx + 1),
+            String(data.reference_no || '-'),
+            String(item.quantity || '0'),
+            String(item.item_name || item.item_id || '-'),
+            Number(item.price || 0).toFixed(2),
+            Number(item.sales_value || 0).toFixed(2),
+            Number(item.vat || 0).toFixed(2),
+            Number(item.total || 0).toFixed(2)
+        ]);
+
+        autoTable(doc, {
+            head: [tableColumn],
+            body: tableRows,
+            startY: currentY,
+            theme: 'grid',
+            headStyles: {
+                fillColor: headerLightBlue,
+                textColor: primaryBlue,
+                fontStyle: 'bold',
+                lineColor: primaryBlue,
+                lineWidth: 0.1,
+                halign: 'center'
+            },
+            styles: {
+                fontSize: 8,
+                cellPadding: 2.5,
+                textColor: [30, 41, 59],
+                fillColor: [255, 255, 255],
+                lineColor: primaryBlue,
+                lineWidth: 0.1
+            },
+            columnStyles: {
+                0: { cellWidth: 10, halign: 'center' },
+                1: { cellWidth: 45, halign: 'left' },
+                2: { cellWidth: 15, halign: 'right' },
+                3: { cellWidth: 'auto', halign: 'left' },
+                4: { cellWidth: 20, halign: 'right' },
+                5: { cellWidth: 22, halign: 'right' },
+                6: { cellWidth: 20, halign: 'right' },
+                7: { cellWidth: 22, halign: 'right' }
+            },
+            margin: { left: margin, right: margin }
+        });
+
+        currentY = (doc as any).lastAutoTable.finalY + 6;
+
+        // Grand Total Box at bottom of table
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        const gtText = `Grand Total: LKR ${Number(data.grand_total || 0).toFixed(2)}`;
+        doc.text(gtText, pageWidth - margin, currentY, { align: "right" });
+
+        currentY += 15;
+
+        // Bottom Signatures & Details: checked by, approved by, User id, time
+        const footerY = Math.max(currentY, doc.internal.pageSize.getHeight() - 40);
+        
+        doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.setLineWidth(0.2);
+        
+        // Checked By
+        doc.line(margin, footerY, margin + 40, footerY);
+        doc.setFontSize(8.5);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(30, 41, 59);
+        doc.text("checked by", margin + 20, footerY + 4, { align: 'center' });
+
+        // Approved By
+        doc.line(margin + 50, footerY, margin + 90, footerY);
+        doc.text("approved by", margin + 70, footerY + 4, { align: 'center' });
+        if (data.approved_by) {
+            doc.setFont("helvetica", "normal");
+            doc.text(String(data.approved_by), margin + 70, footerY - 2, { align: 'center' });
+        }
+
+        // User ID & Time (Right side)
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("User id :", pageWidth - margin - 45, footerY - 5);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        doc.text(String(data.creator_name || data.created_by || 'N/A'), pageWidth - margin - 30, footerY - 5);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+        doc.text("time :", pageWidth - margin - 45, footerY + 2);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(30, 41, 59);
+        const timeStr = data.time ? new Date(data.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        doc.text(timeStr, pageWidth - margin - 34, footerY + 2);
+    };
+
     const generateModernFormat = async (doc: jsPDF, data: any, isDark: boolean) => {
+
         const pageWidth = doc.internal.pageSize.getWidth();
         const startX = 14;
         let currentY = 15;
@@ -1281,14 +1481,18 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
                 {/* Footer Actions */}
                 <div className={`p-6 border-t flex items-center justify-end gap-3 ${isDark ? 'border-gray-800 bg-gray-900/50' : 'bg-gray-50'}`}>
-                    {(docType === 'Invoice' || docType === 'Delivery Order') && (
+                    {(docType === 'Invoice' || docType === 'Delivery Order' || docType === 'Credit Note') && (
                         <select
                             value={printFormat}
                             onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
                             className={`px-4 py-2.5 rounded-xl border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
                         >
-                            <option value="design">{docType === 'Invoice' ? 'Design Invoice (A4)' : 'Design DO (A4)'}</option>
-                            <option value="preprinted">{docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : 'Pre-printed DO (Custom)'}</option>
+                            <option value="design">
+                                {docType === 'Invoice' ? 'Design Invoice (A4)' : docType === 'Delivery Order' ? 'Design DO (A4)' : 'Design Credit Note (A4)'}
+                            </option>
+                            <option value="preprinted">
+                                {docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : docType === 'Delivery Order' ? 'Pre-printed DO (Custom)' : 'Pre-printed Credit Note (Custom)'}
+                            </option>
                         </select>
                     )}
                     <button
