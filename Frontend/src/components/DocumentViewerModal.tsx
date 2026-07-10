@@ -11,6 +11,9 @@ import { generateInvoicePDF, type InvoicePDFData } from '../utils/generateInvoic
 import { generatePrePrintedInvoice } from '../utils/generatePrePrintedInvoice';
 import { generatePrePrintedDeliveryOrder } from '../utils/generatePrePrintedDeliveryOrder';
 import { generatePrePrintedCreditNote } from '../utils/generatePrePrintedCreditNote';
+import { generateDotMatrixInvoice } from '../utils/generateDotMatrixInvoice';
+import { generateDotMatrixDeliveryOrder } from '../utils/generateDotMatrixDeliveryOrder';
+import { generateDotMatrixCreditNote } from '../utils/generateDotMatrixCreditNote';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -25,7 +28,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [sendingEmail, setSendingEmail] = useState(false);
-    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted' | 'dotmatrix'>('design');
 
     useEffect(() => {
         if (isOpen && docId) {
@@ -108,6 +111,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             const pdfData = mapToInvoicePDFData(data);
             const doc = printFormat === 'preprinted' 
                 ? await generatePrePrintedInvoice(pdfData) 
+                : printFormat === 'dotmatrix'
+                ? await generateDotMatrixInvoice(pdfData)
                 : await generateInvoicePDF(pdfData);
             if (shouldSave) doc.save(`Invoice_${docId}.pdf`);
             return doc;
@@ -119,8 +124,20 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             return doc;
         }
 
+        if (docType === 'Delivery Order' && printFormat === 'dotmatrix') {
+            const doc = await generateDotMatrixDeliveryOrder(data);
+            if (shouldSave) doc.save(`DeliveryOrder_${docId}.pdf`);
+            return doc;
+        }
+
         if (docType === 'Credit Note' && printFormat === 'preprinted') {
             const doc = await generatePrePrintedCreditNote(data);
+            if (shouldSave) doc.save(`CreditNote_${docId}.pdf`);
+            return doc;
+        }
+
+        if (docType === 'Credit Note' && printFormat === 'dotmatrix') {
+            const doc = await generateDotMatrixCreditNote(data);
             if (shouldSave) doc.save(`CreditNote_${docId}.pdf`);
             return doc;
         }
@@ -1484,7 +1501,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                     {(docType === 'Invoice' || docType === 'Delivery Order' || docType === 'Credit Note') && (
                         <select
                             value={printFormat}
-                            onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                            onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted' | 'dotmatrix')}
                             className={`px-4 py-2.5 rounded-xl border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
                         >
                             <option value="design">
@@ -1492,6 +1509,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                             </option>
                             <option value="preprinted">
                                 {docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : docType === 'Delivery Order' ? 'Pre-printed DO (Custom)' : 'Pre-printed Credit Note (Custom)'}
+                            </option>
+                            <option value="dotmatrix">
+                                {docType === 'Invoice' ? 'Dot-Matrix Invoice (Letter Plain)' : docType === 'Delivery Order' ? 'Dot-Matrix DO (Custom Plain)' : 'Dot-Matrix Credit Note (Custom Plain)'}
                             </option>
                         </select>
                     )}

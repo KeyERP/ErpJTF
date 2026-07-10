@@ -9,6 +9,7 @@ import autoTable from 'jspdf-autotable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { addStandardHeader } from '@/utils/pdfHeader';
 import { generatePrePrintedDeliveryOrder } from '@/utils/generatePrePrintedDeliveryOrder';
+import { generateDotMatrixDeliveryOrder } from '@/utils/generateDotMatrixDeliveryOrder';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface DOItem {
@@ -44,7 +45,7 @@ const DeliveryOrder: React.FC = () => {
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
 
 
-    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted' | 'dotmatrix'>('design');
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
@@ -307,7 +308,7 @@ const DeliveryOrder: React.FC = () => {
         const cust = customers.find(c => c.id == formData.customer_id);
         const warehouse = warehouses.find(w => w.id == formData.warehouse_id);
 
-        if (printFormat === 'preprinted') {
+        if (printFormat === 'preprinted' || printFormat === 'dotmatrix') {
             const doData = {
                 customer_name: cust?.customer_name || "",
                 invoice_number: formData.ref_number?.startsWith("INV:") ? formData.ref_number.replace("INV:", "").trim() : "",
@@ -330,7 +331,9 @@ const DeliveryOrder: React.FC = () => {
                 created_at: new Date().toISOString()
             };
 
-            const doc = await generatePrePrintedDeliveryOrder(doData);
+            const doc = printFormat === 'preprinted'
+                ? await generatePrePrintedDeliveryOrder(doData)
+                : await generateDotMatrixDeliveryOrder(doData);
             doc.save(`DO_${formData.do_number || 'new'}.pdf`);
             return;
         }
@@ -392,11 +395,12 @@ const DeliveryOrder: React.FC = () => {
                 <div className="flex gap-2 items-center">
                     <select
                         value={printFormat}
-                        onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                        onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted' | 'dotmatrix')}
                         className={`p-2 border rounded-lg font-medium text-sm ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="design">Design DO (A4)</option>
                         <option value="preprinted">Pre-printed DO (Custom)</option>
+                        <option value="dotmatrix">Dot-Matrix DO (Plain)</option>
                     </select>
                     <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">
                         <FiSave /> {loading ? 'Saving...' : 'Save DO'}

@@ -9,6 +9,7 @@ import numberToWords from '@/utils/AmountInWords';
 import { useAuth } from '@/contexts/AuthContext';
 import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoicePDF';
 import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
+import { generateDotMatrixInvoice } from '@/utils/generateDotMatrixInvoice';
 import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 
 import QRCode from 'qrcode';
@@ -47,7 +48,7 @@ const InvoiceCreate: React.FC = () => {
 
     const [availableTaxes, setAvailableTaxes] = useState<any[]>([]);
     const [showTypeModal, setShowTypeModal] = useState(!editId); // Show only for new invoices
-    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted'>('design');
+    const [printFormat, setPrintFormat] = useState<'design' | 'preprinted' | 'dotmatrix'>('design');
 
     // Form State
     const [formData, setFormData] = useState({
@@ -481,6 +482,8 @@ const InvoiceCreate: React.FC = () => {
     const handlePrint = async () => {
         const doc = printFormat === 'preprinted'
             ? await generatePrePrintedInvoice(buildInvoicePDFData())
+            : printFormat === 'dotmatrix'
+            ? await generateDotMatrixInvoice(buildInvoicePDFData())
             : await generateInvoicePDF(buildInvoicePDFData());
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
 
@@ -525,11 +528,12 @@ const InvoiceCreate: React.FC = () => {
                         <div className="flex items-center gap-2">
                             <select
                                 value={printFormat}
-                                onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted')}
+                                onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted' | 'dotmatrix')}
                                 className={`px-4 py-2 rounded-lg border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
                             >
                                 <option value="design">Design Invoice</option>
                                 <option value="preprinted">Pre-printed</option>
+                                <option value="dotmatrix">Dot-Matrix</option>
                             </select>
                             <button onClick={handlePrint} className="flex items-center gap-2 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 shadow-lg shadow-green-500/20">
                                 <FiPrinter /> Print / PDF

@@ -134,8 +134,33 @@ export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
         y += PREPRINTED_CN_LAYOUT.table.rowHeight;
     });
 
-    // Grand Total (Rs.)
-    const grandTotalVal = Number(data.grand_total || 0);
+    // Grand Totals (Sales Value, VAT, Total Sales)
+    let totalSalesVal = 0;
+    let totalVatVal = 0;
+    items.slice(0, 7).forEach((item: any) => {
+        const qtyVal = Number(item.quantity || 0);
+        const rateVal = Number(item.price || item.unit_price || 0);
+        const salesVal = Number(item.sales_value || (qtyVal * rateVal) || 0);
+        const vatVal = Number(item.vat || 0);
+        totalSalesVal += salesVal;
+        totalVatVal += vatVal;
+    });
+    const grandTotalVal = Number(data.grand_total || (totalSalesVal + totalVatVal));
+
+    drawText(
+        doc,
+        totalSalesVal.toFixed(2),
+        PREPRINTED_CN_LAYOUT.table.salesValueX,
+        PREPRINTED_CN_LAYOUT.footer.grandTotalY,
+        { align: "right" }
+    );
+    drawText(
+        doc,
+        totalVatVal.toFixed(2),
+        PREPRINTED_CN_LAYOUT.table.vatX,
+        PREPRINTED_CN_LAYOUT.footer.grandTotalY,
+        { align: "right" }
+    );
     drawText(
         doc,
         grandTotalVal.toFixed(2),

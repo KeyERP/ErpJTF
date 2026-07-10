@@ -54,7 +54,7 @@ export const PREPRINTED_LAYOUT = {
     // Corrected: +15mm down
     date: {
         x: 18,
-        y: 38,
+        y: 39,
     },
 
     invoiceType: {
@@ -65,7 +65,7 @@ export const PREPRINTED_LAYOUT = {
     // Corrected: +15mm down, +10mm right
     invoiceNo: {
         x: 170,
-        y: 38,
+        y: 39,
     },
 
     supplier: {
@@ -101,17 +101,17 @@ export const PREPRINTED_LAYOUT = {
 
         tin: {
             x: 140,
-            y: 42,
+            y: 47,
         },
 
         name: {
             x: 140,
-            y: 49,
+            y: 53, // Shifted 4mm down (49 -> 53)
         },
 
         address: {
             x: 140,
-            y: 56,
+            y: 59, // Shifted 3mm down (56 -> 59)
         },
 
         email: {
@@ -145,8 +145,8 @@ export const PREPRINTED_LAYOUT = {
 
         rowHeight: 7,
 
-        refX:         2,    // corrected: -10mm left
-        descriptionX: 12,   // corrected: -10mm left
+        refX:         8,    // shifted right to center inside column (2 -> 8)
+        descriptionX: 18,   // shifted right to start inside column (12 -> 18)
         unitX:        98,   // corrected: -14mm left
         qtyX:         118,  // corrected: -10mm left
         rateX:        139,  // corrected: -8mm left
@@ -177,20 +177,20 @@ export const PREPRINTED_LAYOUT = {
         // User ID and Time merged into one field ("||" separator)
         // Corrected: -10mm left, +6mm down
         preparedBy: {
-            x: 25,
-            y: 262,
+            x: 36, // Shifted right to avoid overlapping label "USER ID & TIME:"
+            y: 261, // Shifted 1mm up (262 -> 261)
         },
 
         // Not used separately anymore — merged into preparedBy with "||" separator
         preparedTime: {
-            x: 25,
-            y: 262,
+            x: 36, // Shifted right to avoid overlapping label "USER ID & TIME:"
+            y: 261, // Shifted 1mm up (262 -> 261)
         },
 
         // Corrected: -10mm left, +6mm down
         salesCode: {
-            x: 68,
-            y: 262,
+            x: 88, // Shifted right to avoid overlapping label "SALES CODE:"
+            y: 261, // Shifted 1mm up (262 -> 261)
         },
 
         approvedBy: {
@@ -202,20 +202,19 @@ export const PREPRINTED_LAYOUT = {
         totalsLabelX: 143,
         totalsValueX: 209,
 
-        // Corrected: -5mm up
         totalValueOfSupply: {
-            y: 238,
+            y: 236, // Shifted up (238 -> 236)
         },
 
         vatAmount: {
-            y: 245,
+            y: 241.5, // Shifted up (245 -> 241.5)
         },
 
-        extraTaxStartY: 252,
-        extraTaxRowSpacing: 7,
+        extraTaxStartY: 247, // Shifted up (252 -> 247)
+        extraTaxRowSpacing: 5.5, // Reduced spacing to match paper lines (7 -> 5.5)
 
         grandTotal: {
-            y: 259,
+            y: 254, // Shifted up to fit grand total box (259 -> 254)
         },
 
     }

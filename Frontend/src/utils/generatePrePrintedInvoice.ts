@@ -29,9 +29,13 @@ export async function generatePrePrintedInvoice(
 
     doc.setFontSize(10);
 
+    const formattedInvoiceDate = data.invoice_date
+        ? new Date(data.invoice_date).toLocaleDateString('en-GB')
+        : "";
+
     drawText(
         doc,
-        data.invoice_date,
+        formattedInvoiceDate,
         PREPRINTED_LAYOUT.date.x,
         PREPRINTED_LAYOUT.date.y
     );
@@ -54,6 +58,13 @@ export async function generatePrePrintedInvoice(
         data.invoice_number,
         PREPRINTED_LAYOUT.invoiceNo.x,
         PREPRINTED_LAYOUT.invoiceNo.y
+    );
+
+    drawText(
+        doc,
+        data.customer.tin ?? "",
+        PREPRINTED_LAYOUT.purchaser.tin.x,
+        PREPRINTED_LAYOUT.purchaser.tin.y
     );
 
     drawText(
@@ -84,9 +95,13 @@ export async function generatePrePrintedInvoice(
         PREPRINTED_LAYOUT.purchaser.tel.y
     );
 
+    const formattedDeliveryDate = data.date_of_delivery
+        ? new Date(data.date_of_delivery).toLocaleDateString('en-GB')
+        : "";
+
     drawText(
         doc,
-        data.date_of_delivery ?? "",
+        formattedDeliveryDate,
         PREPRINTED_LAYOUT.deliveryDate.x,
         PREPRINTED_LAYOUT.deliveryDate.y
     );

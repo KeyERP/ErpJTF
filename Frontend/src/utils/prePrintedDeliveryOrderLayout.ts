@@ -18,42 +18,42 @@ export const PREPRINTED_DO_LAYOUT = {
     },
 
     customerName: {
-        x: 28,           // next to M/S. (23 + 5)
-        y: 17,           // (20 - 3)
+        x: 15,           // next to M/S. (28 - 13)
+        y: 20,           // Shifted 2mm down (18 -> 20)
     },
 
     metadata: {
-        y: 27,           // Row containing Invoice Date, Invoice No, D.O. No, Location (28 - 1)
-        invoiceDateX: 40, // (34 + 6)
-        invoiceNoX: 85,  // (74 + 11)
-        doNoX: 157,      // (138 + 19)
-        locationX: 202,  // (184 + 18)
+        y: 30,           // Shifted 2mm down (28 -> 30)
+        invoiceDateX: 28, // (40 - 12)
+        invoiceNoX: 73,  // (85 - 12)
+        doNoX: 151,      // (157 - 6)
+        locationX: 196,  // (202 - 6)
     },
 
     table: {
-        startY: 42,       // First item line Y
+        startY: 44,       // Shifted 2mm down (42 -> 44)
         rowHeight: 6.5,
 
-        lineNoX: 9,        // (14 - 5)
-        stockNoX: 21,      // (26 - 5)
-        descriptionX: 40,  // (45 - 5)
+        lineNoX: 6,        // (9 - 3)
+        stockNoX: 13,      // (21 - 8)
+        descriptionX: 32,  // (40 - 8)
         uomX: 138,         // (143 - 5)
-        orderedQtyX: 171,  // right-aligned (176 - 5)
+        orderedQtyX: 168,  // right-aligned (171 - 3)
         issuedQtyX: 192,   // right-aligned (197 - 5)
         balanceQtyX: 213,  // right-aligned (218 - 5)
 
     },
 
     footer: {
-        y1: 114,          // Row for Bo. No., Name, N.I.C No. (111 + 3)
-        boNoX: 88,        // (74 + 14)
-        receiverNameX: 121, // (104 + 17)
-        nicNoX: 178,      // (168 + 10)
+        y1: 121,          // Shifted 2mm down (119 -> 121)
+        boNoX: 78,        // (88 - 10)
+        receiverNameX: 113, // (121 - 8)
+        nicNoX: 172,      // (178 - 6)
 
-        y2: 129,          // Row for Vehicle No., User ID, Time (127 + 2)
-        vehicleNoX: 122,  // (106 + 16)
-        userIdX: 166,     // (154 + 12)
-        timeX: 201,       // (186 + 15)
+        y2: 136,          // Shifted 2mm down (134 -> 136)
+        vehicleNoX: 114,  // (122 - 8)
+        userIdX: 160,     // (166 - 6)
+        timeX: 195,       // (201 - 6)
     }
 };
 
