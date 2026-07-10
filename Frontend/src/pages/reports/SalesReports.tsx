@@ -357,7 +357,7 @@ const SalesReports: React.FC = () => {
             </div>
 
             {/* Sales Staff Wise Status */}
-            <div className="grid gap-8 xl:grid-cols-[1.3fr_0.7fr]">
+            <div className="grid grid-cols-1 gap-8">
                 <div className={`rounded-3xl border ${theme.borderColor} ${theme.cardBg} shadow-xl shadow-black/5`}> 
                     <div className="p-6 border-b border-inherit bg-slate-500/5 flex items-center justify-between gap-4">
                         <div>
@@ -424,7 +424,7 @@ const SalesReports: React.FC = () => {
                 </div>
 
                 <div className={`rounded-3xl border ${theme.borderColor} ${theme.cardBg} shadow-xl shadow-black/5`}> 
-                    <div className="p-6 border-b border-inherit bg-slate-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="p-6 border-b border-inherit bg-slate-500/5 flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center justify-between gap-4">
                         <div>
                             <h3 className={`text-lg font-bold tracking-tight ${theme.textPrimary}`}>Production Report</h3>
                             <p className={`text-sm ${theme.textSecondary} opacity-60`}>Daily, weekly, and monthly production insight</p>
@@ -442,7 +442,7 @@ const SalesReports: React.FC = () => {
                         </div>
                     </div>
                     <div className="p-6">
-                        <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
+                        <div className="flex flex-col sm:flex-row sm:items-center xl:flex-col xl:items-start 2xl:flex-row 2xl:items-center justify-between gap-3 mb-5">
                             <div className="flex items-center gap-2 text-sm text-slate-500">
                                 <FiClock size={18} />
                                 <span>{periodType.charAt(0).toUpperCase() + periodType.slice(1)} view over selected range</span>

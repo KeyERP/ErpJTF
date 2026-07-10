@@ -463,7 +463,7 @@ const InventoryReports: React.FC = () => {
 
             {/* Production and Conversion Insights */}
             <div className="space-y-8">
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 gap-8">
                     <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                         <div className="flex items-start justify-between gap-4 mb-8">
                             <div>
@@ -569,7 +569,7 @@ const InventoryReports: React.FC = () => {
                                     <tr>
                                         <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">Loading conversion report...</td>
                                     </tr>
-                                ) : conversionData.length === 0 ? (
+                               ) : conversionData.length === 0 ? (
                                     <tr>
                                         <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">No stock conversion records available.</td>
                                     </tr>
@@ -589,7 +589,7 @@ const InventoryReports: React.FC = () => {
             </div>
 
             {/* Moving Items Visualizations */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-8">
                 {/* Fast Moving */}
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center gap-3 mb-6">
@@ -636,7 +636,7 @@ const InventoryReports: React.FC = () => {
             </div>
 
             {/* Distribution Visualizations */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-8">
                 {/* Customer Issuance */}
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center gap-3 mb-6">

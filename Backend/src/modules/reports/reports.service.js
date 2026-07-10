@@ -395,7 +395,7 @@ const ReportsService = {
                 let query = `
                     SELECT 
                         COALESCE(c.customer_name, 'Internal / No Customer') as label,
-                        SUM(ii.quantity) as value
+                        ABS(SUM(ii.quantity)) + 0 as value
                     FROM inventory_issues i
                     JOIN inventory_issue_items ii ON i.id = ii.issue_id
                     LEFT JOIN customers c ON i.to_customer_id = c.id
@@ -423,7 +423,7 @@ const ReportsService = {
                 let query = `
                     SELECT 
                         COALESCE(l.location_code, 'Unassigned') as label,
-                        SUM(st.quantity) as value
+                        ABS(SUM(st.quantity)) + 0 as value
                     FROM stock_transactions st
                     LEFT JOIN locations l ON COALESCE(st.to_location_id, st.from_location_id) = l.id
                     WHERE st.txn_type = 'ISSUE'

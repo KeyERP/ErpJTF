@@ -145,14 +145,14 @@ export const PREPRINTED_LAYOUT = {
 
         rowHeight: 7,
 
-        refX:         8,    // shifted right to center inside column (2 -> 8)
+        refX: 8,    // shifted right to center inside column (2 -> 8)
         descriptionX: 18,   // shifted right to start inside column (12 -> 18)
-        unitX:        98,   // corrected: -14mm left
-        qtyX:         118,  // corrected: -10mm left
-        rateX:        139,  // corrected: -8mm left
-        itemAmountX:  169,  // corrected: +2mm right
-        discountX:    182,  // corrected: -1mm left
-        totalX:       211,  // corrected: +8mm right
+        unitX: 98,   // corrected: -14mm left
+        qtyX: 118,  // corrected: -10mm left
+        rateX: 139,  // corrected: -8mm left
+        itemAmountX: 169,  // corrected: +2mm right
+        discountX: 182,  // corrected: -1mm left
+        totalX: 211,  // corrected: +8mm right
 
     },
 
