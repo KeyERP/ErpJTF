@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Jul 09, 2026 at 07:01 AM
+-- Generation Time: Jul 10, 2026 at 11:03 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -467,7 +467,7 @@ INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_n
 (15, 'CUS-0018', 'Sutharson', '22', '2203', '32', 'de alwi', 'good', '0758052974', '0758052974', 'sutharsonsarma@gmail.com', '100', 1000000.00, '19', 1, 343525, 343525, NULL, NULL, '2026-01-14 06:26:42', '2026-01-14 06:26:42', 1, NULL, NULL, 0, NULL),
 (16, 'CUS-0019', 'Raahavi', '11', '11', 'Inuvil', 'Jaffna', '1', '0752098584', NULL, 'ashivaphiriyan50@gmail.com', '11', 11.00, '111', 11, 343525, 343525, 343525, '2026-03-27 10:39:44', '2026-01-14 07:39:24', '2026-03-27 10:39:44', 0, NULL, NULL, 0, NULL),
 (17, '', 'CRM Test Customer', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-02-20 04:29:37', '2026-02-20 04:29:37', 1, NULL, NULL, 0, NULL),
-(18, 'CUS-0001', 'Thusithan', NULL, NULL, '21, Malabe, Sri Lanka', NULL, 'Individual', '0771223890', NULL, 'thusi@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-03-25 06:49:07', '2026-03-25 06:49:07', 1, NULL, NULL, 0, NULL),
+(18, 'CUS-0001', 'Thusithan', '199922', '199923', '21, Malabe, Sri Lanka', NULL, 'Individual', '0771223890', '0771223890', 'thusi@gmail.com', NULL, NULL, NULL, 1, NULL, 1, NULL, NULL, '2026-03-25 06:49:07', '2026-07-10 05:22:49', 1, NULL, '2001266889', 0, NULL),
 (19, 'CUS-0002', 'Admin User', NULL, NULL, 'Test Address', NULL, 'Individual', '0771234567', NULL, 'admin@gmail.com', NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-04-28 06:07:40', '2026-04-28 06:07:40', 1, NULL, NULL, 0, NULL),
 (20, '', 'shiva 2', '111', '1111', 'wellawata', NULL, 'admin', '0752098584', NULL, 'sh@gmail.com', NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-05-07 10:53:37', '2026-05-07 10:53:37', 1, NULL, '123456', 0, NULL),
 (21, '', 'kumar', '888999999', '7878678', 'colombo', 'sri lanka', 'credit', '07788676', '1123434345', 'jjjj@ggg.com', '3 months', 9996.00, '3', 3, 1, 1, NULL, NULL, '2026-06-01 11:32:01', '2026-06-01 11:32:01', 1, NULL, '88788888', 0, NULL);
