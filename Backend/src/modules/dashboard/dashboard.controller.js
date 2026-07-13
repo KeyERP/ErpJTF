@@ -213,14 +213,12 @@ const DashboardController = {
                 { name: 'Inactive', value: Number(customerStats[0].inactive_customers || 0) }
             ];
 
-            // 7. Dynamic Daily Activities
             const activities = [];
 
             // Add Invoices
             recentInvoices.forEach(inv => {
                 activities.push({
-                    timestamp: new Date(inv.created_at || inv.invoice_date),
-                    time: formatActivityTime(inv.created_at || inv.invoice_date),
+                    timestamp: inv.created_at || inv.invoice_date,
                     action: `Invoice ${inv.invoice_number} created for Rs ${Number(inv.grand_total).toLocaleString()}`
                 });
             });
@@ -235,8 +233,7 @@ const DashboardController = {
             `);
             recentPayments.forEach(pay => {
                 activities.push({
-                    timestamp: new Date(pay.created_at),
-                    time: formatActivityTime(pay.created_at),
+                    timestamp: pay.created_at,
                     action: `Payment of Rs ${Number(pay.received_amount).toLocaleString()} received for Inv ${pay.invoice_no}`
                 });
             });
@@ -251,8 +248,7 @@ const DashboardController = {
             `);
             recentJobOrders.forEach(jo => {
                 activities.push({
-                    timestamp: new Date(jo.created_at),
-                    time: formatActivityTime(jo.created_at),
+                    timestamp: jo.created_at,
                     action: `Production Job Order ${jo.jo_number} (${jo.quantity} units) set to ${jo.status}`
                 });
             });
@@ -266,17 +262,16 @@ const DashboardController = {
             `);
             recentIssues.forEach(issue => {
                 activities.push({
-                    timestamp: new Date(issue.created_at),
-                    time: formatActivityTime(issue.created_at),
+                    timestamp: issue.created_at,
                     action: `Inventory Issue ${issue.issue_number} (${issue.issue_type}) generated`
                 });
             });
 
             // Sort activities by timestamp desc
-            activities.sort((a, b) => b.timestamp - a.timestamp);
+            activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
             const finalActivities = activities.slice(0, 5).map(act => ({
-                time: act.time,
+                timestamp: act.timestamp,
                 action: act.action
             }));
 

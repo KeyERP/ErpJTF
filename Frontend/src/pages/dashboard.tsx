@@ -96,6 +96,33 @@ const DashboardCard = ({ title, icon: Icon, children, className = '' }: any) => 
   );
 };
 
+function formatActivityTime(dateStr: string) {
+  if (!dateStr) return "Just now";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return "Just now";
+
+  let hours = date.getHours();
+  const minutes = date.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+  const timeStr = `${hours}:${minutesStr} ${ampm}`;
+
+  const now = new Date();
+  const diffTime = Math.abs(now.getTime() - date.getTime());
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (date.toDateString() === now.toDateString()) {
+    return timeStr;
+  } else if (diffDays <= 1) {
+    return `Yesterday, ${timeStr}`;
+  } else {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${months[date.getMonth()]} ${date.getDate()}, ${timeStr}`;
+  }
+}
+
 const Dashboard: React.FC = () => {
   const { currentTheme, theme } = useTheme();
   console.log('Dashboard rendered', { currentTheme });
@@ -189,89 +216,89 @@ const Dashboard: React.FC = () => {
 
 
       {/* 1. Invoice Summary Cards */}
-<motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-  {/* Total Invoices - Goal 14 / 16 Premium Gradient (Blue Theme) */}
-  <motion.div
-    whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
-    transition={{ type: "spring", stiffness: 500, damping: 22 }}
-    className="relative overflow-hidden bg-gradient-to-tr from-[#0A6A9E] via-[#00689D] to-[#2C9ED9] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(10,106,158,0.5)] border border-white/20 cursor-pointer group"
-  >
-    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.25),transparent_60%)] opacity-75" />
-    <div className="absolute -top-8 -right-8 w-36 h-36 bg-sky-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-      <div className="relative z-10">
-      <div className="flex justify-between items-center">
-        <div>
-          <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Total Invoices</p>
-          <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-            {isLoading ? '...' : (stats?.counts?.total_invoices ?? 0).toLocaleString()}
-          </h3>
-        </div>
-        <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
-          <FiDollarSign className="text-2xl" />
-        </div>
-      </div>
-      <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingUp className="mr-1.5 text-base" />
-        {(() => { const p = stats?.counts?.total_increment_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% INCREMENT`; })()}
-      </div>
-    </div>
-  </motion.div>
+        {/* Total Invoices - Goal 14 / 16 Premium Gradient (Blue Theme) */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#0A6A9E] via-[#00689D] to-[#2C9ED9] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(10,106,158,0.5)] border border-white/20 cursor-pointer group"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.25),transparent_60%)] opacity-75" />
+          <div className="absolute -top-8 -right-8 w-36 h-36 bg-sky-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Total Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
+                  {isLoading ? '...' : (stats?.counts?.total_invoices ?? 0).toLocaleString()}
+                </h3>
+              </div>
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiDollarSign className="text-2xl" />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingUp className="mr-1.5 text-base" />
+              {(() => { const p = stats?.counts?.total_increment_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% INCREMENT`; })()}
+            </div>
+          </div>
+        </motion.div>
 
-  {/* Paid Invoices - Goal 3 (Green) */}
-  <motion.div
-    whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
-    transition={{ type: "spring", stiffness: 500, damping: 22 }}
-    className="relative overflow-hidden bg-gradient-to-tr from-[#2E6A2F] via-[#3F9B3E] to-[#4C9F38] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(76,159,56,0.5)] border border-white/20 cursor-pointer group"
-  >
-    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.22),transparent_65%)] opacity-70" />
-    <div className="absolute -top-8 -right-8 w-36 h-36 bg-emerald-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-      <div className="relative z-10">
-      <div className="flex justify-between items-center">
-        <div>
-          <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Paid Invoices</p>
-          <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-            {isLoading ? '...' : `Rs ${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-          </h3>
-        </div>
-        <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
-          <FiActivity className="text-2xl" />
-        </div>
-      </div>
-      <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingUp className="mr-1.5 text-base" />
-        {(() => { const p = stats?.counts?.paid_growth_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% GROWTH`; })()}
-      </div>
-    </div>
-  </motion.div>
+        {/* Paid Invoices - Goal 3 (Green) */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#2E6A2F] via-[#3F9B3E] to-[#4C9F38] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(76,159,56,0.5)] border border-white/20 cursor-pointer group"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.22),transparent_65%)] opacity-70" />
+          <div className="absolute -top-8 -right-8 w-36 h-36 bg-emerald-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Paid Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
+                  {isLoading ? '...' : `Rs ${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+                </h3>
+              </div>
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiActivity className="text-2xl" />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingUp className="mr-1.5 text-base" />
+              {(() => { const p = stats?.counts?.paid_growth_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% GROWTH`; })()}
+            </div>
+          </div>
+        </motion.div>
 
-  {/* Overdue Invoices - Goal 4 (Red) */}
-  <motion.div
-    whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
-    transition={{ type: "spring", stiffness: 500, damping: 22 }}
-    className="relative overflow-hidden bg-gradient-to-tr from-[#9B1C2C] via-[#C5192D] to-[#E5243B] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(229,36,59,0.5)] border border-white/20 cursor-pointer group"
-  >
-    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.20),transparent_65%)] opacity-70" />
-    <div className="absolute -top-8 -right-8 w-36 h-36 bg-red-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
-      <div className="relative z-10">
-      <div className="flex justify-between items-center">
-        <div>
-          <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Overdue Invoices</p>
-          <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-            {isLoading ? '...' : `Rs ${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-          </h3>
-        </div>
-        <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
-          <FiAlertCircle className="text-2xl" />
-        </div>
-      </div>
-      <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
-        <FiTrendingDown className="mr-1.5 text-base" />
-        {(() => { const p = stats?.counts?.overdue_reduction_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% REDUCTION`; })()}
-      </div>
-    </div>
-  </motion.div>
-</motion.div>
+        {/* Overdue Invoices - Goal 4 (Red) */}
+        <motion.div
+          whileHover={{ y: -5, scale: 1.025, filter: "saturate(1.4) brightness(1.08)" }}
+          transition={{ type: "spring", stiffness: 500, damping: 22 }}
+          className="relative overflow-hidden bg-gradient-to-tr from-[#9B1C2C] via-[#C5192D] to-[#E5243B] rounded-[2rem] p-5 text-white shadow-[0_20px_50px_rgba(229,36,59,0.5)] border border-white/20 cursor-pointer group"
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.20),transparent_65%)] opacity-70" />
+          <div className="absolute -top-8 -right-8 w-36 h-36 bg-red-300/30 rounded-full blur-3xl group-hover:scale-150 transition-all duration-500" />
+          <div className="relative z-10">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Overdue Invoices</p>
+                <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
+                  {isLoading ? '...' : `Rs ${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+                </h3>
+              </div>
+              <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
+                <FiAlertCircle className="text-2xl" />
+              </div>
+            </div>
+            <div className="mt-4 flex items-center text-[10px] font-black bg-white/15 w-fit px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10">
+              <FiTrendingDown className="mr-1.5 text-base" />
+              {(() => { const p = stats?.counts?.overdue_reduction_percent ?? 0; return `${p >= 0 ? '+' : ''}${p}% REDUCTION`; })()}
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
 
       {/* 2. Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -279,11 +306,11 @@ const Dashboard: React.FC = () => {
           <DashboardCard title="Weekly Sales" icon={FiTrendingUp}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                    <BarChart data={(() => {
-                      const trend = stats?.sales_trend;
-                      const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
-                      return hasRealData ? trend : weeklySalesData;
-                    })()}>
+                <BarChart data={(() => {
+                  const trend = stats?.sales_trend;
+                  const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
+                  return hasRealData ? trend : weeklySalesData;
+                })()}>
                   <defs>
                     <linearGradient id="weeklySalesGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#3B82F6" />
@@ -401,7 +428,7 @@ const Dashboard: React.FC = () => {
                     {currentCustomerStats.map((_, index) => (
                       <Cell key={`cell - ${index} `} fill={COLORS[index % COLORS.length]} />
                     ))}
-                    
+
                   </Pie>
                   <Tooltip />
                 </PieChart>
@@ -466,7 +493,7 @@ const Dashboard: React.FC = () => {
                     {index !== arr.length - 1 && <div className={`w-0.5 h-full ${isDark ? 'bg-slate-800' : 'bg-slate-100'} mt-2`}></div>}
                   </div>
                   <div>
-                    <p className={`text-xs ${theme.textSecondary}`}>{activity.time}</p>
+                    <p className={`text-xs ${theme.textSecondary}`}>{activity.timestamp ? formatActivityTime(activity.timestamp) : activity.time}</p>
                     <p className={`text-sm font-medium ${theme.textPrimary} mt-0.5`}>{activity.action}</p>
                   </div>
                 </div>

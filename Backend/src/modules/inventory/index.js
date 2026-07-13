@@ -38,7 +38,7 @@ router.get('/suggest-picks', verifyToken, async (req, res) => {
 // Add balances endpoint
 router.get('/balances', verifyToken, async (req, res) => {
     try {
-        const query = `
+        let query = `
             SELECT 
                 sb.*, 
                 si.description as item_name, 
@@ -48,7 +48,12 @@ router.get('/balances', verifyToken, async (req, res) => {
             JOIN stock_items si ON sb.item_id = si.id
             JOIN warehouses w ON sb.warehouse_id = w.id
         `;
-        const [rows] = await db.query(query);
+        const params = [];
+        if (req.query.warehouse_id) {
+            query += " WHERE sb.warehouse_id = ?";
+            params.push(req.query.warehouse_id);
+        }
+        const [rows] = await db.query(query, params);
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error("Error fetching balances:", error);

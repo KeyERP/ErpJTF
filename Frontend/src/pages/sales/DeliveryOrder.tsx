@@ -43,6 +43,7 @@ const DeliveryOrder: React.FC = () => {
     const [balanceOrders, setBalanceOrders] = useState<any[]>([]);
     const [demandRequests, setDemandRequests] = useState<any[]>([]);
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
+    const [warehouseStocks, setWarehouseStocks] = useState<Record<number, number>>({});
 
 
     const [printFormat, setPrintFormat] = useState<'design' | 'preprinted' | 'dotmatrix'>('design');
@@ -70,6 +71,32 @@ const DeliveryOrder: React.FC = () => {
     ]);
 
     const [dispatchNotes, setDispatchNotes] = useState<any[]>([]);
+
+    const fetchWarehouseStock = async (warehouseId: string | number) => {
+        if (!warehouseId) {
+            setWarehouseStocks({});
+            return;
+        }
+        try {
+            const res = await authenticatedFetch(`/api/inventory/balances?warehouse_id=${warehouseId}`);
+            if (res.ok) {
+                const data = await res.json();
+                const stocks: Record<number, number> = {};
+                if (data.success && Array.isArray(data.data)) {
+                    data.data.forEach((row: any) => {
+                        stocks[row.item_id] = parseFloat(row.qty_on_hand || 0);
+                    });
+                }
+                setWarehouseStocks(stocks);
+            }
+        } catch (err) {
+            console.error("Failed to load warehouse stock balances", err);
+        }
+    };
+
+    useEffect(() => {
+        fetchWarehouseStock(formData.warehouse_id);
+    }, [formData.warehouse_id, items.length]);
 
     useEffect(() => {
         const fetchMasters = async () => {
@@ -166,6 +193,7 @@ const DeliveryOrder: React.FC = () => {
                 const data = await res.json();
                 setFormData(prev => ({
                     ...prev,
+                    customer_id: data.customer_id || '',
                     invoice_id: data.invoice_id || '',
                     dispatch_note_id: '',
                     balance_order_id: data.id,
@@ -573,35 +601,38 @@ const DeliveryOrder: React.FC = () => {
                                 <td className="py-2">
                                     <input
                                         type="number"
-                                        min="1"
+                                        min="0"
                                         max={item.pending_qty}
                                         value={item.quantity}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     />
                                     {item.pending_qty !== undefined && (
-                                        <span className="text-xs text-blue-500 font-medium ml-1">Pending: {item.pending_qty}</span>
+                                        <div className="text-xs text-blue-500 font-medium ml-1">Pending: {item.pending_qty}</div>
                                     )}
-                                </td>
-                                <td className="py-2">
-                                    <select
-                                        value={item.uom}
-                                        onChange={(e) => handleItemChange(index, 'uom', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                    >
-                                        <option value="">Units</option>
-                                        {MEASURING_UNITS.map(u => (
-                                            <option key={u} value={u}>{u}</option>
-                                        ))}
-                                    </select>
-                                </td>
-                                <td className="py-2 text-center">
-                                    {(!formData.invoice_id && !formData.balance_order_id && !formData.demand_request_id) && (
-                                        <button onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
-                                            <FiTrash2 />
-                                        </button>
+                                    {item.item_id && (
+                                        <div className={`text-xs font-semibold ml-1 mt-0.5 ${(warehouseStocks[item.item_id as number] || 0) > 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                            Available: {warehouseStocks[item.item_id as number] || 0}
+                                        </div>
                                     )}
-                                </td>
+                                  </td>
+                                  <td className="py-2">
+                                      <select
+                                          value={item.uom}
+                                          onChange={(e) => handleItemChange(index, 'uom', e.target.value)}
+                                          className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                      >
+                                          <option value="">Units</option>
+                                          {MEASURING_UNITS.map(u => (
+                                              <option key={u} value={u}>{u}</option>
+                                          ))}
+                                      </select>
+                                  </td>
+                                  <td className="py-2 text-center">
+                                      <button type="button" onClick={() => removeItem(index)} className="text-red-500 hover:text-red-700">
+                                          <FiTrash2 />
+                                      </button>
+                                  </td>
                             </tr>
                         ))}
                     </tbody>

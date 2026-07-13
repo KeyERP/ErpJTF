@@ -43,10 +43,30 @@ const DeliveryOrderController = {
 
             // 2. Process Items and update Invoice tracking
             if (items && Array.isArray(items)) {
+                // Adjust stock availability for all items to match available warehouse stock
+                if (!doData.dispatch_note_id) {
+                    if (!doData.warehouse_id) {
+                        throw new Error("Warehouse is required for stock dispatch");
+                    }
+                    for (const item of items) {
+                        if (!item.item_id) continue;
+                        const [stockRows] = await connection.query(
+                            "SELECT IFNULL(qty_on_hand, 0) as qty FROM stock_balances WHERE item_id = ? AND warehouse_id = ? FOR UPDATE",
+                            [item.item_id, doData.warehouse_id]
+                        );
+                        const available = stockRows.length > 0 ? parseFloat(stockRows[0].qty) : 0;
+                        if (available < parseFloat(item.quantity)) {
+                            item.quantity = available;
+                        }
+                    }
+                }
+
                 for (const item of items) {
                     // a) Create DO Item Detail
+                    const { invoice_item_id, dispatch_note_item_id, balance_order_item_id, pending_qty, item_name, ...dbItem } = item;
                     await DeliveryOrderItemsModel.create({
-                        ...item,
+                        ...dbItem,
+                        ordered_quantity: item.pending_qty || item.quantity || 0,
                         delivery_order_id: doId
                     });
 
@@ -72,6 +92,14 @@ const DeliveryOrderController = {
                             "UPDATE balance_order_items SET delivered_qty = delivered_qty + ? WHERE id = ?",
                             [item.quantity, item.balance_order_item_id]
                         );
+
+                        // Also update the parent invoice item's delivered_qty to keep fulfillment in sync
+                        if (doData.invoice_id) {
+                            await connection.query(
+                                "UPDATE invoice_items SET delivered_qty = delivered_qty + ? WHERE invoice_id = ? AND item_id = ?",
+                                [item.quantity, doData.invoice_id, item.item_id]
+                            );
+                        }
                     }
 
                     // c) Record Stock Movement (Stock Out)
@@ -81,6 +109,12 @@ const DeliveryOrderController = {
                         await connection.query(
                             "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'OUT', ?, 'DO', ?, ?)",
                             [item.item_id, doData.warehouse_id || null, item.quantity, doId, req.user?.id || null]
+                        );
+
+                        // Deduct from stock_balances
+                        await connection.query(
+                            "UPDATE stock_balances SET qty_on_hand = qty_on_hand - ? WHERE item_id = ? AND warehouse_id = ?",
+                            [item.quantity, item.item_id, doData.warehouse_id]
                         );
                     } else {
                         console.log(`DO ${doId} created from DN ${doData.dispatch_note_id}. Skipping redundant stock OUT.`);
@@ -252,7 +286,7 @@ const DeliveryOrderController = {
 
             // Fetch items with names
             const [items] = await db.query(`
-                SELECT d.*, s.description as item_name, s.stock_number 
+                SELECT d.*, d.ordered_quantity as ordered_qty, s.description as item_name, s.stock_number 
                 FROM delivery_order_items_detail d
                 LEFT JOIN stock_items s ON d.item_id = s.id
                 WHERE d.delivery_order_id = ?
