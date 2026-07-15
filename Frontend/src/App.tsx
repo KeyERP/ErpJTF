@@ -18,6 +18,8 @@ import CreditLimits from './pages/sales/CreditLimits';
 
 import InvoiceList from './pages/sales/InvoiceList';
 import InvoiceCreate from './pages/sales/InvoiceCreate';
+import SalesOrderList from './pages/sales/SalesOrderList';
+import SalesOrderCreate from './pages/sales/SalesOrderCreate';
 import DeliveryOrder from './pages/sales/DeliveryOrder';
 import DeliveryOrderList from './pages/sales/DeliveryOrderList';
 import BalanceOrderList from './pages/sales/BalanceOrderList';
@@ -26,6 +28,8 @@ import MaterialReturnList from './pages/sales/MaterialReturnList';
 import SpecialDiscountList from './pages/sales/SpecialDiscountList';
 import DispatchNoteList from './pages/sales/DispatchNoteList';
 import DispatchNoteCreate from './pages/sales/DispatchNoteCreate';
+import ReturnNoteList from './pages/sales/ReturnNoteList';
+import ReturnNoteCreate from './pages/sales/ReturnNoteCreate';
 import Customer from './pages/master/customer';
 
 import Catalog from './pages/crm/Catalog';
@@ -176,6 +180,8 @@ const App: React.FC = () => {
 
               <Route path="/sales/invoices" element={<InvoiceList />} />
               <Route path="/sales/invoices/create" element={<InvoiceCreate />} />
+              <Route path="/sales/sales-orders" element={<SalesOrderList />} />
+              <Route path="/sales/sales-orders/create" element={<SalesOrderCreate />} />
               <Route path="/sales/delivery-orders/list" element={<DeliveryOrderList />} />
               <Route path="/sales/delivery-orders/create" element={<DeliveryOrder />} />
               <Route path="/sales/delivery-orders" element={<DeliveryOrder />} />
@@ -185,6 +191,8 @@ const App: React.FC = () => {
               <Route path="/sales/special-discounts" element={<SpecialDiscountList />} />
               <Route path="/sales/dispatch-notes" element={<DispatchNoteList />} />
               <Route path="/sales/dispatch-notes/create" element={<DispatchNoteCreate />} />
+              <Route path="/sales/return-notes" element={<ReturnNoteList />} />
+              <Route path="/sales/return-notes/create" element={<ReturnNoteCreate />} />
               <Route path="/crm/catalog" element={<Catalog />} />
               <Route path="/crm/requests" element={<Requests />} />
               <Route path="/crm/price-rules" element={<PriceRules />} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Shield, Mail, Lock, UserPlus } from 'lucide-react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, Image } from 'react-native';
+import { Mail, Lock, UserPlus } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import { tokens } from '../../theme';
@@ -49,9 +49,11 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={[styles.card, { backgroundColor: colors.primary[400] }]}>
           <View style={styles.logoContainer}>
-            <View style={[styles.logoIcon, { backgroundColor: colors.blueAccent[500] }]}>
-              <Shield size={32} color="#ffffff" />
-            </View>
+            <Image
+              source={require('../../../assets/IT_logo.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </View>
 
           <Text style={[styles.title, { color: colors.grey[100] }]}>Welcome Back</Text>
@@ -135,12 +137,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  logoIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+  logoImage: {
+    width: 80,
+    height: 80,
+    marginBottom: 10,
   },
   title: {
     fontSize: 28,

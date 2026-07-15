@@ -11,6 +11,8 @@ const materialReturnRoutes = require("./material_return/material_return.routes")
 const balanceOrderRoutes = require("./balance_order/balance_order.routes");
 const specialDiscountRoutes = require("./special_discount/special_discount.routes");
 const dispatchNoteRoutes = require("./dispatch_note/dispatch_note.routes");
+const salesOrderRoutes = require("./sales_order/sales_order.routes");
+const returnNoteRoutes = require("./return_note/return_note.routes");
 
 router.use("/bill-types", billTypesRoutes);
 router.use("/customer-payments", customerPaymentsRoutes);
@@ -22,6 +24,8 @@ router.use("/material-returns", materialReturnRoutes);
 router.use("/balance-orders", balanceOrderRoutes);
 router.use("/special-discounts", specialDiscountRoutes);
 router.use("/dispatch-notes", dispatchNoteRoutes);
+router.use("/sales-orders", salesOrderRoutes);
+router.use("/return-notes", returnNoteRoutes);
 const bankAccountsRoutes = require("./bank_accounts/bank_accounts.routes");
 const paymentDepositsRoutes = require("./payment_deposits/payment_deposits.routes");
 const paymentLinesRoutes = require("./payment_lines/payment_lines.routes");

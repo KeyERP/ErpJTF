@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiHome, FiTruck, FiRefreshCcw } from 'react-icons/fi';
+import { FiHome, FiTruck, FiRefreshCcw, FiFileText } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
@@ -85,6 +85,13 @@ const InvoiceList: React.FC = () => {
                 defaultDocType="Invoice"
                 renderRowActions={(row) => (
                     <div className="flex gap-2">
+                        <button
+                            onClick={(e) => { e.stopPropagation(); navigate(`/sales/sales-orders/create?invoice_id=${row.id}`); }}
+                            className="p-2 rounded-lg bg-green-50 text-green-600 hover:bg-green-100 transition-all"
+                            title="Create Sales Order"
+                        >
+                            <FiFileText className="w-4 h-4" />
+                        </button>
                         <button
                             onClick={(e) => { e.stopPropagation(); navigate(`/sales/delivery-orders/create?invoice_id=${row.id}`); }}
                             className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all"

@@ -251,6 +251,7 @@ const Sidebar: React.FC = () => {
                       >
                         {[
                           { to: "/sales/invoices", label: "All Invoices", icon: FiLayers },
+                          { to: "/sales/sales-orders", label: "Sales Orders", icon: FiFileText },
                           { to: "/sales/customer-payments", label: "Payments", icon: FiDollarSign },
                           { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard },
                           { to: "/sales/credit-limits", label: "Credit Limits", icon: FiList },
@@ -306,6 +307,7 @@ const Sidebar: React.FC = () => {
                           { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiList },
                           { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList },
                           { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw },
+                          { to: "/sales/return-notes", label: "Return Notes", icon: FiRefreshCcw },
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink

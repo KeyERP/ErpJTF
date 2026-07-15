@@ -14,11 +14,14 @@ import { generatePrePrintedCreditNote } from '../utils/generatePrePrintedCreditN
 import { generateDotMatrixInvoice } from '../utils/generateDotMatrixInvoice';
 import { generateDotMatrixDeliveryOrder } from '../utils/generateDotMatrixDeliveryOrder';
 import { generateDotMatrixCreditNote } from '../utils/generateDotMatrixCreditNote';
+import { generateDotMatrixSalesOrder } from '../utils/generateDotMatrixSalesOrder';
+import { generateDotMatrixDispatchNote } from '../utils/generateDotMatrixDispatchNote';
+import { generateDotMatrixReturnNote } from '../utils/generateDotMatrixReturnNote';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
     onClose: () => void;
-    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer';
+    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Return Note' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer' | 'Sales Order';
     docId: number | string;
 }
 
@@ -33,8 +36,13 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     useEffect(() => {
         if (isOpen && docId) {
             fetchDocument();
+            if (docType === 'Dispatch Note' || docType === 'Return Note' || docType === 'Sales Order') {
+                setPrintFormat('dotmatrix');
+            } else {
+                setPrintFormat('design');
+            }
         }
-    }, [isOpen, docId]);
+    }, [isOpen, docId, docType]);
 
     const fetchDocument = async () => {
         setLoading(true);
@@ -47,15 +55,17 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 case 'Material Return': endpoint = `/api/sales/material-returns/${docId}`; break;
                 case 'Credit Note': endpoint = `/api/sales/credit-notes/${docId}`; break;
                 case 'Dispatch Note': endpoint = `/api/sales/dispatch-notes/${docId}`; break;
+                case 'Return Note': endpoint = `/api/sales/return-notes/${docId}`; break;
                 case 'GRN': endpoint = `/api/inventory/grn/${docId}`; break;
                 case 'Stock Adjustment': endpoint = `/api/inventory/adjustment/${docId}`; break;
                 case 'Stock Transfer': endpoint = `/api/inventory/transfer/${docId}`; break;
+                case 'Sales Order': endpoint = `/api/sales/sales-orders/${docId}`; break;
             }
 
             const res = await authenticatedFetch(endpoint);
             if (!res.ok) throw new Error("Document not found");
             const result = await res.json();
-            setData(result);
+            setData(result.data || result);
         } catch (err: any) {
             toast.error(err.message);
             onClose();
@@ -107,6 +117,32 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     const generatePDF = async (shouldSave = true) => {
         if (!data) return null;
 
+        if (docType === 'Dispatch Note') {
+            if (printFormat === 'dotmatrix') {
+                const doc = await generateDotMatrixDispatchNote(data);
+                if (shouldSave) doc.save(`DispatchNote_${docId}.pdf`);
+                return doc;
+            } else {
+                const doc = new jsPDF('p', 'mm', 'a4');
+                await generateModernFormat(doc, data, false);
+                if (shouldSave) doc.save(`DispatchNote_${docId}.pdf`);
+                return doc;
+            }
+        }
+
+        if (docType === 'Return Note') {
+            if (printFormat === 'dotmatrix') {
+                const doc = await generateDotMatrixReturnNote(data);
+                if (shouldSave) doc.save(`ReturnNote_${docId}.pdf`);
+                return doc;
+            } else {
+                const doc = new jsPDF('p', 'mm', 'a4');
+                await generateModernFormat(doc, data, false);
+                if (shouldSave) doc.save(`ReturnNote_${docId}.pdf`);
+                return doc;
+            }
+        }
+
         if (docType === 'Invoice') {
             const pdfData = mapToInvoicePDFData(data);
             const doc = printFormat === 'preprinted' 
@@ -139,6 +175,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         if (docType === 'Credit Note' && printFormat === 'dotmatrix') {
             const doc = await generateDotMatrixCreditNote(data);
             if (shouldSave) doc.save(`CreditNote_${docId}.pdf`);
+            return doc;
+        }
+
+        if (docType === 'Sales Order') {
+            const doc = await generateDotMatrixSalesOrder(data);
+            if (shouldSave) doc.save(`SalesOrder_${docId}.pdf`);
             return doc;
         }
 
@@ -1396,8 +1438,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 </div>
                                 <div className="text-right">
                                     <h2 className="text-xl font-bold uppercase">{docType}</h2>
-                                    <p className="text-sm"># {data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
-                                    <p className="text-sm">Date: {data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date}</p>
+                                    <p className="text-sm"># {data.sales_order_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
+                                    <p className="text-sm">Date: {data.so_date ? new Date(data.so_date).toLocaleDateString('en-GB') : (data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date)}</p>
                                 </div>
                             </div>
 
@@ -1406,14 +1448,15 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                             {/* Main Details */}
                             <div className="grid grid-cols-2 gap-8">
                                 <div>
-                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Partner / Reference</p>
-                                    <p className="text-lg font-bold text-blue-500">{data.customer_id || data.supplier_id || data.warehouse_id || 'System Document'}</p>
-                                    {data.po_number && <p className="text-sm">PO: {data.po_number}</p>}
+                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Customer / Partner Details</p>
+                                    <p className="text-lg font-bold text-blue-500">{data.customer_name || data.customer_id || data.supplier_id || data.warehouse_id || 'System Document'}</p>
+                                    {data.customer_address && <p className="text-sm">Address: {data.customer_address}</p>}
+                                    {data.customer_email && <p className="text-sm">Email: {data.customer_email}</p>}
+                                    {data.customer_tel && <p className="text-sm">Tel: {data.customer_tel}</p>}
                                     {data.remarks && <p className="text-sm">Remarks: {data.remarks}</p>}
-                                    {data.reason_code && <p className="text-sm">Reason: {data.reason_code}</p>}
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Status</p>
+                                    <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Status / Delivery Details</p>
                                     {(() => {
                                         const { text, colorClass } = getStatusDisplay(docType, data.status);
                                         return (
@@ -1422,6 +1465,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                             </span>
                                         );
                                     })()}
+                                    {data.invoice_number && docType === 'Sales Order' && <p className="text-sm mt-2 font-medium">Ref Invoice: <strong>{data.invoice_number}</strong></p>}
+                                    {data.receiver_name && <p className="text-sm">Receiver: {data.receiver_name}</p>}
+                                    {data.delivery_place && <p className="text-sm">Place of Delivery: {data.delivery_place}</p>}
+                                    {data.delivery_address && <p className="text-sm">Delivery Address: {data.delivery_address}</p>}
+                                    {data.delivery_date && <p className="text-sm">Delivery Date: {new Date(data.delivery_date).toLocaleDateString('en-GB')}</p>}
                                 </div>
                             </div>
 
@@ -1498,21 +1546,37 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
                 {/* Footer Actions */}
                 <div className={`p-6 border-t flex items-center justify-end gap-3 ${isDark ? 'border-gray-800 bg-gray-900/50' : 'bg-gray-50'}`}>
-                    {(docType === 'Invoice' || docType === 'Delivery Order' || docType === 'Credit Note') && (
+                    {(docType === 'Invoice' || docType === 'Delivery Order' || docType === 'Credit Note' || docType === 'Sales Order' || docType === 'Dispatch Note' || docType === 'Return Note') && (
                         <select
                             value={printFormat}
                             onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted' | 'dotmatrix')}
                             className={`px-4 py-2.5 rounded-xl border text-sm font-medium outline-none transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-200' : 'bg-white border-gray-300 text-gray-700'}`}
                         >
-                            <option value="design">
-                                {docType === 'Invoice' ? 'Design Invoice (A4)' : docType === 'Delivery Order' ? 'Design DO (A4)' : 'Design Credit Note (A4)'}
-                            </option>
-                            <option value="preprinted">
-                                {docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : docType === 'Delivery Order' ? 'Pre-printed DO (Custom)' : 'Pre-printed Credit Note (Custom)'}
-                            </option>
-                            <option value="dotmatrix">
-                                {docType === 'Invoice' ? 'Dot-Matrix Invoice (Letter Plain)' : docType === 'Delivery Order' ? 'Dot-Matrix DO (Custom Plain)' : 'Dot-Matrix Credit Note (Custom Plain)'}
-                            </option>
+                            {docType === 'Dispatch Note' ? (
+                                <>
+                                    <option value="dotmatrix">Dot-Matrix Dispatch Note (Plain Portrait)</option>
+                                    <option value="design">Design Dispatch Note (A4)</option>
+                                </>
+                            ) : docType === 'Return Note' ? (
+                                <>
+                                    <option value="dotmatrix">Dot-Matrix Return Note (Plain Portrait)</option>
+                                    <option value="design">Design Return Note (A4)</option>
+                                </>
+                            ) : docType !== 'Sales Order' ? (
+                                <>
+                                    <option value="design">
+                                        {docType === 'Invoice' ? 'Design Invoice (A4)' : docType === 'Delivery Order' ? 'Design DO (A4)' : 'Design Credit Note (A4)'}
+                                    </option>
+                                    <option value="preprinted">
+                                        {docType === 'Invoice' ? 'Pre-printed Invoice (Letter)' : docType === 'Delivery Order' ? 'Pre-printed DO (Custom)' : 'Pre-printed Credit Note (Custom)'}
+                                    </option>
+                                    <option value="dotmatrix">
+                                        {docType === 'Invoice' ? 'Dot-Matrix Invoice (Letter Plain)' : docType === 'Delivery Order' ? 'Dot-Matrix DO (Custom Plain)' : 'Dot-Matrix Credit Note (Custom Plain)'}
+                                    </option>
+                                </>
+                            ) : (
+                                <option value="dotmatrix">Dot-Matrix Sales Order (Plain Letter)</option>
+                            )}
                         </select>
                     )}
                     <button

@@ -5,12 +5,15 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
+import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 const DispatchNoteList: React.FC = () => {
     const [notes, setNotes] = useState([]);
     const [loading, setLoading] = useState(true);
     const { theme } = useTheme();
     const navigate = useNavigate();
+    const [selectedId, setSelectedId] = useState<number | string | null>(null);
+    const [viewerOpen, setViewerOpen] = useState(false);
 
     const fetchNotes = async () => {
         setLoading(true);
@@ -43,7 +46,10 @@ const DispatchNoteList: React.FC = () => {
     const renderActions = (row: any) => (
         <div className="flex gap-2">
             <button
-                onClick={() => navigate(`/sales/dispatch-notes/${row.id}`)}
+                onClick={() => {
+                    setSelectedId(row.id);
+                    setViewerOpen(true);
+                }}
                 className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                 title="View Details"
             >
@@ -88,6 +94,19 @@ const DispatchNoteList: React.FC = () => {
                 title="Dispatch Notes"
                 defaultDocType="Dispatch Note"
             />
+
+            {viewerOpen && selectedId && (
+                <DocumentViewerModal
+                    isOpen={viewerOpen}
+                    onClose={() => {
+                        setViewerOpen(false);
+                        setSelectedId(null);
+                        fetchNotes();
+                    }}
+                    docType="Dispatch Note"
+                    docId={selectedId}
+                />
+            )}
         </div>
     );
 };

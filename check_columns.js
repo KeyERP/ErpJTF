@@ -1,17 +1,18 @@
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, 'Backend', '.env') });
-const db = require('./Backend/src/config/db');
+const db = require('./Backend/db');
 
 async function check() {
     try {
-        const [cols] = await db.query('DESCRIBE stock_items');
-        console.log('--- stock_items columns ---');
-        console.log(JSON.stringify(cols, null, 2));
-
-        const [users] = await db.query('DESCRIBE users');
-        console.log('--- users columns ---');
-        console.log(JSON.stringify(users, null, 2));
-
+        for (const table of ['dispatch_notes', 'dispatch_note_items', 'material_returns', 'material_return_items']) {
+            try {
+                const [cols] = await db.query(`DESCRIBE ${table}`);
+                console.log(`--- ${table} columns ---`);
+                console.log(cols.map(c => `${c.Field} (${c.Type}) - Null: ${c.Null}`).join('\n'));
+            } catch (e) {
+                console.log(`Table ${table} error:`, e.message);
+            }
+        }
     } catch (err) {
         console.error('Error:', err.message);
     } finally {

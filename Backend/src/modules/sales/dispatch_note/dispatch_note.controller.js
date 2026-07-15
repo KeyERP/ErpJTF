@@ -54,11 +54,28 @@ const DispatchNoteController = {
         }
     },
 
+    list: async (req, res) => {
+        try {
+            const [rows] = await db.query(`
+                SELECT dn.*, w.warehouse_name, e.employee_fullname as employee_name
+                FROM dispatch_notes dn
+                LEFT JOIN warehouses w ON dn.warehouse_id = w.id
+                LEFT JOIN employees e ON dn.employee_id = e.id
+                WHERE dn.deleted_at IS NULL
+                ORDER BY dn.id DESC
+            `);
+            res.json({ ok: true, data: rows });
+        } catch (err) {
+            console.error("LIST DISPATCH NOTES ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
     getById: async (req, res) => {
         try {
             const { id } = req.params;
             const [notes] = await db.query(`
-                SELECT dn.*, w.warehouse_name, w.description as warehouse_location,
+                SELECT dn.*, w.warehouse_name, w.description as warehouse_location, w.warehouse_code,
                        e.employee_fullname as employee_name, e.employee_mobile_number as employee_phone
                 FROM dispatch_notes dn
                 LEFT JOIN warehouses w ON dn.warehouse_id = w.id
@@ -71,13 +88,14 @@ const DispatchNoteController = {
             }
             const note = notes[0];
             
-            // Map warehouse/employee info to customer fields for PDF uniformity
+            // Map employee info to customer fields for PDF uniformity
             note.customer_name = note.employee_name || note.warehouse_name;
             note.customer_address = note.warehouse_location;
             note.customer_tel = note.employee_phone;
 
             const [items] = await db.query(`
-                SELECT d.*, s.description as item_name, (d.quantity - d.delivered_qty) as pending_qty
+                SELECT d.*, s.description as item_name, s.stock_number, 
+                       (d.quantity - COALESCE(d.invoiced_qty, 0) - COALESCE(d.returned_qty, 0)) as pending_qty
                 FROM dispatch_note_items d
                 LEFT JOIN stock_items s ON d.item_id = s.id
                 WHERE d.dispatch_note_id = ?
