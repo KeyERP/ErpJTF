@@ -42,6 +42,7 @@ const DeliveryOrder: React.FC = () => {
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [balanceOrders, setBalanceOrders] = useState<any[]>([]);
     const [demandRequests, setDemandRequests] = useState<any[]>([]);
+    const [demandRequestItems, setDemandRequestItems] = useState<any[]>([]);
     const [boToPrint, setBoToPrint] = useState<{ id: string | number; number: string } | null>(null);
     const [warehouseStocks, setWarehouseStocks] = useState<Record<number, number>>({});
 
@@ -223,29 +224,45 @@ const DeliveryOrder: React.FC = () => {
             if (res.ok) {
                 const resp = await res.json();
                 const data = resp.data;
+                const itemsList = data.items || [];
+                setDemandRequestItems(itemsList);
+
+                const firstWarehouseId = itemsList.length > 0 ? itemsList[0].warehouse_id : '';
+
                 setFormData(prev => ({
                     ...prev,
                     invoice_id: '',
                     dispatch_note_id: '',
                     balance_order_id: '',
                     demand_request_id: data.id,
-                    ref_number: `DREQ: ${data.request_number}`
+                    ref_number: `DREQ: ${data.request_number}`,
+                    warehouse_id: firstWarehouseId || '',
+                    receiver_name: data.agent_name || '',
+                    nic_no: data.agent_nic || '',
+                    vehicle_number: data.agent_vehicle || ''
                 }));
 
-                const loadedItems: DOItem[] = (data.items || []).map((it: any) => ({
-                    item_id: it.item_id,
-                    item_name: it.item_name || it.item_description || it.stock_number,
-                    quantity: parseFloat(it.quantity),
-                    uom: it.uom || '',
-                    pending_qty: parseFloat(it.quantity)
-                }));
-                setItems(loadedItems.length ? loadedItems : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
                 toast.success(`Loaded items from Demand Request ${data.request_number}`);
             }
         } catch (err) {
             toast.error("Failed to load demand request items");
         }
     };
+
+    useEffect(() => {
+        if (formData.demand_request_id && demandRequestItems.length > 0) {
+            const whId = formData.warehouse_id;
+            const filtered = demandRequestItems.filter(it => !whId || Number(it.warehouse_id) === Number(whId));
+            const loaded = filtered.map((it: any) => ({
+                item_id: it.item_id,
+                item_name: it.item_name || it.item_description || it.stock_number,
+                quantity: parseFloat(it.quantity),
+                uom: it.uom || '',
+                pending_qty: parseFloat(it.quantity)
+            }));
+            setItems(loaded.length ? loaded : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
+        }
+    }, [formData.warehouse_id, demandRequestItems]);
 
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');

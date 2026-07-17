@@ -94,7 +94,12 @@ const DemandedItemsSummary: React.FC = () => {
     try {
       const response = await demandDistributionService.getItemsSummary();
       if (response.success) {
-        setRawData(response.data || []);
+        // Map quantity values to numbers to prevent string concatenation
+        const processed = (response.data || []).map((item: any) => ({
+          ...item,
+          quantity: Number(item.quantity) || 0
+        }));
+        setRawData(processed);
       } else {
         toast.error(response.message || 'Failed to load demanded items');
       }
@@ -281,7 +286,7 @@ const DemandedItemsSummary: React.FC = () => {
           </div>
           <div>
             <p className={`text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Total Demanded Qty</p>
-            <p className={`text-2xl font-black mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>{totalQty}</p>
+            <p className={`text-2xl font-black mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>{totalQty.toFixed(2)}</p>
           </div>
           <div className="absolute right-0 bottom-0 opacity-[0.03] text-indigo-900 pointer-events-none group-hover:scale-110 transition-transform">
             <Package size={96} />
@@ -515,7 +520,7 @@ const DemandedItemsSummary: React.FC = () => {
                                     isDark ? 'bg-slate-950 border-slate-800 text-slate-450' : 'bg-slate-100 border-slate-200/50 text-slate-500'
                                   }`}>{item.uom || 'N/A'}</span>
                                 </td>
-                                <td className={`px-6 py-3.5 text-right font-extrabold pr-10 ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity}</td>
+                                <td className={`px-6 py-3.5 text-right font-extrabold pr-10 ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity.toFixed(2)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -571,7 +576,7 @@ const DemandedItemsSummary: React.FC = () => {
                             : 'bg-emerald-50/50 text-emerald-700 border-emerald-100'
                         }`}>
                           <Activity size={13} />
-                          <span>Accumulated Qty: <strong className="font-bold">{group.total_qty_sum}</strong></span>
+                          <span>Accumulated Qty: <strong className="font-bold">{group.total_qty_sum.toFixed(2)}</strong></span>
                         </div>
 
                         <div className="p-1 rounded text-slate-400 hover:text-slate-700">
@@ -626,7 +631,7 @@ const DemandedItemsSummary: React.FC = () => {
                                     <td className="px-6 py-3.5 text-right pr-10">
                                       <span className={`border font-extrabold px-3 py-1 rounded-lg text-sm ${
                                         isDark ? 'bg-indigo-950/20 text-indigo-400 border-indigo-900/40' : 'bg-indigo-50 text-indigo-700 border-indigo-100'
-                                      }`}>{summary.total_quantity}</span>
+                                      }`}>{summary.total_quantity.toFixed(2)}</span>
                                     </td>
                                   </tr>
 
@@ -666,7 +671,7 @@ const DemandedItemsSummary: React.FC = () => {
                                                       {row.status}
                                                     </span>
                                                   </td>
-                                                  <td className={`px-4 py-2.5 text-right font-extrabold pr-6 ${isDark ? 'text-white' : 'text-slate-900'}`}>{row.quantity}</td>
+                                                  <td className={`px-4 py-2.5 text-right font-extrabold pr-6 ${isDark ? 'text-white' : 'text-slate-900'}`}>{row.quantity.toFixed(2)}</td>
                                                 </tr>
                                               ))}
                                             </tbody>

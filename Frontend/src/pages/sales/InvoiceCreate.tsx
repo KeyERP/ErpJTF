@@ -62,7 +62,7 @@ const InvoiceCreate: React.FC = () => {
         payment_terms: '',
         bill_type_id: '',
         status: 1,
-        invoice_type: '' as 'Tax Invoice' | 'Non-Tax Invoice' | '',
+        invoice_type: '' as 'Tax Invoice' | 'Non-Tax Invoice' | 'Agent Invoice' | '',
         include_vat: true,
         discount_amount: 0,
         discount_percentage: 0,
@@ -689,6 +689,12 @@ const InvoiceCreate: React.FC = () => {
                         >
                             Non-Tax
                         </button>
+                        <button
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Agent Invoice' })}
+                            className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Agent Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
+                        >
+                            Agent
+                        </button>
                     </div>
                 </div>
                 <div>
@@ -1030,6 +1036,25 @@ const InvoiceCreate: React.FC = () => {
                                 <div className="text-center">
                                     <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Non-Tax Invoice</span>
                                     <span className={`text-sm group-hover:text-blue-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Standard invoice without extra taxes</span>
+                                </div>
+                            </button>
+
+                            <button
+                                onClick={() => {
+                                    setFormData({ ...formData, invoice_type: 'Agent Invoice' });
+                                    setShowTypeModal(false);
+                                }}
+                                className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
+                                        ? 'bg-purple-900/20 border-purple-600/30 hover:border-purple-600 hover:bg-purple-600'
+                                        : 'bg-purple-600/5 border-purple-600/20 hover:border-purple-600 hover:bg-purple-600'
+                                    }`}
+                            >
+                                <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-purple-600 transition-colors">
+                                    <span className="text-2xl font-bold">👤</span>
+                                </div>
+                                <div className="text-center">
+                                    <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Agent Invoice</span>
+                                    <span className={`text-sm group-hover:text-purple-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Invoices created by/for agents</span>
                                 </div>
                             </button>
                         </div>

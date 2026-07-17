@@ -13,9 +13,12 @@ import {
   Filter,
   X,
   User,
-  FileText
+  FileText,
+  AlertTriangle,
+  Building
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { authenticatedFetch } from '../../utils/api';
 
 const DemandRequestList: React.FC = () => {
   const { theme, currentTheme } = useTheme();
@@ -39,9 +42,73 @@ const DemandRequestList: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
 
+  // Approval Form modal state
+  const [isApproveFormOpen, setIsApproveFormOpen] = useState(false);
+  const [approveReqId, setApproveReqId] = useState<number | null>(null);
+  const [approveReqItems, setApproveReqItems] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [allocatedWarehouses, setAllocatedWarehouses] = useState<Record<number, number | string>>({});
+  const [allWarehouseStocks, setAllWarehouseStocks] = useState<Record<number, Record<number, number>>>({});
+  const [agentName, setAgentName] = useState('');
+  const [agentNic, setAgentNic] = useState('');
+  const [agentVehicle, setAgentVehicle] = useState('');
+  const [checkingStock, setCheckingStock] = useState(false);
+  const [approving, setApproving] = useState(false);
+
   useEffect(() => {
     fetchRequests();
+    fetchWarehousesList();
   }, []);
+
+  const fetchWarehousesList = async () => {
+    try {
+      const res = await authenticatedFetch('/api/master/warehouses');
+      if (res.ok) {
+        const data = await res.json();
+        const rowsArr = Array.isArray(data) ? data : (data.data || []);
+        setWarehouses(rowsArr.filter((w: any) => w.warehouse_status === 1 || w.is_active));
+      }
+    } catch (err) {
+      console.error('Failed to fetch warehouses:', err);
+    }
+  };
+
+  const handleItemWarehouseChange = async (item: any, warehouseId: string | number) => {
+    setAllocatedWarehouses(prev => ({
+      ...prev,
+      [item.id]: warehouseId
+    }));
+
+    if (!warehouseId) return;
+
+    const whId = Number(warehouseId);
+    if (allWarehouseStocks[whId]) {
+      return; // Already cached
+    }
+
+    setCheckingStock(true);
+    try {
+      const res = await authenticatedFetch(`/api/inventory/balances?warehouse_id=${whId}`);
+      if (res.ok) {
+        const data = await res.json();
+        const stocks: Record<number, number> = {};
+        if (data.success && Array.isArray(data.data)) {
+          data.data.forEach((row: any) => {
+            stocks[row.item_id] = parseFloat(row.qty_on_hand || 0);
+          });
+        }
+        setAllWarehouseStocks(prev => ({
+          ...prev,
+          [whId]: stocks
+        }));
+      }
+    } catch (err) {
+      console.error('Failed to load stock balances', err);
+      toast.error('Failed to load stock balances for selected warehouse');
+    } finally {
+      setCheckingStock(false);
+    }
+  };
 
   const fetchRequests = async () => {
     try {
@@ -57,21 +124,69 @@ const DemandRequestList: React.FC = () => {
     }
   };
 
-  const handleApprove = async (id: number) => {
-    if (!window.confirm(`Approve and process this request?`)) return;
+  const openApproveModal = async (id: number) => {
+    setApproveReqId(id);
+    setAllocatedWarehouses({});
+    setAllWarehouseStocks({});
+    setAgentName('');
+    setAgentNic('');
+    setAgentVehicle('');
+    
     try {
-      const response = await demandDistributionService.approveRequest(id);
+      const response = await demandDistributionService.getRequestDetails(id);
       if (response.success) {
-        toast.success(`Request approved for processing`);
+        setApproveReqItems(response.data.items || []);
+        setIsApproveFormOpen(true);
+      } else {
+        toast.error(response.message || 'Failed to fetch request items');
+      }
+    } catch (error) {
+      toast.error('Error fetching request items');
+    }
+  };
+
+  const submitApproval = async () => {
+    if (!approveReqId) return;
+    
+    const hasPendingSelections = approveReqItems.some(item => !allocatedWarehouses[item.id]);
+    if (hasPendingSelections) {
+      toast.error('Please select a dispatch warehouse for all items');
+      return;
+    }
+
+    if (!agentName.trim() || !agentNic.trim() || !agentVehicle.trim()) {
+      toast.error('Please enter all agent details');
+      return;
+    }
+
+    setApproving(true);
+    try {
+      const approvalItems = approveReqItems.map(item => ({
+        id: item.id,
+        warehouse_id: Number(allocatedWarehouses[item.id])
+      }));
+
+      const response = await demandDistributionService.approveRequest(approveReqId, {
+        items: approvalItems,
+        agent_name: agentName,
+        agent_nic: agentNic,
+        agent_vehicle: agentVehicle
+      });
+
+      if (response.success) {
+        toast.success('Request approved for processing & agent assigned');
+        setIsApproveFormOpen(false);
         fetchRequests();
-        if (isModalOpen && selectedRequest?.id === id) {
-          handleViewDetails(id);
+        if (isModalOpen && selectedRequest?.id === approveReqId) {
+          handleViewDetails(approveReqId);
         }
       } else {
         toast.error(response.message || 'Approval failed');
       }
     } catch (error) {
       toast.error('Error approving request');
+    } finally {
+      setApproving(false);
     }
   };
 
@@ -405,7 +520,7 @@ const DemandRequestList: React.FC = () => {
                         </button>
                         {req.status === 'Pending' && (
                           <button 
-                            onClick={() => handleApprove(req.id)}
+                            onClick={() => openApproveModal(req.id)}
                             className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded border transition-all ${
                               isDark 
                                 ? 'bg-emerald-950/20 text-emerald-400 hover:bg-emerald-900/30 border-emerald-900/50' 
@@ -518,6 +633,32 @@ const DemandRequestList: React.FC = () => {
                     <p className="text-sm leading-relaxed">{selectedRequest.justification || 'No justification provided.'}</p>
                   </div>
 
+                  {selectedRequest.warehouse_name && (
+                    <div className={`p-4 rounded-xl border ${
+                      isDark ? 'bg-slate-950/30 border-slate-800' : 'bg-slate-50 border-slate-200'
+                    }`}>
+                      <span className="block text-[10px] font-bold uppercase text-indigo-500 tracking-wider mb-2">Distribution Agent & Warehouse Details</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                        <div>
+                          <span className={`block font-semibold uppercase text-[9px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Selected Warehouse</span>
+                          <span className="font-bold">{selectedRequest.warehouse_name}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-semibold uppercase text-[9px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Agent Name</span>
+                          <span className="font-bold">{selectedRequest.agent_name || 'N/A'}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-semibold uppercase text-[9px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Agent NIC</span>
+                          <span className="font-bold font-mono">{selectedRequest.agent_nic || 'N/A'}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-semibold uppercase text-[9px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Vehicle Number</span>
+                          <span className="font-bold font-mono">{selectedRequest.agent_vehicle || 'N/A'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Items List */}
                   <div>
                     <h4 className="text-sm font-bold mb-3 flex items-center gap-1.5 uppercase tracking-wider">
@@ -532,6 +673,7 @@ const DemandRequestList: React.FC = () => {
                           }`}>
                             <th className="px-4 py-3">Stock No</th>
                             <th className="px-4 py-3">Description</th>
+                            <th className="px-4 py-3">Assigned Warehouse</th>
                             <th className="px-4 py-3">UOM</th>
                             <th className="px-4 py-3 text-right">Requested Qty</th>
                           </tr>
@@ -541,6 +683,7 @@ const DemandRequestList: React.FC = () => {
                             <tr key={idx} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/40'}>
                               <td className="px-4 py-3 font-mono font-bold">{item.stock_number}</td>
                               <td className="px-4 py-3 font-medium">{item.item_name}</td>
+                              <td className="px-4 py-3 font-bold text-indigo-500">{item.warehouse_name || 'Not Assigned'}</td>
                               <td className="px-4 py-3">
                                 <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${
                                   isDark ? 'bg-slate-950 border-slate-800 text-slate-400' : 'bg-slate-100 border-slate-200/50 text-slate-500'
@@ -574,7 +717,7 @@ const DemandRequestList: React.FC = () => {
                 </button>
                 {selectedRequest.status === 'Pending' && (
                   <button 
-                    onClick={() => handleApprove(selectedRequest.id)}
+                    onClick={() => openApproveModal(selectedRequest.id)}
                     className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-md shadow-emerald-500/10"
                   >
                     <CheckCircle size={16} />
@@ -595,6 +738,227 @@ const DemandRequestList: React.FC = () => {
                 )}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Approve & Assign Agent Modal */}
+      {isApproveFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-250">
+          <div className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${
+            isDark ? 'bg-slate-900 border-slate-805 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
+            
+            {/* Header */}
+            <div className={`p-5 px-6 border-b flex items-center justify-between ${
+              isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-100 bg-slate-50/50'
+            }`}>
+              <div className="flex items-center gap-3">
+                <CheckCircle className="text-emerald-500" size={22} />
+                <h3 className="text-lg font-bold">Approve & Assign Agent</h3>
+              </div>
+              <button 
+                onClick={() => setIsApproveFormOpen(false)}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  isDark ? 'hover:bg-slate-800 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+              
+              {/* Items Allocation Table */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Package size={14} /> Warehouse Allocation per Item
+                </h4>
+                <div className={`overflow-x-auto rounded-xl border ${isDark ? 'border-slate-805 bg-slate-950/20' : 'border-slate-200 bg-slate-50/50'}`}>
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className={`border-b text-[10px] font-bold uppercase tracking-wider ${
+                        isDark ? 'bg-slate-950 text-slate-400 border-slate-850' : 'bg-slate-100 text-slate-500 border-slate-200'
+                      }`}>
+                        <th className="px-3 py-2.5">Description</th>
+                        <th className="px-3 py-2.5">Dispatch Warehouse</th>
+                        <th className="px-3 py-2.5 text-right">Requested</th>
+                        <th className="px-3 py-2.5 text-right">Available</th>
+                        <th className="px-3 py-2.5 text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800">
+                      {approveReqItems.map((item, idx) => {
+                        const whId = allocatedWarehouses[item.id];
+                        const available = whId ? (allWarehouseStocks[Number(whId)]?.[item.item_id] ?? 0) : null;
+                        const requested = parseFloat(item.quantity || 0);
+                        const isFull = available !== null && available >= requested;
+                        const isPartial = available !== null && available > 0 && available < requested;
+                        
+                        let statusLabel = 'Choose Warehouse';
+                        let statusClass = isDark 
+                          ? 'bg-slate-955 text-slate-500 border-slate-800' 
+                          : 'bg-slate-100 text-slate-450 border-slate-200';
+                        
+                        if (whId) {
+                          if (isFull) {
+                            statusLabel = 'Available';
+                            statusClass = isDark 
+                              ? 'bg-emerald-955/40 text-emerald-400 border-emerald-900/50' 
+                              : 'bg-emerald-100 text-emerald-700 border-emerald-200';
+                          } else if (isPartial) {
+                            statusLabel = 'Partial Stock';
+                            statusClass = isDark 
+                              ? 'bg-amber-955/40 text-amber-400 border-amber-900/50' 
+                              : 'bg-amber-100 text-amber-700 border-amber-200';
+                          } else {
+                            statusLabel = 'Out of Stock';
+                            statusClass = isDark 
+                              ? 'bg-rose-955/40 text-rose-400 border-rose-900/50' 
+                              : 'bg-rose-100 text-rose-700 border-rose-200';
+                          }
+                        }
+
+                        return (
+                          <tr key={idx} className={isDark ? 'hover:bg-slate-850/40 text-slate-350' : 'hover:bg-white text-slate-700'}>
+                            <td className="px-3 py-2 font-medium max-w-[180px] truncate" title={item.item_name}>{item.item_name}</td>
+                            <td className="px-3 py-2">
+                              <select
+                                value={whId || ''}
+                                onChange={(e) => handleItemWarehouseChange(item, e.target.value)}
+                                className={`p-1 rounded-lg border text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all w-full max-w-[150px] truncate ${
+                                  isDark 
+                                    ? 'bg-slate-955 border-slate-800 text-white' 
+                                    : 'bg-white border-slate-200 text-slate-900'
+                                }`}
+                              >
+                                <option value="">-- Select Warehouse --</option>
+                                {warehouses.map((wh) => (
+                                  <option key={wh.id} value={wh.id}>
+                                    {wh.warehouse_name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-3 py-2 text-right font-bold">{requested}</td>
+                            <td className={`px-3 py-2 text-right font-bold ${
+                              whId ? (isFull ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-500'
+                            }`}>
+                              {whId ? (checkingStock && allWarehouseStocks[Number(whId)] === undefined ? '...' : available) : '-'}
+                            </td>
+                            <td className="px-3 py-2 text-center">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${statusClass}`}>
+                                {statusLabel}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                
+                {/* Insufficient Stock Warning Alert */}
+                {!checkingStock && approveReqItems.some(item => {
+                  const whId = allocatedWarehouses[item.id];
+                  if (!whId) return false;
+                  const available = allWarehouseStocks[Number(whId)]?.[item.item_id] ?? 0;
+                  return available < parseFloat(item.quantity);
+                }) && (
+                  <div className={`p-3 rounded-xl border flex items-start gap-2.5 text-xs ${
+                    isDark ? 'bg-amber-955/20 border-amber-900/30 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-800'
+                  }`}>
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Insufficient Stock Warning</p>
+                      <p className="mt-0.5 opacity-90">One or more items do not have enough stock in their assigned warehouses. You can still approve, but availability should be managed.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Agent Details */}
+              <div className="space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Assign Distribution Agent
+                </h4>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-400">Agent Name</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. John Doe"
+                      value={agentName}
+                      onChange={(e) => setAgentName(e.target.value)}
+                      className={`w-full p-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                        isDark ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-700' : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-400">NIC Number</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 19920812345V"
+                      value={agentNic}
+                      onChange={(e) => setAgentNic(e.target.value)}
+                      className={`w-full p-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                        isDark ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-700' : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-400">Vehicle Number</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. WP WP-5432"
+                      value={agentVehicle}
+                      onChange={(e) => setAgentVehicle(e.target.value)}
+                      className={`w-full p-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 ${
+                        isDark ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-700' : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Footer */}
+            <div className={`p-4 px-6 border-t flex justify-end gap-3 ${
+              isDark ? 'border-slate-800 bg-slate-950/20' : 'border-slate-100 bg-slate-50/50'
+            }`}>
+              <button 
+                onClick={() => setIsApproveFormOpen(false)}
+                className={`px-4 py-2 border rounded-xl text-sm font-semibold transition-colors active:scale-95 ${
+                  isDark ? 'border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white' : 'border-slate-200 hover:bg-slate-50 text-slate-600'
+                }`}
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={submitApproval}
+                disabled={checkingStock || approving || approveReqItems.some(item => !allocatedWarehouses[item.id]) || !agentName.trim() || !agentNic.trim() || !agentVehicle.trim()}
+                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:hover:bg-emerald-600 disabled:cursor-not-allowed text-white rounded-xl text-sm font-semibold active:scale-95 transition-all shadow-md shadow-emerald-500/10"
+              >
+                {approving ? (
+                  <>
+                    <div className="h-4 w-4 border-2 border-slate-200 border-t-white rounded-full animate-spin"></div>
+                    <span>Approving...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle size={16} />
+                    <span>Confirm Approval & Assign</span>
+                  </>
+                )}
+              </button>
+            </div>
+            
           </div>
         </div>
       )}

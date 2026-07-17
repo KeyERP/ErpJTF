@@ -192,7 +192,7 @@ exports.getGRNById = async (req, res) => {
     try {
         const { id } = req.params;
         const [grnRows] = await db.query(`
-            SELECT g.*, s.supplier_name, COALESCE(s.tin_number, s.supplier_vat_number) as supplier_tin, 
+            SELECT g.*, s.supplier_name, COALESCE(s.business_registration_number, s.supplier_vat_number) as supplier_tin, 
                    CONCAT(s.supplier_address_line1, ', ', IFNULL(s.supplier_address_line2, '')) as supplier_address, 
                    s.supplier_email, s.supplier_mobile_number as supplier_tel
             FROM grn_header g

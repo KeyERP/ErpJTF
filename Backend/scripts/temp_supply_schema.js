@@ -1,5 +1,5 @@
 const fs = require('fs');
-const db = require('./src/config/db');
+const db = require('../src/config/db');
 
 async function checkSchema() {
   try {

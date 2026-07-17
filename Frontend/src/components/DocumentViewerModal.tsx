@@ -1025,8 +1025,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("VAT NO: 174022291 - 7000", isoVatX, 21, { align: "right" });
 
         // DATE and DOCUMENT NO Row values resolved early for QR
-        const docNum = data.grn_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.adjustment_number || data.transfer_number || 'N/A';
-        const docDate = data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || 'N/A';
+        const docNum = data.grn_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.rn_number || data.credit_note_no || data.dn_number || data.adjustment_number || data.transfer_number || data.sales_order_number || 'N/A';
+        const docDate = data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.rn_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || data.so_date || data.created_at || 'N/A';
         const purchaserName = data.customer_name || 'N/A';
         const displayGrandTotal = Number(data.grand_total || 0) > 0 ? Number(data.grand_total) : (data.items || []).reduce((s: number, i: any) => s + Number(i.total || i.total_price || 0), 0);
 
@@ -1072,10 +1072,12 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             'Delivery Order': 'DO NO',
             'Balance Order': 'BO NO',
             'Material Return': 'RETURN NO',
+            'Return Note': 'RETURN NOTE NO',
             'Credit Note': 'CREDIT NOTE NO',
             'Dispatch Note': 'DN NO',
             'Stock Adjustment': 'ADJUSTMENT NO',
-            'Stock Transfer': 'TRANSFER NO'
+            'Stock Transfer': 'TRANSFER NO',
+            'Sales Order': 'SO NO'
         }[docType] || 'DOCUMENT NO';
 
         doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
@@ -1085,7 +1087,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
-        doc.text(`DATE : ${data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || 'N/A'}`, startX + 2, currentY + 6);
+        doc.text(`DATE : ${docDate}`, startX + 2, currentY + 6);
         doc.text(`${docNumLabel} : ${docNum}`, pageWidth / 2 + 2, currentY + 6);
 
         currentY += 10;

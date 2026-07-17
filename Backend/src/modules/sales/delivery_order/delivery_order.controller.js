@@ -35,9 +35,29 @@ const DeliveryOrderController = {
             delete dbPayload.balance_order_id;
             // demand_request_id IS in the schema, keep it!
 
+            // Generate DO number depending on type:
+            // Type 1: Usual Delivery Order (prefix "DO-")
+            // Type 2: Agent Delivery Order (prefix "AGDO-")
+            const prefix = doData.demand_request_id ? "AGDO-" : "DO-";
+            const [lastDO] = await connection.query(
+                "SELECT do_number FROM delivery_orders WHERE do_number LIKE ? ORDER BY id DESC LIMIT 1 FOR UPDATE",
+                [`${prefix}%`]
+            );
+
+            let nextSeq = 1;
+            if (lastDO && lastDO.length > 0) {
+                const currentVal = String(lastDO[0].do_number);
+                const match = currentVal.match(/\d+$/);
+                if (match) {
+                    nextSeq = parseInt(match[0], 10) + 1;
+                }
+            }
+            const doNumber = `${prefix}${String(nextSeq).padStart(6, "0")}`;
+            dbPayload.do_number = doNumber;
+
             // 1. Create DO Header
             // We use the model for generation but handle linkage here
-            const result = await DeliveryOrderModel.create(dbPayload);
+            const result = await DeliveryOrderModel.create(dbPayload, { connection });
             const doId = result.insertId || result.id;
             if (!doId) throw new Error("Failed to create delivery order header");
 
@@ -68,7 +88,7 @@ const DeliveryOrderController = {
                         ...dbItem,
                         ordered_quantity: item.pending_qty || item.quantity || 0,
                         delivery_order_id: doId
-                    });
+                    }, { connection });
 
                     // b) If linked to an invoice, update delivered quantity
                     if (item.invoice_item_id) {

@@ -47,9 +47,10 @@ exports.createRequest = async (req, res) => {
 exports.getAllRequests = async (req, res) => {
     try {
         const query = `
-            SELECT r.*, u.name as user_name 
+            SELECT r.*, u.name as user_name, w.warehouse_name 
             FROM dd_requests r
             JOIN users u ON r.user_id = u.id
+            LEFT JOIN warehouses w ON r.warehouse_id = w.id
             WHERE r.deleted_at IS NULL
             ORDER BY r.created_at DESC
         `;
@@ -65,9 +66,10 @@ exports.getAllRequests = async (req, res) => {
 exports.getApprovedRequests = async (req, res) => {
     try {
         const [requests] = await db.query(`
-            SELECT r.*, u.name as user_name
+            SELECT r.*, u.name as user_name, w.warehouse_name
             FROM dd_requests r
             JOIN users u ON r.user_id = u.id
+            LEFT JOIN warehouses w ON r.warehouse_id = w.id
             WHERE r.deleted_at IS NULL
               AND r.status IN ('Approved')
             ORDER BY r.created_at DESC
@@ -76,9 +78,10 @@ exports.getApprovedRequests = async (req, res) => {
         // Attach items for each request
         for (const req of requests) {
             const [items] = await db.query(`
-                SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom
+                SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom, w.warehouse_name
                 FROM dd_request_items ri
                 JOIN stock_items si ON ri.item_id = si.id
+                LEFT JOIN warehouses w ON ri.warehouse_id = w.id
                 WHERE ri.request_id = ?
             `, [req.id]);
             req.items = items;
@@ -95,16 +98,24 @@ exports.getApprovedRequests = async (req, res) => {
 exports.getRequestDetails = async (req, res) => {
     try {
         const { id } = req.params;
-        const [requests] = await db.query("SELECT r.*, u.name as user_name FROM dd_requests r JOIN users u ON r.user_id = u.id WHERE r.id = ?", [id]);
+        const [requests] = await db.query(
+            `SELECT r.*, u.name as user_name, w.warehouse_name 
+             FROM dd_requests r 
+             JOIN users u ON r.user_id = u.id 
+             LEFT JOIN warehouses w ON r.warehouse_id = w.id 
+             WHERE r.id = ?`,
+            [id]
+        );
         
         if (requests.length === 0) {
             return res.status(404).json({ success: false, message: "Request not found" });
         }
 
         const [items] = await db.query(`
-            SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom
+            SELECT ri.*, si.description as item_name, si.stock_number, si.unit as uom, w.warehouse_name
             FROM dd_request_items ri
             JOIN stock_items si ON ri.item_id = si.id
+            LEFT JOIN warehouses w ON ri.warehouse_id = w.id
             WHERE ri.request_id = ?
         `, [id]);
 
@@ -126,15 +137,48 @@ exports.approveRequest = async (req, res) => {
             return res.status(403).json({ success: false, message: "Only admins can approve requests" });
         }
 
-        // Update Demand Request Status
+        const { items, agent_name, agent_nic, agent_vehicle } = req.body;
+        const firstWarehouseId = items && items.length > 0 ? items[0].warehouse_id : null;
+
+        // Update Demand Request Status and save Agent Details & fallback Warehouse ID
         const [result] = await db.query(
-            "UPDATE dd_requests SET status = 'Approved', approved_at = NOW(), approved_by = ?, updated_by = ? WHERE id = ?",
-            [userId, userId, id]
+            `UPDATE dd_requests 
+             SET status = 'Approved', 
+                 warehouse_id = ?,
+                 agent_name = ?, 
+                 agent_nic = ?, 
+                 agent_vehicle = ?, 
+                 approved_at = NOW(), 
+                 approved_by = ?, 
+                 updated_by = ? 
+             WHERE id = ?`,
+            [
+                firstWarehouseId || null,
+                agent_name || null,
+                agent_nic || null,
+                agent_vehicle || null,
+                userId,
+                userId,
+                id
+            ]
         );
 
         if (result.affectedRows === 0) {
             return res.status(404).json({ success: false, message: "Request not found" });
         }
+
+        // Update warehouse_id on each item details
+        if (items && Array.isArray(items)) {
+            for (const item of items) {
+                if (item.id && item.warehouse_id) {
+                    await db.query(
+                        "UPDATE dd_request_items SET warehouse_id = ? WHERE id = ? AND request_id = ?",
+                        [item.warehouse_id, item.id, id]
+                    );
+                }
+            }
+        }
+
 
         res.json({ success: true, message: "Request approved successfully" });
     } catch (error) {
@@ -155,7 +199,10 @@ exports.createDistribution = async (req, res) => {
         // Check if request is approved
         const [[request]] = await db.query("SELECT status FROM dd_requests WHERE id = ?", [request_id]);
         if (!request) return res.status(404).json({ success: false, message: "Request not found" });
-        if (request.status !== 'Approved') {
+        if (request.status !== 'Approved' && request.status !== 'Processing') {
+            if (request.status === 'Delivered') {
+                return res.status(400).json({ success: false, message: "Request is already Delivered" });
+            }
             return res.status(400).json({ success: false, message: "Request must be Approved before distribution" });
         }
 
@@ -251,9 +298,15 @@ exports.getTrackingPipeline = async (req, res) => {
                 r.notes,
                 r.created_at,
                 u.name            AS user_name,
-                r.user_id
+                r.user_id,
+                r.warehouse_id,
+                r.agent_name,
+                r.agent_nic,
+                r.agent_vehicle,
+                w.warehouse_name
             FROM dd_requests r
             JOIN users u ON r.user_id = u.id
+            LEFT JOIN warehouses w ON r.warehouse_id = w.id
             WHERE r.deleted_at IS NULL
             ORDER BY r.created_at DESC
         `);
@@ -304,11 +357,14 @@ exports.getTrackingPipeline = async (req, res) => {
             SELECT 
                 ri.request_id,
                 ri.quantity,
+                ri.warehouse_id,
                 si.stock_number,
                 si.description AS item_description,
-                si.unit        AS uom
+                si.unit        AS uom,
+                w.warehouse_name
             FROM dd_request_items ri
             JOIN stock_items si ON ri.item_id = si.id
+            LEFT JOIN warehouses w ON ri.warehouse_id = w.id
             WHERE ri.request_id IN (?)
         `, [requestIds]);
 

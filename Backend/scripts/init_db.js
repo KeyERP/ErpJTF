@@ -4,7 +4,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 async function initDb() {
-    const sqlFile = path.join(__dirname, '../../vis_erp_db.sql');
+    const sqlFile = path.join(__dirname, '../../scripts/db/vis_erp_db.sql');
 
     if (!fs.existsSync(sqlFile)) {
         console.error(`❌ SQL file not found at: ${sqlFile}`);

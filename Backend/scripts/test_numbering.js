@@ -1,5 +1,5 @@
-const db = require('./src/config/db');
-const NumberingService = require('./src/utils/numbering.service');
+const db = require('../src/config/db');
+const NumberingService = require('../src/utils/numbering.service');
 
 async function test() {
     const connection = await db.getConnection();

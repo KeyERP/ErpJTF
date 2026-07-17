@@ -28,11 +28,11 @@ export const demandDistributionService = {
         });
         return await response.json();
     },
-    approveRequest: async (id: number | string) => {
+    approveRequest: async (id: number | string, approvalData?: any) => {
         const response = await authenticatedFetch(`${API_BASE_URL}/requests/${id}/approve`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({}),
+            body: JSON.stringify(approvalData || {}),
         });
         return await response.json();
     },

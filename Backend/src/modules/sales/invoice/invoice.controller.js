@@ -157,47 +157,47 @@ const InvoiceController = {
             // Generate amount_in_words
             invoiceData.amount_in_words = numberToWords(grandTotal);
 
-            // --- 3. INVOICE NUMBER GENERATION ---
-            // Format: QQQQ_Month_Sequence (e.g. JSBZ_JAN_1) -> Wait, Prompt said "26JAN_JSBZ_1"
-            // Prompt: "Invoice Number format: Organization-wise code (QQQQ) - Monthly sequence"
-            // Example formats: "26JAN_JSBZ_1", "26JAN_JSBZ_101".
-            // So format is: YYMMM_QQQQ_SEQ
-
-            const dateObj = new Date(invoiceData.invoice_date);
-            const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
-            const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase(); // JAN
-            const prefixDate = `${yearShort}${monthStr}`; // 26JAN
-            const orgCode = companyConfig.organizationCode || "ORG";
-
-            // Sequence Prefix for querying DB
-            // We need to count invoices with this prefix pattern to determine next sequence.
-            // Pattern like: '26JAN_JSBZ_%'
-            const sequenceSearchPattern = `${prefixDate}_${orgCode}_%`;
-
-            const [lastInvoice] = await db.query(
-                "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1",
-                [sequenceSearchPattern]
-            );
-
-            let nextSeq = 1;
-            if (lastInvoice && lastInvoice.length > 0) {
-                const parts = lastInvoice[0].invoice_number.split('_');
-                const lastSeqStr = parts[parts.length - 1];
-                if (!isNaN(lastSeqStr)) {
-                    nextSeq = parseInt(lastSeqStr) + 1;
-                }
-            }
-
-            const newInvoiceNumber = `${prefixDate}_${orgCode}_${nextSeq}`;
-            invoiceData.invoice_number = newInvoiceNumber;
-
-            console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
-
             // --- 4. DATABASE INSERTION (With Transaction) ---
             const connection = await db.getConnection();
             await connection.beginTransaction();
 
             try {
+                // Determine invoice number prefix based on type
+                let typePrefix = 'NT'; // Default to Non-Tax
+                if (invoiceData.invoice_type === 'Tax Invoice') {
+                    typePrefix = 'TX';
+                } else if (invoiceData.invoice_type === 'Agent Invoice') {
+                    typePrefix = 'AG';
+                }
+
+                const dateObj = new Date(invoiceData.invoice_date);
+                const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
+                const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase(); // JAN
+                const prefixDate = `${yearShort}${monthStr}`; // 26JAN
+                const orgCode = companyConfig.organizationCode || "ORG";
+
+                // Sequence Search Pattern: e.g. 'TX_26JAN_JSBZ_%'
+                const sequenceSearchPattern = `${typePrefix}_${prefixDate}_${orgCode}_%`;
+
+                const [lastInvoice] = await connection.query(
+                    "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1 FOR UPDATE",
+                    [sequenceSearchPattern]
+                );
+
+                let nextSeq = 1;
+                if (lastInvoice && lastInvoice.length > 0) {
+                    const parts = lastInvoice[0].invoice_number.split('_');
+                    const lastSeqStr = parts[parts.length - 1];
+                    if (!isNaN(lastSeqStr)) {
+                        nextSeq = parseInt(lastSeqStr) + 1;
+                    }
+                }
+
+                const newInvoiceNumber = `${typePrefix}_${prefixDate}_${orgCode}_${nextSeq}`;
+                invoiceData.invoice_number = newInvoiceNumber;
+
+                console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
+
                 // Remove temporary fields
                 delete invoiceData.bill_type_id;
                 delete invoiceData.special_discount;

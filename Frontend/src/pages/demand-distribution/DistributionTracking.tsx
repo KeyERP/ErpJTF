@@ -33,7 +33,7 @@ interface PipelineItem {
   notes: string;
   created_at: string;
   stage: string;
-  items: { stock_number: string; item_description: string; uom: string; quantity: number }[];
+  items: { stock_number: string; item_description: string; uom: string; quantity: number; warehouse_name?: string | null; warehouse_id?: number | null }[];
   delivery_orders: {
     id: number;
     do_number: string;
@@ -42,6 +42,11 @@ interface PipelineItem {
     invoices: { id: number; invoice_number: string; invoice_date: string; grand_total: number; delivery_status: string }[];
   }[];
   direct_invoices: { id: number; invoice_number: string; invoice_date: string; grand_total: number }[];
+  warehouse_id?: number | null;
+  agent_name?: string | null;
+  agent_nic?: string | null;
+  agent_vehicle?: string | null;
+  warehouse_name?: string | null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -390,6 +395,30 @@ const DistributionTracking: React.FC = () => {
                     isDark ? 'border-slate-800 bg-slate-950/40' : 'border-slate-100 bg-slate-50/60'
                   }`}>
 
+                    {/* Warehouse & Agent details */}
+                    {req.warehouse_name && (
+                      <div className={`p-4 rounded-xl border ${
+                        isDark ? 'bg-slate-950/30 border-slate-800' : 'bg-slate-50 border-slate-200/60'
+                      } grid grid-cols-2 md:grid-cols-4 gap-4 text-xs`}>
+                        <div>
+                          <span className={`block font-bold uppercase tracking-wider text-[9px] mb-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Dispatch Warehouse</span>
+                          <span className={`font-bold ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>{req.warehouse_name}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-bold uppercase tracking-wider text-[9px] mb-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Agent Name</span>
+                          <span className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{req.agent_name || 'N/A'}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-bold uppercase tracking-wider text-[9px] mb-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Agent NIC</span>
+                          <span className="font-bold font-mono text-slate-500">{req.agent_nic || 'N/A'}</span>
+                        </div>
+                        <div>
+                          <span className={`block font-bold uppercase tracking-wider text-[9px] mb-0.5 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Vehicle Number</span>
+                          <span className="font-bold font-mono text-slate-500">{req.agent_vehicle || 'N/A'}</span>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Items */}
                     {req.items.length > 0 && (
                       <div>
@@ -406,6 +435,7 @@ const DistributionTracking: React.FC = () => {
                               <tr>
                                 <th className="px-4 py-2 text-left">Stock #</th>
                                 <th className="px-4 py-2 text-left">Description</th>
+                                <th className="px-4 py-2 text-left">Assigned Warehouse</th>
                                 <th className="px-4 py-2 text-left">UOM</th>
                                 <th className="px-4 py-2 text-right">Qty</th>
                               </tr>
@@ -415,6 +445,7 @@ const DistributionTracking: React.FC = () => {
                                 <tr key={idx} className={isDark ? 'hover:bg-slate-800/30' : 'hover:bg-slate-50/60'}>
                                   <td className={`px-4 py-2 font-mono text-xs font-semibold ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>{item.stock_number}</td>
                                   <td className={`px-4 py-2 ${isDark ? 'text-slate-300' : 'text-slate-800'}`}>{item.item_description}</td>
+                                  <td className={`px-4 py-2 font-bold text-indigo-500`}>{item.warehouse_name || 'N/A'}</td>
                                   <td className={`px-4 py-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{item.uom}</td>
                                   <td className={`px-4 py-2 text-right font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.quantity}</td>
                                 </tr>

@@ -1,10 +1,10 @@
-const db = require('./src/config/db');
+const db = require('../src/config/db');
 const fs = require('fs');
 const path = require('path');
 
 async function setupSRM() {
   try {
-    const sqlPath = path.join(__dirname, '..', 'scripts', 'srm_setup.sql');
+    const sqlPath = path.join(__dirname, '..', '..', 'scripts', 'srm_setup.sql');
     const sql = fs.readFileSync(sqlPath, 'utf8');
     const statements = sql.split(';').map(s => s.trim()).filter(s => s.length > 0);
     

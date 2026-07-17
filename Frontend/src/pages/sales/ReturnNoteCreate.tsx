@@ -120,6 +120,13 @@ const ReturnNoteCreate: React.FC = () => {
         }
     }, [searchParams, dispatchNotes]);
 
+    // useEffect(()=>{
+    //     const dnId = searchParams.get('dn_id');
+    //     if (dnId && dispatchNotes.length >0){
+    //         loadDNData(dnId);
+    //     }
+    // },[searchParams, dispatchNotes]);
+
     const handleSave = async () => {
         if (!formData.dispatch_note_id) {
             toast.error("Dispatch Note reference is required");
@@ -185,9 +192,9 @@ const ReturnNoteCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
                     <label className="block text-sm font-medium mb-1">Select Dispatch Note</label>
-                    <select 
-                        value={String(formData.dispatch_note_id)} 
-                        onChange={e => loadDNData(e.target.value)} 
+                    <select
+                        value={String(formData.dispatch_note_id)}
+                        onChange={e => loadDNData(e.target.value)}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
                         <option value="">Select Dispatch Note</option>
@@ -200,11 +207,11 @@ const ReturnNoteCreate: React.FC = () => {
                 </div>
                 <div>
                     <label className="block text-sm font-medium mb-1">Sales Person / Employee (M/s)</label>
-                    <input 
-                        type="text" 
-                        value={employees.find(e => e.id == formData.employee_id)?.employee_fullname || "No Employee Selected"} 
-                        readOnly 
-                        className={`w-full p-2 border rounded-lg cursor-not-allowed ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`} 
+                    <input
+                        type="text"
+                        value={employees.find(e => e.id == formData.employee_id)?.employee_fullname || "No Employee Selected"}
+                        readOnly
+                        className={`w-full p-2 border rounded-lg cursor-not-allowed ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`}
                     />
                 </div>
                 <div>
@@ -213,11 +220,11 @@ const ReturnNoteCreate: React.FC = () => {
                 </div>
                 <div>
                     <label className="block text-sm font-medium mb-1">Return Location (Warehouse)</label>
-                    <input 
-                        type="text" 
-                        value={warehouses.find(w => w.id == formData.warehouse_id)?.warehouse_name || "No Warehouse Selected"} 
-                        readOnly 
-                        className={`w-full p-2 border rounded-lg cursor-not-allowed ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`} 
+                    <input
+                        type="text"
+                        value={warehouses.find(w => w.id == formData.warehouse_id)?.warehouse_name || "No Warehouse Selected"}
+                        readOnly
+                        className={`w-full p-2 border rounded-lg cursor-not-allowed ${isDark ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-100 border-gray-300 text-gray-600'}`}
                     />
                 </div>
                 <div className="md:col-span-2">
@@ -250,17 +257,17 @@ const ReturnNoteCreate: React.FC = () => {
                                     <td className="py-2 text-center font-bold text-gray-500">{it.dispatched_qty}</td>
                                     <td className="py-2 text-center font-bold text-red-500">{it.max_returnable}</td>
                                     <td className="py-2">
-                                        <input 
-                                            type="number" 
-                                            min="0" 
+                                        <input
+                                            type="number"
+                                            min="0"
                                             max={it.max_returnable}
-                                            value={it.quantity} 
+                                            value={it.quantity}
                                             onChange={e => {
                                                 const newItems = [...items];
                                                 newItems[idx].quantity = Number(e.target.value);
                                                 setItems(newItems);
-                                            }} 
-                                            className={`w-24 p-1 mx-auto text-center border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                            }}
+                                            className={`w-24 p-1 mx-auto text-center border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                         />
                                     </td>
                                     <td className="py-2">{it.uom}</td>
