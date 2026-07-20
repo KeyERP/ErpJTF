@@ -18,7 +18,7 @@ if (DB_ENABLED) {
     database: process.env.DB_NAME || "vis_erp_db",
     port: Number(process.env.DB_PORT || 3306),
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: 100,
   });
 }
 

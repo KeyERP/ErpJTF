@@ -214,7 +214,10 @@ exports.register = async (req, res) => {
             const supplierData = {
                 supplier_name: rest.name || rest.supplier_name,
                 supplier_email: rest.email,
+                business_organization_type: rest.business_organization_type || rest.bizOrgType || null,
                 business_registration_number: rest.business_registration_number || rest.bizRegNo,
+                supplier_product_type: rest.supplier_product_type || rest.productType || null,
+                supply_role: rest.supply_role || rest.supplyRole || null,
                 supplier_address_line1: rest.supplier_address_line1 || rest.address,
                 supplier_contact_person_name: rest.supplier_contact_person || rest.contactPerson,
                 supplier_mobile_number: rest.supplier_mobile_number || rest.mobile,

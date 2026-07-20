@@ -20,6 +20,9 @@ export default function Signup() {
         // Supplier specific
         bizRegNo: '',
         contactPerson: '',
+        business_organization_type: 'Sole Proprietorships',
+        supplier_product_type: 'Metals & Metallurgy',
+        supply_role: 'Agents',
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -240,6 +243,25 @@ export default function Signup() {
                         ) : (
                             <>
                                 <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Business Organization Type</label>
+                                    <div className="relative">
+                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                            <Building2 size={18} />
+                                        </span>
+                                        <select
+                                            name="business_organization_type"
+                                            value={formData.business_organization_type}
+                                            onChange={handleChange}
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                        >
+                                            <option value="Sole Proprietorships">Sole Proprietorships</option>
+                                            <option value="Partnerships">Partnerships</option>
+                                            <option value="Private Limited Companies (Pvt Ltd)">Private Limited Companies (Pvt Ltd)</option>
+                                            <option value="Public Limited Companies (PLC)">Public Limited Companies (PLC)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">BR Number</label>
                                     <div className="relative">
                                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -257,6 +279,46 @@ export default function Signup() {
                                     </div>
                                 </div>
                                 <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Supplied Material Category</label>
+                                    <div className="relative">
+                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                            <BadgeCheck size={18} />
+                                        </span>
+                                        <select
+                                            name="supplier_product_type"
+                                            value={formData.supplier_product_type}
+                                            onChange={handleChange}
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                        >
+                                            <option value="Metals & Metallurgy">Metals & Metallurgy</option>
+                                            <option value="Polymers & Plastics">Polymers & Plastics</option>
+                                            <option value="Ceramics & Construction Aggregates">Ceramics & Construction Aggregates</option>
+                                            <option value="Composite Materials">Composite Materials</option>
+                                            <option value="Natural Resources & Organic Materials">Natural Resources & Organic Materials</option>
+                                            <option value="Electrical, Electronic & Mechanical Assemblies">Electrical, Electronic & Mechanical Assemblies</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Product Supply Role</label>
+                                    <div className="relative">
+                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                            <User size={18} />
+                                        </span>
+                                        <select
+                                            name="supply_role"
+                                            value={formData.supply_role}
+                                            onChange={handleChange}
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                        >
+                                            <option value="Agents">Agents</option>
+                                            <option value="Distributors">Distributors</option>
+                                            <option value="Importers">Importers</option>
+                                            <option value="Sole Agent">Sole Agent</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contact Person</label>
                                     <div className="relative">
                                         <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">

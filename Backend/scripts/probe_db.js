@@ -11,8 +11,10 @@ async function probe() {
     });
 
     try {
+const path = require('path');
         const [rows] = await connection.query('DESCRIBE suppliers');
-        fs.writeFileSync('probe_output.json', JSON.stringify(rows, null, 2));
+        const outputPath = path.join(__dirname, '../scratch/probe_output.json');
+        fs.writeFileSync(outputPath, JSON.stringify(rows, null, 2));
         console.log('Done');
     } catch (err) {
         console.error(err);
