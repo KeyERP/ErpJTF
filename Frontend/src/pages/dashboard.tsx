@@ -72,7 +72,7 @@ const customerStatsData = [
   { name: 'Inactive', value: 100 },
 ];
 
-const dailyActivities = [
+const dailyActivities: { time?: string; timestamp?: string; action: string }[] = [
   { time: '09:00 AM', action: 'System Backup Completed' },
   { time: '10:30 AM', action: 'New User Registered: John Doe' },
   { time: '12:15 PM', action: 'Large Order #4829 Received' },

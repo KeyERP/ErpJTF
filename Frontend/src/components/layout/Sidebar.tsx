@@ -191,19 +191,33 @@ const Sidebar: React.FC = () => {
                         className="ml-6 mt-1 space-y-1 overflow-hidden"
                       >
                         {[
+                          // { to: "/master/stock-item", label: "Stock Item", icon: FiBox },
+                          // { to: "/master/customer", label: "Customer", icon: FiUsers },
+                          // { to: "/master/supplier", label: "Supplier", icon: FiTruck },
+                          // { to: "/master/fleet-registration", label: "Fleet Registration", icon: FiFleet },
+                          // { to: "/master/departments", label: "Department", icon: FiBriefcase },
+                          // { to: "/master/section", label: "Section", icon: FiTarget },
+                          // { to: "/master/employee", label: "Employee", icon: FiUser },
+                          // { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield },
+                          // { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage },
+                          // { to: "/master/equipment-registration", label: "Equipment", icon: FiSettings },
+                          // { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin },
+                          // { to: "/master/location", label: "Locations", icon: FiMapPin },
+                          // { to: "/master/users", label: "Users", icon: FiSettings },
                           { to: "/master/stock-item", label: "Stock Item", icon: FiBox },
                           { to: "/master/customer", label: "Customer", icon: FiUsers },
                           { to: "/master/supplier", label: "Supplier", icon: FiTruck },
+                          { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage },
+                          { to: "/master/equipment-registration", label: "Equipment Reg", icon: FiSettings },
                           { to: "/master/fleet-registration", label: "Fleet Registration", icon: FiFleet },
+                          { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin },
+                          { to: "/master/location", label: "Locations", icon: FiMapPin },
                           { to: "/master/departments", label: "Department", icon: FiBriefcase },
                           { to: "/master/section", label: "Section", icon: FiTarget },
                           { to: "/master/employee", label: "Employee", icon: FiUser },
-                          { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield },
-                          { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage },
-                          { to: "/master/equipment-registration", label: "Equipment", icon: FiSettings },
-                          { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin },
-                          { to: "/master/location", label: "Locations", icon: FiMapPin },
                           { to: "/master/users", label: "Users", icon: FiSettings },
+                          { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield },
+
                         ].map((item) => (
                           <li key={item.to}>
                             <NavLink
@@ -664,7 +678,7 @@ const Sidebar: React.FC = () => {
                                  ${isActive
                                   ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
                                   : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  //:isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                //:isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                 }
                                `}
                             >

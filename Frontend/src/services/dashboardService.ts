@@ -37,7 +37,8 @@ export interface DashboardStats {
         sales: number;
     }[];
     daily_activities?: {
-        time: string;
+        time?: string;
+        timestamp?: string;
         action: string;
     }[];
     total_invoice_trend?: { name: string; value: number }[];
