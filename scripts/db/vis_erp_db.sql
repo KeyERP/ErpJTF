@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Jul 28, 2026 at 08:03 AM
+-- Generation Time: Jul 28, 2026 at 12:38 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -10283,6 +10283,9 @@ CREATE TABLE `suppliers` (
   `supplier_bank_name` varchar(255) DEFAULT NULL,
   `supplier_bank_branch` varchar(255) DEFAULT NULL,
   `supplier_bank_account_number` varchar(50) DEFAULT NULL,
+  `supplier_payment_terms` varchar(255) DEFAULT NULL,
+  `supplier_credit_limit` decimal(15,2) DEFAULT 0.00,
+  `supplier_credit_period` int(11) DEFAULT 0,
   `created_by` bigint(20) UNSIGNED DEFAULT NULL,
   `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
   `deleted_by` bigint(20) UNSIGNED DEFAULT NULL,
@@ -10296,16 +10299,16 @@ CREATE TABLE `suppliers` (
 -- Dumping data for table `suppliers`
 --
 
-INSERT INTO `suppliers` (`id`, `supplier_code`, `supplier_name`, `business_organization_type`, `business_registration_number`, `tin_number`, `business_registration_image`, `supplier_registration_type`, `supplier_vat_number`, `supplier_product_type`, `supply_role`, `supplier_address_line1`, `supplier_address_line2`, `supplier_web_address`, `supplier_mobile_number`, `supplier_fixedphone_number`, `supplier_email`, `supplier_svat_number`, `supplier_type`, `supplier_status`, `supplier_contact_person_name`, `supplier_contact_person_designation`, `supplier_contact_person_mobile_number`, `supplier_contact_person_email`, `supplier_bank_name`, `supplier_bank_branch`, `supplier_bank_account_number`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
-(1, '001', 'Abi', NULL, '2112', NULL, 2, 2, '11', '11', NULL, '11', '11', '11', '11', '11', 'abi@gmail.com', '11', 2, 2, 'hi', 'hi', '11', 'abi@gmail.com', 'boc', 'bamba', '2112222', NULL, NULL, NULL, NULL, '2026-01-01 12:09:50', '2026-01-01 12:09:50', 1),
-(2, 'shivaaa', 'ss', NULL, 'ss', NULL, 11, 11, '11', '11', NULL, '1', '11', '1', '11', '11', '11', '11', 11, 11, '11', '11', '11', '11', '11', '11', '11', NULL, NULL, NULL, NULL, '2026-01-07 12:32:08', '2026-01-07 12:32:08', 1),
-(3, '0002', 'shiva', NULL, '44', NULL, NULL, NULL, '2222', NULL, NULL, '21', '32', NULL, '888888', NULL, 'sh@gmail.com', '444', NULL, 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-09 09:57:26', '2026-01-09 09:58:18', 1),
-(4, 'aaa', 'aa', NULL, 'aa', NULL, NULL, NULL, 'aa', NULL, NULL, 'aa', 'aa', NULL, '-111', NULL, '11@gmail.com', 'aa', NULL, -14, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, NULL, NULL, '2026-01-13 15:16:36', '2026-01-13 15:16:36', 1),
-(5, 'SUP-0001', 'Sagar', NULL, 'BN0012', NULL, NULL, NULL, NULL, NULL, NULL, '32, Negombo, Srilanka', NULL, NULL, '0771443890', NULL, 'sagar@gmail.com', NULL, NULL, 1, 'Sagar', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-03-25 12:32:17', '2026-03-25 12:32:17', 1),
-(6, 'SUP-0002', 'Test Supplier', NULL, 'BR12345', NULL, NULL, NULL, NULL, NULL, NULL, 'Test Address', NULL, NULL, '0712345678', NULL, 'test@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-06 09:48:56', '2026-04-06 09:48:56', 1),
-(7, 'SUP-0003', 'Test Supplier', NULL, 'BR123', NULL, NULL, NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'test_unique_123@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-28 10:48:10', '2026-04-28 10:48:10', 1),
-(8, 'SUP-0004', 'Test Supplier', NULL, 'BR12345', NULL, NULL, NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'supplier@test.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-04-28 11:00:09', '2026-04-28 11:00:09', 1),
-(11, '005', 'Sid', 'Sole Proprietorships', '19982001', '19992001', NULL, NULL, NULL, 'Ceramics & Construction Aggregates', 'Agents', '7, Deanston place', NULL, NULL, '0758053974', NULL, 'sid@gmail.com', NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, NULL, NULL, '2026-07-20 12:21:41', '2026-07-20 12:21:41', 1);
+INSERT INTO `suppliers` (`id`, `supplier_code`, `supplier_name`, `business_organization_type`, `business_registration_number`, `tin_number`, `business_registration_image`, `supplier_registration_type`, `supplier_vat_number`, `supplier_product_type`, `supply_role`, `supplier_address_line1`, `supplier_address_line2`, `supplier_web_address`, `supplier_mobile_number`, `supplier_fixedphone_number`, `supplier_email`, `supplier_svat_number`, `supplier_type`, `supplier_status`, `supplier_contact_person_name`, `supplier_contact_person_designation`, `supplier_contact_person_mobile_number`, `supplier_contact_person_email`, `supplier_bank_name`, `supplier_bank_branch`, `supplier_bank_account_number`, `supplier_payment_terms`, `supplier_credit_limit`, `supplier_credit_period`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
+(1, '001', 'Abi', NULL, '2112', NULL, 2, 2, '11', '11', NULL, '11', '11', '11', '11', '11', 'abi@gmail.com', '11', 2, 2, 'hi', 'hi', '11', 'abi@gmail.com', 'boc', 'bamba', '2112222', NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-01-01 12:09:50', '2026-01-01 12:09:50', 1),
+(2, 'shivaaa', 'ss', NULL, 'ss', NULL, 11, 11, '11', '11', NULL, '1', '11', '1', '11', '11', '11', '11', 11, 11, '11', '11', '11', '11', '11', '11', '11', NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-01-07 12:32:08', '2026-01-07 12:32:08', 1),
+(3, '0002', 'shiva', NULL, '44', NULL, NULL, NULL, '2222', NULL, NULL, '21', '32', NULL, '888888', NULL, 'sh@gmail.com', '444', NULL, 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-01-09 09:57:26', '2026-01-09 09:58:18', 1),
+(4, 'aaa', 'aa', NULL, 'aa', NULL, NULL, NULL, 'aa', NULL, NULL, 'aa', 'aa', NULL, '-111', NULL, '11@gmail.com', 'aa', NULL, -14, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, 1, 1, NULL, NULL, '2026-01-13 15:16:36', '2026-01-13 15:16:36', 1),
+(5, 'SUP-0001', 'Sagar', NULL, 'BN0012', NULL, NULL, NULL, NULL, NULL, NULL, '32, Negombo, Srilanka', NULL, NULL, '0771443890', NULL, 'sagar@gmail.com', NULL, NULL, 1, 'Sagar', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-03-25 12:32:17', '2026-03-25 12:32:17', 1),
+(6, 'SUP-0002', 'Test Supplier', NULL, 'BR12345', NULL, NULL, NULL, NULL, NULL, NULL, 'Test Address', NULL, NULL, '0712345678', NULL, 'test@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-04-06 09:48:56', '2026-04-06 09:48:56', 1),
+(7, 'SUP-0003', 'Test Supplier', NULL, 'BR123', NULL, NULL, NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'test_unique_123@supplier.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-04-28 10:48:10', '2026-04-28 10:48:10', 1),
+(8, 'SUP-0004', 'Test Supplier', NULL, 'BR12345', NULL, NULL, NULL, NULL, NULL, NULL, '123 Test St', NULL, NULL, '0712345678', NULL, 'supplier@test.com', NULL, NULL, 1, 'Test Person', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, NULL, NULL, '2026-04-28 11:00:09', '2026-04-28 11:00:09', 1),
+(11, '005', 'Sid', 'Sole Proprietorships', '19982001', '19992001', NULL, NULL, NULL, 'Ceramics & Construction Aggregates', 'Agents', '7, Deanston place', NULL, NULL, '0758053974', NULL, 'sid@gmail.com', NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0, 1, 1, NULL, NULL, '2026-07-20 12:21:41', '2026-07-20 12:21:41', 1);
 
 -- --------------------------------------------------------
 
@@ -10337,7 +10340,8 @@ CREATE TABLE `taxes` (
 
 INSERT INTO `taxes` (`id`, `tax_code`, `tax_name`, `tax_rate`, `tax_description`, `start_date`, `expire_date`, `tax_creation_status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
 (1, '1', '1', 1.00, '1', '2026-01-09', '2026-01-09', 1, 1, 1, NULL, NULL, '2026-01-09 10:51:57', '2026-01-09 10:51:57', 1),
-(2, '20', 'New tax ', 5.00, 'new tax for permanent ', '2026-02-01', '2026-02-03', 1, 343525, 343525, NULL, NULL, '2026-02-03 10:56:53', '2026-02-03 10:56:53', 1);
+(2, '20', 'New tax ', 5.00, 'new tax for permanent ', '2026-02-01', '2026-02-03', 1, 343525, 343525, NULL, NULL, '2026-02-03 10:56:53', '2026-02-03 10:56:53', 1),
+(3, 'TX1', 'July tax', 15.00, '15% tax for July Invoices', '2026-07-28', '2026-07-31', 1, 1, 1, NULL, NULL, '2026-07-28 09:17:35', '2026-07-28 09:17:35', 1);
 
 -- --------------------------------------------------------
 
@@ -11555,7 +11559,7 @@ ALTER TABLE `suppliers`
 -- AUTO_INCREMENT for table `taxes`
 --
 ALTER TABLE `taxes`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `users`

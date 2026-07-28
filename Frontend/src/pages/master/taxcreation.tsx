@@ -10,17 +10,35 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 // Define columns
 const columns = [
   { id: 'id', label: 'Tax ID', type: 'number' as const },
-  { id: 'tax_code', label: 'Tax Code', type: 'string' as const },
-  { id: 'tax_name', label: 'Tax Name', type: 'string' as const, required: true },
-  { id: 'tax_rate', label: 'Tax Rate', type: 'number' as const, required: true },
+  {
+    id: 'tax_code',
+    label: 'Tax Code',
+    type: 'string' as const,
+    required: true,
+    pattern: /^[a-zA-Z0-9]+$/,
+    patternError: 'Tax Code must be alphanumeric with no spaces.',
+  },
+  {
+    id: 'tax_name',
+    label: 'Tax Name',
+    type: 'string' as const,
+    required: true,
+    pattern: /^[a-zA-Z0-9]+$/,
+    patternError: 'Tax Name must be alphanumeric with no spaces.',
+  },
+  {
+    id: 'tax_rate',
+    label: 'Tax Rate (%)',
+    type: 'number' as const,
+    required: true,
+    min: 0.01,
+    max: 100,
+  },
   { id: 'tax_description', label: 'Description', type: 'string' as const },
   { id: 'start_date', label: 'Start Date', type: 'date' as const, required: true },
   { id: 'expire_date', label: 'Expire Date', type: 'date' as const },
-  { id: 'tax_status', label: 'Status', type: 'number' as const, required: true },
+  { id: 'tax_creation_status', label: 'Status', type: 'number' as const, required: true },
 ];
-
-// Sample rows (replace with real data from API/state)
-
 
 const Tax_creation: React.FC = () => {
   const { theme } = useTheme();
@@ -57,13 +75,13 @@ const Tax_creation: React.FC = () => {
 
     try {
       const payloadData = {
-        tax_code: formData.tax_code,
-        tax_name: formData.tax_name,
-        tax_rate: formData.tax_rate,
-        tax_description: formData.tax_description,
+        tax_code: String(formData.tax_code || '').trim(),
+        tax_name: String(formData.tax_name || '').trim(),
+        tax_rate: Number(formData.tax_rate),
+        tax_description: formData.tax_description || '',
         start_date: formData.start_date,
-        expire_date: formData.expire_date,
-        tax_creation_status: formData.tax_creation_status,
+        expire_date: formData.expire_date || null,
+        tax_creation_status: formData.tax_creation_status ?? formData.tax_status ?? 1,
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 
@@ -111,20 +129,81 @@ const Tax_creation: React.FC = () => {
 
   const customValidate = (formData: Record<string, any>) => {
     const errors: Record<string, string> = {};
-    if (formData.tax_name !== undefined && formData.tax_name !== null) {
-      const name = String(formData.tax_name).trim();
-      if (!name) {
-        errors.tax_name = 'Tax Name is required and cannot be blank spaces.';
+
+    // 1. Tax Code validation
+    const taxCodeRaw = formData.tax_code !== undefined && formData.tax_code !== null ? String(formData.tax_code) : '';
+    const taxCode = taxCodeRaw.trim();
+    if (!taxCode) {
+      errors.tax_code = 'Tax Code is required and cannot be blank spaces.';
+    } else if (/\s/.test(taxCodeRaw)) {
+      errors.tax_code = 'Tax Code cannot contain blank spaces.';
+    } else if (!/^[a-zA-Z0-9]+$/.test(taxCode)) {
+      errors.tax_code = 'Tax Code must be alphanumeric (letters and numbers only, no spaces or special characters).';
+    } else {
+      const duplicateCode = rows.find(r =>
+        String(r.tax_code || '').trim().toLowerCase() === taxCode.toLowerCase() &&
+        String(r.id || '') !== String(formData.id || '')
+      );
+      if (duplicateCode) {
+        errors.tax_code = `Tax Code '${taxCode}' already exists. Duplicate tax codes are not allowed.`;
+      }
+    }
+
+    // 2. Tax Name validation
+    const taxNameRaw = formData.tax_name !== undefined && formData.tax_name !== null ? String(formData.tax_name) : '';
+    const taxName = taxNameRaw.trim();
+    if (!taxName) {
+      errors.tax_name = 'Tax Name is required and cannot be blank spaces.';
+    } else if (/\s/.test(taxNameRaw)) {
+      errors.tax_name = 'Tax Name cannot contain blank spaces.';
+    } else if (!/^[a-zA-Z0-9]+$/.test(taxName)) {
+      errors.tax_name = 'Tax Name must be alphanumeric (letters and numbers only, no spaces or special characters).';
+    } else {
+      const duplicateName = rows.find(r =>
+        String(r.tax_name || '').trim().toLowerCase() === taxName.toLowerCase() &&
+        String(r.id || '') !== String(formData.id || '')
+      );
+      if (duplicateName) {
+        errors.tax_name = `Tax Name '${taxName}' already exists. Duplicate tax names are not allowed.`;
+      }
+    }
+
+    // 3. Tax Rate validation
+    if (formData.tax_rate === undefined || formData.tax_rate === null || String(formData.tax_rate).trim() === '') {
+      errors.tax_rate = 'Tax Rate is required.';
+    } else {
+      const rate = Number(formData.tax_rate);
+      if (isNaN(rate)) {
+        errors.tax_rate = 'Tax Rate must be a valid number.';
+      } else if (rate <= 0) {
+        errors.tax_rate = 'Tax Rate must be a positive number greater than 0.';
+      } else if (rate > 100) {
+        errors.tax_rate = 'Tax Rate cannot exceed 100%.';
+      }
+    }
+
+    // 4. Start Date & Expire Date validation
+    if (!formData.start_date || String(formData.start_date).trim() === '') {
+      errors.start_date = 'Start Date is required.';
+    }
+
+    if (formData.expire_date && String(formData.expire_date).trim() !== '') {
+      if (!formData.start_date || String(formData.start_date).trim() === '') {
+        errors.expire_date = 'Start Date is required before setting Expire Date.';
       } else {
-        const duplicate = rows.find(r =>
-          String(r.tax_name || '').trim().toLowerCase() === name.toLowerCase() &&
-          String(r.id || '') !== String(formData.id || '')
-        );
-        if (duplicate) {
-          errors.tax_name = `Tax Name '${name}' already exists. Duplicate tax names are not allowed.`;
+        const start = new Date(formData.start_date);
+        const expire = new Date(formData.expire_date);
+        if (!isNaN(start.getTime()) && !isNaN(expire.getTime())) {
+          const sDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+          const eDate = new Date(expire.getFullYear(), expire.getMonth(), expire.getDate());
+          const diffDays = (eDate.getTime() - sDate.getTime()) / (1000 * 3600 * 24);
+          if (diffDays < 1) {
+            errors.expire_date = 'Expire Date must be at least one day after the Start Date.';
+          }
         }
       }
     }
+
     return errors;
   };
 
