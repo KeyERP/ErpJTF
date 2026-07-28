@@ -8,8 +8,15 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const, required: true },
-  { id: 'supplier_name', label: 'Supplier Name', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-]*$/ },
+  { id: 'supplier_code', label: 'Supplier Code', type: 'string' as const },
+  {
+    id: 'supplier_name',
+    label: 'Supplier Name',
+    type: 'string' as const,
+    required: true,
+    pattern: /^[a-zA-Z0-9\s&.,'()\-]+$/,
+    patternError: 'Supplier Name can only contain letters, numbers, spaces, and standard punctuation.'
+  },
   {
     id: 'business_organization_type',
     label: 'Business Organization Type',
@@ -20,7 +27,25 @@ const columns = [
       { label: 'Public Limited Companies (PLC)', value: 'Public Limited Companies (PLC)' },
     ],
   },
-  { id: 'business_registration_number', label: 'Business Registration Number', type: 'string' as const, required: true },
+  {
+    id: 'business_registration_number',
+    label: 'Business Registration Number',
+    type: 'string' as const,
+    required: true,
+    pattern: /^[A-Z]{2}\d{8}$/,
+    patternError: 'Business Registration Number must be 2 uppercase letters followed by 8 numbers (e.g. PV00299370).'
+  },
+  {
+    id: 'supplier_registration_type',
+    label: 'Supplier Registration Type',
+    options: [
+      { label: 'Registered', value: 'Registered' },
+      { label: 'Unregistered', value: 'Unregistered' },
+    ],
+  },
+  { id: 'tin_number', label: 'TIN Number', type: 'string' as const, required: true, pattern: /^\d+$/, patternError: 'TIN Number must contain only numeric digits.' },
+  { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const, pattern: /^\d+$/, patternError: 'VAT Number must contain only numeric digits.' },
+  { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const, pattern: /^\d+$/, patternError: 'SVAT Number must contain only numeric digits.' },
   {
     id: 'supplier_product_type',
     label: 'Supplied Material Category',
@@ -43,19 +68,27 @@ const columns = [
       { label: 'Sole Agent', value: 'Sole Agent' },
     ],
   },
-  { id: 'tin_number', label: 'TIN Number', type: 'string' as const, required: true, pattern: /^\d+$/ },
-  { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const, pattern: /^\d+$/ },
-  { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const, pattern: /^\d+$/ },
+  {
+    id: 'supplier_type',
+    label: 'Supplier Type',
+    options: [
+      { label: 'Local Supplier', value: 'Local Supplier' },
+      { label: 'Foreign Supplier', value: 'Foreign Supplier' },
+    ],
+  },
   { id: 'supplier_address_line1', label: 'Address Line 1', type: 'string' as const, required: true },
   { id: 'supplier_address_line2', label: 'Address Line 2', type: 'string' as const },
-  { id: 'supplier_address_line3', label: 'Address Line 3', type: 'string' as const },
-  { id: 'supplier_contact_person', label: 'Contact Person', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-]*$/ },
-  { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'string' as const, required: true, pattern: /^\d+$/ },
-  { id: 'supplier_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const, pattern: /^\d+$/ },
+  { id: 'supplier_web_address', label: 'Web Address', type: 'string' as const },
+  { id: 'supplier_mobile_number', label: 'Mobile Number', type: 'string' as const, required: true, pattern: /^\d{10}$/, patternError: 'Mobile Number must be exactly a 10-digit number.' },
+  { id: 'supplier_fixedphone_number', label: 'Fixed Phone Number', type: 'string' as const, pattern: /^\d{10}$/, patternError: 'Fixed Phone Number must be exactly a 10-digit number.' },
   { id: 'supplier_email', label: 'Email', type: 'email' as const, required: true },
-  { id: 'supplier_payment_terms', label: 'Payment Terms', type: 'string' as const },
-  { id: 'supplier_credit_limit', label: 'Credit Limit', type: 'number' as const, min: 0 },
-  { id: 'supplier_credit_period', label: 'Credit Period', type: 'string' as const },
+  { id: 'supplier_contact_person_name', label: 'Contact Person Name', type: 'string' as const },
+  { id: 'supplier_contact_person_designation', label: 'Contact Person Designation', type: 'string' as const },
+  { id: 'supplier_contact_person_mobile_number', label: 'Contact Person Mobile', type: 'string' as const, pattern: /^\d{10}$/, patternError: 'Contact Person Mobile must be exactly a 10-digit number.' },
+  { id: 'supplier_contact_person_email', label: 'Contact Person Email', type: 'email' as const },
+  { id: 'supplier_bank_name', label: 'Bank Name', type: 'string' as const },
+  { id: 'supplier_bank_branch', label: 'Bank Branch', type: 'string' as const },
+  { id: 'supplier_bank_account_number', label: 'Bank Account Number', type: 'string' as const },
   { id: 'supplier_status', label: 'Status', type: 'number' as const, required: true },
 ];
 
@@ -88,6 +121,39 @@ const Supplier: React.FC = () => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/suppliers/${formData.id}` : '/api/master/suppliers';
     const method = isEdit ? 'PUT' : 'POST';
+
+    // Direct Pre-submission Validations
+    const name = String(formData.supplier_name || '').trim();
+    if (!name) {
+      toast.error('Supplier Name cannot be empty or blank spaces.');
+      return;
+    }
+
+    const bizReg = String(formData.business_registration_number || '').trim();
+    if (!bizReg) {
+      toast.error('Business Registration Number is required.');
+      return;
+    }
+    if (!/^[A-Z]{2}\d{8}$/.test(bizReg)) {
+      toast.error('Business Registration Number must consist of 2 uppercase letters followed by 8 numbers (e.g. PV00299370).');
+      return;
+    }
+
+    if (formData.supplier_mobile_number) {
+      const mob = String(formData.supplier_mobile_number).trim();
+      if (!/^\d{10}$/.test(mob)) {
+        toast.error('Mobile Number must contain exactly 10 numeric digits.');
+        return;
+      }
+    }
+
+    if (formData.supplier_fixedphone_number) {
+      const fix = String(formData.supplier_fixedphone_number).trim();
+      if (fix && !/^\d{10}$/.test(fix)) {
+        toast.error('Fixed Phone Number must contain exactly 10 numeric digits.');
+        return;
+      }
+    }
 
     try {
       const payloadData = {
@@ -170,7 +236,7 @@ const Supplier: React.FC = () => {
         onEdit={() => { }}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
-        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
+        formColumnsFilter={(col) => !['id', 'supplier_code', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

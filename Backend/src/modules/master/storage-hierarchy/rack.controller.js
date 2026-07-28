@@ -1,4 +1,5 @@
 const RackModel = require('./rack.model');
+const { getUserDisplayName } = require('../_shared/base.controller');
 
 class RackController {
   static async getAll(req, res) {
@@ -36,7 +37,7 @@ class RackController {
   static async create(req, res) {
     try {
       const { row_id, rack_number, rack_name, description, capacity } = req.body;
-      const created_by = req.user?.id;
+      const created_by = getUserDisplayName(req);
 
       if (!row_id || !rack_number) {
         return res.status(400).json({ error: 'row_id and rack_number are required' });

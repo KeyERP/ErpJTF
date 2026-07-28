@@ -7,12 +7,14 @@ interface Column {
   label: string;
   type?: "string" | "number" | "date" | "boolean" | "enum" | "email";
   enumValues?: string[];
+  allowCustom?: boolean;
   required?: boolean;
   min?: number;
   max?: number;
   minLength?: number;
   maxLength?: number;
   pattern?: RegExp;
+  patternError?: string;
   options?: { label: string; value: any }[];
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
 }
@@ -22,9 +24,10 @@ interface DynamicFormProps {
   onClose: () => void;
   onSubmit: (data: Record<string, any>) => void | Promise<void>;
   initialData?: Record<string, any> | null;
+  customValidate?: (formData: Record<string, any>) => Record<string, string>;
 }
 
-export default function DynamicForm({ columns, onClose, onSubmit, initialData }: DynamicFormProps) {
+export default function DynamicForm({ columns, onClose, onSubmit, initialData, customValidate }: DynamicFormProps) {
   const { theme, currentTheme } = useTheme();
   const isDark = currentTheme === "theme_dark_pro";
   const [formData, setFormData] = useState<Record<string, any>>({});
@@ -37,18 +40,12 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
       baseData = { ...initialData };
     }
 
-    // Default value injection for dropdowns and statuses
+    // Default value injection for status & active fields
     columns.forEach((col) => {
-      const isStatusField = col.id.toLowerCase().endsWith('status') && col.type !== 'enum';
+      const isStatusField = (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum';
       if (baseData[col.id] === undefined || baseData[col.id] === null || baseData[col.id] === "") {
         if (isStatusField) {
-          baseData[col.id] = 1; // Default status is 1 (Active)
-        } else if (col.options && col.options.length > 0) {
-          baseData[col.id] = col.options[0].value;
-        } else if (col.type === 'enum' && col.enumValues && col.enumValues.length > 0) {
-          baseData[col.id] = col.enumValues[0];
-        } else if (col.type === 'boolean') {
-          baseData[col.id] = true;
+          baseData[col.id] = col.type === 'boolean' ? true : 1; // Default status is 1/true (Active)
         }
       }
     });
@@ -81,12 +78,13 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
     columns.forEach((col) => {
       const value = formData[col.id];
 
-      if (col.required && (value === undefined || value === null || value === "")) {
-        newErrors[col.id] = `${col.label} is required`;
+      const isStringBlank = typeof value === "string" && value.trim() === "";
+      if (col.required && (value === undefined || value === null || value === "" || isStringBlank)) {
+        newErrors[col.id] = `${col.label} is required and cannot be blank spaces`;
         return;
       }
 
-      if (col.type === "email" && value !== undefined && value !== "") {
+      if (col.type === "email" && value !== undefined && value !== "" && !isStringBlank) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(value)) {
           newErrors[col.id] = `${col.label} must be a valid email address (missing @ or domain)`;
@@ -100,24 +98,31 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                            col.label.toLowerCase().includes("phone") ||
                            col.label.toLowerCase().includes("mobile");
 
-      if (isPhoneField && value !== undefined && value !== "") {
+      if (isPhoneField && value !== undefined && value !== "" && !isStringBlank) {
         const strVal = String(value).trim();
         if (!/^\d{10}$/.test(strVal)) {
-          newErrors[col.id] = `${col.label} must be exactly a 10-digit number (e.g. 0771234567)`;
+          newErrors[col.id] = `${col.label} must be exactly a 10-digit number (numeric digits only, e.g. 0771234567)`;
         }
       }
 
       // Numeric Validations
-      if (col.type === "number" && value !== undefined && value !== "") {
-        const num = Number(value);
-        if (isNaN(num)) {
-          newErrors[col.id] = `${col.label} must be a valid number`;
+      if (col.type === "number" && value !== undefined && value !== "" && value !== null) {
+        const strVal = String(value);
+        if (/[eE]/.test(strVal)) {
+          newErrors[col.id] = `${col.label} cannot contain exponential characters (e/E)`;
         } else {
-          if (col.min !== undefined && num < col.min) {
-            newErrors[col.id] = `${col.label} must be at least ${col.min}`;
-          }
-          if (col.max !== undefined && num > col.max) {
-            newErrors[col.id] = `${col.label} must be at most ${col.max}`;
+          const num = Number(value);
+          if (isNaN(num)) {
+            newErrors[col.id] = `${col.label} must be a valid number`;
+          } else {
+            if (col.min !== undefined && num < col.min) {
+              newErrors[col.id] = col.min === 0 
+                ? `${col.label} cannot be a negative value`
+                : `${col.label} must be at least ${col.min}`;
+            }
+            if (col.max !== undefined && num > col.max) {
+              newErrors[col.id] = `${col.label} must be at most ${col.max}`;
+            }
           }
         }
       }
@@ -132,7 +137,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
 
       // String Validations (Min/Max Length, Pattern)
       if (col.type === "string" || !col.type) {
-        if (value !== undefined && value !== "") {
+        if (value !== undefined && value !== "" && !isStringBlank) {
           const strVal = String(value);
           if (col.minLength !== undefined && strVal.length < col.minLength) {
             newErrors[col.id] = `${col.label} must be at least ${col.minLength} characters`;
@@ -141,11 +146,51 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
             newErrors[col.id] = `${col.label} must be at most ${col.maxLength} characters`;
           }
           if (col.pattern && !col.pattern.test(strVal)) {
-            newErrors[col.id] = `${col.label} is invalid`;
+            newErrors[col.id] = col.patternError || `${col.label} is invalid`;
           }
         }
       }
     });
+
+    // Cross-Field Quantity Validations
+    const minQtyVal = formData.minimum_qty !== undefined && formData.minimum_qty !== "" && formData.minimum_qty !== null ? Number(formData.minimum_qty) : null;
+    const maxQtyVal = formData.maximum_qty !== undefined && formData.maximum_qty !== "" && formData.maximum_qty !== null ? Number(formData.maximum_qty) : null;
+    const reOrderVal = formData.re_order_level !== undefined && formData.re_order_level !== "" && formData.re_order_level !== null ? Number(formData.re_order_level) : null;
+
+    if (minQtyVal !== null && maxQtyVal !== null && !isNaN(minQtyVal) && !isNaN(maxQtyVal)) {
+      if (minQtyVal >= maxQtyVal) {
+        newErrors.minimum_qty = "Minimum Quantity must be less than Maximum Quantity";
+      }
+    }
+
+    if (reOrderVal !== null && maxQtyVal !== null && !isNaN(reOrderVal) && !isNaN(maxQtyVal)) {
+      if (reOrderVal <= maxQtyVal) {
+        newErrors.re_order_level = "Re-order Level must be greater than Maximum Quantity";
+      }
+    }
+
+    // Cross-Field Date Validations (Manufacture Date vs Expiry Date)
+    const mfrStr = formData.stock_item_date_of_mfr;
+    const expStr = formData.stock_item_date_of_expiry;
+    if (mfrStr && expStr) {
+      const mfrDate = new Date(mfrStr);
+      const expDate = new Date(expStr);
+      if (!isNaN(mfrDate.getTime()) && !isNaN(expDate.getTime())) {
+        const diffTime = expDate.getTime() - mfrDate.getTime();
+        if (diffTime < 86400000) {
+          newErrors.stock_item_date_of_mfr = "Manufacture Date must be at least 1 day prior to Expiry Date";
+          newErrors.stock_item_date_of_expiry = "Expiry Date must be at least 1 day after Manufacture Date";
+        }
+      }
+    }
+
+    if (customValidate) {
+      const customErrs = customValidate(formData);
+      if (customErrs) {
+        Object.assign(newErrors, customErrs);
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -234,12 +279,12 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                   <select
                     id={`${col.id}-${index}`}
                     name={col.id}
-                    value={formData[col.id] || ""}
-                    onChange={(e) => handleChange(col.id, e.target.value)}
+                    value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                    onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value)}
                     className={getInputClasses(col.id)}
                     aria-label={col.label}
                   >
-                    <option value="">Select {col.label}</option>
+                    <option value="" disabled={col.required}>Select {col.label}</option>
                     {col.options.map((opt, idx) => (
                       <option key={`${opt.value}-${idx}`} value={opt.value}>
                         {opt.label}
@@ -255,9 +300,21 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                         name={col.id}
                         type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
                         placeholder={`Enter ${col.label}`}
+                        min={col.type === "number" ? col.min : undefined}
+                        max={col.type === "number" ? col.max : undefined}
                         value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                        onKeyDown={(e) => {
+                          if (col.type === "number") {
+                            if (e.key === "e" || e.key === "E") {
+                              e.preventDefault();
+                            }
+                            if (col.min !== undefined && col.min >= 0 && (e.key === "-" || e.key === "+")) {
+                              e.preventDefault();
+                            }
+                          }
+                        }}
                         onChange={(e) => handleChange(col.id, e.target.value)}
-                        className={getInputClasses(col.id)}
+                        className={`${getInputClasses(col.id)} ${col.type === "date" ? (isDark ? "dark-date-picker" : "light-date-picker") : ""}`}
                         aria-label={col.label}
                       />
                     )}
@@ -267,12 +324,12 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
                       <select
                         id={`${col.id}-${index}`}
                         name={col.id}
-                        value={formData[col.id] === undefined ? "" : String(formData[col.id])}
-                        onChange={(e) => handleChange(col.id, e.target.value === 'true')}
+                        value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                        onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value === 'true')}
                         className={getInputClasses(col.id)}
                         aria-label={col.label}
                       >
-                        <option value="">Select {col.label}</option>
+                        <option value="" disabled={col.required}>Select {col.label}</option>
                         <option value="true">True</option>
                         <option value="false">False</option>
                       </select>
@@ -280,19 +337,41 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData }:
 
                     {/* Enum */}
                     {col.type === "enum" && (
-                      <select
-                        id={`${col.id}-${index}`}
-                        name={col.id}
-                        value={formData[col.id] || ""}
-                        onChange={(e) => handleChange(col.id, e.target.value)}
-                        className={getInputClasses(col.id)}
-                        aria-label={col.label}
-                      >
-                        <option value="">Select {col.label}</option>
-                        {col.enumValues?.map((v) => (
-                          <option key={v} value={v}>{v}</option>
-                        ))}
-                      </select>
+                      col.allowCustom ? (
+                        <>
+                          <input
+                            id={`${col.id}-${index}`}
+                            name={col.id}
+                            type="text"
+                            list={`datalist-${col.id}-${index}`}
+                            placeholder={`Type or select ${col.label}`}
+                            value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                            onChange={(e) => handleChange(col.id, e.target.value)}
+                            className={getInputClasses(col.id)}
+                            aria-label={col.label}
+                            autoComplete="off"
+                          />
+                          <datalist id={`datalist-${col.id}-${index}`}>
+                            {col.enumValues?.map((v) => (
+                              <option key={v} value={v} />
+                            ))}
+                          </datalist>
+                        </>
+                      ) : (
+                        <select
+                          id={`${col.id}-${index}`}
+                          name={col.id}
+                          value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                          onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value)}
+                          className={getInputClasses(col.id)}
+                          aria-label={col.label}
+                        >
+                          <option value="" disabled={col.required}>Select {col.label}</option>
+                          {col.enumValues?.map((v) => (
+                            <option key={v} value={v}>{v}</option>
+                          ))}
+                        </select>
+                      )
                     )}
                   </>
                 )}

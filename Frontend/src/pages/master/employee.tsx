@@ -218,6 +218,23 @@ const Employee: React.FC = () => {
     { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
     { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
     {
+      id: 'is_active',
+      label: 'Status',
+      type: 'boolean' as const,
+      render: (val: any) => {
+        const active = val === true || val === 1 || val === '1' || val === undefined || val === null;
+        return (
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${
+            active
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+              : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
+          }`}>
+            <span>{active ? 'Active' : 'Inactive'}</span>
+          </span>
+        );
+      }
+    },
+    {
       id: 'employee_status',
       label: 'Employee Status',
       type: 'enum' as const,
@@ -233,6 +250,7 @@ const Employee: React.FC = () => {
 
     try {
       const payloadData: any = {
+        is_active: formData.is_active !== undefined && formData.is_active !== null ? formData.is_active : 1,
         employee_reg_no: formData.employee_reg_no,
         employee_epf_no: formData.employee_epf_no,
         employee_fullname: formData.employee_fullname,

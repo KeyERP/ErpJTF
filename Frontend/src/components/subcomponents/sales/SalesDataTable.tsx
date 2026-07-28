@@ -82,6 +82,62 @@ export default function SalesDataTable({
     const [viewerOpen, setViewerOpen] = useState(false);
     const [viewerDoc, setViewerDoc] = useState<{ type: any; id: any } | null>(null);
 
+    // Auto-navigate and highlight newly added record state & refs
+    const prevRowsRef = useRef<Row[]>(rows);
+    const pendingAddRef = useRef<boolean>(false);
+    const [highlightedRowId, setHighlightedRowId] = useState<string | number | null>(null);
+
+    // Auto-navigate to page containing newly added record
+    useEffect(() => {
+        const prevRows = prevRowsRef.current;
+        if (prevRows !== rows && Array.isArray(rows)) {
+            const prevIds = new Set(prevRows.map(r => String(r.id ?? JSON.stringify(r))));
+            const isInitial = prevRows.length === 0;
+
+            const newAddedRow = !isInitial ? rows.find(r => !prevIds.has(String(r.id ?? JSON.stringify(r)))) : null;
+
+            prevRowsRef.current = rows;
+
+            if (newAddedRow && (pendingAddRef.current || rows.length > prevRows.length)) {
+                pendingAddRef.current = false;
+
+                if (search) {
+                    setSearch('');
+                    setSearchColumn(null);
+                }
+
+                const newRowId = newAddedRow.id ?? JSON.stringify(newAddedRow);
+
+                let list = rows;
+                if (sortConfig) {
+                    const { key, direction } = sortConfig;
+                    list = [...rows].sort((a, b) => {
+                        const valA = a[key];
+                        const valB = b[key];
+                        if (typeof valA === 'number' && typeof valB === 'number') {
+                            return direction === 'asc' ? valA - valB : valB - valA;
+                        }
+                        return direction === 'asc'
+                            ? String(valA).localeCompare(String(valB))
+                            : String(valB).localeCompare(String(valA));
+                    });
+                }
+
+                const idx = list.findIndex(r => String(r.id ?? JSON.stringify(r)) === String(newRowId));
+                if (idx !== -1) {
+                    const targetPage = Math.floor(idx / rowsPerPage);
+                    setPage(targetPage);
+                    setHighlightedRowId(newRowId);
+
+                    const timer = setTimeout(() => {
+                        setHighlightedRowId(null);
+                    }, 3500);
+                    return () => clearTimeout(timer);
+                }
+            }
+        }
+    }, [rows, rowsPerPage, sortConfig, search]);
+
     // Click outside listener
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -113,6 +169,7 @@ export default function SalesDataTable({
     };
 
     const handleAddClick = () => {
+        pendingAddRef.current = true;
         if (onAdd) {
             onAdd();
         }
@@ -350,58 +407,68 @@ export default function SalesDataTable({
                                 </tr>
                             ))
                         ) : paginatedRows.length > 0 ? (
-                            paginatedRows.map((row, i) => (
-                                <tr
-                                    key={row.id || i}
-                                    className={`group transition-colors ${isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30'}`}
-                                >
-                                    {columns.map((col) => (
-                                        <td
-                                            key={col.id}
-                                            className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
-                                            ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
-                                        >
-                                            {col.render ? (
-                                                col.render(row)
-                                            ) : col.type === 'document' ? (
-                                                <button
-                                                    onClick={() => handleDocClick(row.id, col.label)}
-                                                    className="text-blue-500 hover:text-blue-700 hover:underline cursor-pointer"
-                                                >
-                                                    {String(row[col.id] ?? '')}
-                                                </button>
-                                            ) : (
-                                                String(row[col.id] ?? '')
-                                            )}
-                                        </td>
-                                    ))}
-                                    {(onEdit || onDelete || renderRowActions) && (
-                                        <td className="px-6 py-4">
-                                            <div className="flex justify-center items-center gap-2">
-                                                {renderRowActions && renderRowActions(row)}
-                                                {onEdit && (
+                            paginatedRows.map((row, i) => {
+                                const rowKey = row.id ?? JSON.stringify(row);
+                                const isHighlighted = highlightedRowId !== null && String(highlightedRowId) === String(rowKey);
+                                return (
+                                    <tr
+                                        key={row.id || i}
+                                        className={`group transition-all duration-500 ${
+                                            isHighlighted
+                                                ? (isDark
+                                                    ? 'bg-blue-900/60 border-l-4 border-blue-400 ring-2 ring-blue-500/50 animate-pulse'
+                                                    : 'bg-blue-100/90 border-l-4 border-blue-600 ring-2 ring-blue-400/50 animate-pulse')
+                                                : (isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30')
+                                        }`}
+                                    >
+                                        {columns.map((col) => (
+                                            <td
+                                                key={col.id}
+                                                className={`px-6 py-4 text-sm font-medium ${isDark ? 'text-white' : 'text-black'} 
+                                                ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
+                                            >
+                                                {col.render ? (
+                                                    col.render(row)
+                                                ) : col.type === 'document' ? (
                                                     <button
-                                                        onClick={(e) => { e.stopPropagation(); handleEditClick(row); }}
-                                                        className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-blue-400 hover:bg-blue-400/10' : 'text-blue-600 bg-blue-50 hover:bg-blue-100'}`}
-                                                        title="Edit"
+                                                        onClick={() => handleDocClick(row.id, col.label)}
+                                                        className="text-blue-500 hover:text-blue-700 hover:underline cursor-pointer"
                                                     >
-                                                        <FiEdit className="w-4 h-4" />
+                                                        {String(row[col.id] ?? '')}
                                                     </button>
+                                                ) : (
+                                                    String(row[col.id] ?? '')
                                                 )}
-                                                {onDelete && (
-                                                    <button
-                                                        onClick={(e) => { e.stopPropagation(); onDelete(row); }}
-                                                        className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-red-400 hover:bg-red-400/10' : 'text-red-600 bg-red-50 hover:bg-red-100'}`}
-                                                        title="Delete"
-                                                    >
-                                                        <FiTrash2 className="w-4 h-4" />
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    )}
-                                </tr>
-                            ))
+                                            </td>
+                                        ))}
+                                        {(onEdit || onDelete || renderRowActions) && (
+                                            <td className="px-6 py-4">
+                                                <div className="flex justify-center items-center gap-2">
+                                                    {renderRowActions && renderRowActions(row)}
+                                                    {onEdit && (
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); handleEditClick(row); }}
+                                                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-blue-400 hover:bg-blue-400/10' : 'text-blue-600 bg-blue-50 hover:bg-blue-100'}`}
+                                                            title="Edit"
+                                                        >
+                                                            <FiEdit className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                    {onDelete && (
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); onDelete(row); }}
+                                                            className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-red-400 hover:bg-red-400/10' : 'text-red-600 bg-red-50 hover:bg-red-100'}`}
+                                                            title="Delete"
+                                                        >
+                                                            <FiTrash2 className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        )}
+                                    </tr>
+                                );
+                            })
                         ) : (
                             <tr>
                                 <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="px-6 py-12 text-center text-gray-500 text-sm italic font-medium uppercase tracking-widest opacity-30">

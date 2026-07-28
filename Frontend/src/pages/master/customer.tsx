@@ -9,19 +9,68 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'customer_code', label: 'Customer Code', type: 'string' as const },
-  { id: 'customer_name', label: 'Customer Name', type: 'string' as const, required: true, pattern: /^[a-zA-Z\s&.,'()\-]*$/ },
-  { id: 'customer_vat_number', label: 'VAT Number', type: 'string' as const, pattern: /^\d+$/ },
-  { id: 'tin_number', label: 'TIN Number', type: 'string' as const, required: true, pattern: /^\d+$/ },
-  { id: 'customer_svat_number', label: 'SVAT Number', type: 'string' as const, pattern: /^\d+$/ },
+  {
+    id: 'customer_name',
+    label: 'Customer Name',
+    type: 'string' as const,
+    required: true,
+    pattern: /^[a-zA-Z0-9\s&.,'()\-]+$/,
+    patternError: 'Customer Name can only contain letters, numbers, spaces, and standard punctuation (&.,\'()-), and cannot be blank spaces.'
+  },
+  {
+    id: 'customer_vat_number',
+    label: 'VAT Number',
+    type: 'string' as const,
+    pattern: /^\d+$/,
+    patternError: 'VAT Number must contain only numeric digits.'
+  },
+  {
+    id: 'tin_number',
+    label: 'TIN Number',
+    type: 'string' as const,
+    required: true,
+    pattern: /^\d+$/,
+    patternError: 'TIN Number must contain only numeric digits.'
+  },
+  {
+    id: 'customer_svat_number',
+    label: 'SVAT Number',
+    type: 'string' as const,
+    pattern: /^\d+$/,
+    patternError: 'SVAT Number must contain only numeric digits.'
+  },
   { id: 'customer_address_line1', label: 'Address Line 1', type: 'string' as const, required: true },
   { id: 'customer_address_line2', label: 'Address Line 2', type: 'string' as const },
   { id: 'customer_type_of_customer', label: 'Customer Type', type: 'string' as const, required: true },
-  { id: 'customer_mobile_number', label: 'Mobile Number', type: 'string' as const, required: true, pattern: /^\d+$/ },
-  { id: 'customer_fixed_phone_number', label: 'Fixed Phone Number', type: 'string' as const, pattern: /^\d+$/ },
+  {
+    id: 'customer_mobile_number',
+    label: 'Mobile Number',
+    type: 'string' as const,
+    required: true,
+    pattern: /^\d{10}$/,
+    patternError: 'Mobile Number must be exactly a 10-digit number (numeric digits only, no alphabets or special characters).'
+  },
+  {
+    id: 'customer_fixed_phone_number',
+    label: 'Fixed Phone Number',
+    type: 'string' as const,
+    pattern: /^\d{10}$/,
+    patternError: 'Fixed Phone Number must be exactly a 10-digit number (numeric digits only, no alphabets or special characters).'
+  },
   { id: 'customer_email', label: 'Email', type: 'email' as const },
   { id: 'customer_payment_terms', label: 'Payment Terms', type: 'string' as const },
-  { id: 'customer_credit_limit', label: 'Credit Limit', type: 'number' as const },
-  { id: 'customer_credit_period', label: 'Credit Period', type: 'string' as const },
+  {
+    id: 'customer_credit_limit',
+    label: 'Credit Limit',
+    type: 'number' as const,
+    min: 0,
+  },
+  {
+    id: 'customer_credit_period',
+    label: 'Credit Period (Days)',
+    type: 'number' as const,
+    min: 0,
+  },
   { id: 'customer_status', label: 'Status', type: 'number' as const, required: true },
   {
     id: 'distributor_action',
@@ -99,6 +148,48 @@ const Customer: React.FC = () => {
 
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
+
+    // Direct Pre-submission Validations
+    const name = String(formData.customer_name || '').trim();
+    if (!name) {
+      toast.error('Customer Name cannot be empty or blank spaces.');
+      return;
+    }
+
+    if (formData.customer_mobile_number) {
+      const mobStr = String(formData.customer_mobile_number).trim();
+      if (!/^\d{10}$/.test(mobStr)) {
+        toast.error('Mobile Number must contain exactly 10 numeric digits (no alphabets or special characters).');
+        return;
+      }
+    }
+
+    if (formData.customer_fixed_phone_number) {
+      const fixStr = String(formData.customer_fixed_phone_number).trim();
+      if (fixStr && !/^\d{10}$/.test(fixStr)) {
+        toast.error('Fixed Phone Number must contain exactly 10 numeric digits (no alphabets or special characters).');
+        return;
+      }
+    }
+
+    if (formData.customer_credit_limit !== undefined && formData.customer_credit_limit !== null && formData.customer_credit_limit !== "") {
+      const strVal = String(formData.customer_credit_limit);
+      const limit = Number(formData.customer_credit_limit);
+      if (/[eE]/.test(strVal) || isNaN(limit) || limit < 0) {
+        toast.error('Credit Limit must be a non-negative number without exponential characters (e/E) or negative values.');
+        return;
+      }
+    }
+
+    if (formData.customer_credit_period !== undefined && formData.customer_credit_period !== null && formData.customer_credit_period !== "") {
+      const strVal = String(formData.customer_credit_period);
+      const period = Number(formData.customer_credit_period);
+      if (/[eE]/.test(strVal) || isNaN(period) || period < 0) {
+        toast.error('Credit Period must be a non-negative number of days.');
+        return;
+      }
+    }
+
     const url = isEdit ? `/api/master/customers/${formData.id}` : '/api/master/customers';
     const method = isEdit ? 'PUT' : 'POST';
 

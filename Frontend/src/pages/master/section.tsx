@@ -8,9 +8,30 @@ import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'section_number', label: 'Section Number', type: 'string' as const },
-  { id: 'department_number', label: 'Department Number', type: 'string' as const, required: true },
-  { id: 'section_name', label: 'Section Name', type: 'string' as const, required: true },
+  { 
+    id: 'section_number', 
+    label: 'Section Number', 
+    type: 'string' as const, 
+    required: true,
+    pattern: /^[a-zA-Z0-9\s\-_]+$/,
+    patternError: 'Section Number must contain only alphanumeric characters.'
+  },
+  { 
+    id: 'department_number', 
+    label: 'Department Number', 
+    type: 'string' as const, 
+    required: true,
+    pattern: /^[a-zA-Z0-9\s\-_]+$/,
+    patternError: 'Department Number must contain only alphanumeric characters.'
+  },
+  { 
+    id: 'section_name', 
+    label: 'Section Name', 
+    type: 'string' as const, 
+    required: true,
+    pattern: /^[a-zA-Z0-9\s\-_]+$/,
+    patternError: 'Section Name must contain only alphanumeric characters.'
+  },
   { id: 'section_description', label: 'Section Description', type: 'string' as const },
   { id: 'remark', label: 'Remark', type: 'string' as const },
   { id: 'section_status', label: 'Status', type: 'number' as const, required: true },
@@ -43,6 +64,61 @@ const Section: React.FC = () => {
   }, []);
 
   const handleRefresh = () => fetchSections();
+
+  const customValidate = (formData: Record<string, any>) => {
+    const errors: Record<string, string> = {};
+    const alphaNumericRegex = /^[a-zA-Z0-9\s\-_]+$/;
+
+    // 1. Section Number Uniqueness & Alphanumeric Validation
+    const secNum = String(formData.section_number || '').trim();
+    if (!secNum) {
+      errors.section_number = 'Section Number is required.';
+    } else if (!alphaNumericRegex.test(secNum)) {
+      errors.section_number = 'Section Number must be alphanumeric (letters, numbers, spaces, hyphens, underscores only).';
+    } else {
+      const duplicate = rows.find(
+        r => String(r.section_number || '').trim().toLowerCase() === secNum.toLowerCase() &&
+             String(r.id || '') !== String(formData.id || '')
+      );
+      if (duplicate) {
+        errors.section_number = `Section Number '${secNum}' already exists. Section numbers must be unique.`;
+      }
+    }
+
+    // 2. Section Name Alphanumeric Validation
+    const secName = String(formData.section_name || '').trim();
+    if (!secName) {
+      errors.section_name = 'Section Name is required.';
+    } else if (!alphaNumericRegex.test(secName)) {
+      errors.section_name = 'Section Name must be alphanumeric (letters, numbers, spaces, hyphens, underscores only).';
+    }
+
+    // 3. Department Number Alphanumeric Validation
+    const deptNum = String(formData.department_number || '').trim();
+    if (!deptNum) {
+      errors.department_number = 'Department Number is required.';
+    } else if (!alphaNumericRegex.test(deptNum)) {
+      errors.department_number = 'Department Number must be alphanumeric (letters, numbers, spaces, hyphens, underscores only).';
+    }
+
+    // 4. Section Description Validation (if provided)
+    if (formData.section_description) {
+      const desc = String(formData.section_description).trim();
+      if (desc && !/^[a-zA-Z0-9\s\-_.,!()]+$/.test(desc)) {
+        errors.section_description = 'Section Description contains invalid characters.';
+      }
+    }
+
+    // 5. Remark Validation (if provided)
+    if (formData.remark) {
+      const rem = String(formData.remark).trim();
+      if (rem && !/^[a-zA-Z0-9\s\-_.,!()]+$/.test(rem)) {
+        errors.remark = 'Remark contains invalid characters.';
+      }
+    }
+
+    return errors;
+  };
 
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
@@ -126,6 +202,7 @@ const Section: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        customValidate={customValidate}
         formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>

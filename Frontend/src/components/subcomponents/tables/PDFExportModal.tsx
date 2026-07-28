@@ -118,8 +118,17 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
         const tableHeaders = tableColumns.map(col => col.headerName.toUpperCase());
         const tableData = data.map(row => tableColumns.map(col => {
+            const field = col.field.toLowerCase();
             const val = row[col.field];
+
+            if (field.endsWith('status') || field.includes('active') || field === 'status' || field === 'is_active') {
+                if (val === null || val === undefined) return 'Active';
+                const isActive = val === 1 || val === '1' || val === true || String(val).toLowerCase() === 'active';
+                return isActive ? 'Active' : 'Inactive';
+            }
+
             if (val === null || val === undefined) return '-';
+            if (typeof val === 'boolean') return val ? 'Active' : 'Inactive';
             if (typeof val === 'string' && val.includes('T') && val.includes('Z')) return val.split('T')[0];
             return String(val);
         }));

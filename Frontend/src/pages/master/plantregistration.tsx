@@ -6,52 +6,11 @@ import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
-
-// Define columns
-const columns = [
-  { id: 'id', label: 'ID', type: 'number' as const },
-  { id: 'plant_number', label: 'Plant Number', type: 'string' as const },
-  { id: 'plant_name', label: 'Plant Name', type: 'string' as const, required: true },
-  { id: 'plant_type', label: 'Plant Type', type: 'string' as const, required: true },
-  { id: 'plant_serial_number', label: 'Serial Number', type: 'string' as const },
-  { id: 'model_number', label: 'Model Number', type: 'string' as const },
-  { id: 'manufactor_number', label: 'Manufacturer Number', type: 'string' as const },
-  { id: 'capacity', label: 'Capacity', type: 'string' as const },
-  { id: 'maintenance_period', label: 'Maintenance Period', type: 'string' as const },
-  { id: 'technical_specification', label: 'Technical Specification', type: 'string' as const },
-  {
-    id: 'electricalandelectronic_specification',
-    label: 'Electrical & Electronic Specification',
-    type: 'string' as const,
-  },
-  { id: 'electronic_specification', label: 'Electronic Specification', type: 'string' as const },
-  {
-    id: 'manual_operation_specification',
-    label: 'Manual Operation Specification',
-    type: 'string' as const,
-  },
-  { id: 'maintaining_guide', label: 'Maintaining Guide', type: 'string' as const },
-  { id: 'operation_methods', label: 'Operation Methods', type: 'string' as const },
-  { id: 'analytical_manual', label: 'Analytical Manual', type: 'string' as const },
-  { id: 'vendors_instruction_manual', label: 'Vendor Instruction Manual', type: 'string' as const },
-  { id: 'safety_manual', label: 'Safety Manual', type: 'string' as const },
-  { id: 'purchase_date', label: 'Purchase Date', type: 'date' as const },
-  { id: 'po_number', label: 'PO Number', type: 'string' as const },
-  { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
-  { id: 'asset_code', label: 'Asset Code', type: 'string' as const },
-  { id: 'warehouse_code', label: 'Warehouse Code', type: 'number' as const, required: true },
-  { id: 'condition', label: 'Condition', type: 'string' as const },
-  { id: 'tag_number', label: 'Tag Number', type: 'string' as const },
-  { id: 'size', label: 'Size', type: 'number' as const },
-  { id: 'weight', label: 'Weight', type: 'number' as const },
-  { id: 'output', label: 'Output', type: 'string' as const },
-  { id: 'plant_registration_status', label: 'Status', type: 'number' as const, required: true },
-];
-
 const Plant_Registration: React.FC = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [rows, setRows] = useState<any[]>([]);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const fetchPlants = async () => {
@@ -70,11 +29,145 @@ const Plant_Registration: React.FC = () => {
     }
   };
 
+  const fetchWarehouses = async () => {
+    try {
+      const res = await authenticatedFetch('/api/master/warehouses');
+      if (res.ok) {
+        const data = await res.json();
+        const whArr = Array.isArray(data) ? data : (data.data || []);
+        setWarehouses(whArr);
+      }
+    } catch (err: any) {
+      console.error('Failed to fetch warehouses:', err);
+    }
+  };
+
   useEffect(() => {
     fetchPlants();
+    fetchWarehouses();
   }, []);
 
-  const handleRefresh = () => fetchPlants();
+  const handleRefresh = () => {
+    fetchPlants();
+    fetchWarehouses();
+  };
+
+  const columns = [
+    { id: 'id', label: 'ID', type: 'number' as const },
+    { id: 'plant_number', label: 'Plant Number', type: 'string' as const, required: true },
+    { id: 'plant_name', label: 'Plant Name', type: 'string' as const, required: true },
+    { id: 'plant_type', label: 'Plant Type', type: 'string' as const, required: true },
+    { id: 'plant_serial_number', label: 'Serial Number', type: 'string' as const },
+    { id: 'model_number', label: 'Model Number', type: 'string' as const },
+    { id: 'manufactor_number', label: 'Manufacturer Number', type: 'string' as const },
+    { id: 'capacity', label: 'Capacity', type: 'string' as const },
+    { id: 'maintenance_period', label: 'Maintenance Period', type: 'string' as const },
+    { id: 'technical_specification', label: 'Technical Specification', type: 'string' as const },
+    {
+      id: 'electricalandelectronic_specification',
+      label: 'Electrical & Electronic Specification',
+      type: 'string' as const,
+    },
+    { id: 'electronic_specification', label: 'Electronic Specification', type: 'string' as const },
+    {
+      id: 'manual_operation_specification',
+      label: 'Manual Operation Specification',
+      type: 'string' as const,
+    },
+    { id: 'maintaining_guide', label: 'Maintaining Guide', type: 'string' as const },
+    { id: 'operation_methods', label: 'Operation Methods', type: 'string' as const },
+    { id: 'analytical_manual', label: 'Analytical Manual', type: 'string' as const },
+    { id: 'vendors_instruction_manual', label: 'Vendor Instruction Manual', type: 'string' as const },
+    { id: 'safety_manual', label: 'Safety Manual', type: 'string' as const },
+    { id: 'purchase_date', label: 'Purchase Date', type: 'date' as const },
+    { id: 'po_number', label: 'PO Number', type: 'string' as const },
+    { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
+    { id: 'asset_code', label: 'Asset Code', type: 'string' as const },
+    {
+      id: 'warehouse_code',
+      label: 'Warehouse Code',
+      type: 'enum' as const,
+      options: warehouses.map(w => ({ value: w.id, label: `${w.warehouse_code} - ${w.warehouse_name}` })),
+      required: true,
+      render: (val: any) => {
+        const wh = warehouses.find(w => String(w.id) === String(val) || String(w.warehouse_code) === String(val));
+        return wh ? `${wh.warehouse_code} - ${wh.warehouse_name}` : (val ?? '');
+      }
+    },
+    { id: 'condition', label: 'Condition', type: 'string' as const },
+    { id: 'tag_number', label: 'Tag Number', type: 'string' as const },
+    { id: 'size', label: 'Size', type: 'string' as const },
+    { id: 'weight', label: 'Weight', type: 'string' as const },
+    { id: 'output', label: 'Output', type: 'string' as const },
+    { id: 'plant_registration_status', label: 'Status', type: 'number' as const, required: true },
+  ];
+
+  const customValidate = (formData: Record<string, any>): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const currentId = formData.id;
+
+    // Plant number blank check
+    if (!formData.plant_number || String(formData.plant_number).trim() === '') {
+      errors.plant_number = 'Plant Number is required and cannot be blank spaces';
+    }
+
+    // Capacity validation: numbers and alphabetics only
+    if (formData.capacity !== undefined && formData.capacity !== null && String(formData.capacity).trim() !== '') {
+      const val = String(formData.capacity).trim();
+      if (!/^[a-zA-Z0-9]+$/.test(val)) {
+        errors.capacity = 'Capacity must be a positive value containing only numbers and alphabetic characters';
+      }
+    }
+
+    // Maintenance period validation: numbers and alphabetics only
+    if (formData.maintenance_period !== undefined && formData.maintenance_period !== null && String(formData.maintenance_period).trim() !== '') {
+      const val = String(formData.maintenance_period).trim();
+      if (!/^[a-zA-Z0-9]+$/.test(val)) {
+        errors.maintenance_period = 'Maintenance Period must be a positive value containing only numbers and alphabetic characters';
+      }
+    }
+
+    // Size validation: numbers, decimals, alphabetics
+    if (formData.size !== undefined && formData.size !== null && String(formData.size).trim() !== '') {
+      const val = String(formData.size).trim();
+      if (!/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)?$/.test(val)) {
+        errors.size = 'Size must be a positive value containing only numbers, decimals, and alphabetic characters';
+      }
+    }
+
+    // Weight validation: numbers, decimals, alphabetics
+    if (formData.weight !== undefined && formData.weight !== null && String(formData.weight).trim() !== '') {
+      const val = String(formData.weight).trim();
+      if (!/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)?$/.test(val)) {
+        errors.weight = 'Weight must be a positive value containing only numbers, decimals, and alphabetic characters';
+      }
+    }
+
+    // Unique checks: Plant number, serial number, asset code, tag number
+    const uniqueFields = [
+      { id: 'plant_number', label: 'Plant Number' },
+      { id: 'plant_serial_number', label: 'Serial Number' },
+      { id: 'asset_code', label: 'Asset Code' },
+      { id: 'tag_number', label: 'Tag Number' },
+    ];
+
+    uniqueFields.forEach(({ id, label }) => {
+      const val = formData[id];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        const strVal = String(val).trim().toLowerCase();
+        const isDup = rows.some(r => {
+          if (currentId && String(r.id) === String(currentId)) return false;
+          const rVal = r[id];
+          return rVal !== undefined && rVal !== null && String(rVal).trim().toLowerCase() === strVal;
+        });
+        if (isDup) {
+          errors[id] = `${label} already exists. Duplicate values cannot be entered`;
+        }
+      }
+    });
+
+    return errors;
+  };
 
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
@@ -83,7 +176,7 @@ const Plant_Registration: React.FC = () => {
 
     try {
       const payloadData = {
-        plant_number: formData.plant_number,
+        plant_number: formData.plant_number ? String(formData.plant_number).trim() : formData.plant_number,
         plant_name: formData.plant_name,
         plant_type: formData.plant_type,
         plant_serial_number: formData.plant_serial_number,
@@ -156,7 +249,6 @@ const Plant_Registration: React.FC = () => {
     });
   };
 
-
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
@@ -173,6 +265,7 @@ const Plant_Registration: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        customValidate={customValidate}
         formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>
@@ -180,6 +273,3 @@ const Plant_Registration: React.FC = () => {
 };
 
 export default Plant_Registration;
-
-
-

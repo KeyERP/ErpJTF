@@ -1,4 +1,5 @@
 const BayModel = require('./bay.model');
+const { getUserDisplayName } = require('../_shared/base.controller');
 
 class BayController {
   // Get all bays
@@ -39,7 +40,7 @@ class BayController {
   static async create(req, res) {
     try {
       const { warehouse_id, bay_number, bay_name, description, capacity } = req.body;
-      const created_by = req.user?.id;
+      const created_by = getUserDisplayName(req);
 
       // Validation
       if (!warehouse_id || !bay_number) {

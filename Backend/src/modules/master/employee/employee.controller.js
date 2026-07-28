@@ -1,4 +1,4 @@
-const { makeBaseController } = require("../_shared/base.controller");
+const { makeBaseController, getUserDisplayName } = require("../_shared/base.controller");
 const model = require("./employee.model");
 
 const JSON_FIELDS = [
@@ -37,6 +37,8 @@ function stringifyJsonFields(payload) {
 const base = makeBaseController(model);
 
 module.exports = {
+	...base,
+
 	async list(req, res) {
 		try {
 			const rows = await model.findAll();
@@ -64,9 +66,47 @@ module.exports = {
 				return res.status(400).json({ ok: false, message: "Body is required" });
 			}
 
-			if (req.user && req.user.id) {
-				req.body.created_by = req.user.id;
-				req.body.updated_by = req.user.id;
+			const db = require("../../../config/db");
+
+			// Duplicate Check: employee_reg_no
+			if (req.body.employee_reg_no && String(req.body.employee_reg_no).trim()) {
+				const [dupReg] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_reg_no) = LOWER(?) AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_reg_no).trim()]
+				);
+				if (dupReg.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee Registration Number (${req.body.employee_reg_no}) already exists.` });
+				}
+			}
+
+			// Duplicate Check: employee_epf_no
+			if (req.body.employee_epf_no && String(req.body.employee_epf_no).trim()) {
+				const [dupEpf] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_epf_no) = LOWER(?) AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_epf_no).trim()]
+				);
+				if (dupEpf.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee EPF Number (${req.body.employee_epf_no}) already exists.` });
+				}
+			}
+
+			// Duplicate Check: employee_nic_no
+			if (req.body.employee_nic_no && String(req.body.employee_nic_no).trim()) {
+				const [dupNic] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_nic_no) = LOWER(?) AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_nic_no).trim()]
+				);
+				if (dupNic.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee NIC Number (${req.body.employee_nic_no}) already exists.` });
+				}
+			}
+
+			const userName = getUserDisplayName(req);
+			req.body.created_by = userName;
+			req.body.updated_by = userName;
+
+			if (req.body.is_active === undefined || req.body.is_active === null) {
+				req.body.is_active = 1;
 			}
 
 			const payload = stringifyJsonFields(req.body);
@@ -84,9 +124,43 @@ module.exports = {
 				return res.status(400).json({ ok: false, message: "Body is required" });
 			}
 
-			if (req.user && req.user.id) {
-				req.body.updated_by = req.user.id;
+			const db = require("../../../config/db");
+			const empId = req.params.id;
+
+			// Duplicate Check: employee_reg_no
+			if (req.body.employee_reg_no && String(req.body.employee_reg_no).trim()) {
+				const [dupReg] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_reg_no) = LOWER(?) AND id != ? AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_reg_no).trim(), empId]
+				);
+				if (dupReg.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee Registration Number (${req.body.employee_reg_no}) already exists.` });
+				}
 			}
+
+			// Duplicate Check: employee_epf_no
+			if (req.body.employee_epf_no && String(req.body.employee_epf_no).trim()) {
+				const [dupEpf] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_epf_no) = LOWER(?) AND id != ? AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_epf_no).trim(), empId]
+				);
+				if (dupEpf.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee EPF Number (${req.body.employee_epf_no}) already exists.` });
+				}
+			}
+
+			// Duplicate Check: employee_nic_no
+			if (req.body.employee_nic_no && String(req.body.employee_nic_no).trim()) {
+				const [dupNic] = await db.query(
+					"SELECT id FROM employees WHERE LOWER(employee_nic_no) = LOWER(?) AND id != ? AND deleted_at IS NULL LIMIT 1",
+					[String(req.body.employee_nic_no).trim(), empId]
+				);
+				if (dupNic.length > 0) {
+					return res.status(400).json({ ok: false, message: `Employee NIC Number (${req.body.employee_nic_no}) already exists.` });
+				}
+			}
+
+			req.body.updated_by = getUserDisplayName(req);
 
 			const payload = stringifyJsonFields(req.body);
 			const updated = await model.update(req.params.id, payload);
@@ -100,16 +174,13 @@ module.exports = {
 
 	async remove(req, res) {
 		try {
-			const userId = req.user ? req.user.id : null;
-			await model.softDelete(req.params.id, userId);
+			const userName = getUserDisplayName(req);
+			await model.softDelete(req.params.id, userName);
 			res.json({ ok: true, message: "Deactivated" });
 		} catch (err) {
 			console.error("REMOVE ERROR:", err);
 			res.status(500).json({ ok: false, message: err?.message || "Internal server error" });
 		}
 	},
-
-	// keep base methods if needed
-	...base,
 };
 

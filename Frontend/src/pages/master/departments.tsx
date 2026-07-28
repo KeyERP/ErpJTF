@@ -88,6 +88,31 @@ const Department: React.FC = () => {
     });
   };
 
+  const customValidate = (formData: Record<string, any>) => {
+    const errors: Record<string, string> = {};
+    if (formData.department_number !== undefined && formData.department_number !== null) {
+      const num = String(formData.department_number).trim();
+      if (!num) {
+        errors.department_number = 'Department Number is required and cannot be blank spaces.';
+      } else {
+        const duplicate = rows.find(r =>
+          String(r.department_number || '').trim().toLowerCase() === num.toLowerCase() &&
+          String(r.id || '') !== String(formData.id || '')
+        );
+        if (duplicate) {
+          errors.department_number = `Department Number '${num}' already exists. Duplicate department numbers are not allowed.`;
+        }
+      }
+    }
+    if (formData.department_name !== undefined && formData.department_name !== null) {
+      const name = String(formData.department_name).trim();
+      if (!name) {
+        errors.department_name = 'Department Name is required and cannot be blank spaces.';
+      }
+    }
+    return errors;
+  };
+
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
@@ -104,6 +129,7 @@ const Department: React.FC = () => {
         onEdit={() => { }}
         onDelete={handleDelete}
         onSave={handleFormSubmit}
+        customValidate={customValidate}
         formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>

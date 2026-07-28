@@ -6,8 +6,10 @@ import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
+// Alphanumeric regex allowing letters, numbers, spaces, dashes, slashes, underscores, and common punctuation
+const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9\s\-_\/.,#&'()]+$/;
 
-// Define columns
+// Define columns for Equipment Registration
 const columns = [
   { id: 'id', label: 'ID', type: 'number' as const },
   { id: 'equipment_code', label: 'Equipment Code', type: 'string' as const },
@@ -16,9 +18,25 @@ const columns = [
   { id: 'po_number', label: 'PO Number', type: 'string' as const },
   { id: 'grn_number', label: 'GRN Number', type: 'string' as const },
   { id: 'equipment_description', label: 'Equipment Description', type: 'string' as const },
-  { id: 'equipment_type', label: 'Equipment Type', type: 'number' as const, required: true },
-  { id: 'power_source', label: 'Power Source', type: 'number' as const, required: true },
-  { id: 'equipment_status', label: 'Status', type: 'number' as const, required: true },
+  { id: 'equipment_type', label: 'Equipment Type', type: 'string' as const },
+  { id: 'power_source', label: 'Power Source', type: 'string' as const },
+  {
+    id: 'is_active',
+    label: 'Status',
+    type: 'boolean' as const,
+    render: (val: any, row: any) => {
+      const isActive = val === 1 || val === '1' || val === true || row.equipment_registration_status === 1 || row.equipment_registration_status === '1';
+      return (
+        <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+          isActive
+            ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+            : 'bg-red-500/10 text-red-500 border border-red-500/20'
+        }`}>
+          {isActive ? 'Active' : 'Inactive'}
+        </span>
+      );
+    }
+  },
 ];
 
 const Equipment_Registration: React.FC = () => {
@@ -49,6 +67,61 @@ const Equipment_Registration: React.FC = () => {
 
   const handleRefresh = () => fetchEquipments();
 
+  // Custom Validation for Alphanumeric Formats & Duplicate Checks
+  const customValidate = (formData: Record<string, any>) => {
+    const errors: Record<string, string> = {};
+
+    // Helper alphanumeric validator
+    const checkAlpha = (val: any, fieldName: string, fieldId: string, required = false) => {
+      if (val === undefined || val === null || String(val).trim() === '') {
+        if (required) errors[fieldId] = `${fieldName} is required and cannot be blank spaces alone.`;
+        return;
+      }
+      const str = String(val).trim();
+      if (!ALPHANUMERIC_REGEX.test(str)) {
+        errors[fieldId] = `${fieldName} must be alphanumeric (letters, numbers, spaces, and standard punctuation only).`;
+      }
+    };
+
+    // 1. Alphanumeric validations
+    checkAlpha(formData.equipment_name, 'Equipment Name', 'equipment_name', true);
+    checkAlpha(formData.stock_number, 'Stock Number', 'stock_number', true);
+    if (formData.equipment_code) checkAlpha(formData.equipment_code, 'Equipment Code', 'equipment_code', false);
+    if (formData.po_number) checkAlpha(formData.po_number, 'PO Number', 'po_number', false);
+    if (formData.grn_number) checkAlpha(formData.grn_number, 'GRN Number', 'grn_number', false);
+    if (formData.equipment_description) checkAlpha(formData.equipment_description, 'Equipment Description', 'equipment_description', false);
+    if (formData.equipment_type) checkAlpha(formData.equipment_type, 'Equipment Type', 'equipment_type', false);
+    if (formData.power_source) checkAlpha(formData.power_source, 'Power Source', 'power_source', false);
+
+    // 2. Duplicate Equipment Code Check
+    if (formData.equipment_code && String(formData.equipment_code).trim() !== '') {
+      const code = String(formData.equipment_code).trim().toLowerCase();
+      const duplicateCode = rows.find(r =>
+        r.equipment_code &&
+        String(r.equipment_code).trim().toLowerCase() === code &&
+        String(r.id) !== String(formData.id || '')
+      );
+      if (duplicateCode) {
+        errors.equipment_code = `Equipment Code '${formData.equipment_code}' already exists. Duplicate values are not allowed.`;
+      }
+    }
+
+    // 3. Duplicate Stock Number Check
+    if (formData.stock_number && String(formData.stock_number).trim() !== '') {
+      const stock = String(formData.stock_number).trim().toLowerCase();
+      const duplicateStock = rows.find(r =>
+        r.stock_number &&
+        String(r.stock_number).trim().toLowerCase() === stock &&
+        String(r.id) !== String(formData.id || '')
+      );
+      if (duplicateStock) {
+        errors.stock_number = `Stock Number '${formData.stock_number}' already exists. Duplicate values are not allowed.`;
+      }
+    }
+
+    return errors;
+  };
+
   const handleFormSubmit = async (formData: any) => {
     const isEdit = !!formData.id;
     const url = isEdit ? `/api/master/equipment-registrations/${formData.id}` : '/api/master/equipment-registrations';
@@ -56,15 +129,16 @@ const Equipment_Registration: React.FC = () => {
 
     try {
       const payloadData = {
-        equipment_code: formData.equipment_code,
-        stock_number: formData.stock_number,
-        equipment_name: formData.equipment_name,
-        po_number: formData.po_number,
-        grn_number: formData.grn_number,
-        equipment_description: formData.equipment_description,
-        equipment_type: formData.equipment_type,
-        power_source: formData.power_source,
-        equipment_registration_status: formData.equipment_registration_status,
+        equipment_code: formData.equipment_code ? String(formData.equipment_code).trim() : null,
+        stock_number: String(formData.stock_number).trim(),
+        equipment_name: String(formData.equipment_name).trim(),
+        po_number: formData.po_number || null,
+        grn_number: formData.grn_number || null,
+        equipment_description: formData.equipment_description || null,
+        equipment_type: formData.equipment_type || null,
+        power_source: formData.power_source || null,
+        is_active: formData.is_active !== undefined ? (formData.is_active ? 1 : 0) : 1,
+        equipment_registration_status: 1,
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 
@@ -74,26 +148,14 @@ const Equipment_Registration: React.FC = () => {
         body: JSON.stringify(payloadData),
       });
 
-      const contentType = res.headers.get('content-type') || '';
-      const payload = contentType.includes('application/json')
-        ? await res.json()
-        : await res.text();
+      const payload = await res.json();
 
-      if (!res.ok) {
-        throw new Error(typeof payload === 'string' ? payload : payload?.message || `HTTP ${res.status}`);
+      if (!res.ok || (payload && payload.ok === false)) {
+        throw new Error(payload?.message || `HTTP ${res.status}`);
       }
 
-      let saved = null;
-      if (payload && typeof payload === 'object') saved = payload.data ?? payload;
-      if (!saved && res.status >= 200 && res.status < 300) saved = { ...formData };
-
-      if (isEdit) {
-        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
-        toast.success('Equipment updated successfully!');
-      } else {
-        setRows((prev) => [...prev, saved]);
-        toast.success('Equipment saved successfully!');
-      }
+      toast.success(`Equipment ${isEdit ? 'updated' : 'saved'} successfully!`);
+      fetchEquipments();
     } catch (err: any) {
       console.error('Failed to save equipment:', err);
       toast.error(err?.message || 'Equipment save failed.');
@@ -126,12 +188,11 @@ const Equipment_Registration: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
-        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
+        customValidate={customValidate}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by', 'equipment_registration_status'].includes(col.id)}
       />
     </div>
   );
 };
 
 export default Equipment_Registration;
-
-

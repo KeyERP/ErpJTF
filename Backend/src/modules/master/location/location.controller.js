@@ -1,9 +1,37 @@
 const locationModel = require("./location.model");
+const db = require("../../../config/db");
+const { getUserDisplayName } = require("../_shared/base.controller");
 
 exports.createLocation = async (req, res) => {
     try {
-        const userId = req.user.id;
-        const result = await locationModel.create({ ...req.body, created_by: userId });
+        const userName = getUserDisplayName(req);
+        const { location_code, is_active } = req.body;
+
+        if (!location_code || String(location_code).trim() === "") {
+            return res.status(400).json({ success: false, message: "Location code is required." });
+        }
+
+        // Check for duplicate location_code
+        const [existing] = await db.query(
+            "SELECT id FROM locations WHERE LOWER(location_code) = LOWER(?)",
+            [String(location_code).trim()]
+        );
+        if (existing && existing.length > 0) {
+            return res.status(400).json({
+                success: false,
+                message: `Location Code '${location_code}' already exists. Duplicate location codes are not allowed.`
+            });
+        }
+
+        const activeVal = is_active !== undefined && is_active !== null ? (is_active ? 1 : 0) : 1;
+
+        const result = await locationModel.create({
+            ...req.body,
+            location_code: String(location_code).trim(),
+            is_active: activeVal,
+            created_by: userName,
+            updated_by: userName
+        });
         res.status(201).json({ success: true, data: result });
     } catch (error) {
         console.error("Error creating location:", error);
@@ -14,8 +42,28 @@ exports.createLocation = async (req, res) => {
 exports.updateLocation = async (req, res) => {
     try {
         const { id } = req.params;
-        const userId = req.user.id;
-        const result = await locationModel.update(id, { ...req.body, updated_by: userId });
+        const userName = getUserDisplayName(req);
+        const { location_code } = req.body;
+
+        if (location_code !== undefined) {
+            if (!location_code || String(location_code).trim() === "") {
+                return res.status(400).json({ success: false, message: "Location code cannot be empty." });
+            }
+
+            // Check for duplicate location_code on update
+            const [existing] = await db.query(
+                "SELECT id FROM locations WHERE LOWER(location_code) = LOWER(?) AND id != ?",
+                [String(location_code).trim(), id]
+            );
+            if (existing && existing.length > 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: `Location Code '${location_code}' already exists. Duplicate location codes are not allowed.`
+                });
+            }
+        }
+
+        const result = await locationModel.update(id, { ...req.body, updated_by: userName });
         res.status(200).json({ success: true, data: result });
     } catch (error) {
         console.error("Error updating location:", error);
@@ -26,8 +74,8 @@ exports.updateLocation = async (req, res) => {
 exports.deleteLocation = async (req, res) => {
     try {
         const { id } = req.params;
-        const userId = req.user.id;
-        await locationModel.delete(id, userId);
+        const userName = getUserDisplayName(req);
+        await locationModel.delete(id, userName);
         res.status(200).json({ success: true, message: "Location deleted" });
     } catch (error) {
         console.error("Error deleting location:", error);

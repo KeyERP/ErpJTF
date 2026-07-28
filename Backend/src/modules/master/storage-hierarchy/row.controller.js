@@ -1,4 +1,5 @@
 const RowModel = require('./row.model');
+const { getUserDisplayName } = require('../_shared/base.controller');
 
 class RowController {
   // Get all rows
@@ -39,7 +40,7 @@ class RowController {
   static async create(req, res) {
     try {
       const { bay_id, row_number, row_name, description, capacity } = req.body;
-      const created_by = req.user?.id;
+      const created_by = getUserDisplayName(req);
 
       // Validation
       if (!bay_id || !row_number) {

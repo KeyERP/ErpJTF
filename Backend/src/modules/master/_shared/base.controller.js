@@ -1,3 +1,11 @@
+function getUserDisplayName(req) {
+  if (!req || !req.user) return 'Admin User';
+  const u = req.user;
+  const name = u.name || u.fullname || u.employee_name || u.username || u.email;
+  if (name && String(name).trim()) return String(name).trim();
+  return 'Admin User';
+}
+
 function makeBaseController(model) {
   return {
     async list(req, res) {
@@ -36,11 +44,13 @@ function makeBaseController(model) {
           return res.status(400).json({ ok: false, message: "Body is required" });
         }
 
-        // Add Audit info
-        if (req.user && req.user.id) {
-          req.body.created_by = req.user.id;
-          req.body.updated_by = req.user.id;
-        }
+        // Add Audit info with system user ID or name
+        const userId = req.user?.id || req.user?.user_id;
+        const userName = getUserDisplayName(req);
+        const auditUser = userId !== undefined && userId !== null ? userId : userName;
+
+        req.body.created_by = auditUser;
+        req.body.updated_by = auditUser;
 
         const created = await model.create(req.body);
         res.status(201).json({ ok: true, data: created });
@@ -60,10 +70,12 @@ function makeBaseController(model) {
           return res.status(400).json({ ok: false, message: "Body is required" });
         }
 
-        // Add Audit info
-        if (req.user && req.user.id) {
-          req.body.updated_by = req.user.id;
-        }
+        // Add Audit info with system user ID or name
+        const userId = req.user?.id || req.user?.user_id;
+        const userName = getUserDisplayName(req);
+        const auditUser = userId !== undefined && userId !== null ? userId : userName;
+
+        req.body.updated_by = auditUser;
 
         const updated = await model.update(req.params.id, req.body);
         if (!updated) return res.status(404).json({ ok: false, message: "Not found" });
@@ -81,9 +93,12 @@ function makeBaseController(model) {
 
     async remove(req, res) {
       try {
-        // Pass user id for soft delete audit
-        const userId = req.user ? req.user.id : null;
-        await model.softDelete(req.params.id, userId);
+        // Pass user ID/name for soft delete audit
+        const userId = req.user?.id || req.user?.user_id;
+        const userName = getUserDisplayName(req);
+        const auditUser = userId !== undefined && userId !== null ? userId : userName;
+
+        await model.softDelete(req.params.id, auditUser);
         res.json({ ok: true, message: "Deactivated" });
       } catch (err) {
         console.error("REMOVE ERROR:", err);
@@ -97,4 +112,4 @@ function makeBaseController(model) {
   };
 }
 
-module.exports = { makeBaseController };
+module.exports = { makeBaseController, getUserDisplayName };

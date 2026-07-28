@@ -1,4 +1,5 @@
 const ShelfModel = require('./shelf.model');
+const { getUserDisplayName } = require('../_shared/base.controller');
 
 class ShelfController {
   static async getAll(req, res) {
@@ -36,7 +37,7 @@ class ShelfController {
   static async create(req, res) {
     try {
       const { rack_id, shelf_number, shelf_name, description, capacity } = req.body;
-      const created_by = req.user?.id;
+      const created_by = getUserDisplayName(req);
 
       if (!rack_id || !shelf_number) {
         return res.status(400).json({ error: 'rack_id and shelf_number are required' });

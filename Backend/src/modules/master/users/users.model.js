@@ -7,7 +7,7 @@ class UsersModel extends BaseModel {
     super("users", {
       table: "users",
       safeOmit: ["password", "remember_token"],
-      withAudit: false,
+      withAudit: true,
     });
   }
 
@@ -39,6 +39,30 @@ class UsersModel extends BaseModel {
     }
   }
 
+  _normalizeForDb(data) {
+    const cleaned = {};
+    for (const [k, v] of Object.entries(data || {})) {
+      if (v !== undefined) cleaned[k] = v;
+    }
+    return cleaned;
+  }
+
+  _normalizeFromDb(row) {
+    if (!row) return row;
+    const normalized = super._normalizeFromDb(row);
+    if (normalized && normalized.permissions && typeof normalized.permissions === 'string') {
+      try {
+        normalized.permissions = JSON.parse(normalized.permissions);
+      } catch (e) {
+        // Keep as raw string if parse fails
+      }
+    }
+    if (normalized && normalized.must_change_password !== undefined) {
+      normalized.must_change_password = !!normalized.must_change_password;
+    }
+    return normalized;
+  }
+
   async create(data) {
     if (data.password) {
       data.password = await bcrypt.hash(data.password, 10);
@@ -47,12 +71,26 @@ class UsersModel extends BaseModel {
     if (!data.role) {
       data.role = "user";
     }
+    if (data.must_change_password === undefined) {
+      data.must_change_password = 1;
+    }
+    if (data.permissions && typeof data.permissions === 'object') {
+      data.permissions = JSON.stringify(data.permissions);
+    }
     return super.create(data);
   }
 
   async update(id, data) {
     if (data.password) {
       data.password = await bcrypt.hash(data.password, 10);
+      if (data.must_change_password === undefined) {
+        data.must_change_password = 1;
+      }
+    } else {
+      delete data.password; // Don't overwrite password if blank
+    }
+    if (data.permissions && typeof data.permissions === 'object') {
+      data.permissions = JSON.stringify(data.permissions);
     }
     return super.update(id, data);
   }

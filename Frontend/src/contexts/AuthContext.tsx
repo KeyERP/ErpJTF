@@ -13,12 +13,14 @@ interface AuthContextType {
     token: string | null;
     login: (token: string, user: User) => void;
     logout: () => void;
+    updateUser: (updatedUser: Partial<User>) => void;
     isAuthenticated: boolean;
     isAdmin: boolean;
     isManager: boolean;
     isCustomer: boolean;
     isSupplier: boolean;
     isLoading: boolean;
+    hasPermission: (pageId: string, activity?: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -52,6 +54,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.setItem('user', JSON.stringify(newUser));
     };
 
+    const updateUser = (updatedFields: Partial<User>) => {
+        setUser(prev => {
+            if (!prev) return prev;
+            const next = { ...prev, ...updatedFields };
+            localStorage.setItem('user', JSON.stringify(next));
+            return next;
+        });
+    };
+
     const logout = () => {
         setToken(null);
         setUser(null);
@@ -64,18 +75,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const isCustomer = user?.role === 'customer';
     const isSupplier = user?.role === 'supplier';
 
+    const hasPermission = (pageId: string, activity: string = 'view'): boolean => {
+        if (!user) return false;
+        if (user.role === 'admin') return true;
+
+        let perms = user.permissions;
+        if (typeof perms === 'string') {
+            try {
+                perms = JSON.parse(perms);
+            } catch (e) {
+                perms = null;
+            }
+        }
+
+        if (perms && typeof perms === 'object' && Object.keys(perms).length > 0) {
+            const pagePerms = perms[pageId];
+            if (Array.isArray(pagePerms)) {
+                return pagePerms.includes(activity);
+            }
+            return false;
+        }
+
+        return true;
+    };
+
     return (
         <AuthContext.Provider value={{
             user,
             token,
             login,
             logout,
+            updateUser,
             isAuthenticated: !!token,
             isAdmin,
             isManager,
             isCustomer,
             isSupplier,
             isLoading,
+            hasPermission,
         }}>
             {children}
         </AuthContext.Provider>

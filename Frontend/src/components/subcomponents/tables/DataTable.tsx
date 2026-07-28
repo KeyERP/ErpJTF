@@ -11,12 +11,14 @@ interface Column {
   label: string;
   type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email';
   enumValues?: string[];
+  allowCustom?: boolean;
   options?: { label: string; value: any }[];
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
   required?: boolean;
   pattern?: RegExp;
+  patternError?: string;
   minLength?: number;
   maxLength?: number;
   min?: number;
@@ -40,6 +42,8 @@ interface DataTableProps {
   rowsPerPageOptions?: number[];
   title?: string;
   formColumnsFilter?: (col: Column) => boolean;
+  customValidate?: (formData: Record<string, any>) => Record<string, string>;
+  disableDefaultForm?: boolean;
 }
 
 // Simple Error Boundary for DynamicForm
@@ -68,6 +72,8 @@ export default function DataTable({
   rowsPerPageOptions = [5, 10, 25],
   title = 'Data Export',
   formColumnsFilter = () => true,
+  customValidate,
+  disableDefaultForm = false,
 }: DataTableProps) {
   const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
@@ -83,6 +89,65 @@ export default function DataTable({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
+  // Auto-navigate and highlight newly added record state & refs
+  const prevRowsRef = useRef<Row[]>(rows);
+  const pendingAddRef = useRef<boolean>(false);
+  const [highlightedRowId, setHighlightedRowId] = useState<string | number | null>(null);
+
+  // Auto-navigate to page containing newly added record
+  useEffect(() => {
+    const prevRows = prevRowsRef.current;
+    if (prevRows !== rows && Array.isArray(rows)) {
+      const prevIds = new Set(prevRows.map(r => String(r.id ?? JSON.stringify(r))));
+      const isInitial = prevRows.length === 0;
+
+      // Detect newly added row
+      const newAddedRow = !isInitial ? rows.find(r => !prevIds.has(String(r.id ?? JSON.stringify(r)))) : null;
+
+      prevRowsRef.current = rows;
+
+      if (newAddedRow && (pendingAddRef.current || rows.length > prevRows.length)) {
+        pendingAddRef.current = false;
+
+        // Clear active search filter so newly added record is visible
+        if (search) {
+          setSearch('');
+          setSearchColumn(null);
+        }
+
+        const newRowId = newAddedRow.id ?? JSON.stringify(newAddedRow);
+
+        // Sort rows if sortConfig is active to locate exact position
+        let list = rows;
+        if (sortConfig) {
+          const { key, direction } = sortConfig;
+          list = [...rows].sort((a, b) => {
+            const valA = a[key];
+            const valB = b[key];
+            if (typeof valA === 'number' && typeof valB === 'number') {
+              return direction === 'asc' ? valA - valB : valB - valA;
+            }
+            return direction === 'asc'
+              ? String(valA).localeCompare(String(valB))
+              : String(valB).localeCompare(String(valA));
+          });
+        }
+
+        const idx = list.findIndex(r => String(r.id ?? JSON.stringify(r)) === String(newRowId));
+        if (idx !== -1) {
+          const targetPage = Math.floor(idx / rowsPerPage);
+          setPage(targetPage);
+          setHighlightedRowId(newRowId);
+
+          const timer = setTimeout(() => {
+            setHighlightedRowId(null);
+          }, 3500);
+          return () => clearTimeout(timer);
+        }
+      }
+    }
+  }, [rows, rowsPerPage, sortConfig, search]);
 
   // Click outside listener
   useEffect(() => {
@@ -115,20 +180,25 @@ export default function DataTable({
   };
 
   const handleAddClick = () => {
+    pendingAddRef.current = true;
     if (onAdd) {
       onAdd();
     }
-    // Only show form if onSave is provided (meaning we handle creation inline)
-    if (onSave) {
+    // Only show form if onSave is provided and disableDefaultForm is false
+    if (onSave && !disableDefaultForm) {
       setEditingRow(null);
       setShowAddForm(true);
     }
   };
 
   const handleEditClick = (row: Row) => {
-    setEditingRow(row);
-    setShowAddForm(true);
-    if (onEdit) onEdit(row);
+    if (onEdit) {
+      onEdit(row);
+    }
+    if (onSave && !disableDefaultForm) {
+      setEditingRow(row);
+      setShowAddForm(true);
+    }
   };
 
   const handleFormClose = () => {
@@ -338,11 +408,20 @@ export default function DataTable({
                 </tr>
               ))
             ) : paginatedRows.length > 0 ? (
-              paginatedRows.map((row, i) => (
-                <tr
-                  key={row.id || i}
-                  className={`group transition-colors ${isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30'}`}
-                >
+              paginatedRows.map((row, i) => {
+                const rowKey = row.id ?? JSON.stringify(row);
+                const isHighlighted = highlightedRowId !== null && String(highlightedRowId) === String(rowKey);
+                return (
+                  <tr
+                    key={row.id || i}
+                    className={`group transition-all duration-500 ${
+                      isHighlighted
+                        ? (isDark
+                            ? 'bg-blue-900/60 border-l-4 border-blue-400 ring-2 ring-blue-500/50 animate-pulse'
+                            : 'bg-blue-100/90 border-l-4 border-blue-600 ring-2 ring-blue-400/50 animate-pulse')
+                        : (isDark ? 'hover:bg-gray-800/30' : 'hover:bg-blue-50/30')
+                    }`}
+                  >
                   {columns.map((col) => (
                     <td
                       key={col.id}
@@ -350,13 +429,13 @@ export default function DataTable({
                         ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                     >
                       {col.render ? col.render(row[col.id], row) : (
-                        col.id.toLowerCase().endsWith('status') && col.type !== 'enum' && (row[col.id] === 1 || row[col.id] === 0 || row[col.id] === '1' || row[col.id] === '0') ? (
+                        (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum' ? (
                           <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
-                            (row[col.id] === 1 || row[col.id] === '1')
+                            (row[col.id] === 1 || row[col.id] === '1' || row[col.id] === true || row[col.id] === undefined || row[col.id] === null || String(row[col.id]).toLowerCase() === 'active')
                               ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                               : 'bg-red-500/10 text-red-500 border border-red-500/20'
                           }`}>
-                            {(row[col.id] === 1 || row[col.id] === '1') ? 'Active' : 'No Active'}
+                            {(row[col.id] === 1 || row[col.id] === '1' || row[col.id] === true || row[col.id] === undefined || row[col.id] === null || String(row[col.id]).toLowerCase() === 'active') ? 'Active' : 'Inactive'}
                           </span>
                         ) : String(row[col.id] ?? '')
                       )}
@@ -387,8 +466,9 @@ export default function DataTable({
                     </td>
                   )}
                 </tr>
-              ))
-            ) : (
+              );
+            })
+          ) : (
               <tr>
                 <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="px-6 py-12 text-center text-gray-500 text-sm italic font-medium uppercase tracking-widest opacity-30">
                   No data found
@@ -456,6 +536,7 @@ export default function DataTable({
             key={editingRow?.id || 'new-form'}
             columns={columns.filter(formColumnsFilter)}
             initialData={editingRow || null}
+            customValidate={customValidate}
             onClose={handleFormClose}
             onSubmit={async (data) => {
               if (onSave) {

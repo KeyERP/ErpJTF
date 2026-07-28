@@ -109,6 +109,25 @@ const Tax_creation: React.FC = () => {
     });
   };
 
+  const customValidate = (formData: Record<string, any>) => {
+    const errors: Record<string, string> = {};
+    if (formData.tax_name !== undefined && formData.tax_name !== null) {
+      const name = String(formData.tax_name).trim();
+      if (!name) {
+        errors.tax_name = 'Tax Name is required and cannot be blank spaces.';
+      } else {
+        const duplicate = rows.find(r =>
+          String(r.tax_name || '').trim().toLowerCase() === name.toLowerCase() &&
+          String(r.id || '') !== String(formData.id || '')
+        );
+        if (duplicate) {
+          errors.tax_name = `Tax Name '${name}' already exists. Duplicate tax names are not allowed.`;
+        }
+      }
+    }
+    return errors;
+  };
+
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
@@ -125,6 +144,7 @@ const Tax_creation: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
+        customValidate={customValidate}
         formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
       />
     </div>

@@ -47,10 +47,12 @@ exports.login = async (req, res) => {
         // 4. Generate Token
         const payload = {
             id: user.id,
+            name: user.name || user.fullname || user.username || user.email || 'Admin User',
             email: user.email,
             role: user.role || 'user',
             customer_id: customerId,
-            supplier_id: supplierId
+            supplier_id: supplierId,
+            must_change_password: user.must_change_password ? true : false
         };
 
         const token = jwt.sign(payload, authConfig.jwtSecret, {
@@ -59,6 +61,7 @@ exports.login = async (req, res) => {
 
         // 5. Return user info
         const safeUser = usersModel._omitFields(user);
+        safeUser.must_change_password = user.must_change_password ? true : false;
 
         return res.json({
             message: "Login successful",
@@ -76,6 +79,45 @@ exports.login = async (req, res) => {
             message: err.message,
             stack: process.env.NODE_ENV === 'development' ? err.stack : undefined 
         });
+    }
+};
+
+exports.forceChangePassword = async (req, res) => {
+    try {
+        const { email, currentPassword, newPassword } = req.body;
+        if (!email || !currentPassword || !newPassword) {
+            return res.status(400).json({ error: "Email, current password, and new password are required" });
+        }
+
+        const user = await usersModel.findByEmail(email);
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) {
+            return res.status(400).json({ error: "Current password is incorrect" });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({ error: "New password must be different from your current initial password" });
+        }
+
+        // Update password and clear must_change_password flag
+        await usersModel.update(user.id, {
+            password: newPassword,
+            must_change_password: 0
+        });
+
+        const updatedUser = await usersModel.findById(user.id);
+        const safeUser = usersModel._omitFields(updatedUser);
+        safeUser.must_change_password = false;
+
+        return res.json({
+            message: "Password changed successfully! Full access granted.",
+            user: safeUser
+        });
+    } catch (err) {
+        console.error("[Auth] ForceChangePassword error:", err);
+        return res.status(500).json({ error: "Internal Server Error", message: err.message });
     }
 };
 

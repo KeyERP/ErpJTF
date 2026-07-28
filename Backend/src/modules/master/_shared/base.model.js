@@ -214,7 +214,7 @@ class BaseModel {
     try {
       // Find the highest existing value for the auto-gen field
       const [rows] = await conn.query(
-        `SELECT \`${field}\` FROM \`${this.table}\` ORDER BY \`${this.pk}\` DESC LIMIT 1`
+        `SELECT \`${field}\` FROM \`${this.table}\` WHERE \`${field}\` IS NOT NULL AND \`${field}\` != '' ORDER BY \`${this.pk}\` DESC LIMIT 1`
       );
 
       let nextVal = 1;
@@ -277,7 +277,38 @@ class BaseModel {
   }
 
   _normalizeFromDb(row) {
-    return row;
+    if (!row || typeof row !== 'object') return row;
+    const norm = { ...row };
+
+    ['created_by', 'updated_by', 'deleted_by', 'created_by_name', 'updated_by_name', 'deleted_by_name'].forEach(field => {
+      if (norm[field] && typeof norm[field] === 'object' && Buffer.isBuffer(norm[field])) {
+        norm[field] = norm[field].toString('utf-8');
+      }
+    });
+
+    if (norm.created_by_name) {
+      norm.created_by = norm.created_by_name;
+    } else if (norm.created_by && norm.created_by !== '0' && norm.created_by !== 0) {
+      norm.created_by_name = String(norm.created_by);
+    } else {
+      norm.created_by_name = '-';
+    }
+
+    if (norm.updated_by_name) {
+      norm.updated_by = norm.updated_by_name;
+    } else if (norm.updated_by && norm.updated_by !== '0' && norm.updated_by !== 0) {
+      norm.updated_by_name = String(norm.updated_by);
+    } else {
+      norm.updated_by_name = '-';
+    }
+
+    if (norm.deleted_by_name) {
+      norm.deleted_by = norm.deleted_by_name;
+    } else if (norm.deleted_by && norm.deleted_by !== '0' && norm.deleted_by !== 0) {
+      norm.deleted_by_name = String(norm.deleted_by);
+    }
+
+    return norm;
   }
 
   _omitFields(obj) {
