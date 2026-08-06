@@ -9,12 +9,34 @@ import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 const columns = [
     { id: 'id', label: 'ID', type: 'number' as const },
     { id: 'invoice_number', label: 'Invoice No', type: 'document' as const },
-    { id: 'customer_id', label: 'Customer ID', type: 'string' as const }, // Display ID for now, ideally Name via join in backend or logic here
+    { id: 'customer_id', label: 'Customer ID', type: 'string' as const },
     { id: 'invoice_date', label: 'Date', type: 'date' as const },
     { id: 'invoice_type', label: 'Type', type: 'string' as const },
     { id: 'grand_total', label: 'Total', type: 'number' as const },
-    { id: 'status', label: 'Status', type: 'number' as const }, // 1=Paid, etc.
-    { id: 'created_by', label: 'Created By', type: 'number' as const },
+    { 
+        id: 'status', 
+        label: 'Status', 
+        type: 'string' as const,
+        render: (row: any) => {
+            const isInactive = row.status === 0 || row.status === '0' || String(row.status).toLowerCase() === 'inactive' || String(row.status).toLowerCase() === 'cancelled';
+            const labelText = isInactive ? 'Inactive' : 'Active';
+            return (
+                <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                    !isInactive
+                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                        : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                }`}>
+                    {labelText}
+                </span>
+            );
+        }
+    },
+    { 
+        id: 'created_by', 
+        label: 'Created By', 
+        type: 'string' as const,
+        render: (row: any) => row.created_by_name || row.creator_name || row.created_by_username || (row.created_by && row.created_by !== 0 ? `User #${row.created_by}` : 'System')
+    },
     { id: 'created_at', label: 'Created At', type: 'date' as const },
 ];
 
@@ -52,12 +74,11 @@ const InvoiceList: React.FC = () => {
     };
 
     const handleDelete = async (row: any) => {
-        if (!window.confirm("Are you sure you want to delete this invoice?")) return;
         try {
             const res = await authenticatedFetch(`/api/sales/invoices/${row.id}`, { method: 'DELETE' });
-            if (!res.ok) throw new Error("Failed to delete");
+            if (!res.ok) throw new Error("Failed to delete invoice");
             setRows(prev => prev.filter(r => r.id !== row.id));
-            toast.success("Deleted successfully");
+            toast.success("Invoice deleted successfully");
         } catch (err: any) {
             toast.error(err.message);
         }

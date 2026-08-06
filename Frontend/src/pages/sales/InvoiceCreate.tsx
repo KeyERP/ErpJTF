@@ -26,7 +26,7 @@ interface InvoiceItem {
     total: number;
 }
 
-const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "Ml", "Each", "Set"];
+const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "mL", "Each", "Set"];
 
 const InvoiceCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -162,8 +162,8 @@ const InvoiceCreate: React.FC = () => {
     const globalDiscount = formData.discount_amount > 0 ? Number(formData.discount_amount) : (subTotal * (Number(formData.discount_percentage) || 0) / 100);
     const taxableAmount = subTotal - globalDiscount;
 
-    // VAT Logic (18%)
-    const vatAmount = formData.include_vat ? (taxableAmount * 0.18) : 0;
+    // VAT Logic (18%) - Excluded for Non-Tax Invoice
+    const vatAmount = (formData.invoice_type !== 'Non-Tax Invoice' && formData.include_vat) ? (taxableAmount * 0.18) : 0;
 
     // Custom Taxes Logic
     const totalCustomTaxes = appliedTaxes.reduce((sum, tax) => sum + (taxableAmount * (Number(tax.tax_rate) || 0) / 100), 0);
@@ -348,17 +348,16 @@ const InvoiceCreate: React.FC = () => {
             const resData = await res.json();
             if (!res.ok) throw new Error(resData.message || "Failed to save");
 
-            toast.success("Invoice Saved Successfully!");
+            const savedId = editId || resData.id;
 
-            const newId = editId || resData.id;
-
-            if (isPost && newId) {
-                await handlePost(newId);
-            } else if (!editId && resData.id) {
-                setSavedInvoiceId(resData.id);
-                setFormData(prev => ({ ...prev, invoice_number: resData.invoice_number || 'SAVED' }));
-                // Redirect to edit mode if newly created so we can post it
-                navigate(`/sales/invoices/create?id=${resData.id}`, { replace: true });
+            if (isPost && savedId) {
+                const posted = await handlePost(savedId, false);
+                if (posted) {
+                    navigate(`/sales/invoices?highlight=${savedId}`);
+                }
+            } else {
+                toast.success("Invoice Saved Successfully!");
+                navigate(`/sales/invoices?highlight=${savedId}`);
             }
         } catch (err: any) {
             toast.error(err.message);
@@ -367,8 +366,8 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    const handlePost = async (id: string | number) => {
-        if (!window.confirm("Are you sure you want to POST this invoice? \n\nThis action is IRREVERSIBLE. A Posted Tax Invoice is a legal document and cannot be edited or deleted.")) return;
+    const handlePost = async (id: string | number, shouldNavigate = true): Promise<boolean> => {
+        if (!window.confirm("Are you sure you want to POST this invoice? \n\nThis action is IRREVERSIBLE. A Posted Tax Invoice is a legal document and cannot be edited or deleted.")) return false;
 
         setLoading(true);
         try {
@@ -379,12 +378,13 @@ const InvoiceCreate: React.FC = () => {
             if (!res.ok) throw new Error(data.message || "Failed to post");
 
             toast.success("Invoice POSTED Successfully!");
-
-            // Reload to update status
-            await loadInvoice(id);
-
+            if (shouldNavigate) {
+                navigate(`/sales/invoices?highlight=${id}`);
+            }
+            return true;
         } catch (err: any) {
             toast.error(err.message);
+            return false;
         } finally {
             setLoading(false);
         }
@@ -460,7 +460,7 @@ const InvoiceCreate: React.FC = () => {
             })),
             subTotal,
             discountAmount: globalDiscount,
-            includeVat: formData.include_vat,
+            includeVat: formData.invoice_type !== 'Non-Tax Invoice' && formData.include_vat,
             vatAmount,
             appliedTaxes: appliedTaxes.map(tax => ({
                 tax_name: tax.tax_name,
@@ -483,8 +483,8 @@ const InvoiceCreate: React.FC = () => {
         const doc = printFormat === 'preprinted'
             ? await generatePrePrintedInvoice(buildInvoicePDFData())
             : printFormat === 'dotmatrix'
-            ? await generateDotMatrixInvoice(buildInvoicePDFData())
-            : await generateInvoicePDF(buildInvoicePDFData());
+                ? await generateDotMatrixInvoice(buildInvoicePDFData())
+                : await generateInvoicePDF(buildInvoicePDFData());
         doc.save(`Invoice_${formData.invoice_number || 'new'}.pdf`);
 
         if (editId) {
@@ -509,17 +509,20 @@ const InvoiceCreate: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-4">
                     <h1 className={`text-2xl font-bold ${theme.headingText}`}>
-                        {formData.invoice_type || 'Create'} Invoice 
+                        {formData.invoice_type ? (formData.invoice_type.toLowerCase().includes('invoice') ? formData.invoice_type : `${formData.invoice_type} Invoice`) : 'Create Invoice'}
                         {formData.invoice_number && <span className="ml-2 opacity-50 font-black">#{formData.invoice_number}</span>}
                     </h1>
                 </div>
                 <div className="flex gap-2">
+                    <button onClick={() => navigate('/sales/invoices')} className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${isDark ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
+                        <FiArrowLeft /> Back to Invoices
+                    </button>
                     {formData.status === 1 && (
                         <>
                             <button onClick={() => handleSave(false)} disabled={loading} className="flex items-center gap-2 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 disabled:opacity-50">
                                 <FiSave /> Save Draft
                             </button>
-                            <button onClick={() => handleSave(true)} disabled={loading || !editId} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-500/20">
+                            <button onClick={() => handleSave(true)} disabled={loading} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 shadow-lg shadow-blue-500/20">
                                 <FiCheck /> POST INVOICE
                             </button>
                         </>
@@ -576,8 +579,8 @@ const InvoiceCreate: React.FC = () => {
                         onChange={e => {
                             const custId = e.target.value;
                             const cust = customers.find(c => c.id == custId);
-                            setFormData({ 
-                                ...formData, 
+                            setFormData({
+                                ...formData,
                                 customer_id: custId,
                                 purchaser_tin: cust?.tin_number || ''
                             });
@@ -678,13 +681,13 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Type</label>
                     <div className="flex gap-2">
                         <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice' })}
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice', include_vat: true })}
                             className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
                             Tax
                         </button>
                         <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' })}
+                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice', include_vat: false })}
                             className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Non-Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
                             Non-Tax
@@ -857,18 +860,20 @@ const InvoiceCreate: React.FC = () => {
                         <span>Discount Amt:</span>
                         <span className={isDark ? 'text-white' : 'text-gray-900'}>{globalDiscount.toFixed(2)}</span>
                     </div>
-                    <div className={`flex justify-between items-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                        <span>VAT (18%):</span>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
-                            <button
-                                onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
-                                className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
-                            >
-                                <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
-                            </button>
+                    {formData.invoice_type !== 'Non-Tax Invoice' && (
+                        <div className={`flex justify-between items-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                            <span>VAT (18%):</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
+                                <button
+                                    onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
+                                    className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
+                                >
+                                    <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
                     {formData.invoice_type === 'Tax Invoice' && (
                         <div className="space-y-3 border-t pt-3 mt-2">
@@ -1003,12 +1008,12 @@ const InvoiceCreate: React.FC = () => {
                         <div className="grid grid-cols-1 gap-4">
                             <button
                                 onClick={() => {
-                                    setFormData({ ...formData, invoice_type: 'Tax Invoice' });
+                                    setFormData({ ...formData, invoice_type: 'Tax Invoice', include_vat: true });
                                     setShowTypeModal(false);
                                 }}
                                 className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
-                                        ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600'
-                                        : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
+                                    ? 'bg-blue-900/20 border-blue-600/30 hover:border-blue-600 hover:bg-blue-600'
+                                    : 'bg-blue-600/5 border-blue-600/20 hover:border-blue-600 hover:bg-blue-600'
                                     }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
@@ -1022,12 +1027,12 @@ const InvoiceCreate: React.FC = () => {
 
                             <button
                                 onClick={() => {
-                                    setFormData({ ...formData, invoice_type: 'Non-Tax Invoice' });
+                                    setFormData({ ...formData, invoice_type: 'Non-Tax Invoice', include_vat: false });
                                     setShowTypeModal(false);
                                 }}
                                 className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
-                                        ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600'
-                                        : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
+                                    ? 'bg-gray-800 border-gray-700 hover:border-blue-600 hover:bg-blue-600'
+                                    : 'bg-gray-50 border-gray-200 hover:border-blue-600 hover:bg-blue-600'
                                     }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-gray-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-blue-600 transition-colors">
@@ -1035,7 +1040,7 @@ const InvoiceCreate: React.FC = () => {
                                 </div>
                                 <div className="text-center">
                                     <span className={`block text-lg font-bold group-hover:text-white ${isDark ? 'text-white' : 'text-gray-900'}`}>Non-Tax Invoice</span>
-                                    <span className={`text-sm group-hover:text-blue-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Standard invoice without extra taxes</span>
+                                    <span className={`text-sm group-hover:text-blue-100 italic ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Standard invoice without extra taxes & VAT</span>
                                 </div>
                             </button>
 
@@ -1045,8 +1050,8 @@ const InvoiceCreate: React.FC = () => {
                                     setShowTypeModal(false);
                                 }}
                                 className={`group p-6 rounded-xl border-2 transition-all flex flex-col items-center gap-3 active:scale-95 ${isDark
-                                        ? 'bg-purple-900/20 border-purple-600/30 hover:border-purple-600 hover:bg-purple-600'
-                                        : 'bg-purple-600/5 border-purple-600/20 hover:border-purple-600 hover:bg-purple-600'
+                                    ? 'bg-purple-900/20 border-purple-600/30 hover:border-purple-600 hover:bg-purple-600'
+                                    : 'bg-purple-600/5 border-purple-600/20 hover:border-purple-600 hover:bg-purple-600'
                                     }`}
                             >
                                 <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-purple-600 transition-colors">
@@ -1058,7 +1063,7 @@ const InvoiceCreate: React.FC = () => {
                                 </div>
                             </button>
                         </div>
-                        <p className="mt-6 text-xs text-center text-gray-400">Note: You can toggle VAT inclusion for both types in the summary section.</p>
+                        <p className="mt-6 text-xs text-center text-gray-400">Note: Tax Invoices allow custom taxes & VAT configuration.</p>
                     </div>
                 </div>
             )}
@@ -1068,7 +1073,7 @@ const InvoiceCreate: React.FC = () => {
                     isOpen={viewerOpen}
                     onClose={() => {
                         setViewerOpen(false);
-                        navigate('/sales/invoices');
+                        navigate(`/sales/invoices?highlight=${savedInvoiceId}`);
                     }}
                     docType="Invoice"
                     docId={savedInvoiceId}

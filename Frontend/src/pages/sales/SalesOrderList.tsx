@@ -49,7 +49,6 @@ const SalesOrderList: React.FC = () => {
     };
 
     const handleDelete = async (row: any) => {
-        if (!window.confirm("Are you sure you want to delete this sales order?")) return;
         try {
             const res = await authenticatedFetch(`/api/sales/sales-orders/${row.id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error("Failed to delete");

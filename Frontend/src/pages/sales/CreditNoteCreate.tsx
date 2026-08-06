@@ -464,7 +464,7 @@ const CreditNoteCreate: React.FC = () => {
             </div>
 
             {viewerOpen && savedId && (
-                <DocumentViewerModal isOpen={viewerOpen} onClose={() => { setViewerOpen(false); navigate('/sales/credit-notes'); }} docType="Credit Note" docId={savedId} />
+                <DocumentViewerModal isOpen={viewerOpen} onClose={() => { setViewerOpen(false); navigate(`/sales/credit-notes?highlight=${savedId}`); }} docType="Credit Note" docId={savedId} />
             )}
         </div>
     );

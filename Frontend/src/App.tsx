@@ -90,6 +90,7 @@ import CriteriaSettings from './pages/procurement/CriteriaSettings';
 // Accounts and Finance Imports
 import AccountsCustomers from './pages/accounts-finance/AccountsCustomers';
 import AccountsSuppliers from './pages/accounts-finance/AccountsSuppliers';
+import RetailSales from './pages/accounts-finance/RetailSales';
 
 import Fleetregistration from './pages/master/fleetregistration';
 import Department from './pages/master/departments';
@@ -262,6 +263,11 @@ const App: React.FC = () => {
               {/* Accounts and Finance Routes */}
               <Route path="/accounts-finance/customers" element={<RequirePermission pageId="customers-acc"><AccountsCustomers /></RequirePermission>} />
               <Route path="/accounts-finance/suppliers" element={<RequirePermission pageId="suppliers-acc"><AccountsSuppliers /></RequirePermission>} />
+
+              {/* Retail Sales Module Routes */}
+              <Route path="/retail-sales" element={<RequirePermission pageId="retail-sales"><RetailSales /></RequirePermission>} />
+              <Route path="/retail-sales/:tab" element={<RequirePermission pageId="retail-sales"><RetailSales /></RequirePermission>} />
+              <Route path="/accounts-finance/retail-sales" element={<RequirePermission pageId="retail-sales"><RetailSales /></RequirePermission>} />
 
               <Route path="/master/stock-item" element={<RequirePermission pageId="stock-item"><Stockitem /></RequirePermission>} />
               {/* Admin Only for Users */}

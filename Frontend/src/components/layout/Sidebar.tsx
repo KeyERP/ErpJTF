@@ -53,6 +53,7 @@ const Sidebar: React.FC = () => {
   const [isProductionOpen, setIsProductionOpen] = useState(false);
   const [isProcurementOpen, setIsProcurementOpen] = useState(false);
   const [isAccountsFinanceOpen, setIsAccountsFinanceOpen] = useState(false);
+  const [isRetailSalesOpen, setIsRetailSalesOpen] = useState(false);
   const [isWmsOpen, setIsWmsOpen] = useState(false);
   const isDark = currentTheme === 'theme_dark_pro';
 
@@ -192,64 +193,64 @@ const Sidebar: React.FC = () => {
                   { to: "/master/users", label: "Users", icon: FiSettings, pageId: "users", adminOnly: true },
                   { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield, pageId: "tax-creation" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsMasterOpen(!isMasterOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsMasterOpen(!isMasterOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiLayers className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Master</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isMasterOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiLayers className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Master</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isMasterOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isMasterOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/master/stock-item", label: "Stock Item", icon: FiBox, pageId: "stock-item" },
-                            { to: "/master/customer", label: "Customer", icon: FiUsers, pageId: "customer" },
-                            { to: "/master/supplier", label: "Supplier", icon: FiTruck, pageId: "supplier" },
-                            { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage, pageId: "plant-registration" },
-                            { to: "/master/equipment-registration", label: "Equipment Reg", icon: FiSettings, pageId: "equipment-registration" },
-                            { to: "/master/fleet-registration", label: "Fleet Registration", icon: FiFleet, pageId: "fleet-registration" },
-                            { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin, pageId: "warehouse" },
-                            { to: "/master/location", label: "Locations", icon: FiMapPin, pageId: "location" },
-                            { to: "/master/departments", label: "Department", icon: FiBriefcase, pageId: "departments" },
-                            { to: "/master/section", label: "Section", icon: FiTarget, pageId: "section" },
-                            { to: "/master/employee", label: "Employee", icon: FiUser, pageId: "employee" },
-                            { to: "/master/users", label: "Users", icon: FiSettings, pageId: "users", adminOnly: true },
-                            { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield, pageId: "tax-creation" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isMasterOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/master/stock-item", label: "Stock Item", icon: FiBox, pageId: "stock-item" },
+                              { to: "/master/customer", label: "Customer", icon: FiUsers, pageId: "customer" },
+                              { to: "/master/supplier", label: "Supplier", icon: FiTruck, pageId: "supplier" },
+                              { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage, pageId: "plant-registration" },
+                              { to: "/master/equipment-registration", label: "Equipment Reg", icon: FiSettings, pageId: "equipment-registration" },
+                              { to: "/master/fleet-registration", label: "Fleet Registration", icon: FiFleet, pageId: "fleet-registration" },
+                              { to: "/master/warehouse", label: "Warehouse", icon: FiMapPin, pageId: "warehouse" },
+                              { to: "/master/location", label: "Locations", icon: FiMapPin, pageId: "location" },
+                              { to: "/master/departments", label: "Department", icon: FiBriefcase, pageId: "departments" },
+                              { to: "/master/section", label: "Section", icon: FiTarget, pageId: "section" },
+                              { to: "/master/employee", label: "Employee", icon: FiUser, pageId: "employee" },
+                              { to: "/master/users", label: "Users", icon: FiSettings, pageId: "users", adminOnly: true },
+                              { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield, pageId: "tax-creation" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                   flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                   ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                 `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Sales Group */}
                 {filterItems([
@@ -261,58 +262,58 @@ const Sidebar: React.FC = () => {
                   { to: "/sales/bill-types", label: "Bill Types", icon: FiSettings, pageId: "bill-types" },
                   { to: "/sales/special-discounts", label: "Special Discounts", icon: FiPercent, pageId: "special-discounts" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsSalesOpen(!isSalesOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsSalesOpen(!isSalesOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiShoppingCart className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Sales</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isSalesOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiShoppingCart className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Sales</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isSalesOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isSalesOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/sales/invoices", label: "All Invoices", icon: FiLayers, pageId: "invoices" },
-                            { to: "/sales/sales-orders", label: "Sales Orders", icon: FiFileText, pageId: "sales-orders" },
-                            { to: "/sales/customer-payments", label: "Payments", icon: FiDollarSign, pageId: "customer-payments" },
-                            { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard, pageId: "credit-notes" },
-                            { to: "/sales/credit-limits", label: "Credit Limits", icon: FiList, pageId: "credit-limits" },
-                            { to: "/sales/bill-types", label: "Bill Types", icon: FiSettings, pageId: "bill-types" },
-                            { to: "/sales/special-discounts", label: "Special Discounts", icon: FiPercent, pageId: "special-discounts" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isSalesOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/sales/invoices", label: "All Invoices", icon: FiLayers, pageId: "invoices" },
+                              { to: "/sales/sales-orders", label: "Sales Orders", icon: FiFileText, pageId: "sales-orders" },
+                              { to: "/sales/customer-payments", label: "Payments", icon: FiDollarSign, pageId: "customer-payments" },
+                              { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard, pageId: "credit-notes" },
+                              { to: "/sales/credit-limits", label: "Credit Limits", icon: FiList, pageId: "credit-limits" },
+                              { to: "/sales/bill-types", label: "Bill Types", icon: FiSettings, pageId: "bill-types" },
+                              { to: "/sales/special-discounts", label: "Special Discounts", icon: FiPercent, pageId: "special-discounts" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Logistics Group */}
                 {filterItems([
@@ -322,56 +323,56 @@ const Sidebar: React.FC = () => {
                   { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw, pageId: "material-returns" },
                   { to: "/sales/return-notes", label: "Return Notes", icon: FiRefreshCcw, pageId: "return-notes" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsSupplyOpen(!isSupplyOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsSupplyOpen(!isSupplyOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                          bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                        `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Logistics</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isSupplyOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Logistics</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isSupplyOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isSupplyOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/sales/dispatch-notes", label: "Dispatch Notes", icon: FiTruck, pageId: "dispatch-notes" },
-                            { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiList, pageId: "delivery-orders" },
-                            { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList, pageId: "balance-orders" },
-                            { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw, pageId: "material-returns" },
-                            { to: "/sales/return-notes", label: "Return Notes", icon: FiRefreshCcw, pageId: "return-notes" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isSupplyOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/sales/dispatch-notes", label: "Dispatch Notes", icon: FiTruck, pageId: "dispatch-notes" },
+                              { to: "/sales/delivery-orders/list", label: "Delivery Orders", icon: FiList, pageId: "delivery-orders" },
+                              { to: "/sales/balance-orders", label: "Balance Orders", icon: FiList, pageId: "balance-orders" },
+                              { to: "/sales/material-returns", label: "Material Returns", icon: FiRefreshCcw, pageId: "material-returns" },
+                              { to: "/sales/return-notes", label: "Return Notes", icon: FiRefreshCcw, pageId: "return-notes" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* CRM Group */}
                 {filterItems([
@@ -379,107 +380,107 @@ const Sidebar: React.FC = () => {
                   { to: "/crm/requests", label: "Requests", icon: FiList, pageId: "crm-requests" },
                   { to: "/crm/price-rules", label: "Price Rules", icon: FiPercent, pageId: "crm-price-rules" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsCrmOpen(!isCrmOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsCrmOpen(!isCrmOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiUsers className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">CRM</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isCrmOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiUsers className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">CRM</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isCrmOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isCrmOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/crm/catalog", label: "Catalog", icon: FiGrid, pageId: "crm-catalog" },
-                            { to: "/crm/requests", label: "Requests", icon: FiList, pageId: "crm-requests" },
-                            { to: "/crm/price-rules", label: "Price Rules", icon: FiPercent, pageId: "crm-price-rules" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isCrmOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/crm/catalog", label: "Catalog", icon: FiGrid, pageId: "crm-catalog" },
+                              { to: "/crm/requests", label: "Requests", icon: FiList, pageId: "crm-requests" },
+                              { to: "/crm/price-rules", label: "Price Rules", icon: FiPercent, pageId: "crm-price-rules" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* SRM Group */}
                 {filterItems([
                   { to: "/srm/management", label: "SRM Management", icon: FiSettings, pageId: "srm-management", adminOnly: true },
                   { to: "/srm/pos", label: "Purchase Orders", icon: FiFileText, pageId: "srm-pos", adminOnly: true },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsSrmOpen(!isSrmOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsSrmOpen(!isSrmOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">SRM</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isSrmOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiTruck className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">SRM</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isSrmOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isSrmOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/srm/management", label: "SRM Management", icon: FiSettings, pageId: "srm-management", adminOnly: true },
-                            { to: "/srm/pos", label: "Purchase Orders", icon: FiFileText, pageId: "srm-pos", adminOnly: true },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isSrmOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/srm/management", label: "SRM Management", icon: FiSettings, pageId: "srm-management", adminOnly: true },
+                              { to: "/srm/pos", label: "Purchase Orders", icon: FiFileText, pageId: "srm-pos", adminOnly: true },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Inventory Group */}
                 {filterItems([
@@ -489,56 +490,56 @@ const Sidebar: React.FC = () => {
                   { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings, pageId: "stock-adjustments" },
                   { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck, pageId: "stock-transfers" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsInventoryOpen(!isInventoryOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsInventoryOpen(!isInventoryOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiArchive className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Inventory</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isInventoryOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiArchive className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Inventory</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isInventoryOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isInventoryOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/inventory/balances", label: "Stock Balances", icon: FiBox, pageId: "stock-balances" },
-                            { to: "/inventory/grn", label: "Goods Received", icon: FiLayers, pageId: "grn" },
-                            { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut, pageId: "material-issues" },
-                            { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings, pageId: "stock-adjustments" },
-                            { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck, pageId: "stock-transfers" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isInventoryOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/inventory/balances", label: "Stock Balances", icon: FiBox, pageId: "stock-balances" },
+                              { to: "/inventory/grn", label: "Goods Received", icon: FiLayers, pageId: "grn" },
+                              { to: "/inventory/issues", label: "Material Issues", icon: FiLogOut, pageId: "material-issues" },
+                              { to: "/inventory/adjustments", label: "Stock Adjustments", icon: FiSettings, pageId: "stock-adjustments" },
+                              { to: "/inventory/transfers", label: "Stock Transfers", icon: FiTruck, pageId: "stock-transfers" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* WMS Group */}
                 {filterItems([
@@ -549,163 +550,163 @@ const Sidebar: React.FC = () => {
                   { to: "/wms/control", label: "Inventory Control", icon: FiSliders, pageId: "wms-control" },
                   { to: "/wms/transactions", label: "Transactions", icon: FiActivity, pageId: "wms-transactions" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsWmsOpen(!isWmsOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsWmsOpen(!isWmsOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiDatabase className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Warehouse Mgmt</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isWmsOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiDatabase className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Warehouse Mgmt</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isWmsOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isWmsOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/wms/setup", label: "Warehouse Setup", icon: FiNavigation, pageId: "wms-setup" },
-                            { to: "/wms/balances", label: "Stock Balances", icon: FiBox, pageId: "wms-balances" },
-                            { to: "/wms/receive", label: "Goods Receiving", icon: FiArrowDownCircle, pageId: "wms-receive" },
-                            { to: "/wms/issue", label: "Goods Issuing", icon: FiArrowUpCircle, pageId: "wms-issue" },
-                            { to: "/wms/control", label: "Inventory Control", icon: FiSliders, pageId: "wms-control" },
-                            { to: "/wms/transactions", label: "Transactions", icon: FiActivity, pageId: "wms-transactions" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isWmsOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/wms/setup", label: "Warehouse Setup", icon: FiNavigation, pageId: "wms-setup" },
+                              { to: "/wms/balances", label: "Stock Balances", icon: FiBox, pageId: "wms-balances" },
+                              { to: "/wms/receive", label: "Goods Receiving", icon: FiArrowDownCircle, pageId: "wms-receive" },
+                              { to: "/wms/issue", label: "Goods Issuing", icon: FiArrowUpCircle, pageId: "wms-issue" },
+                              { to: "/wms/control", label: "Inventory Control", icon: FiSliders, pageId: "wms-control" },
+                              { to: "/wms/transactions", label: "Transactions", icon: FiActivity, pageId: "wms-transactions" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Demand Forecasting Group */}
                 {filterItems([
                   { to: "/demand-forecasting/entry", label: "Forecast Entry", icon: FiList, pageId: "forecast-entry" },
                   { to: "/demand-forecasting/approvals", label: "Approvals", icon: FiShield, pageId: "forecast-approvals" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsDemandOpen(!isDemandOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsDemandOpen(!isDemandOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiTrendingUp className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-[12px]">Demand Forecasting</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isDemandOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiTrendingUp className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-[12px]">Demand Forecasting</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isDemandOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isDemandOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/demand-forecasting/entry", label: "Forecast Entry", icon: FiList, pageId: "forecast-entry" },
-                            { to: "/demand-forecasting/approvals", label: "Approvals", icon: FiShield, pageId: "forecast-approvals" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isDemandOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/demand-forecasting/entry", label: "Forecast Entry", icon: FiList, pageId: "forecast-entry" },
+                              { to: "/demand-forecasting/approvals", label: "Approvals", icon: FiShield, pageId: "forecast-approvals" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Demand & Distribution Group */}
                 {filterItems([
                   { to: "/demand-distribution/requests", label: "Demand Requests", icon: FiList, pageId: "demand-requests" },
                   { to: "/demand-distribution/tracking", label: "Dist Tracking", icon: FiTruck, pageId: "dist-tracking" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsDemandDistOpen(!isDemandDistOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsDemandDistOpen(!isDemandDistOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiPackage className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Demand & Dist</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isDemandDistOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiPackage className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Demand & Dist</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isDemandDistOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isDemandDistOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/demand-distribution/requests", label: "Demand Requests", icon: FiList, pageId: "demand-requests" },
-                            { to: "/demand-distribution/tracking", label: "Dist Tracking", icon: FiTruck, pageId: "dist-tracking" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isDemandDistOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/demand-distribution/requests", label: "Demand Requests", icon: FiList, pageId: "demand-requests" },
+                              { to: "/demand-distribution/tracking", label: "Dist Tracking", icon: FiTruck, pageId: "dist-tracking" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Production Group */}
                 {filterItems([
@@ -714,161 +715,226 @@ const Sidebar: React.FC = () => {
                   { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                   { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsProductionOpen(!isProductionOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsProductionOpen(!isProductionOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiCrosshair className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-[12px]">Production & Planning</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isProductionOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiCrosshair className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-[12px]">Production & Planning</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isProductionOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isProductionOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
-                            { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
-                            { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
-                            { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isProductionOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
+                              { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
+                              { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
+                              { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Procurement Group */}
                 {filterItems([
                   { to: "/procurement/prf", label: "PRF List", icon: FiList, pageId: "prf-list" },
                   { to: "/procurement/rfq", label: "RFQ List", icon: FiFileText, pageId: "rfq-list" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsProcurementOpen(!isProcurementOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsProcurementOpen(!isProcurementOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiBriefcase className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Procurement</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isProcurementOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiBriefcase className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Procurement</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isProcurementOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isProcurementOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/procurement/prf", label: "PRF List", icon: FiList, pageId: "prf-list" },
-                            { to: "/procurement/rfq", label: "RFQ List", icon: FiFileText, pageId: "rfq-list" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isProcurementOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/procurement/prf", label: "PRF List", icon: FiList, pageId: "prf-list" },
+                              { to: "/procurement/rfq", label: "RFQ List", icon: FiFileText, pageId: "rfq-list" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
                                  `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
 
                 {/* Accounts and finance Group */}
                 {filterItems([
                   { to: "/accounts-finance/customers", label: "Customers", icon: FiUsers, pageId: "customers-acc" },
                   { to: "/accounts-finance/suppliers", label: "Suppliers", icon: FiTruck, pageId: "suppliers-acc" },
                 ]).length > 0 && (
-                  <li>
-                    <button
-                      onClick={() => setIsAccountsFinanceOpen(!isAccountsFinanceOpen)}
-                      className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                    <li>
+                      <button
+                        onClick={() => setIsAccountsFinanceOpen(!isAccountsFinanceOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
                         bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
                       `}
-                    >
-                      <div className="flex items-center gap-3">
-                        <FiDollarSign className="text-lg group-hover:scale-110 transition-transform" />
-                        <span className="font-semibold text-sm">Accounts & Finance</span>
-                      </div>
-                      <FiChevronRight className={`transition-transform duration-300 ${isAccountsFinanceOpen ? 'rotate-90' : ''}`} />
-                    </button>
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiDollarSign className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-[12px]">Accounts & Finance</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isAccountsFinanceOpen ? 'rotate-90' : ''}`} />
+                      </button>
 
-                    <AnimatePresence>
-                      {isAccountsFinanceOpen && (
-                        <motion.ul
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="ml-6 mt-1 space-y-1 overflow-hidden"
-                        >
-                          {filterItems([
-                            { to: "/accounts-finance/customers", label: "Customers", icon: FiUsers, pageId: "customers-acc" },
-                            { to: "/accounts-finance/suppliers", label: "Suppliers", icon: FiTruck, pageId: "suppliers-acc" },
-                          ]).map((item) => (
-                            <li key={item.to}>
-                              <NavLink
-                                to={item.to}
-                                className={({ isActive }) => `
+                      <AnimatePresence>
+                        {isAccountsFinanceOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/accounts-finance/customers", label: "Customers", icon: FiUsers, pageId: "customers-acc" },
+                              { to: "/accounts-finance/suppliers", label: "Suppliers", icon: FiTruck, pageId: "suppliers-acc" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
                                    flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
                                    ${isActive
-                                    ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
-                                    : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                  }
-                                 `}
-                              >
-                                <item.icon className="text-xs" />
-                                {item.label}
-                              </NavLink>
-                            </li>
-                          ))}
-                        </motion.ul>
-                      )}
-                    </AnimatePresence>
-                  </li>
-                )}
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
+                                  `}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
+
+                {/* Retail Sales Group (Separate Top-Level Module below Accounts & Finance) */}
+                {filterItems([
+                  { to: "/retail-sales/pos", label: "POS & Invoicing", icon: FiShoppingCart, pageId: "retail-sales" },
+                  { to: "/retail-sales/invoices", label: "Past Invoices", icon: FiFileText, pageId: "retail-sales" },
+                  { to: "/retail-sales/inventory", label: "Retail Inventory", icon: FiBox, pageId: "retail-sales" },
+                  { to: "/retail-sales/balances", label: "Stock Balances", icon: FiLayers, pageId: "retail-sales" },
+                  { to: "/retail-sales/suppliers", label: "Retail Suppliers", icon: FiTruck, pageId: "retail-sales" },
+                  { to: "/retail-sales/grn", label: "Goods Received (GRN)", icon: FiFileText, pageId: "retail-sales" },
+                  { to: "/retail-sales/returns", label: "Retail Returns", icon: FiRefreshCcw, pageId: "retail-sales" },
+                  { to: "/retail-sales/adjustments", label: "Stock Adjustments", icon: FiSliders, pageId: "retail-sales" },
+                ]).length > 0 && (
+                    <li>
+                      <button
+                        onClick={() => setIsRetailSalesOpen(!isRetailSalesOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                        bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                      `}
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiShoppingCart className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Retail Sales</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isRetailSalesOpen ? 'rotate-90' : ''}`} />
+                      </button>
+
+                      <AnimatePresence>
+                        {isRetailSalesOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/retail-sales/pos", label: "POS & Invoicing", icon: FiShoppingCart, pageId: "retail-sales" },
+                              { to: "/retail-sales/invoices", label: "Past Invoices", icon: FiFileText, pageId: "retail-sales" },
+                              { to: "/retail-sales/inventory", label: "Retail Inventory", icon: FiBox, pageId: "retail-sales" },
+                              { to: "/retail-sales/balances", label: "Stock Balances", icon: FiLayers, pageId: "retail-sales" },
+                              { to: "/retail-sales/suppliers", label: "Retail Suppliers", icon: FiTruck, pageId: "retail-sales" },
+                              { to: "/retail-sales/grn", label: "Goods Received (GRN)", icon: FiFileText, pageId: "retail-sales" },
+                              { to: "/retail-sales/returns", label: "Retail Returns", icon: FiRefreshCcw, pageId: "retail-sales" },
+                              { to: "/retail-sales/adjustments", label: "Stock Adjustments", icon: FiSliders, pageId: "retail-sales" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
+                                   flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                                   ${isActive
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
+                                  `}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
               </ul>
             </div>
           )}

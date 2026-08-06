@@ -30,7 +30,7 @@ const getTransporter = () => {
 
 exports.sendEmail = async ({ to, subject, text, html, attachments }) => {
     const config = getTransporter();
-    if (!config) return false;
+    if (!config) return { success: false, error: 'EMAIL_USER or EMAIL_PASS missing in Backend/.env' };
 
     const { transporter, user } = config;
 
@@ -53,10 +53,12 @@ exports.sendEmail = async ({ to, subject, text, html, attachments }) => {
         console.log(`[MailService] Sending email to ${to}...`);
         const info = await transporter.sendMail(mailOptions);
         console.log('[MailService] Email sent successfully:', info.messageId);
-        return true;
+        return { success: true, info };
     } catch (error) {
         console.error('[MailService] FAILED to send email:', error.message);
-        return false;
+        // Clean up raw HTML links in error messages if present (e.g., Zoho unblock links)
+        const cleanMsg = error.message.replace(/<[^>]*>/g, '');
+        return { success: false, error: cleanMsg };
     }
 };
 

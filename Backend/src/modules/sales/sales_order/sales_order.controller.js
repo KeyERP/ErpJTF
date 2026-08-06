@@ -125,7 +125,142 @@ const SalesOrderController = {
         } finally {
             connection.release();
         }
+    },
+
+    sendEmailTrigger: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { pdfBase64 } = req.body;
+            const MailService = require("../../../utils/mail.service");
+
+            console.log(`Triggering email for Sales Order ID: ${id}`);
+
+            // Fetch Sales Order with Customer and Item info
+            const [orders] = await db.query(`
+                SELECT s.*, c.customer_name, c.tin_number as customer_tin,
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel,
+                       i.invoice_number as invoice_number,
+                       u.name as creator_name
+                FROM sales_orders s
+                LEFT JOIN invoice i ON s.invoice_id = i.id
+                LEFT JOIN customers c ON s.customer_id = c.id
+                LEFT JOIN users u ON s.created_by = u.id
+                WHERE s.id = ? AND s.deleted_at IS NULL
+            `, [id]);
+
+            if (orders.length === 0) {
+                return res.status(404).json({ ok: false, message: "Sales Order not found" });
+            }
+            const order = orders[0];
+
+            if (!order.customer_email) {
+                return res.status(400).json({ ok: false, message: "Customer email address not found for this Sales Order" });
+            }
+
+            // Fetch items
+            const [items] = await db.query(`
+                SELECT si.*, st.stock_number
+                FROM sales_order_items si
+                LEFT JOIN stock_items st ON si.item_id = st.id
+                WHERE si.sales_order_id = ?
+            `, [id]);
+            order.items = items;
+
+            // Prepare attachments if PDF provided
+            const attachments = [];
+            if (pdfBase64) {
+                const base64Data = pdfBase64.split(',').pop();
+                attachments.push({
+                    filename: `SalesOrder_${order.sales_order_number || id}.pdf`,
+                    content: Buffer.from(base64Data, 'base64'),
+                    contentType: 'application/pdf'
+                });
+            }
+
+            // Prepare HTML email template
+            const htmlContent = `
+                <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px; background-color: #ffffff;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px;">
+                        <div>
+                            <h2 style="margin: 0; color: #1e3a8a; font-size: 22px;">VIS ERP SYSTEM</h2>
+                            <p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">Main Street, Colombo, Sri Lanka | Tel: +94 11 234 5678</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <h2 style="margin: 0; color: #2563eb; font-size: 20px;">SALES ORDER</h2>
+                            <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: bold; color: #334155;"># ${order.sales_order_number || id}</p>
+                            <p style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">Date: ${order.so_date ? new Date(order.so_date).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB')}</p>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 20px; background-color: #f8fafc; padding: 12px 16px; border-radius: 6px;">
+                        <p style="margin: 0 0 4px 0; font-size: 12px; font-weight: bold; color: #64748b; text-transform: uppercase;">Customer Details</p>
+                        <p style="margin: 0; font-size: 15px; font-weight: bold; color: #1e293b;">${order.customer_name || 'Valued Customer'}</p>
+                        ${order.customer_address ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">${order.customer_address}</p>` : ''}
+                        ${order.customer_tel ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">Tel: ${order.customer_tel}</p>` : ''}
+                        ${order.invoice_number ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #2563eb;">Ref Invoice #: <strong>${order.invoice_number}</strong></p>` : ''}
+                    </div>
+
+                    <p style="font-size: 14px; color: #334155;">Dear ${order.customer_name || 'Customer'},</p>
+                    <p style="font-size: 14px; color: #334155; line-height: 1.5;">Please find attached the official Sales Order document for your reference.</p>
+
+                    ${items && items.length > 0 ? `
+                    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                        <thead>
+                            <tr style="background-color: #1e293b; color: #ffffff; text-align: left; font-size: 12px;">
+                                <th style="padding: 10px;">Item Description</th>
+                                <th style="padding: 10px;">Stock No</th>
+                                <th style="padding: 10px; text-align: right;">Quantity</th>
+                                <th style="padding: 10px;">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map(item => `
+                                <tr style="border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #334155;">
+                                    <td style="padding: 10px; font-weight: 500;">${item.item_name || item.item_id}</td>
+                                    <td style="padding: 10px; color: #64748b;">${item.stock_number || '-'}</td>
+                                    <td style="padding: 10px; text-align: right; font-weight: bold; color: #2563eb;">${item.quantity}</td>
+                                    <td style="padding: 10px;">${item.uom || 'Each'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    ` : ''}
+
+                    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <p style="margin: 0; font-size: 12px; color: #94a3b8;">Thank you for your business!</p>
+                        <p style="margin: 4px 0 0 0; font-size: 11px; color: #cbd5e1;">VIS ERP System &bull; Intelligent Enterprise Solutions</p>
+                    </div>
+                </div>
+            `;
+
+            const emailResult = await MailService.sendEmail({
+                to: order.customer_email,
+                subject: `Sales Order #${order.sales_order_number || id} - VIS ERP SYSTEM`,
+                html: htmlContent,
+                attachments: attachments
+            });
+
+            const isSuccess = typeof emailResult === 'boolean' ? emailResult : (emailResult && emailResult.success);
+
+            if (isSuccess) {
+                res.json({ ok: true, success: true, message: `Sales order email sent to ${order.customer_email}` });
+            } else {
+                const errMsg = (typeof emailResult === 'object' && emailResult?.error) 
+                    ? emailResult.error 
+                    : `Failed to send email to ${order.customer_email}`;
+                res.status(400).json({ ok: false, message: errMsg });
+            }
+        } catch (err) {
+            console.error("SEND SALES ORDER EMAIL ERROR:", err);
+            res.status(500).json({
+                ok: false,
+                message: err?.message || "Failed to send sales order email",
+            });
+        }
     }
 };
 
 module.exports = SalesOrderController;
+

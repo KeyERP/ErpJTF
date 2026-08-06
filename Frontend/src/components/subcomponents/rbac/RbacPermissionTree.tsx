@@ -221,6 +221,28 @@ export const SYSTEM_MODULES: ModuleOption[] = [
     ]
   },
   {
+    id: 'retail-sales-module',
+    title: '3. Retail Sales Module',
+    pages: [
+      {
+        id: 'retail-sales',
+        label: 'Retail Sales POS System',
+        path: '/retail-sales',
+        activities: [
+          { id: 'view', label: 'View Retail POS & Transactions' },
+          { id: 'checkout', label: 'POS Sales & Invoice Generation' },
+          { id: 'manage-inventory', label: 'Retail Inventory & Items' },
+          { id: 'view-stock', label: 'Stock Balances View' },
+          { id: 'manage-suppliers', label: 'Retail Suppliers Management' },
+          { id: 'process-grn', label: 'Goods Received Notes (GRN)' },
+          { id: 'process-returns', label: 'Retail Returns Management' },
+          { id: 'stock-adjustments', label: 'Stock Adjustments' },
+          { id: 'export', label: 'Export Sales & Inventory Reports' },
+        ]
+      }
+    ]
+  },
+  {
     id: 'sales',
     title: '3. Sales & Distribution Module',
     pages: [

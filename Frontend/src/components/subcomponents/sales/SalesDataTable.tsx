@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useTheme } from '../../../contexts/ThemeContext';
-import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight, FiPrinter } from 'react-icons/fi';
+import { FiFilter, FiRefreshCw, FiPlus, FiEdit, FiTrash2, FiSearch, FiChevronLeft, FiChevronRight, FiPrinter, FiAlertTriangle } from 'react-icons/fi';
 import SalesDynamicForm from './SalesDynamicForm';
 import { motion, AnimatePresence } from 'framer-motion';
 import PDFExportModal from '../tables/PDFExportModal';
@@ -81,59 +81,73 @@ export default function SalesDataTable({
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
     const [viewerOpen, setViewerOpen] = useState(false);
     const [viewerDoc, setViewerDoc] = useState<{ type: any; id: any } | null>(null);
+    const [deletingRow, setDeletingRow] = useState<Row | null>(null);
+    const [isDeletingRow, setIsDeletingRow] = useState(false);
 
     // Auto-navigate and highlight newly added record state & refs
     const prevRowsRef = useRef<Row[]>(rows);
     const pendingAddRef = useRef<boolean>(false);
     const [highlightedRowId, setHighlightedRowId] = useState<string | number | null>(null);
 
-    // Auto-navigate to page containing newly added record
+    // Auto-navigate to page containing newly added or specified record
     useEffect(() => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+
         const prevRows = prevRowsRef.current;
-        if (prevRows !== rows && Array.isArray(rows)) {
-            const prevIds = new Set(prevRows.map(r => String(r.id ?? JSON.stringify(r))));
-            const isInitial = prevRows.length === 0;
+        const prevIds = new Set(prevRows.map(r => String(r.id ?? JSON.stringify(r))));
+        const isInitial = prevRows.length === 0;
 
-            const newAddedRow = !isInitial ? rows.find(r => !prevIds.has(String(r.id ?? JSON.stringify(r)))) : null;
+        // Check for explicit URL highlight target (e.g., after returning from creation page)
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlHighlightId = urlParams.get('highlight') || urlParams.get('newId') || urlParams.get('createdId');
 
-            prevRowsRef.current = rows;
+        // Detect newly added row or URL target
+        let targetRow = null;
+        if (urlHighlightId) {
+            targetRow = rows.find(r => String(r.id) === String(urlHighlightId));
+            const cleanUrl = window.location.pathname;
+            window.history.replaceState({}, '', cleanUrl);
+        } else if (!isInitial) {
+            targetRow = rows.find(r => !prevIds.has(String(r.id ?? JSON.stringify(r))));
+        }
 
-            if (newAddedRow && (pendingAddRef.current || rows.length > prevRows.length)) {
-                pendingAddRef.current = false;
+        prevRowsRef.current = rows;
 
-                if (search) {
-                    setSearch('');
-                    setSearchColumn(null);
-                }
+        if (targetRow && (urlHighlightId || pendingAddRef.current || rows.length > prevRows.length)) {
+            pendingAddRef.current = false;
 
-                const newRowId = newAddedRow.id ?? JSON.stringify(newAddedRow);
+            if (search) {
+                setSearch('');
+                setSearchColumn(null);
+            }
 
-                let list = rows;
-                if (sortConfig) {
-                    const { key, direction } = sortConfig;
-                    list = [...rows].sort((a, b) => {
-                        const valA = a[key];
-                        const valB = b[key];
-                        if (typeof valA === 'number' && typeof valB === 'number') {
-                            return direction === 'asc' ? valA - valB : valB - valA;
-                        }
-                        return direction === 'asc'
-                            ? String(valA).localeCompare(String(valB))
-                            : String(valB).localeCompare(String(valA));
-                    });
-                }
+            const targetRowId = targetRow.id ?? JSON.stringify(targetRow);
 
-                const idx = list.findIndex(r => String(r.id ?? JSON.stringify(r)) === String(newRowId));
-                if (idx !== -1) {
-                    const targetPage = Math.floor(idx / rowsPerPage);
-                    setPage(targetPage);
-                    setHighlightedRowId(newRowId);
+            let list = rows;
+            if (sortConfig) {
+                const { key, direction } = sortConfig;
+                list = [...rows].sort((a, b) => {
+                    const valA = a[key];
+                    const valB = b[key];
+                    if (typeof valA === 'number' && typeof valB === 'number') {
+                        return direction === 'asc' ? valA - valB : valB - valA;
+                    }
+                    return direction === 'asc'
+                        ? String(valA).localeCompare(String(valB))
+                        : String(valB).localeCompare(String(valA));
+                });
+            }
 
-                    const timer = setTimeout(() => {
-                        setHighlightedRowId(null);
-                    }, 3500);
-                    return () => clearTimeout(timer);
-                }
+            const idx = list.findIndex(r => String(r.id ?? JSON.stringify(r)) === String(targetRowId));
+            if (idx !== -1) {
+                const targetPage = Math.floor(idx / rowsPerPage);
+                setPage(targetPage);
+                setHighlightedRowId(targetRowId);
+
+                const timer = setTimeout(() => {
+                    setHighlightedRowId(null);
+                }, 3500);
+                return () => clearTimeout(timer);
             }
         }
     }, [rows, rowsPerPage, sortConfig, search]);
@@ -436,6 +450,16 @@ export default function SalesDataTable({
                                                     >
                                                         {String(row[col.id] ?? '')}
                                                     </button>
+                                                ) : (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum' ? (
+                                                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                                                        (row[col.id] === 0 || row[col.id] === '0' || row[col.id] === false || String(row[col.id]).toLowerCase() === 'inactive' || String(row[col.id]).toLowerCase() === 'cancelled')
+                                                            ? 'bg-red-500/10 text-red-500 border border-red-500/20'
+                                                            : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                                    }`}>
+                                                        {(row[col.id] === 0 || row[col.id] === '0' || row[col.id] === false || String(row[col.id]).toLowerCase() === 'inactive' || String(row[col.id]).toLowerCase() === 'cancelled') ? 'Inactive' : 'Active'}
+                                                    </span>
+                                                ) : col.id === 'created_by' ? (
+                                                    String(row.created_by_name || row.creator_name || row.created_by_username || (row.created_by && row.created_by !== 0 ? `User #${row.created_by}` : 'System'))
                                                 ) : (
                                                     String(row[col.id] ?? '')
                                                 )}
@@ -456,7 +480,7 @@ export default function SalesDataTable({
                                                     )}
                                                     {onDelete && (
                                                         <button
-                                                            onClick={(e) => { e.stopPropagation(); onDelete(row); }}
+                                                            onClick={(e) => { e.stopPropagation(); setDeletingRow(row); }}
                                                             className={`p-2 rounded-lg transition-all ${isDark ? 'text-white hover:text-red-400 hover:bg-red-400/10' : 'text-red-600 bg-red-50 hover:bg-red-100'}`}
                                                             title="Delete"
                                                         >
@@ -563,6 +587,111 @@ export default function SalesDataTable({
                     docId={viewerDoc.id}
                 />
             )}
+
+            {/* Custom Delete Confirmation Modal */}
+            <AnimatePresence>
+                {deletingRow && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                        onClick={() => !isDeletingRow && setDeletingRow(null)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className={`w-full max-w-md rounded-2xl p-6 shadow-2xl border ${
+                                isDark ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-100 text-gray-900'
+                            }`}
+                        >
+                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 mb-4">
+                                <FiAlertTriangle className="h-7 w-7" />
+                            </div>
+
+                            <div className="text-center mb-6">
+                                <h3 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                    Delete {defaultDocType || 'Item'}
+                                </h3>
+                                <p className={`text-sm mt-1.5 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                    Are you sure you want to delete this {(defaultDocType || 'record').toLowerCase()}? This action cannot be undone.
+                                </p>
+                            </div>
+
+                            <div className={`p-4 rounded-xl border mb-6 text-sm ${
+                                isDark ? 'bg-gray-800/60 border-gray-700/80' : 'bg-gray-50 border-gray-200'
+                            }`}>
+                                <div className="flex justify-between py-1.5 border-b border-dashed border-gray-300 dark:border-gray-700">
+                                    <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>
+                                        {defaultDocType ? `${defaultDocType} No` : 'Document ID'}:
+                                    </span>
+                                    <span className="font-bold text-blue-500">
+                                        {deletingRow.invoice_number || deletingRow.sales_order_number || deletingRow.do_number || deletingRow.credit_note_number || deletingRow.ref_number || `#${deletingRow.id}`}
+                                    </span>
+                                </div>
+                                {(deletingRow.customer_name || deletingRow.customer_id) && (
+                                    <div className="flex justify-between py-1.5 border-b border-dashed border-gray-300 dark:border-gray-700">
+                                        <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>Customer:</span>
+                                        <span className="font-semibold">{deletingRow.customer_name || `Customer #${deletingRow.customer_id}`}</span>
+                                    </div>
+                                )}
+                                {deletingRow.grand_total !== undefined && deletingRow.grand_total !== null && (
+                                    <div className="flex justify-between py-1.5">
+                                        <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>Total Amount:</span>
+                                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                            Rs. {Number(deletingRow.grand_total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    disabled={isDeletingRow}
+                                    onClick={() => setDeletingRow(null)}
+                                    className={`flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm border transition-all ${
+                                        isDark
+                                            ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'
+                                            : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200'
+                                    }`}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isDeletingRow}
+                                    onClick={async () => {
+                                        if (!onDelete) return;
+                                        setIsDeletingRow(true);
+                                        try {
+                                            await onDelete(deletingRow);
+                                        } finally {
+                                            setIsDeletingRow(false);
+                                            setDeletingRow(null);
+                                        }
+                                    }}
+                                    className="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                >
+                                    {isDeletingRow ? (
+                                        <>
+                                            <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                                            Deleting...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <FiTrash2 className="w-4 h-4" />
+                                            Delete
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
 
 

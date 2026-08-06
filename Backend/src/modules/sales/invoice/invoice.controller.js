@@ -16,17 +16,17 @@ const InvoiceController = {
     // Override create to handle master-detail insertion and IRD Compliance
     list: async (req, res) => {
         try {
-            const rows = await InvoiceModel.findAll();
-            // Attach customer names manually for display
-            const customers = await CustomerModel.findAll();
-            const customerMap = customers.reduce((acc, c) => ({ ...acc, [c.id]: c.customer_name }), {});
-            
-            const data = rows.map(r => ({
-                ...r,
-                customer_name: customerMap[r.customer_id] || 'N/A'
-            }));
-            
-            res.json({ ok: true, data });
+            const [rows] = await db.query(`
+                SELECT i.*, 
+                       c.customer_name, 
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name,
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name
+                FROM invoice i
+                LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN users u ON i.created_by = u.id
+                ORDER BY i.id DESC
+            `);
+            res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET INVOICES ERROR:", err);
             res.status(500).json({ ok: false, message: err.message });
@@ -365,6 +365,14 @@ const InvoiceController = {
             delete cleanedInvoiceData.special_discount_reason;
             delete cleanedInvoiceData.crm_request_id;
             delete cleanedInvoiceData.id;
+            delete cleanedInvoiceData.created_by_name;
+            delete cleanedInvoiceData.creator_name;
+            delete cleanedInvoiceData.customer_name;
+            delete cleanedInvoiceData.customer_tin;
+            delete cleanedInvoiceData.customer_address;
+            delete cleanedInvoiceData.customer_email;
+            delete cleanedInvoiceData.customer_tel;
+            delete cleanedInvoiceData.user_id_time;
 
             // Add Audit info
             if (req.user && req.user.id) {
@@ -448,7 +456,8 @@ const InvoiceController = {
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,
-                       u.name as creator_name
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name,
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
                 LEFT JOIN users u ON i.created_by = u.id

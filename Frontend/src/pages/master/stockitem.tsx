@@ -43,10 +43,10 @@ const StockItem: React.FC = () => {
     { id: 're_order_level', label: 'Re-order Level', type: 'number' as const, min: 0 },
     { id: 'substitute_stock_number', label: 'Substitute Stock Number', type: 'string' as const },
     { id: 'enduser', label: 'End User', type: 'number' as const },
-    { id: 'created_by', label: 'Created By', type: 'number' as const },
-    { id: 'verified_by', label: 'Verified By', type: 'number' as const },
-    { id: 'approved_by', label: 'Approved By', type: 'number' as const },
-    { id: 'updated_by', label: 'Updated By', type: 'number' as const },
+    { id: 'created_by', label: 'Created By', type: 'string' as const },
+    { id: 'verified_by', label: 'Verified By', type: 'string' as const },
+    { id: 'approved_by', label: 'Approved By', type: 'string' as const },
+    { id: 'updated_by', label: 'Updated By', type: 'string' as const },
     { id: 'stock_item_grade', label: 'Item Grade', type: 'string' as const },
     { id: 'stock_item_chem_c', label: 'Chemical C', type: 'string' as const },
     { id: 'stock_item_chem_mn', label: 'Chemical Mn', type: 'string' as const },
@@ -262,7 +262,7 @@ const StockItem: React.FC = () => {
         onEdit={() => { }}
         onDelete={(r) => handleDelete(r)}
         onSave={handleFormSubmit}
-        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by'].includes(col.id)}
+        formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'verified_by', 'approved_by', 'deleted_by'].includes(col.id)}
       />
     </div>
   );

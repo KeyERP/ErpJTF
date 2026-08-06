@@ -123,8 +123,12 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
 
             if (field.endsWith('status') || field.includes('active') || field === 'status' || field === 'is_active') {
                 if (val === null || val === undefined) return 'Active';
-                const isActive = val === 1 || val === '1' || val === true || String(val).toLowerCase() === 'active';
-                return isActive ? 'Active' : 'Inactive';
+                const isInactive = val === 0 || val === '0' || val === false || String(val).toLowerCase() === 'inactive' || String(val).toLowerCase() === 'cancelled';
+                return isInactive ? 'Inactive' : 'Active';
+            }
+
+            if (field === 'created_by' || field === 'created_by_name' || field === 'creator_name') {
+                return row.created_by_name || row.creator_name || row.created_by_username || (val && val !== 0 ? `User #${val}` : 'System');
             }
 
             if (val === null || val === undefined) return '-';

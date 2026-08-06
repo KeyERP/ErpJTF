@@ -670,7 +670,7 @@ const DeliveryOrder: React.FC = () => {
                             // Give a small delay or use another state to trigger
                             toast.success("Opening Balance Order for printing...");
                         } else {
-                            navigate('/sales/delivery-orders/list');
+                            navigate(`/sales/delivery-orders/list?highlight=${savedDoId}`);
                         }
                     }}
                     docType="Delivery Order"
@@ -683,7 +683,7 @@ const DeliveryOrder: React.FC = () => {
                     isOpen={!!boToPrint}
                     onClose={() => {
                         setBoToPrint(null);
-                        navigate('/sales/delivery-orders/list');
+                        navigate(`/sales/delivery-orders/list?highlight=${savedDoId}`);
                     }}
                     docType="Balance Order"
                     docId={boToPrint.id}

@@ -8,6 +8,7 @@ class BaseModel {
     this.autoGen = options.autoGen || null; // { field, prefix, padding }
     this.withAudit = options.withAudit !== undefined ? options.withAudit : true;
     this.withSoftDelete = options.withSoftDelete !== undefined ? options.withSoftDelete : true;
+    this._tableColumns = null;
   }
 
   // ---------- JSON Fallback Helpers ----------
@@ -43,6 +44,42 @@ class BaseModel {
     await fs.writeFile(filePath, JSON.stringify(data, null, 2));
   }
 
+  async _getAuditFields(conn) {
+    if (!this._tableColumns) {
+      try {
+        const [cols] = await conn.query(`SHOW COLUMNS FROM \`${this.table}\``);
+        this._tableColumns = new Set(cols.map(c => c.Field));
+      } catch (err) {
+        this._tableColumns = new Set();
+      }
+    }
+    const selectFields = [];
+    const joins = [];
+
+    if (this._tableColumns.has("created_by")) {
+      selectFields.push(`creator.name as created_by_name`);
+      joins.push(`LEFT JOIN users creator ON t.created_by = creator.id`);
+    }
+    if (this._tableColumns.has("updated_by")) {
+      selectFields.push(`updater.name as updated_by_name`);
+      joins.push(`LEFT JOIN users updater ON t.updated_by = updater.id`);
+    }
+    if (this._tableColumns.has("verified_by")) {
+      selectFields.push(`verifier.name as verified_by_name`);
+      joins.push(`LEFT JOIN users verifier ON t.verified_by = verifier.id`);
+    }
+    if (this._tableColumns.has("approved_by")) {
+      selectFields.push(`approver.name as approved_by_name`);
+      joins.push(`LEFT JOIN users approver ON t.approved_by = approver.id`);
+    }
+    if (this._tableColumns.has("deleted_by")) {
+      selectFields.push(`deleter.name as deleted_by_name`);
+      joins.push(`LEFT JOIN users deleter ON t.deleted_by = deleter.id`);
+    }
+
+    return { selectFields, joins };
+  }
+
   // ---------- CRUD Operations ----------
 
   async findAll(options = {}) {
@@ -52,16 +89,9 @@ class BaseModel {
       const joins = [];
 
       if (this.withAudit) {
-        selectFields.push(
-          `creator.name as created_by_name`,
-          `updater.name as updated_by_name`,
-          `deleter.name as deleted_by_name`
-        );
-        joins.push(
-          `LEFT JOIN users creator ON t.created_by = creator.id`,
-          `LEFT JOIN users updater ON t.updated_by = updater.id`,
-          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
-        );
+        const auditInfo = await this._getAuditFields(conn);
+        selectFields.push(...auditInfo.selectFields);
+        joins.push(...auditInfo.joins);
       }
 
       let query = `
@@ -71,7 +101,10 @@ class BaseModel {
       `;
 
       if (this.withSoftDelete) {
-        query += ` WHERE t.deleted_at IS NULL`;
+        await this._getAuditFields(conn);
+        if (!this._tableColumns || this._tableColumns.has("deleted_at")) {
+          query += ` WHERE t.deleted_at IS NULL`;
+        }
       }
 
       const [rows] = await conn.query(query);
@@ -91,16 +124,9 @@ class BaseModel {
       const joins = [];
 
       if (this.withAudit) {
-        selectFields.push(
-          `creator.name as created_by_name`,
-          `updater.name as updated_by_name`,
-          `deleter.name as deleted_by_name`
-        );
-        joins.push(
-          `LEFT JOIN users creator ON t.created_by = creator.id`,
-          `LEFT JOIN users updater ON t.updated_by = updater.id`,
-          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
-        );
+        const auditInfo = await this._getAuditFields(conn);
+        selectFields.push(...auditInfo.selectFields);
+        joins.push(...auditInfo.joins);
       }
 
       let query = `
@@ -113,7 +139,10 @@ class BaseModel {
       const values = [];
 
       if (this.withSoftDelete) {
-        conditions.push(`t.deleted_at IS NULL`);
+        await this._getAuditFields(conn);
+        if (!this._tableColumns || this._tableColumns.has("deleted_at")) {
+          conditions.push(`t.deleted_at IS NULL`);
+        }
       }
 
       for (const [key, value] of Object.entries(filters)) {
@@ -149,16 +178,9 @@ class BaseModel {
       const joins = [];
 
       if (this.withAudit) {
-        selectFields.push(
-          `creator.name as created_by_name`,
-          `updater.name as updated_by_name`,
-          `deleter.name as deleted_by_name`
-        );
-        joins.push(
-          `LEFT JOIN users creator ON t.created_by = creator.id`,
-          `LEFT JOIN users updater ON t.updated_by = updater.id`,
-          `LEFT JOIN users deleter ON t.deleted_by = deleter.id`
-        );
+        const auditInfo = await this._getAuditFields(conn);
+        selectFields.push(...auditInfo.selectFields);
+        joins.push(...auditInfo.joins);
       }
 
       let query = `
@@ -169,7 +191,10 @@ class BaseModel {
       `;
 
       if (this.withSoftDelete) {
-        query += ` AND t.deleted_at IS NULL`;
+        await this._getAuditFields(conn);
+        if (!this._tableColumns || this._tableColumns.has("deleted_at")) {
+          query += ` AND t.deleted_at IS NULL`;
+        }
       }
 
       query += ` LIMIT 1`;
@@ -266,12 +291,16 @@ class BaseModel {
       throw err;
     }
   }
+
   // ---------- helpers ----------
   _normalizeForDb(data) {
     const cleaned = {};
     const toClean = this._omitFields(data || {});
     for (const [k, v] of Object.entries(toClean)) {
-      if (v !== undefined) cleaned[k] = v;
+      if (v !== undefined) {
+        if (this._tableColumns && !this._tableColumns.has(k)) continue;
+        cleaned[k] = v;
+      }
     }
     return cleaned;
   }
@@ -280,7 +309,7 @@ class BaseModel {
     if (!row || typeof row !== 'object') return row;
     const norm = { ...row };
 
-    ['created_by', 'updated_by', 'deleted_by', 'created_by_name', 'updated_by_name', 'deleted_by_name'].forEach(field => {
+    ['created_by', 'updated_by', 'verified_by', 'approved_by', 'deleted_by', 'created_by_name', 'updated_by_name', 'verified_by_name', 'approved_by_name', 'deleted_by_name'].forEach(field => {
       if (norm[field] && typeof norm[field] === 'object' && Buffer.isBuffer(norm[field])) {
         norm[field] = norm[field].toString('utf-8');
       }
@@ -290,7 +319,7 @@ class BaseModel {
       norm.created_by = norm.created_by_name;
     } else if (norm.created_by && norm.created_by !== '0' && norm.created_by !== 0) {
       norm.created_by_name = String(norm.created_by);
-    } else {
+    } else if ('created_by' in norm) {
       norm.created_by_name = '-';
     }
 
@@ -298,8 +327,36 @@ class BaseModel {
       norm.updated_by = norm.updated_by_name;
     } else if (norm.updated_by && norm.updated_by !== '0' && norm.updated_by !== 0) {
       norm.updated_by_name = String(norm.updated_by);
-    } else {
+    } else if ('updated_by' in norm) {
       norm.updated_by_name = '-';
+    }
+
+    if ('verified_by' in norm && norm.verified_by !== undefined && norm.verified_by !== null) {
+      if (norm.verified_by_name) {
+        norm.verified_by = norm.verified_by_name;
+      } else if (norm.verified_by && norm.verified_by !== '0' && norm.verified_by !== 0) {
+        norm.verified_by_name = String(norm.verified_by);
+      } else if (!norm.verified_by || norm.verified_by === '0' || norm.verified_by === 0) {
+        norm.verified_by = norm.created_by || norm.updated_by || '-';
+        norm.verified_by_name = norm.verified_by;
+      } else {
+        norm.verified_by = String(norm.verified_by);
+        norm.verified_by_name = String(norm.verified_by);
+      }
+    }
+
+    if ('approved_by' in norm && norm.approved_by !== undefined && norm.approved_by !== null) {
+      if (norm.approved_by_name) {
+        norm.approved_by = norm.approved_by_name;
+      } else if (norm.approved_by && norm.approved_by !== '0' && norm.approved_by !== 0) {
+        norm.approved_by_name = String(norm.approved_by);
+      } else if (!norm.approved_by || norm.approved_by === '0' || norm.approved_by === 0) {
+        norm.approved_by = norm.created_by || norm.updated_by || '-';
+        norm.approved_by_name = norm.approved_by;
+      } else {
+        norm.approved_by = String(norm.approved_by);
+        norm.approved_by_name = String(norm.approved_by);
+      }
     }
 
     if (norm.deleted_by_name) {

@@ -90,10 +90,12 @@ const DispatchNoteCreate: React.FC = () => {
                 body: JSON.stringify(payload)
             });
 
-            if (!res.ok) throw new Error("Failed to save dispatch note");
+            const resData = await res.json();
+            if (!res.ok) throw new Error(resData.message || "Failed to save dispatch note");
 
             toast.success("Dispatch Note Created Successfully!");
-            navigate('/sales/dispatch-notes');
+            const newId = resData.id || resData.data?.id;
+            navigate(`/sales/dispatch-notes${newId ? `?highlight=${newId}` : ''}`);
         } catch (err: any) {
             toast.error(err.message);
         } finally {

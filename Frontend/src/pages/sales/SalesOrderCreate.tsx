@@ -376,8 +376,9 @@ const SalesOrderCreate: React.FC = () => {
                     isOpen={viewerOpen}
                     onClose={() => {
                         setViewerOpen(false);
+                        const targetId = savedSoId;
                         setSavedSoId(null);
-                        navigate('/sales/sales-orders');
+                        navigate(`/sales/sales-orders?highlight=${targetId}`);
                     }}
                     docType="Sales Order"
                     docId={savedSoId}

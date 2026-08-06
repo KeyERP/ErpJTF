@@ -110,7 +110,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         paymentMode: raw.payment_mode,
         salesCode: raw.sales_code || 'N/A',
         salesmanCode: raw.salesman_code || 'N/A',
-        preparedBy: raw.created_by || 'N/A',
+        preparedBy: raw.created_by_name || raw.creator_name || raw.created_by_username || (raw.created_by && raw.created_by !== 0 ? `User #${raw.created_by}` : 'System'),
         preparedAt: new Date().toLocaleString(),
     });
 
@@ -974,7 +974,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("User id :", pageWidth - margin - 45, footerY - 5);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(30, 41, 59);
-        doc.text(String(data.creator_name || data.created_by || 'N/A'), pageWidth - margin - 30, footerY - 5);
+        doc.text(String(data.creator_name || data.created_by_name || data.created_by_username || (data.created_by && data.created_by !== 0 ? `User #${data.created_by}` : 'System')), pageWidth - margin - 30, footerY - 5);
 
         doc.setFont("helvetica", "bold");
         doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
@@ -1317,7 +1317,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.setFont("helvetica", "normal");
         doc.setTextColor(50, 50, 50);
         doc.text(
-            `USER ID & TIME: ${data.creator_name || data.created_by || 'ADMIN'} ${new Date().toLocaleString()}`,
+            `USER ID & TIME: ${data.creator_name || data.created_by_name || data.created_by_username || (data.created_by && data.created_by !== 0 ? `User #${data.created_by}` : 'System')} ${new Date().toLocaleString()}`,
             startX + 2, footerStartY + 33
         );
         doc.text(`SALES CODE: ${data.sales_code || 'SC-001'}`, startX + 72, footerStartY + 33);
@@ -1354,7 +1354,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
             let emailEndpoint = '';
             if (docType === 'Invoice') emailEndpoint = `/api/sales/invoices/${docId}/email`;
-            // Add other docType email endpoints if needed
+            else if (docType === 'Sales Order') emailEndpoint = `/api/sales/sales-orders/${docId}/email`;
 
             if (!emailEndpoint) {
                 toast.error("Email not yet implemented for this document type");
@@ -1367,10 +1367,14 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 body: JSON.stringify({ pdfBase64 })
             });
 
-            if (res.ok) toast.success("Email sent successfully!");
-            else throw new Error("Failed to send email");
+            const result = await res.json().catch(() => ({}));
+            if (res.ok && (result.ok !== false && result.success !== false)) {
+                toast.success(result.message || "Email sent successfully!");
+            } else {
+                throw new Error(result.message || "Failed to send email");
+            }
         } catch (err: any) {
-            toast.error(err.message);
+            toast.error(err.message || "Error sending email");
         } finally {
             setSendingEmail(false);
         }

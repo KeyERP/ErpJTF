@@ -279,7 +279,7 @@ const ReturnNoteCreate: React.FC = () => {
             </div>
 
             {viewerOpen && savedId && (
-                <DocumentViewerModal isOpen={viewerOpen} onClose={() => { setViewerOpen(false); navigate('/sales/return-notes'); }} docType="Return Note" docId={savedId} />
+                <DocumentViewerModal isOpen={viewerOpen} onClose={() => { setViewerOpen(false); navigate(`/sales/return-notes?highlight=${savedId}`); }} docType="Return Note" docId={savedId} />
             )}
         </div>
     );

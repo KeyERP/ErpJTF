@@ -13,4 +13,7 @@ router.get("/suppliers-summary", controller.getSuppliersSummary);
 router.get("/supplier-payments", controller.getSupplierPayments);
 router.post("/supplier-payments", controller.createSupplierPayment);
 
+// Retail sales routes
+router.use("/retail-sales", require("./retail-sales/retail-sales.routes"));
+
 module.exports = router;
