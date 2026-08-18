@@ -1,6 +1,29 @@
-const { makeBaseController } = require("../_shared/base.controller");
+const { makeBaseController, getUserDisplayName } = require("../_shared/base.controller");
 const model = require("./customer.model");
+const db = require("../../../config/db");
 const baseController = makeBaseController(model);
+
+async function ensureVirtualWarehouse(customerId, customerName, customerCode) {
+  try {
+    const [custRows] = await db.query("SELECT virtual_warehouse_id, customer_name, customer_code FROM customers WHERE id = ?", [customerId]);
+    if (!custRows.length) return null;
+    const cust = custRows[0];
+    if (cust.virtual_warehouse_id) return cust.virtual_warehouse_id;
+
+    const cName = customerName || cust.customer_name || 'Customer';
+    const cCode = customerCode || cust.customer_code || customerId;
+    const [whResult] = await db.query(
+      "INSERT INTO warehouses (warehouse_name, warehouse_code, is_active, created_at) VALUES (?, ?, ?, ?)",
+      [`Distributor: ${cName} (Virtual)`, `VWH-${cCode}`, 1, new Date()]
+    );
+    const warehouseId = whResult.insertId;
+    await db.query("UPDATE customers SET virtual_warehouse_id = ? WHERE id = ?", [warehouseId, customerId]);
+    return warehouseId;
+  } catch (err) {
+    console.error("ensureVirtualWarehouse error:", err);
+    return null;
+  }
+}
 
 function validateCustomerData(data) {
   const {
@@ -63,7 +86,23 @@ module.exports = {
       if (valError) {
         return res.status(400).json({ ok: false, message: valError });
       }
-      return await baseController.create(req, res);
+
+      const userId = req.user?.id || req.user?.user_id;
+      const userName = getUserDisplayName(req);
+      const auditUser = userId !== undefined && userId !== null ? userId : userName;
+
+      req.body.created_by = auditUser;
+      req.body.updated_by = auditUser;
+      if (!req.body.verified_by) req.body.verified_by = auditUser;
+      if (!req.body.approved_by) req.body.approved_by = auditUser;
+
+      const created = await model.create(req.body);
+      if (Number(req.body.is_distributor) === 1 && created && created.id) {
+        await ensureVirtualWarehouse(created.id, created.customer_name, created.customer_code);
+        const updated = await model.findById(created.id);
+        return res.status(201).json({ ok: true, data: updated || created });
+      }
+      return res.status(201).json({ ok: true, data: created });
     } catch (err) {
       console.error("Customer CREATE ERROR:", err);
       return res.status(500).json({ ok: false, message: err?.message || "Internal server error" });
@@ -75,6 +114,9 @@ module.exports = {
       const valError = validateCustomerData(req.body);
       if (valError) {
         return res.status(400).json({ ok: false, message: valError });
+      }
+      if (Number(req.body.is_distributor) === 1) {
+        await ensureVirtualWarehouse(req.params.id, req.body.customer_name, req.body.customer_code);
       }
       return await baseController.update(req, res);
     } catch (err) {

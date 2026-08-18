@@ -41,14 +41,12 @@ interface Location {
     location_code: string;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = (d: string) => {
     try {
         const dt = new Date(d);
         if (isNaN(dt.getTime())) return d;
-        // "2025-05-14 12:07:44" format
         const pad = (n: number) => String(n).padStart(2, '0');
-        return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} `
+        return `${pad(dt.getMonth() + 1)}/${pad(dt.getDate())}/${dt.getFullYear()} `
             + `${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
     } catch { return d; }
 };

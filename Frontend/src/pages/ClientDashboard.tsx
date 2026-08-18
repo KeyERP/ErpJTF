@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addStandardHeader } from '@/utils/pdfHeader';
+import { formatDate } from '@/utils/dateUtils';
 import numberToWords from '@/utils/AmountInWords';
 import { useNavigate } from 'react-router-dom';
 
@@ -60,17 +61,18 @@ const CustomerDashboard = () => {
             const data = await res.json();
 
             const doc = new jsPDF('p', 'mm', 'a4');
+            const invDateFormatted = formatDate(data.invoice_date);
             const startY = await addStandardHeader(doc, {
                 docType: data.invoice_type || 'Invoice',
                 docNumber: data.invoice_number,
-                date: data.invoice_date?.slice(0, 10),
+                date: invDateFormatted,
                 customerName: data.customer_name,
                 grandTotal: Number(data.grand_total).toFixed(2)
             });
 
             doc.setFontSize(10);
             doc.text(`Invoice #: ${data.invoice_number}`, 14, startY);
-            doc.text(`Date: ${data.invoice_date?.slice(0, 10)}`, 14, startY + 5);
+            doc.text(`Date: ${invDateFormatted}`, 14, startY + 5);
 
             const tableColumn = ["Item", "Qty", "Unit", "Price", "Total"];
             const tableRows = (data.items || []).map((item: any) => [

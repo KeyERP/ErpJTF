@@ -6,6 +6,7 @@ import {
 } from "./prePrintedInvoiceLayout";
 
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 import type {
     InvoicePDFData
@@ -26,12 +27,9 @@ export async function generatePrePrintedInvoice(
     });
 
     doc.setFont("courier");
-
     doc.setFontSize(10);
 
-    const formattedInvoiceDate = data.invoice_date
-        ? new Date(data.invoice_date).toLocaleDateString('en-GB')
-        : "";
+    const formattedInvoiceDate = formatDate(data.invoice_date);
 
     drawText(
         doc,
@@ -95,9 +93,7 @@ export async function generatePrePrintedInvoice(
         PREPRINTED_LAYOUT.purchaser.tel.y
     );
 
-    const formattedDeliveryDate = data.date_of_delivery
-        ? new Date(data.date_of_delivery).toLocaleDateString('en-GB')
-        : "";
+    const formattedDeliveryDate = formatDate(data.date_of_delivery);
 
     drawText(
         doc,
@@ -140,7 +136,7 @@ export async function generatePrePrintedInvoice(
             y);
 
         drawText(doc,
-            item.quantity.toFixed(2),
+            Math.round(item.quantity).toString(),
             PREPRINTED_LAYOUT.table.qtyX,
             y,
             { align: "right" });

@@ -16,6 +16,7 @@ interface Column {
   align?: 'left' | 'right' | 'center';
   render?: (value: any, row: Row) => React.ReactNode;
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
+  defaultValue?: any;
   required?: boolean;
   pattern?: RegExp;
   patternError?: string;
@@ -429,15 +430,62 @@ export default function DataTable({
                         ${col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : ''}`}
                     >
                       {col.render ? col.render(row[col.id], row) : (
-                        (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum' ? (
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
-                            (row[col.id] === 1 || row[col.id] === '1' || row[col.id] === true || row[col.id] === undefined || row[col.id] === null || String(row[col.id]).toLowerCase() === 'active')
-                              ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                              : 'bg-red-500/10 text-red-500 border border-red-500/20'
-                          }`}>
-                            {(row[col.id] === 1 || row[col.id] === '1' || row[col.id] === true || row[col.id] === undefined || row[col.id] === null || String(row[col.id]).toLowerCase() === 'active') ? 'Active' : 'Inactive'}
-                          </span>
-                        ) : String(row[col.id] ?? '')
+                        (() => {
+                          const colId = col.id.toLowerCase();
+                          const isInspection = colId.includes('inspection_required') || colId.includes('inspection');
+                          const isStatus = (colId.endsWith('status') || colId === 'status' || colId === 'is_active' || colId === 'active' || colId.endsWith('_active')) && !isInspection && col.type !== 'boolean' && !col.options;
+                          const isBoolean = col.type === 'boolean' || isInspection;
+
+                          if (isBoolean) {
+                            const val = row[col.id];
+                            const isTrue = val === 1 || val === '1' || val === true || String(val).toLowerCase() === 'true';
+                            return (
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                                isTrue
+                                  ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                  : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                              }`}>
+                                {isTrue ? 'True' : 'False'}
+                              </span>
+                            );
+                          }
+
+                          if (isStatus && col.type !== 'enum') {
+                            const val = row[col.id] !== undefined ? row[col.id] : (col.id === 'stock_item_status' ? row['stock_items_status'] : (col.id === 'stock_items_status' ? row['stock_item_status'] : undefined));
+                            const isInactive = val === 0 || val === '0' || val === false || String(val).toLowerCase() === 'inactive' || String(val).toLowerCase() === 'cancelled' || String(val).toLowerCase() === 'no active';
+                            return (
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                                !isInactive
+                                  ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                  : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                              }`}>
+                                {!isInactive ? 'Active' : 'No Active'}
+                              </span>
+                            );
+                          }
+
+                          if (col.options && row[col.id] !== undefined && row[col.id] !== null) {
+                            const opt = col.options.find((o: any) => String(o.value) === String(row[col.id]));
+                            if (opt) return opt.label;
+                          }
+
+                          if (col.type === 'date' || (typeof row[col.id] === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(row[col.id]))) {
+                            const val = row[col.id];
+                            if (!val) return '—';
+                            const str = String(val).trim();
+                            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+                            const d = new Date(str);
+                            if (!isNaN(d.getTime())) {
+                              const y = d.getFullYear();
+                              const m = String(d.getMonth() + 1).padStart(2, '0');
+                              const day = String(d.getDate()).padStart(2, '0');
+                              return `${y}-${m}-${day}`;
+                            }
+                            return str.split('T')[0] || String(val);
+                          }
+
+                          return String(row[col.id] ?? '');
+                        })()
                       )}
                     </td>
                   ))}
@@ -551,7 +599,7 @@ export default function DataTable({
       <PDFExportModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
-        columns={columns.map(c => ({ field: c.id, headerName: c.label }))}
+        columns={columns.map(c => ({ field: c.id, headerName: c.label, type: c.type, options: c.options }))}
         data={filteredRows}
         title={title}
       />

@@ -90,15 +90,43 @@ module.exports = {
 				}
 			}
 
-			// Duplicate Check: employee_nic_no
+			// Format & Duplicate Check: employee_nic_no
 			if (req.body.employee_nic_no && String(req.body.employee_nic_no).trim()) {
+				const nicTrimmed = String(req.body.employee_nic_no).trim();
+				const NIC_REGEX = /^([0-9]{9}[vVxX]|[0-9]{12})$/;
+				if (!NIC_REGEX.test(nicTrimmed)) {
+					return res.status(400).json({ ok: false, message: "Invalid NIC format. NIC must be 9 digits followed by 'V' or 'X' (e.g. 901234567V), or 12 numeric digits (e.g. 200126600109)." });
+				}
+
 				const [dupNic] = await db.query(
 					"SELECT id FROM employees WHERE LOWER(employee_nic_no) = LOWER(?) AND deleted_at IS NULL LIMIT 1",
-					[String(req.body.employee_nic_no).trim()]
+					[nicTrimmed]
 				);
 				if (dupNic.length > 0) {
 					return res.status(400).json({ ok: false, message: `Employee NIC Number (${req.body.employee_nic_no}) already exists.` });
 				}
+				req.body.employee_nic_no = nicTrimmed;
+			}
+
+			// Validate date_of_birth
+			if (req.body.date_of_birth && String(req.body.date_of_birth).trim()) {
+				const dob = new Date(req.body.date_of_birth);
+				if (!isNaN(dob.getTime())) {
+					const today = new Date();
+					today.setHours(23, 59, 59, 999);
+					if (dob > today) {
+						return res.status(400).json({ ok: false, message: "Date of Birth cannot be a future date." });
+					}
+				}
+			}
+
+			// Validate fleet_number
+			if (req.body.fleet_number && String(req.body.fleet_number).trim()) {
+				const fleetTrimmed = String(req.body.fleet_number).trim();
+				if (!/^[a-zA-Z0-9\-]+$/.test(fleetTrimmed)) {
+					return res.status(400).json({ ok: false, message: "Fleet Number must contain only alphanumeric characters and '-' (dash)." });
+				}
+				req.body.fleet_number = fleetTrimmed;
 			}
 
 			const userName = getUserDisplayName(req);
@@ -149,15 +177,43 @@ module.exports = {
 				}
 			}
 
-			// Duplicate Check: employee_nic_no
+			// Format & Duplicate Check: employee_nic_no
 			if (req.body.employee_nic_no && String(req.body.employee_nic_no).trim()) {
+				const nicTrimmed = String(req.body.employee_nic_no).trim();
+				const NIC_REGEX = /^([0-9]{9}[vVxX]|[0-9]{12})$/;
+				if (!NIC_REGEX.test(nicTrimmed)) {
+					return res.status(400).json({ ok: false, message: "Invalid NIC format. NIC must be 9 digits followed by 'V' or 'X' (e.g. 901234567V), or 12 numeric digits (e.g. 200126600109)." });
+				}
+
 				const [dupNic] = await db.query(
 					"SELECT id FROM employees WHERE LOWER(employee_nic_no) = LOWER(?) AND id != ? AND deleted_at IS NULL LIMIT 1",
-					[String(req.body.employee_nic_no).trim(), empId]
+					[nicTrimmed, empId]
 				);
 				if (dupNic.length > 0) {
 					return res.status(400).json({ ok: false, message: `Employee NIC Number (${req.body.employee_nic_no}) already exists.` });
 				}
+				req.body.employee_nic_no = nicTrimmed;
+			}
+
+			// Validate date_of_birth
+			if (req.body.date_of_birth && String(req.body.date_of_birth).trim()) {
+				const dob = new Date(req.body.date_of_birth);
+				if (!isNaN(dob.getTime())) {
+					const today = new Date();
+					today.setHours(23, 59, 59, 999);
+					if (dob > today) {
+						return res.status(400).json({ ok: false, message: "Date of Birth cannot be a future date." });
+					}
+				}
+			}
+
+			// Validate fleet_number
+			if (req.body.fleet_number && String(req.body.fleet_number).trim()) {
+				const fleetTrimmed = String(req.body.fleet_number).trim();
+				if (!/^[a-zA-Z0-9\-]+$/.test(fleetTrimmed)) {
+					return res.status(400).json({ ok: false, message: "Fleet Number must contain only alphanumeric characters and '-' (dash)." });
+				}
+				req.body.fleet_number = fleetTrimmed;
 			}
 
 			req.body.updated_by = getUserDisplayName(req);

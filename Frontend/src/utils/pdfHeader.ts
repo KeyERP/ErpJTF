@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
+import { formatDate } from './dateUtils';
 
 export interface HeaderData {
     docType: string;
@@ -48,9 +49,10 @@ export const addStandardHeader = async (doc: jsPDF, data: HeaderData, _isDark: b
 
     // 4. Generate and Add QR Code
     try {
+        const formattedDate = formatDate(data.date) || data.date;
         let qrText = `DOCUMENT: ${data.docType}\n`;
         qrText += `NUMBER: ${data.docNumber}\n`;
-        qrText += `DATE: ${data.date}\n`;
+        qrText += `DATE: ${formattedDate}\n`;
         if (data.customerName) qrText += `CUSTOMER: ${data.customerName}\n`;
         if (data.grandTotal !== undefined) qrText += `TOTAL: ${data.grandTotal}\n`;
         qrText += `SYSTEM: VIS ERP SYSTEM`;

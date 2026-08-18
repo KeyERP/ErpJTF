@@ -73,12 +73,19 @@ const columns = [
   },
   { id: 'customer_status', label: 'Status', type: 'number' as const, required: true },
   {
-    id: 'distributor_action',
+    id: 'is_distributor',
     label: 'Distributor Status',
+    type: 'number' as const,
+    defaultValue: 0,
+    options: [
+      { label: 'Regular Customer', value: 0 },
+      { label: 'Distributor', value: 1 },
+    ],
     render: (val: any, row: any) => {
-      const isDist = row.is_distributor === 1;
+      const isDist = Number(row.is_distributor) === 1 || Number(val) === 1;
       return (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             window.dispatchEvent(new CustomEvent('toggle-distributor', { detail: row }));
@@ -104,15 +111,27 @@ const Customer: React.FC = () => {
   const handleToggleDistributor = async (customer: any) => {
     try {
       setLoading(true);
-      const res = await authenticatedFetch(`/api/distribution/assign/${customer.id}`, {
-        method: 'POST'
-      });
+      const isCurrentlyDist = Number(customer.is_distributor) === 1;
+      const res = await authenticatedFetch(
+        isCurrentlyDist
+          ? `/api/master/customers/${customer.id}`
+          : `/api/distribution/assign/${customer.id}`,
+        {
+          method: isCurrentlyDist ? 'PUT' : 'POST',
+          headers: isCurrentlyDist ? { 'Content-Type': 'application/json' } : undefined,
+          body: isCurrentlyDist ? JSON.stringify({ is_distributor: 0 }) : undefined,
+        }
+      );
       if (res.ok) {
-        toast.success(`${customer.customer_name} is now a distributor!`);
+        toast.success(
+          isCurrentlyDist
+            ? `${customer.customer_name} is no longer a distributor.`
+            : `${customer.customer_name} is now a distributor!`
+        );
         fetchCustomers();
       } else {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to assign');
+        throw new Error(data.message || 'Failed to update distributor status');
       }
     } catch (err: any) {
       toast.error(err.message);
@@ -210,6 +229,7 @@ const Customer: React.FC = () => {
         customer_credit_limit: formData.customer_credit_limit,
         customer_credit_period: formData.customer_credit_period,
         customer_status: formData.customer_status,
+        is_distributor: formData.is_distributor !== undefined && formData.is_distributor !== null && formData.is_distributor !== '' ? Number(formData.is_distributor) : 0,
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 

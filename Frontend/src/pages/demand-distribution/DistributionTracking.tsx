@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { demandDistributionService } from '../../services/demandDistributionService';
 import { useTheme } from '../../contexts/ThemeContext';
+import { formatDate } from '../../utils/dateUtils';
 import {
   Truck,
   Package,
@@ -332,7 +333,7 @@ const DistributionTracking: React.FC = () => {
                       <p className={`text-sm mt-1 ${theme.textSecondary}`}>
                         <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{req.user_name}</span>
                         {' · '}
-                        {new Date(req.request_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        {formatDate(req.request_date)}
                       </p>
                       {req.notes && (
                         <p className={`text-xs mt-1 italic truncate ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>{req.notes}</p>

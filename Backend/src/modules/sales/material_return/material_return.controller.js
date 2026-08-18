@@ -25,6 +25,35 @@ const MaterialReturnController = {
         try {
             const { items, ...returnData } = req.body;
 
+            // 0. Pre-validate Items
+            if (!items || !Array.isArray(items) || items.length === 0) {
+                throw new Error("At least one return item is required.");
+            }
+
+            for (const item of items) {
+                const qty = parseFloat(item.quantity);
+                if (isNaN(qty) || qty <= 0) {
+                    throw new Error(`Return quantity must be greater than 0 for "${item.item_name || 'Item ' + item.item_id}"`);
+                }
+
+                // If linked to an invoice, enforce return quantity limit
+                if (returnData.invoice_id) {
+                    const [invRows] = await connection.query(
+                        "SELECT quantity, IFNULL(returned_qty, 0) as returned_qty, item_name FROM invoice_items WHERE invoice_id = ? AND item_id = ?",
+                        [returnData.invoice_id, item.item_id]
+                    );
+                    if (invRows.length > 0) {
+                        const invoicedQty = parseFloat(invRows[0].quantity) || 0;
+                        const alreadyReturned = parseFloat(invRows[0].returned_qty) || 0;
+                        const availableToReturn = Math.max(0, invoicedQty - alreadyReturned);
+
+                        if (qty > availableToReturn) {
+                            throw new Error(`Return quantity (${qty}) cannot exceed remaining returnable quantity (${availableToReturn}) for "${invRows[0].item_name || item.item_name || 'Item ' + item.item_id}"`);
+                        }
+                    }
+                }
+            }
+
             // 1. Create Return Header
             const result = await MaterialReturnModel.create(returnData);
             const returnId = result.insertId || result.id;
@@ -32,28 +61,26 @@ const MaterialReturnController = {
             if (!returnId) throw new Error("Failed to create material return header");
 
             // 2. Process Items
-            if (items && Array.isArray(items)) {
-                for (const item of items) {
-                    // a) Create Detail
-                    await MaterialReturnItemsModel.create({
-                        ...item,
-                        return_id: returnId
-                    });
+            for (const item of items) {
+                // a) Create Detail
+                await MaterialReturnItemsModel.create({
+                    ...item,
+                    return_id: returnId
+                });
 
-                    // b) Update Invoice tracking (returned_qty)
-                    if (returnData.invoice_id) {
-                        await connection.query(
-                            "UPDATE invoice_items SET returned_qty = returned_qty + ? WHERE invoice_id = ? AND item_id = ?",
-                            [item.quantity, returnData.invoice_id, item.item_id]
-                        );
-                    }
-
-                    // c) Record Stock Movement (Stock In)
+                // b) Update Invoice tracking (returned_qty)
+                if (returnData.invoice_id) {
                     await connection.query(
-                        "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'RETURN', ?, 'Return', ?, ?)",
-                        [item.item_id, returnData.warehouse_id || null, item.quantity, returnId, req.user?.id || null]
+                        "UPDATE invoice_items SET returned_qty = IFNULL(returned_qty, 0) + ? WHERE invoice_id = ? AND item_id = ?",
+                        [item.quantity, returnData.invoice_id, item.item_id]
                     );
                 }
+
+                // c) Record Stock Movement (Stock In)
+                await connection.query(
+                    "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'RETURN', ?, 'Return', ?, ?)",
+                    [item.item_id, returnData.warehouse_id || null, item.quantity, returnId, req.user?.id || null]
+                );
             }
 
             // 3. Automatically Create Credit Note (Reverse Logistics)
@@ -139,7 +166,7 @@ const MaterialReturnController = {
         } catch (err) {
             await connection.rollback();
             console.error("CREATE MATERIAL RETURN ERROR:", err);
-            res.status(500).json({ ok: false, message: err.message });
+            res.status(400).json({ ok: false, message: err.message });
         } finally {
             connection.release();
         }

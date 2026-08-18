@@ -19,6 +19,7 @@ if (DB_ENABLED) {
     port: Number(process.env.DB_PORT || 3306),
     waitForConnections: true,
     connectionLimit: 100,
+    dateStrings: true,
   });
 }
 

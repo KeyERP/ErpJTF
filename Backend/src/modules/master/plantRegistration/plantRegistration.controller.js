@@ -2,8 +2,8 @@ const { makeBaseController } = require("../_shared/base.controller");
 const model = require("./plantRegistration.model");
 const baseController = makeBaseController(model);
 
-const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]+$/;
-const ALPHANUMERIC_DECIMAL_REGEX = /^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)?$/;
+const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9\s\-_.#/]+$/;
+const MEASUREMENT_REGEX = /^[a-zA-Z0-9\s\-_.#/xX*]+$/;
 
 function validatePlantData(data, isEdit = false) {
   const { plant_number, capacity, maintenance_period, size, weight } = data || {};
@@ -17,28 +17,28 @@ function validatePlantData(data, isEdit = false) {
   if (capacity !== undefined && capacity !== null && String(capacity).trim() !== "") {
     const val = String(capacity).trim();
     if (!ALPHANUMERIC_REGEX.test(val)) {
-      return "Capacity must be a positive value containing only numbers and alphabetic characters.";
+      return "Capacity must be a positive value containing only numbers, spaces, and alphabetic characters.";
     }
   }
 
   if (maintenance_period !== undefined && maintenance_period !== null && String(maintenance_period).trim() !== "") {
     const val = String(maintenance_period).trim();
     if (!ALPHANUMERIC_REGEX.test(val)) {
-      return "Maintenance period must be a positive value containing only numbers and alphabetic characters.";
+      return "Maintenance period must be a positive value containing only numbers, spaces, and alphabetic characters.";
     }
   }
 
   if (size !== undefined && size !== null && String(size).trim() !== "") {
     const val = String(size).trim();
-    if (!ALPHANUMERIC_DECIMAL_REGEX.test(val)) {
-      return "Size must be a positive value containing only numbers, decimals, and alphabetic characters.";
+    if (!MEASUREMENT_REGEX.test(val)) {
+      return "Size must be a positive value containing only numbers, decimals, spaces, and alphabetic characters.";
     }
   }
 
   if (weight !== undefined && weight !== null && String(weight).trim() !== "") {
     const val = String(weight).trim();
-    if (!ALPHANUMERIC_DECIMAL_REGEX.test(val)) {
-      return "Weight must be a positive value containing only numbers, decimals, and alphabetic characters.";
+    if (!MEASUREMENT_REGEX.test(val)) {
+      return "Weight must be a positive value containing only numbers, decimals, spaces, and alphabetic characters.";
     }
   }
 

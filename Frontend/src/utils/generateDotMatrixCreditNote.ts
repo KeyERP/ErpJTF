@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { PREPRINTED_CN_LAYOUT } from "./prePrintedCreditNoteLayout";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
     name: 'VIS ERP SYSTEM',
@@ -53,9 +54,7 @@ export async function generateDotMatrixCreditNote(data: any): Promise<jsPDF> {
     drawText(doc, data.customer_svat || "", PREPRINTED_CN_LAYOUT.svatNo.x, 29);
 
     // Invoice Date & Invoice No
-    const invDate = data.linked_invoice_date
-        ? new Date(data.linked_invoice_date).toLocaleDateString('en-GB')
-        : (data.invoice_date ? new Date(data.invoice_date).toLocaleDateString('en-GB') : "");
+    const invDate = formatDate(data.linked_invoice_date || data.invoice_date);
     doc.text("Invoice Date:", 8, 35);
     drawText(doc, invDate, PREPRINTED_CN_LAYOUT.invoiceDate.x, 35);
 
@@ -67,13 +66,11 @@ export async function generateDotMatrixCreditNote(data: any): Promise<jsPDF> {
     drawText(doc, data.credit_note_no || "", PREPRINTED_CN_LAYOUT.creditNoteNo.x, 23);
 
     doc.text("CN Date:", 142, 29);
-    const cnDate = data.credit_note_date
-        ? new Date(data.credit_note_date).toLocaleDateString('en-GB')
-        : new Date().toLocaleDateString('en-GB');
+    const cnDate = formatDate(data.credit_note_date || new Date());
     drawText(doc, cnDate, PREPRINTED_CN_LAYOUT.creditNoteDate.x, 29);
 
     doc.text("H/Chit Date:", 142, 35);
-    const hcDate = data.hand_chit_date ? new Date(data.hand_chit_date).toLocaleDateString('en-GB') : "";
+    const hcDate = formatDate(data.hand_chit_date);
     drawText(doc, hcDate, PREPRINTED_CN_LAYOUT.handChitDate.x, 35);
 
     doc.text("Less Inv No:", 142, 41);
@@ -107,7 +104,7 @@ export async function generateDotMatrixCreditNote(data: any): Promise<jsPDF> {
 
         // Qty
         const qtyVal = Number(item.quantity || 0);
-        drawText(doc, qtyVal.toFixed(2), PREPRINTED_CN_LAYOUT.table.qtyX, y, { align: "right" });
+        drawText(doc, Math.round(qtyVal).toString(), PREPRINTED_CN_LAYOUT.table.qtyX, y, { align: "right" });
 
         // Item Name
         const itemName = String(item.item_name || item.item_id || "");

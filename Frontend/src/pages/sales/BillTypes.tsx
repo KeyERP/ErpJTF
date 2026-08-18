@@ -63,7 +63,6 @@ const BillTypes: React.FC = () => {
     };
 
     const handleDelete = async (row: any) => {
-        if (!window.confirm("Are you sure you want to delete this item?")) return;
         try {
             const res = await authenticatedFetch(`/api/sales/bill-types/${row.id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error("Failed to delete");
@@ -82,6 +81,7 @@ const BillTypes: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Bill Types"
                 columns={columns}
                 rows={rows}
                 loading={loading}

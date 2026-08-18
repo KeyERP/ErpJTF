@@ -96,6 +96,7 @@ const InvoiceList: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Invoices"
                 columns={columns}
                 rows={rows}
                 loading={loading}

@@ -80,6 +80,7 @@ const Adjustments: React.FC = () => {
             </div>
 
             <DataTable
+                title="Stock Adjustments"
                 columns={columns}
                 rows={rows}
                 loading={loading}

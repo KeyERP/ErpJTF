@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
     name: 'VIS ERP SYSTEM',
@@ -57,7 +58,7 @@ export async function generateDotMatrixDispatchNote(data: any): Promise<jsPDF> {
 
     doc.setFont("courier", "normal");
     drawText(doc, data.dn_number || "AUTO-GEN", 164, 33);
-    const dnDateStr = data.dn_date ? new Date(data.dn_date).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
+    const dnDateStr = formatDate(data.dn_date || new Date());
     drawText(doc, dnDateStr, 164, 41);
 
     // 3. Table Headers

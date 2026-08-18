@@ -69,6 +69,7 @@ const DeliveryOrderList: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Delivery Orders"
                 columns={columns}
                 rows={rows}
                 loading={loading}

@@ -12,6 +12,8 @@ interface Column {
     label: string;
     type?: 'string' | 'number' | 'date' | 'boolean' | 'enum' | 'email' | 'document';
     enumValues?: string[];
+    options?: { label: string; value: any }[];
+    required?: boolean;
     align?: 'left' | 'right' | 'center';
     render?: (row: Row) => React.ReactNode;
 }
@@ -34,7 +36,7 @@ interface SalesDataTableProps {
     title?: string;
     formColumnsFilter?: (col: Column) => boolean;
     renderRowActions?: (row: Row) => React.ReactNode;
-    defaultDocType?: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note';
+    defaultDocType?: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Credit Note' | 'Dispatch Note' | 'Sales Order' | 'Return Note';
 }
 
 // Simple Error Boundary for DynamicForm
@@ -64,6 +66,7 @@ export default function SalesDataTable({
     formColumnsFilter = () => true,
     renderRowActions,
     defaultDocType,
+    title,
 }: SalesDataTableProps) {
     const { currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -450,19 +453,66 @@ export default function SalesDataTable({
                                                     >
                                                         {String(row[col.id] ?? '')}
                                                     </button>
-                                                ) : (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum' ? (
-                                                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
-                                                        (row[col.id] === 0 || row[col.id] === '0' || row[col.id] === false || String(row[col.id]).toLowerCase() === 'inactive' || String(row[col.id]).toLowerCase() === 'cancelled')
-                                                            ? 'bg-red-500/10 text-red-500 border border-red-500/20'
-                                                            : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                                                    }`}>
-                                                        {(row[col.id] === 0 || row[col.id] === '0' || row[col.id] === false || String(row[col.id]).toLowerCase() === 'inactive' || String(row[col.id]).toLowerCase() === 'cancelled') ? 'Inactive' : 'Active'}
-                                                    </span>
-                                                ) : col.id === 'created_by' ? (
-                                                    String(row.created_by_name || row.creator_name || row.created_by_username || (row.created_by && row.created_by !== 0 ? `User #${row.created_by}` : 'System'))
-                                                ) : (
-                                                    String(row[col.id] ?? '')
-                                                )}
+                                                ) : (() => {
+                                                    const colId = col.id.toLowerCase();
+                                                    const isInspection = colId.includes('inspection_required') || colId.includes('inspection');
+                                                    const isStatus = (colId.endsWith('status') || colId === 'status' || colId === 'is_active' || colId === 'active' || colId.endsWith('_active')) && !isInspection && col.type !== 'boolean';
+                                                    const isBoolean = col.type === 'boolean' || isInspection;
+
+                                                    if (isBoolean) {
+                                                        const val = row[col.id];
+                                                        const isTrue = val === 1 || val === '1' || val === true || String(val).toLowerCase() === 'true';
+                                                        return (
+                                                            <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                                                                isTrue
+                                                                    ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                                                    : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                                                            }`}>
+                                                                {isTrue ? 'True' : 'False'}
+                                                            </span>
+                                                        );
+                                                    }
+
+                                                    if (isStatus && col.type !== 'enum') {
+                                                        const val = row[col.id] !== undefined ? row[col.id] : (col.id === 'stock_item_status' ? row['stock_items_status'] : (col.id === 'stock_items_status' ? row['stock_item_status'] : undefined));
+                                                        const isInactive = val === 0 || val === '0' || val === false || String(val).toLowerCase() === 'inactive' || String(val).toLowerCase() === 'cancelled' || String(val).toLowerCase() === 'no active';
+                                                        return (
+                                                            <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
+                                                                !isInactive
+                                                                    ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                                                    : 'bg-red-500/10 text-red-500 border border-red-500/20'
+                                                            }`}>
+                                                                {!isInactive ? 'Active' : 'No Active'}
+                                                            </span>
+                                                        );
+                                                    }
+
+                                                    if (col.type === 'date' || (typeof row[col.id] === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(row[col.id]))) {
+                                                        const val = row[col.id];
+                                                        if (!val) return '—';
+                                                        const str = String(val).trim();
+                                                        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+                                                        const d = new Date(str);
+                                                        if (!isNaN(d.getTime())) {
+                                                            const y = d.getFullYear();
+                                                            const m = String(d.getMonth() + 1).padStart(2, '0');
+                                                            const day = String(d.getDate()).padStart(2, '0');
+                                                            return `${y}-${m}-${day}`;
+                                                        }
+                                                        return str.split('T')[0] || String(val);
+                                                    }
+
+                                                    if (col.options && row[col.id] !== undefined && row[col.id] !== null) {
+                                                        const opt = col.options.find((o: any) => String(o.value) === String(row[col.id]));
+                                                        if (opt) return opt.label;
+                                                    }
+
+                                                    if (col.id === 'created_by') {
+                                                        return String(row.created_by_name || row.creator_name || row.created_by_username || (row.created_by && row.created_by !== 0 ? `User #${row.created_by}` : 'System'));
+                                                    }
+
+                                                    return String(row[col.id] ?? '');
+                                                })()}
                                             </td>
                                         ))}
                                         {(onEdit || onDelete || renderRowActions) && (
@@ -575,8 +625,9 @@ export default function SalesDataTable({
             <PDFExportModal
                 isOpen={isExportModalOpen}
                 onClose={() => setIsExportModalOpen(false)}
-                columns={columns.map(c => ({ field: c.id, headerName: c.label }))}
+                columns={columns.map(c => ({ field: c.id, headerName: c.label, type: c.type, options: c.options }))}
                 data={filteredRows}
+                title={title || (defaultDocType ? `${defaultDocType} List` : 'Sales Data')}
             />
 
             {viewerOpen && viewerDoc && (

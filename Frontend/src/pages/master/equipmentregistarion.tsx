@@ -180,6 +180,7 @@ const Equipment_Registration: React.FC = () => {
       </div>
 
       <DataTable
+        title="Equipment Registration"
         columns={columns}
         rows={rows}
         loading={loading}

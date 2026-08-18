@@ -120,6 +120,7 @@ const StockBalanceList: React.FC = () => {
             </div>
 
             <DataTable
+                title="Stock Balances"
                 columns={columns}
                 rows={rows}
                 loading={loading}

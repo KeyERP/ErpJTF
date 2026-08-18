@@ -3,6 +3,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { FiPrinter, FiMail, FiCalendar, FiSearch, FiFileText, FiPackage, FiArrowLeft } from 'react-icons/fi';
 import EmailReportModal from '../../components/EmailReportModal';
+import { formatDate } from '@/utils/dateUtils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface MRSItem {
@@ -104,9 +105,7 @@ const MRSReport: React.FC = () => {
     const [emailModalOpen, setEmailModalOpen] = useState(false);
     const navigate = useNavigate();
 
-    const reportDate = new Date().toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'long', year: 'numeric',
-    });
+    const reportDate = formatDate(new Date());
 
     // Filter data
     const filtered = SAMPLE_MRS_DATA.filter(entry => {

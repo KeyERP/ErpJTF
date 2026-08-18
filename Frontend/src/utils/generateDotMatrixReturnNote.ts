@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
     name: 'VIS ERP SYSTEM',
@@ -52,7 +53,7 @@ export async function generateDotMatrixReturnNote(data: any): Promise<jsPDF> {
 
     // Left info: Return Date & Dispatch No
     doc.text("Return Date :", 12, 41);
-    const retDateStr = data.rn_date ? new Date(data.rn_date).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
+    const retDateStr = formatDate(data.rn_date || new Date());
     drawText(doc, retDateStr, 40, 41);
 
     doc.text("Dispatch No :", 12, 49);

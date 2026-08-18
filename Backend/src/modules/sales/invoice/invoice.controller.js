@@ -74,6 +74,26 @@ const InvoiceController = {
 
             const { items, ...bodyData } = req.body;
 
+            // --- 0. DISCOUNT VALIDATION (Disallow negative discounts) ---
+            if (
+                (bodyData.discount_percentage !== undefined && parseFloat(bodyData.discount_percentage) < 0) ||
+                (bodyData.discount_amount !== undefined && parseFloat(bodyData.discount_amount) < 0) ||
+                (bodyData.discount !== undefined && parseFloat(bodyData.discount) < 0)
+            ) {
+                return res.status(400).json({ ok: false, message: "Discount value must be a positive value" });
+            }
+
+            if (items && Array.isArray(items)) {
+                for (const item of items) {
+                    if (
+                        (item.discount_percentage !== undefined && parseFloat(item.discount_percentage) < 0) ||
+                        (item.discount_amount !== undefined && parseFloat(item.discount_amount) < 0)
+                    ) {
+                        return res.status(400).json({ ok: false, message: "Item discount value must be a positive value" });
+                    }
+                }
+            }
+
             // Extract IRD fields explicitly
             const invoiceData = {
                 ...bodyData,
@@ -162,41 +182,47 @@ const InvoiceController = {
             await connection.beginTransaction();
 
             try {
-                // Determine invoice number prefix based on type
-                let typePrefix = 'NT'; // Default to Non-Tax
-                if (invoiceData.invoice_type === 'Tax Invoice') {
-                    typePrefix = 'TX';
-                } else if (invoiceData.invoice_type === 'Agent Invoice') {
-                    typePrefix = 'AG';
-                }
-
+                // Sri Lankan Inland Revenue Department (IRD) Invoice Numbering:
+                // Format: YYMMM_QQQQ_XXXX (e.g. 26AUG_JSBZ_1)
+                // YY = Year (2 digits), MMM = Month (3 letters uppercase), QQQQ = Department / Org Code, XXXX = Sequential number
+                // All invoice types (Tax, Non-Tax, Agent) share ONE unified continuous sequence without type differentiator prefixes (TX_, NT_, AG_).
                 const dateObj = new Date(invoiceData.invoice_date);
-                const yearShort = dateObj.getFullYear().toString().slice(-2); // 26
-                const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase(); // JAN
-                const prefixDate = `${yearShort}${monthStr}`; // 26JAN
-                const orgCode = companyConfig.organizationCode || "ORG";
+                const yearShort = dateObj.getFullYear().toString().slice(-2);
+                const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                const prefixDate = `${yearShort}${monthStr}`;
+                const orgCode = companyConfig.organizationCode || "JSBZ";
 
-                // Sequence Search Pattern: e.g. 'TX_26JAN_JSBZ_%'
-                const sequenceSearchPattern = `${typePrefix}_${prefixDate}_${orgCode}_%`;
-
-                const [lastInvoice] = await connection.query(
-                    "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1 FOR UPDATE",
-                    [sequenceSearchPattern]
+                // Sequence Search: Query all invoices for this period and org code (including legacy prefixed ones) to determine the next sequential number
+                const [allInvoices] = await connection.query(
+                    "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? FOR UPDATE",
+                    [
+                        `${prefixDate}_${orgCode}_%`,
+                        `TX_${prefixDate}_${orgCode}_%`,
+                        `NT_${prefixDate}_${orgCode}_%`,
+                        `AG_${prefixDate}_${orgCode}_%`
+                    ]
                 );
 
                 let nextSeq = 1;
-                if (lastInvoice && lastInvoice.length > 0) {
-                    const parts = lastInvoice[0].invoice_number.split('_');
-                    const lastSeqStr = parts[parts.length - 1];
-                    if (!isNaN(lastSeqStr)) {
-                        nextSeq = parseInt(lastSeqStr) + 1;
+                if (allInvoices && allInvoices.length > 0) {
+                    let maxSeq = 0;
+                    for (const row of allInvoices) {
+                        if (row.invoice_number) {
+                            const parts = row.invoice_number.split('_');
+                            const lastSeqStr = parts[parts.length - 1];
+                            const parsed = parseInt(lastSeqStr, 10);
+                            if (!isNaN(parsed) && parsed > maxSeq) {
+                                maxSeq = parsed;
+                            }
+                        }
                     }
+                    nextSeq = maxSeq + 1;
                 }
 
-                const newInvoiceNumber = `${typePrefix}_${prefixDate}_${orgCode}_${nextSeq}`;
+                const newInvoiceNumber = `${prefixDate}_${orgCode}_${nextSeq}`;
                 invoiceData.invoice_number = newInvoiceNumber;
 
-                console.log("GENERATED INVOICE NUMBER:", newInvoiceNumber);
+                console.log("GENERATED INVOICE NUMBER (IRD Compliant):", newInvoiceNumber);
 
                 // Remove temporary fields
                 delete invoiceData.bill_type_id;
@@ -205,7 +231,7 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -224,6 +250,9 @@ const InvoiceController = {
                         invoiceData.date_of_delivery || null,
                         invoiceData.sales_code || bodyData.sales_code || null,
                         invoiceData.salesman_code || null,
+                        Math.max(0, parseFloat(bodyData.discount_percentage) || 0),
+                        Math.max(0, parseFloat(bodyData.discount_amount) || 0),
+                        Math.max(0, parseFloat(bodyData.discount) || 0),
                         req.user?.id || invoiceData.created_by || null,
                         new Date()
                     ]
@@ -233,9 +262,11 @@ const InvoiceController = {
                 // 2. Create Items & Update Linked Docs
                 if (items && Array.isArray(items)) {
                     for (const item of items) {
+                        const itemDiscPct = Math.max(0, parseFloat(item.discount_percentage) || 0);
+                        const itemDiscAmt = Math.max(0, parseFloat(item.discount_amount) || 0);
                         await connection.query(
                             "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
+                            [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total]
                         );
 
                         // Update Invoiced Quantity in Source Docs
@@ -321,6 +352,26 @@ const InvoiceController = {
         const { id } = req.params;
         const { items, applied_taxes, ...bodyData } = req.body;
 
+        // --- 0. DISCOUNT VALIDATION (Disallow negative discounts) ---
+        if (
+            (bodyData.discount_percentage !== undefined && parseFloat(bodyData.discount_percentage) < 0) ||
+            (bodyData.discount_amount !== undefined && parseFloat(bodyData.discount_amount) < 0) ||
+            (bodyData.discount !== undefined && parseFloat(bodyData.discount) < 0)
+        ) {
+            return res.status(400).json({ ok: false, message: "Discount value must be a positive value" });
+        }
+
+        if (items && Array.isArray(items)) {
+            for (const item of items) {
+                if (
+                    (item.discount_percentage !== undefined && parseFloat(item.discount_percentage) < 0) ||
+                    (item.discount_amount !== undefined && parseFloat(item.discount_amount) < 0)
+                ) {
+                    return res.status(400).json({ ok: false, message: "Item discount value must be a positive value" });
+                }
+            }
+        }
+
         const connection = await db.getConnection();
         await connection.beginTransaction();
 
@@ -386,9 +437,11 @@ const InvoiceController = {
             await connection.query("DELETE FROM invoice_items WHERE invoice_id = ?", [id]);
             if (items && Array.isArray(items)) {
                 for (const item of items) {
+                    const itemDiscPct = Math.max(0, parseFloat(item.discount_percentage) || 0);
+                    const itemDiscAmt = Math.max(0, parseFloat(item.discount_amount) || 0);
                     await connection.query(
                         "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        [id, item.item_id, item.item_name, item.quantity, item.uom, item.price, item.discount_percentage, item.discount_amount, item.total]
+                        [id, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total]
                     );
                 }
             }
@@ -581,6 +634,20 @@ const InvoiceController = {
                 const isTaxInvoice = invoiceData.invoice_type === 'Tax Invoice';
                 const title = isTaxInvoice ? "TAX INVOICE" : "INVOICE";
 
+                const fmtEmailDate = (d) => {
+                    if (!d) return 'N/A';
+                    const parts = String(d).split('T')[0].split(/[-/]/);
+                    if (parts.length === 3) {
+                        const [y, m, day] = parts;
+                        return `${m.padStart(2, '0')}/${day.padStart(2, '0')}/${y}`;
+                    }
+                    const dt = new Date(d);
+                    if (isNaN(dt.getTime())) return String(d);
+                    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+                    const dd = String(dt.getDate()).padStart(2, '0');
+                    return `${mm}/${dd}/${dt.getFullYear()}`;
+                };
+
                 // Prepare HTML
                 const htmlContent = `
                     <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; border: 1px solid #ccc; padding: 20px;">
@@ -596,7 +663,7 @@ const InvoiceController = {
                             <div style="text-align: right;">
                                 <h1 style="margin: 0; color: #333;">${title}</h1>
                                 <p style="margin: 5px 0;"><strong>Invoice No:</strong> ${invoiceData.invoice_number}</p>
-                                <p style="margin: 5px 0;"><strong>Date:</strong> ${invoiceData.invoice_date}</p>
+                                <p style="margin: 5px 0;"><strong>Date:</strong> ${fmtEmailDate(invoiceData.invoice_date)}</p>
                             </div>
                         </div>
 
@@ -614,7 +681,7 @@ const InvoiceController = {
                         <!-- Supply Details -->
                         ${isTaxInvoice ? `
                         <div style="margin-bottom: 20px; font-size: 0.9em; color: #555;">
-                            <p style="margin: 0;"><strong>Place of Supply:</strong> ${invoiceData.place_of_supply || 'N/A'} | <strong>Date of Delivery:</strong> ${invoiceData.date_of_delivery || 'N/A'}</p>
+                            <p style="margin: 0;"><strong>Place of Supply:</strong> ${invoiceData.place_of_supply || 'N/A'} | <strong>Date of Delivery:</strong> ${fmtEmailDate(invoiceData.date_of_delivery)}</p>
                         </div>
                         ` : ''}
 

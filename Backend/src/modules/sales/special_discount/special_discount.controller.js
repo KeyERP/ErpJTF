@@ -38,6 +38,13 @@ const SpecialDiscountController = {
                 });
             }
 
+            if (data.amount === undefined || isNaN(parseFloat(data.amount)) || parseFloat(data.amount) <= 0) {
+                return res.status(400).json({
+                    ok: false,
+                    message: "Discount amount must be a positive value."
+                });
+            }
+
             if (!data.discount_date) data.discount_date = new Date().toISOString().slice(0, 10);
 
             const result = await SpecialDiscountModel.create(data);

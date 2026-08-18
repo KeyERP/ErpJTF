@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { PREPRINTED_CN_LAYOUT } from "./prePrintedCreditNoteLayout";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
     // Custom page size: width 217mm, height 139mm
@@ -37,9 +38,7 @@ export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
     );
 
     // Invoice Date & Invoice No
-    const invDate = data.linked_invoice_date
-        ? new Date(data.linked_invoice_date).toLocaleDateString('en-GB')
-        : (data.invoice_date ? new Date(data.invoice_date).toLocaleDateString('en-GB') : "");
+    const invDate = formatDate(data.linked_invoice_date || data.invoice_date);
 
     drawText(
         doc,
@@ -63,9 +62,7 @@ export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
         PREPRINTED_CN_LAYOUT.creditNoteNo.y
     );
 
-    const cnDate = data.credit_note_date
-        ? new Date(data.credit_note_date).toLocaleDateString('en-GB')
-        : new Date().toLocaleDateString('en-GB');
+    const cnDate = formatDate(data.credit_note_date || new Date());
 
     drawText(
         doc,
@@ -75,9 +72,7 @@ export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
     );
 
     // Hand Chit Date
-    const hcDate = data.hand_chit_date
-        ? new Date(data.hand_chit_date).toLocaleDateString('en-GB')
-        : "";
+    const hcDate = formatDate(data.hand_chit_date);
 
     drawText(
         doc,
@@ -108,7 +103,7 @@ export async function generatePrePrintedCreditNote(data: any): Promise<jsPDF> {
 
         // Qty
         const qtyVal = Number(item.quantity || 0);
-        drawText(doc, qtyVal.toFixed(2), PREPRINTED_CN_LAYOUT.table.qtyX, y, { align: "right" });
+        drawText(doc, Math.round(qtyVal).toString(), PREPRINTED_CN_LAYOUT.table.qtyX, y, { align: "right" });
 
         // Item Name
         const itemName = String(item.item_name || item.item_id || "");

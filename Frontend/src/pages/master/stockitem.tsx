@@ -62,7 +62,7 @@ const StockItem: React.FC = () => {
     { id: 'stock_item_storage_method', label: 'Storage Method', type: 'string' as const },
     { id: 'stock_item_handling_method', label: 'Handling Method', type: 'string' as const },
     { id: 'stock_item_inspection_required', label: 'Inspection Required', type: 'boolean' as const },
-    { id: 'stock_item_status', label: 'Status', type: 'number' as const, required: true },
+    { id: 'stock_items_status', label: 'Status', type: 'number' as const, required: true },
   ], [dynamicUnits]);
 
   const fetchStockItems = async () => {
@@ -177,13 +177,15 @@ const StockItem: React.FC = () => {
         stock_item_physical_weight: formData.stock_item_physical_weight,
         stock_item_physical_width: formData.stock_item_physical_width,
         stock_item_physical_thickness: formData.stock_item_physical_thickness,
-        stock_item_date_of_mfr: formData.stock_item_date_of_mfr,
-        stock_item_date_of_expiry: formData.stock_item_date_of_expiry,
+        stock_item_date_of_mfr: formData.stock_item_date_of_mfr ? String(formData.stock_item_date_of_mfr).split('T')[0] : null,
+        stock_item_date_of_expiry: formData.stock_item_date_of_expiry ? String(formData.stock_item_date_of_expiry).split('T')[0] : null,
         stock_item_special_ins: formData.stock_item_special_ins,
         stock_item_storage_method: formData.stock_item_storage_method,
         stock_item_handling_method: formData.stock_item_handling_method,
-        stock_item_inspection_required: formData.stock_item_inspection_required,
-        stock_items_status: formData.stock_items_status,
+        stock_item_inspection_required: formData.stock_item_inspection_required !== undefined ? Number(Boolean(formData.stock_item_inspection_required)) : 0,
+        stock_items_status: formData.stock_items_status !== undefined
+          ? Number(formData.stock_items_status)
+          : (formData.stock_item_status !== undefined ? Number(formData.stock_item_status) : 1),
         ...(isEdit && { updated_by: formData.updated_by }),
       };
 

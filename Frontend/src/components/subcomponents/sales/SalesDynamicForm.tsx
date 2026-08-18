@@ -7,9 +7,14 @@ interface Column {
     label: string;
     type?: "string" | "number" | "date" | "boolean" | "enum" | "email" | "document";
     enumValues?: string[];
+    options?: { label: string; value: any }[];
     required?: boolean;
     min?: number;
     max?: number;
+    disabled?: boolean;
+    readOnly?: boolean;
+    defaultValue?: any;
+    onValueChange?: (value: any, currentFormData: Record<string, any>) => Record<string, any>;
 }
 
 interface DynamicFormProps {
@@ -22,19 +27,40 @@ interface DynamicFormProps {
 export default function SalesDynamicForm({ columns, onClose, onSubmit, initialData }: DynamicFormProps) {
     const { theme, currentTheme } = useTheme();
     const isDark = currentTheme === 'theme_dark_pro';
-    const [formData, setFormData] = useState<Record<string, any>>(initialData || {});
+    const [formData, setFormData] = useState<Record<string, any>>(() => {
+        if (initialData) return initialData;
+        const defaults: Record<string, any> = {};
+        columns.forEach(col => {
+            if (col.defaultValue !== undefined) {
+                defaults[col.id] = col.defaultValue;
+            }
+        });
+        return defaults;
+    });
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
         if (initialData) {
             setFormData(initialData);
         } else {
-            setFormData({});
+            const defaults: Record<string, any> = {};
+            columns.forEach(col => {
+                if (col.defaultValue !== undefined) {
+                    defaults[col.id] = col.defaultValue;
+                }
+            });
+            setFormData(defaults);
         }
-    }, [initialData]);
+    }, [initialData, columns]);
 
     const handleChange = (id: string, value: any) => {
-        setFormData({ ...formData, [id]: value });
+        let updated = { ...formData, [id]: value };
+        const col = columns.find(c => c.id === id);
+        if (col && typeof col.onValueChange === 'function') {
+            updated = col.onValueChange(value, updated);
+        }
+        setFormData(updated);
+
         // Clear error for this field when user starts typing
         if (errors[id]) {
             setErrors(prev => {
@@ -116,16 +142,18 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                             </label>
 
                             {/* Text / Number / Date */}
-                            {(!col.type || col.type === "string" || col.type === "number" || col.type === "date" || col.type === "email") && (
+                            {!col.options && (!col.type || col.type === "string" || col.type === "number" || col.type === "date" || col.type === "email") && (
                                 <input
                                     id={`${col.id}-${index}`}
                                     name={col.id}
                                     type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
                                     placeholder={`Enter ${col.label}`}
-                                    value={formData[col.id] || ""}
+                                    value={formData[col.id] !== undefined && formData[col.id] !== null ? formData[col.id] : ""}
                                     onChange={(e) => handleChange(col.id, e.target.value)}
+                                    disabled={col.disabled}
+                                    readOnly={col.readOnly}
                                     className={`border rounded-lg p-2 text-sm transition-all outline-none focus:ring-2
-                                        ${isDark ? 'bg-gray-800 placeholder-gray-500' : 'bg-white placeholder-gray-400'}
+                                        ${col.disabled || col.readOnly ? (isDark ? 'bg-gray-800/60 opacity-80 cursor-not-allowed text-gray-300' : 'bg-gray-100 opacity-80 cursor-not-allowed text-gray-700') : (isDark ? 'bg-gray-800 placeholder-gray-500' : 'bg-white placeholder-gray-400')}
                                         ${theme.textPrimary}
                                         ${errors[col.id]
                                             ? "border-red-500 focus:ring-red-200"
@@ -139,11 +167,18 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                             {col.type === "boolean" && (
                                 <select
                                     id={`${col.id}-${index}`}
-                                    name={col.id}
-                                    value={formData[col.id] === undefined ? "" : String(formData[col.id])}
-                                    onChange={(e) => handleChange(col.id, e.target.value === 'true')}
+                                    disabled={col.disabled}
+                                    value={
+                                        formData[col.id] === true || formData[col.id] === 1 || formData[col.id] === '1' || String(formData[col.id]).toLowerCase() === 'true'
+                                            ? 'true'
+                                            : formData[col.id] === false || formData[col.id] === 0 || formData[col.id] === '0' || String(formData[col.id]).toLowerCase() === 'false'
+                                            ? 'false'
+                                            : ''
+                                    }
+                                    onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value === 'true' ? 1 : 0)}
                                     className={`border rounded-lg p-2 text-sm transition-all outline-none focus:ring-2
                     ${isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}
+                    ${col.disabled ? 'opacity-70 cursor-not-allowed' : ''}
                     ${errors[col.id]
                                             ? "border-red-500 focus:ring-red-200"
                                             : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
@@ -156,15 +191,17 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                                 </select>
                             )}
 
-                            {/* Enum */}
-                            {col.type === "enum" && (
+                            {/* Enum / Options */}
+                            {(col.type === "enum" || !!col.options) && (
                                 <select
                                     id={`${col.id}-${index}`}
                                     name={col.id}
+                                    disabled={col.disabled}
                                     value={formData[col.id] || ""}
                                     onChange={(e) => handleChange(col.id, e.target.value)}
                                     className={`border rounded-lg p-2 text-sm transition-all outline-none focus:ring-2
                     ${isDark ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}
+                    ${col.disabled ? 'opacity-70 cursor-not-allowed' : ''}
                     ${errors[col.id]
                                             ? "border-red-500 focus:ring-red-200"
                                             : isDark ? "border-gray-700 focus:ring-blue-500/50" : "border-gray-300 focus:ring-blue-500/20"
@@ -172,9 +209,17 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                                     aria-label={col.label}
                                 >
                                     <option value="">Select {col.label}</option>
-                                    {col.enumValues?.map((v) => (
-                                        <option key={v} value={v}>{v}</option>
-                                    ))}
+                                    {col.options ? (
+                                        col.options.map((opt) => (
+                                            <option key={String(opt.value)} value={opt.value}>
+                                                {opt.label}
+                                            </option>
+                                        ))
+                                    ) : (
+                                        col.enumValues?.map((v) => (
+                                            <option key={v} value={v}>{v}</option>
+                                        ))
+                                    )}
                                 </select>
                             )}
 
@@ -189,12 +234,14 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
                 {/* Action Buttons */}
                 <div className={`flex justify-end gap-3 px-6 py-4 border-t ${isDark ? 'border-gray-800 bg-gray-950' : 'border-gray-200 bg-gray-50'}`}>
                     <button
+                        type="button"
                         className={`px-4 py-2 border rounded-lg transition-colors ${isDark ? 'border-gray-700 text-gray-300 hover:bg-gray-800' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
                         onClick={onClose}
                     >
                         Cancel
                     </button>
                     <button
+                        type="button"
                         className={`px-4 py-2 text-white rounded-lg transition-colors ${isDark ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-600 hover:bg-blue-700'}`}
                         onClick={handleSubmit}
                     >
@@ -205,4 +252,3 @@ export default function SalesDynamicForm({ columns, onClose, onSubmit, initialDa
         </div>
     );
 }
-

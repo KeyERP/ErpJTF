@@ -8,6 +8,8 @@ router.get("/summary", verifyToken, controller.getRetailSummary);
 router.get("/pos-items", verifyToken, controller.getRetailPosItems);
 router.post("/checkout", verifyToken, controller.createRetailInvoice);
 router.get("/invoices", verifyToken, controller.getRetailInvoices);
+router.post("/invoices/:id/cancel", verifyToken, controller.cancelRetailInvoice);
+router.put("/stock-items/:id/price", verifyToken, controller.updateRetailStockPrice);
 router.get("/stock-balances", verifyToken, controller.getRetailStockBalances);
 router.get("/suppliers", verifyToken, controller.getRetailSuppliers);
 router.get("/grn", verifyToken, controller.getRetailGRN);

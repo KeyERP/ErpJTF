@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   FiShoppingCart,
@@ -18,10 +18,15 @@ import {
   FiCalendar,
   FiFileText,
   FiAlertCircle,
+  FiAlertTriangle,
   FiTrendingUp,
   FiGrid,
-  FiList
+  FiList,
+  FiXCircle,
+  FiEdit2
 } from 'react-icons/fi';
+import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
+
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
@@ -115,6 +120,16 @@ export const RetailSales: React.FC = () => {
     items: [{ item_id: '', quantity: 1, unit_price: 0 }]
   });
 
+  // Invoice Cancellation Modal State
+  const [cancelInvoiceTarget, setCancelInvoiceTarget] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>('');
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
+
+  // Dynamic Price Update Modal State
+  const [priceEditTarget, setPriceEditTarget] = useState<any | null>(null);
+  const [newPriceValue, setNewPriceValue] = useState<string>('');
+  const [isUpdatingPrice, setIsUpdatingPrice] = useState<boolean>(false);
+
   // Fetch initial summary, POS, and invoice data
   useEffect(() => {
     fetchSummary();
@@ -148,6 +163,79 @@ export const RetailSales: React.FC = () => {
       console.error('Failed to fetch past invoices', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Cancel Retail Invoice Handler
+  const handleCancelInvoiceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelInvoiceTarget) return;
+
+    setIsCancelling(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/accounts-finance/retail-sales/invoices/${cancelInvoiceTarget.id}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ cancellation_reason: cancelReason })
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success(json.message || `Invoice ${cancelInvoiceTarget.invoice_number} cancelled and stock restored!`);
+        setCancelInvoiceTarget(null);
+        setCancelReason('');
+        fetchInvoices();
+        fetchPosItems();
+        fetchStockBalances();
+        fetchSummary();
+      } else {
+        toast.error(json.message || 'Failed to cancel invoice');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Error communicating with server');
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  // Dynamic Price Update Handler
+  const handleUpdatePriceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!priceEditTarget) return;
+
+    const numericPrice = parseFloat(newPriceValue);
+    if (isNaN(numericPrice) || numericPrice < 0) {
+      toast.error('Please enter a valid non-negative price amount.');
+      return;
+    }
+
+    setIsUpdatingPrice(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/accounts-finance/retail-sales/stock-items/${priceEditTarget.id}/price`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ unit_price: numericPrice })
+      });
+      const json = await res.json();
+      if (json.success) {
+        toast.success(`Price updated to $${numericPrice.toFixed(2)} for ${priceEditTarget.name || priceEditTarget.stock_number}!`);
+        setPriceEditTarget(null);
+        setNewPriceValue('');
+        fetchPosItems();
+      } else {
+        toast.error(json.message || 'Failed to update stock price');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Error updating price');
+    } finally {
+      setIsUpdatingPrice(false);
     }
   };
 
@@ -351,25 +439,125 @@ export const RetailSales: React.FC = () => {
   ];
 
   // Cart Helper Logic
-  const addToCart = (item: any) => {
-    const existing = cart.find(c => c.id === item.id);
-    if (existing) {
-      if (existing.qty >= (item.stock_qty || 999)) {
-        toast.error('Cannot add more than available stock balance');
-        return;
+  const addToCart = useCallback((item: any, qtyDelta: number = 1) => {
+    let success = false;
+    setCart((prevCart) => {
+      const existing = prevCart.find((c) => c.id === item.id);
+      const maxAvailable = typeof item.stock_qty === 'number' ? item.stock_qty : 999;
+
+      if (maxAvailable <= 0) {
+        toast.error(`"${item.name || item.description}" is out of stock!`);
+        return prevCart;
       }
-      setCart(cart.map(c => c.id === item.id ? { ...c, qty: c.qty + 1 } : c));
-    } else {
-      setCart([...cart, {
-        id: item.id,
-        stock_number: item.stock_number || `SKU-${item.id}`,
-        name: item.name || item.description,
-        unit_price: parseFloat(item.unit_price || 0),
-        qty: 1,
-        max_qty: item.stock_qty || 999
-      }]);
-    }
-  };
+
+      if (existing) {
+        if (existing.qty + qtyDelta > maxAvailable) {
+          toast.error(`Cannot add more than available stock balance (${maxAvailable})`);
+          return prevCart;
+        }
+        success = true;
+        return prevCart.map((c) =>
+          c.id === item.id ? { ...c, qty: c.qty + qtyDelta } : c
+        );
+      } else {
+        if (qtyDelta > maxAvailable) {
+          toast.error(`Cannot add more than available stock balance (${maxAvailable})`);
+          return prevCart;
+        }
+        success = true;
+        return [
+          ...prevCart,
+          {
+            id: item.id,
+            stock_number: item.stock_number || `SKU-${item.id}`,
+            name: item.name || item.description || 'Retail Item',
+            unit_price: parseFloat(item.unit_price || item.cost_price || 0),
+            qty: qtyDelta,
+            max_qty: maxAvailable,
+          },
+        ];
+      }
+    });
+    return success;
+  }, []);
+
+  // Hardware Barcode Scanner & Search Handler
+  const onBarcodeScanRef = useRef<(code: string) => void>(() => {});
+
+  const { playBeep } = useBarcodeScanner({
+    onScan: (code) => onBarcodeScanRef.current(code),
+    maxInterval: 100,
+    minLength: 3,
+    enabled: true,
+  });
+
+  const handleBarcodeScanned = useCallback(
+    (scannedCode: string) => {
+      if (!scannedCode || !scannedCode.trim()) return;
+      const cleanCode = scannedCode.trim().toLowerCase();
+
+      // 1. Switch to POS tab if currently viewing another tab
+      if (activeTab !== 'pos') {
+        setActiveTab('pos');
+        navigate('/retail-sales/pos');
+      }
+
+      // 2. Primary lookup: Exact match against barcode, SKU, ID, part number, serial number, or item name
+      let matchedItem = posItems.find((item) => {
+        const bCode = (item.barcode || '').toString().trim().toLowerCase();
+        const sNum = (item.stock_number || '').toString().trim().toLowerCase();
+        const sId = (item.id || '').toString().trim().toLowerCase();
+        const pNum = (item.part_number || '').toString().trim().toLowerCase();
+        const sSerial = (item.serial_number || '').toString().trim().toLowerCase();
+        const sName = (item.name || item.description || '').toString().trim().toLowerCase();
+
+        return (
+          bCode === cleanCode ||
+          sNum === cleanCode ||
+          sId === cleanCode ||
+          pNum === cleanCode ||
+          sSerial === cleanCode ||
+          sName === cleanCode
+        );
+      });
+
+      // 3. Fallback lookup: Partial containment check
+      if (!matchedItem) {
+        matchedItem = posItems.find((item) => {
+          const bCode = (item.barcode || '').toString().trim().toLowerCase();
+          const sNum = (item.stock_number || '').toString().trim().toLowerCase();
+          const sName = (item.name || item.description || '').toString().trim().toLowerCase();
+
+          return (
+            (bCode && (bCode.includes(cleanCode) || cleanCode.includes(bCode))) ||
+            (sNum && (sNum.includes(cleanCode) || cleanCode.includes(sNum))) ||
+            (sName && (sName.includes(cleanCode) || cleanCode.includes(sName)))
+          );
+        });
+      }
+
+      if (matchedItem) {
+        if ((matchedItem.stock_qty || 0) <= 0) {
+          playBeep('error');
+          toast.error(`"${matchedItem.name || matchedItem.description}" is out of stock (Stock: 0)`);
+          return;
+        }
+
+        addToCart(matchedItem, 1);
+        playBeep('success');
+        toast.success(`Scanned & Added: ${matchedItem.name || matchedItem.description} (+1)`);
+        setSearchQuery('');
+      } else {
+        playBeep('error');
+        toast.error(`Item not found for scanned barcode/SKU: "${scannedCode.trim()}"`);
+      }
+    },
+    [posItems, activeTab, navigate, addToCart, playBeep]
+  );
+
+  useEffect(() => {
+    onBarcodeScanRef.current = handleBarcodeScanned;
+  }, [handleBarcodeScanned]);
 
   const updateCartQty = (id: number, delta: number) => {
     setCart(cart.map(item => {
@@ -406,6 +594,11 @@ export const RetailSales: React.FC = () => {
 
     if (paymentMethod === 'Cash' && cashTendered && parseFloat(cashTendered) < grandTotal) {
       toast.error('Cash tendered is less than the Grand Total!');
+      return;
+    }
+
+    if (discountPercent < 0 || discountAmount < 0) {
+      toast.error('Discount value must be a positive value!');
       return;
     }
 
@@ -612,18 +805,32 @@ export const RetailSales: React.FC = () => {
           <div className="lg:col-span-7 xl:col-span-8 space-y-4">
             {/* Search & Category Filter */}
             <div className={`p-4 rounded-2xl border space-y-3 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'}`}>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                 <div className="relative flex-1">
                   <FiSearch className="absolute left-3.5 top-3 text-gray-400 w-4 h-4" />
                   <input
                     type="text"
-                    placeholder="Search by item name, stock SKU, or barcode..."
+                    placeholder="Scan barcode with scanner or search by name, SKU..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && searchQuery.trim()) {
+                        e.preventDefault();
+                        handleBarcodeScanned(searchQuery.trim());
+                      }
+                    }}
                     className={`w-full pl-10 pr-4 py-2 text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                       isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
                     }`}
                   />
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border shadow-sm select-none ${
+                    isDark ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  }`}>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Scanner Active</span>
+                  </div>
                 </div>
               </div>
 
@@ -783,8 +990,9 @@ export const RetailSales: React.FC = () => {
                     type="number"
                     min="0"
                     max="100"
+                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                     value={discountPercent}
-                    onChange={(e) => setDiscountPercent(Math.max(0, Number(e.target.value)))}
+                    onChange={(e) => setDiscountPercent(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
                     className={`w-16 px-2 py-0.5 text-right text-xs rounded border focus:outline-none ${
                       isDark ? 'bg-slate-800 border-slate-700' : 'bg-gray-50 border-gray-200'
                     }`}
@@ -908,42 +1116,67 @@ export const RetailSales: React.FC = () => {
                       inv.invoice_number?.toLowerCase().includes(invoiceSearchQuery.toLowerCase()) ||
                       inv.customer_name?.toLowerCase().includes(invoiceSearchQuery.toLowerCase())
                     )
-                    .map((inv) => (
-                      <tr key={inv.id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="p-3 font-mono font-bold text-blue-500">{inv.invoice_number}</td>
-                        <td className="p-3">{inv.issue_date}</td>
-                        <td className="p-3 font-medium">{inv.customer_name || 'Walk-in Customer'}</td>
-                        <td className="p-3">{inv.payment_method || 'Cash'}</td>
-                        <td className="p-3 text-right font-extrabold text-blue-600 dark:text-blue-400">
-                          ${parseFloat(inv.grand_total || 0).toFixed(2)}
-                        </td>
-                        <td className="p-3 text-center">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500">
-                            Paid
-                          </span>
-                        </td>
-                        <td className="p-3 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setActiveInvoice(inv)}
-                              className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition-all flex items-center gap-1"
-                            >
-                              <FiPrinter className="w-3 h-3" />
-                              <span>View Receipt</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDownloadPDF(inv)}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white text-[11px] font-bold transition-all flex items-center gap-1"
-                            >
-                              <FiDownload className="w-3 h-3" />
-                              <span>Download PDF</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                    .map((inv) => {
+                      const isCancelled = inv.status === 0 || inv.status === '0' || inv.status === 'Cancelled';
+                      return (
+                        <tr key={inv.id} className={`hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-colors ${isCancelled ? 'opacity-70 bg-red-500/[0.02]' : ''}`}>
+                          <td className="p-3 font-mono font-bold text-blue-500">
+                            <span className={isCancelled ? 'line-through text-gray-400' : ''}>{inv.invoice_number}</span>
+                          </td>
+                          <td className="p-3">{inv.issue_date}</td>
+                          <td className="p-3 font-medium">{inv.customer_name || 'Walk-in Customer'}</td>
+                          <td className="p-3">{inv.payment_method || 'Cash'}</td>
+                          <td className={`p-3 text-right font-extrabold ${isCancelled ? 'text-gray-400 line-through' : 'text-blue-600 dark:text-blue-400'}`}>
+                            ${parseFloat(inv.grand_total || 0).toFixed(2)}
+                          </td>
+                          <td className="p-3 text-center">
+                            {isCancelled ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">
+                                Cancelled
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                Paid
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setActiveInvoice(inv)}
+                                className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition-all flex items-center gap-1"
+                              >
+                                <FiPrinter className="w-3 h-3" />
+                                <span>Receipt</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadPDF(inv)}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white text-[11px] font-bold transition-all flex items-center gap-1"
+                              >
+                                <FiDownload className="w-3 h-3" />
+                                <span>PDF</span>
+                              </button>
+                              {!isCancelled && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCancelInvoiceTarget(inv);
+                                    setCancelReason('');
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white text-[11px] font-bold transition-all flex items-center gap-1"
+                                  title="Cancel Invoice without deleting"
+                                >
+                                  <FiXCircle className="w-3 h-3" />
+                                  <span>Cancel</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                 )}
               </tbody>
             </table>
@@ -955,7 +1188,10 @@ export const RetailSales: React.FC = () => {
       {activeTab === 'inventory' && (
         <div className={`p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm space-y-4`}>
           <div className="flex justify-between items-center">
-            <h2 className="font-bold text-lg">Retail Inventory Items</h2>
+            <div>
+              <h2 className="font-bold text-lg">Retail Inventory Items & Dynamic Prices</h2>
+              <p className="text-xs text-gray-400">View live stock items and dynamically update selling prices for POS checkout.</p>
+            </div>
             <span className="text-xs font-semibold text-gray-400">Total Items: {posItems.length}</span>
           </div>
 
@@ -967,9 +1203,10 @@ export const RetailSales: React.FC = () => {
                   <th className="p-3">Item Description</th>
                   <th className="p-3">Category</th>
                   <th className="p-3">Barcode</th>
-                  <th className="p-3 text-right">Unit Price</th>
+                  <th className="p-3 text-right">Selling Price</th>
                   <th className="p-3 text-right">Stock Qty</th>
                   <th className="p-3 text-center">Status</th>
+                  <th className="p-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -979,12 +1216,26 @@ export const RetailSales: React.FC = () => {
                     <td className="p-3 font-medium">{item.name}</td>
                     <td className="p-3">{item.category || 'General'}</td>
                     <td className="p-3 font-mono text-gray-400">{item.barcode || '—'}</td>
-                    <td className="p-3 text-right font-bold">${parseFloat(item.unit_price || 0).toFixed(2)}</td>
+                    <td className="p-3 text-right font-extrabold text-blue-600 dark:text-blue-400">${parseFloat(item.unit_price || 0).toFixed(2)}</td>
                     <td className="p-3 text-right font-bold text-emerald-500">{item.stock_qty}</td>
                     <td className="p-3 text-center">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500">
                         {item.status || 'Active'}
                       </span>
+                    </td>
+                    <td className="p-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPriceEditTarget(item);
+                          setNewPriceValue(String(parseFloat(item.unit_price || 0)));
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white text-[11px] font-bold transition-all flex items-center justify-center gap-1 mx-auto"
+                        title="Update selling price dynamically"
+                      >
+                        <FiEdit2 className="w-3 h-3" />
+                        <span>Edit Price</span>
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1391,21 +1642,26 @@ export const RetailSales: React.FC = () => {
             {/* 4-INCH THERMAL RECEIPT PREVIEW CONTAINER (Monochrome Black Paper Layout) */}
             <div
               id="thermal-receipt-printable"
-              className="bg-white text-black p-4 rounded-xl border border-gray-300 font-mono text-[11px] leading-tight space-y-3 shadow-inner select-none"
-              style={{ width: '100%', maxWidth: '380px', margin: '0 auto', color: '#000', backgroundColor: '#fff' }}
+              className="bg-white text-black p-5 rounded-xl border border-gray-300 font-mono text-xs leading-normal space-y-3 shadow-inner select-none"
+              style={{ width: '100%', maxWidth: '400px', margin: '0 auto', color: '#000', backgroundColor: '#fff' }}
             >
               {/* Header */}
               <div className="text-center space-y-1">
-                <p className="font-extrabold text-sm tracking-wide uppercase">VIS ERP RETAIL STORE</p>
-                <p className="text-[10px]">Main Street, Colombo, Sri Lanka</p>
-                <p className="text-[10px]">TEL: 011 2345678 | VAT NO: 174022291 - 7000</p>
-                <div className="py-1 border-t border-b border-black my-1 font-bold text-[11px]">
+                <p className="font-black text-base tracking-wide uppercase">VIS ERP RETAIL STORE</p>
+                <p className="text-xs">Main Street, Colombo, Sri Lanka</p>
+                <p className="text-xs">TEL: 011 2345678 | VAT NO: 174022291 - 7000</p>
+                <div className="py-1.5 border-t border-b border-black my-1 font-bold text-xs uppercase tracking-wider">
                   *** RETAIL TAX INVOICE ***
                 </div>
+                {(activeInvoice.status === 0 || activeInvoice.status === '0' || activeInvoice.status === 'Cancelled') && (
+                  <div className="py-1 px-2 border-2 border-dashed border-red-600 bg-red-50 text-red-600 font-black text-xs uppercase tracking-widest my-1 text-center">
+                    *** CANCELLED / VOID ***
+                  </div>
+                )}
               </div>
 
               {/* Meta */}
-              <div className="space-y-0.5 text-[10px] border-b border-dashed border-black pb-2">
+              <div className="space-y-1 text-xs border-b border-dashed border-black pb-2">
                 <div className="flex justify-between">
                   <span>INV NO: <strong>{activeInvoice.invoice_number}</strong></span>
                   <span>DATE: {activeInvoice.issue_date}</span>
@@ -1420,7 +1676,7 @@ export const RetailSales: React.FC = () => {
               </div>
 
               {/* Items Header */}
-              <div className="border-b border-black pb-1 font-bold text-[10px] flex justify-between">
+              <div className="border-b border-black pb-1.5 font-bold text-xs flex justify-between">
                 <span className="w-1/2">ITEM</span>
                 <span className="w-12 text-right">QTY</span>
                 <span className="w-14 text-right">PRICE</span>
@@ -1428,14 +1684,14 @@ export const RetailSales: React.FC = () => {
               </div>
 
               {/* Items Rows */}
-              <div className="space-y-1.5 border-b border-dashed border-black pb-2">
+              <div className="space-y-2 border-b border-dashed border-black pb-2">
                 {(activeInvoice.items || []).map((item: any, idx: number) => {
                   const name = item.name || item.item_name || item.description || 'Retail Item';
                   const qty = item.qty || item.quantity || 1;
                   const price = parseFloat(item.unit_price || item.price || 0);
                   const total = qty * price;
                   return (
-                    <div key={idx} className="flex justify-between items-start text-[10px]">
+                    <div key={idx} className="flex justify-between items-start text-xs">
                       <div className="w-1/2 truncate pr-1">
                         {item.stock_number ? `[${item.stock_number}] ` : ''}{name}
                       </div>
@@ -1448,43 +1704,43 @@ export const RetailSales: React.FC = () => {
               </div>
 
               {/* Summary Totals */}
-              <div className="space-y-1 text-[11px] pt-1">
-                <div className="flex justify-between text-[10px]">
+              <div className="space-y-1.5 text-xs pt-1">
+                <div className="flex justify-between text-xs">
                   <span>SUBTOTAL:</span>
                   <span>${parseFloat(activeInvoice.subtotal || activeInvoice.grand_total || 0).toFixed(2)}</span>
                 </div>
 
                 {activeInvoice.discount_amount > 0 && (
-                  <div className="flex justify-between text-[10px]">
+                  <div className="flex justify-between text-xs">
                     <span>DISCOUNT:</span>
                     <span>-${parseFloat(activeInvoice.discount_amount).toFixed(2)}</span>
                   </div>
                 )}
 
                 {activeInvoice.tax_amount > 0 && (
-                  <div className="flex justify-between text-[10px]">
+                  <div className="flex justify-between text-xs">
                     <span>TAX / VAT (13%):</span>
                     <span>${parseFloat(activeInvoice.tax_amount).toFixed(2)}</span>
                   </div>
                 )}
 
-                <div className="flex justify-between font-extrabold text-xs py-1 border-t border-b border-black">
+                <div className="flex justify-between font-black text-sm py-1.5 border-t border-b border-black">
                   <span>GRAND TOTAL:</span>
                   <span>${parseFloat(activeInvoice.grand_total || 0).toFixed(2)}</span>
                 </div>
 
-                <div className="flex justify-between text-[10px] pt-1">
+                <div className="flex justify-between text-xs pt-1">
                   <span>PAYMENT METHOD:</span>
                   <span className="font-bold">{activeInvoice.payment_method || 'Cash'}</span>
                 </div>
 
                 {activeInvoice.payment_method === 'Cash' && activeInvoice.cash_tendered > 0 && (
                   <>
-                    <div className="flex justify-between text-[10px]">
+                    <div className="flex justify-between text-xs">
                       <span>CASH TENDERED:</span>
                       <span>${parseFloat(activeInvoice.cash_tendered).toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between text-[10px] font-bold">
+                    <div className="flex justify-between text-xs font-bold">
                       <span>CHANGE DUE:</span>
                       <span>${parseFloat(activeInvoice.change_amount || (activeInvoice.cash_tendered - activeInvoice.grand_total)).toFixed(2)}</span>
                     </div>
@@ -1493,12 +1749,12 @@ export const RetailSales: React.FC = () => {
               </div>
 
               {/* Footer Notice */}
-              <div className="text-center pt-2 border-t border-dashed border-black space-y-1 text-[9px]">
+              <div className="text-center pt-2 border-t border-dashed border-black space-y-1 text-[11px]">
                 <p className="font-bold">TOTAL ITEMS SOLD: {(activeInvoice.items || []).reduce((acc: number, i: any) => acc + (i.qty || i.quantity || 1), 0)}</p>
                 <p>Thank you for shopping with us!</p>
                 <p>Goods sold are returnable within 7 days with valid receipt.</p>
-                <p className="text-[8px] italic">*** Powered by VIS ERP System - Retail POS ***</p>
-                <p className="pt-1 text-[9px] text-gray-500">- - - - - - - CUT HERE - - - - - - -</p>
+                <p className="text-[10px] italic">*** Powered by VIS ERP System - Retail POS ***</p>
+                <p className="pt-1 text-[10px] text-gray-500">- - - - - - - CUT HERE - - - - - - -</p>
               </div>
             </div>
 
@@ -1528,6 +1784,182 @@ export const RetailSales: React.FC = () => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* CANCEL INVOICE CONFIRMATION MODAL */}
+      {cancelInvoiceTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className={`w-full max-w-lg p-6 rounded-2xl border shadow-2xl space-y-5 my-8 ${isDark ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-gray-200 text-gray-900'}`}>
+            <div className="flex justify-between items-start border-b pb-3 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20">
+                  <FiAlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Cancel Retail Invoice</h3>
+                  <p className="text-xs text-gray-400">Cancel without deleting. Automatically reverts inventory stock back to balance.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelInvoiceTarget(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={`p-4 rounded-xl border space-y-2 text-xs ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-gray-50 border-gray-200'}`}>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Invoice Number:</span>
+                <span className="font-mono font-bold text-blue-500">{cancelInvoiceTarget.invoice_number}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Customer:</span>
+                <span className="font-semibold">{cancelInvoiceTarget.customer_name || 'Walk-in Customer'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Invoice Date:</span>
+                <span>{cancelInvoiceTarget.issue_date}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Total Amount:</span>
+                <span className="font-extrabold text-red-500">${parseFloat(cancelInvoiceTarget.grand_total || 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Line Items to Restore:</span>
+                <span className="font-bold text-emerald-500">{cancelInvoiceTarget.items?.length || 0} items</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleCancelInvoiceSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block mb-1.5 font-bold text-gray-500 dark:text-slate-400">
+                  Cancellation Reason <span className="text-gray-400 font-normal">(Optional)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g., Customer requested return / billing error / order voided..."
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  className={`w-full p-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-red-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300'}`}
+                />
+              </div>
+
+              <div className={`p-3 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2 ${isDark ? 'bg-amber-950/20 border-amber-800/40 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
+                <FiAlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>
+                  <strong>Audit Compliance:</strong> This invoice remains in your database marked as <strong>Cancelled</strong> (not deleted) for full reporting and tax audit traceability. All sold item quantities will be immediately restored to stock balances.
+                </span>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setCancelInvoiceTarget(null)}
+                  disabled={isCancelling}
+                  className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 font-bold hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                >
+                  Keep Invoice Active
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCancelling}
+                  className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow-lg shadow-red-600/25 transition-all flex items-center gap-2"
+                >
+                  <FiXCircle className="w-4 h-4" />
+                  <span>{isCancelling ? 'Cancelling...' : 'Confirm & Cancel Invoice'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DYNAMIC STOCK PRICE UPDATE MODAL */}
+      {priceEditTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in overflow-y-auto">
+          <div className={`w-full max-w-md p-6 rounded-2xl border shadow-2xl space-y-5 my-8 ${isDark ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-gray-200 text-gray-900'}`}>
+            <div className="flex justify-between items-start border-b pb-3 dark:border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                  <FiDollarSign className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Update Stock Price</h3>
+                  <p className="text-xs text-gray-400">Change selling price dynamically for retail sales & POS.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPriceEditTarget(null)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 font-bold text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={`p-4 rounded-xl border space-y-1.5 text-xs ${isDark ? 'bg-slate-800/40 border-slate-700' : 'bg-gray-50 border-gray-200'}`}>
+              <div className="flex justify-between">
+                <span className="text-gray-500">SKU / Number:</span>
+                <span className="font-mono font-bold text-blue-500">{priceEditTarget.stock_number}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Item Name:</span>
+                <span className="font-semibold">{priceEditTarget.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Current Unit Price:</span>
+                <span className="font-bold text-gray-700 dark:text-slate-200">${parseFloat(priceEditTarget.unit_price || 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">Current Stock Qty:</span>
+                <span className="font-bold text-emerald-500">{priceEditTarget.stock_qty} {priceEditTarget.uom || 'PCS'}</span>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdatePriceSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block mb-1.5 font-bold text-gray-500 dark:text-slate-400">
+                  New Selling Price ($) <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-2.5 text-gray-400 font-bold text-sm">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    autoFocus
+                    placeholder="0.00"
+                    value={newPriceValue}
+                    onChange={(e) => setNewPriceValue(e.target.value)}
+                    className={`w-full pl-8 pr-4 py-2.5 rounded-xl border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setPriceEditTarget(null)}
+                  disabled={isUpdatingPrice}
+                  className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 font-bold hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingPrice}
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-500/25 transition-all flex items-center gap-2"
+                >
+                  <FiCheckCircle className="w-4 h-4" />
+                  <span>{isUpdatingPrice ? 'Saving...' : 'Save & Update Price'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

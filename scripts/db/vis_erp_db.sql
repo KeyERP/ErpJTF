@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Aug 06, 2026 at 07:55 AM
+-- Generation Time: Aug 18, 2026 at 06:40 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -192,7 +192,9 @@ INSERT INTO `credit_notes` (`id`, `credit_note_no`, `credit_note_date`, `invoice
 (1, '1', '0011-11-11', '111', '11', '0011-11-11', '11', '11', '11', 11.00, NULL, '2026-01-13 15:12:16', '2026-01-13 15:12:16', NULL, 1, NULL, NULL, NULL, 'Refund', NULL),
 (2, '111', NULL, '199', '1999', '0000-00-00', '199', '199', '118', 199.00, NULL, '2026-01-14 11:02:56', '2026-01-14 11:02:56', NULL, 1, NULL, NULL, NULL, 'Refund', NULL),
 (3, 'CN-00112', '2026-07-08', '26JUL_JSBZ_4', 'CUS-0001', '2026-07-08', NULL, 'DO-000012', 'Delivery Order', 40120.00, NULL, '2026-07-08 14:28:57', '2026-07-08 14:28:57', NULL, 1, NULL, NULL, 43, 'Refund', NULL),
-(4, 'CN-00113', '2026-07-08', '26JUL_JSBZ_4', 'CUS-0001', '2026-07-08', NULL, 'DO-000012', 'Delivery Order', 18880.00, NULL, '2026-07-08 14:43:11', '2026-07-08 14:43:11', NULL, 1, NULL, NULL, 43, 'Refund', NULL);
+(4, 'CN-00113', '2026-07-08', '26JUL_JSBZ_4', 'CUS-0001', '2026-07-08', NULL, 'DO-000012', 'Delivery Order', 18880.00, NULL, '2026-07-08 14:43:11', '2026-07-08 14:43:11', NULL, 1, NULL, NULL, 43, 'Refund', NULL),
+(5, 'CN-RET-4-7656', '2026-08-17', 'NT_26AUG_JSBZ_5', 'CUS-0018', NULL, NULL, 'SLR-000004', 'Material Return', 0.00, NULL, '2026-08-17 10:32:37', '2026-08-17 10:32:37', NULL, 1, NULL, NULL, 55, 'Refund', 4),
+(6, 'CN-RET-5-9176', '2026-08-17', 'NT_26AUG_JSBZ_5', NULL, NULL, NULL, 'SLR-000005', 'Material Return', 0.00, NULL, '2026-08-17 10:37:09', '2026-08-17 10:37:09', NULL, 1, NULL, NULL, 55, 'Refund', 5);
 
 -- --------------------------------------------------------
 
@@ -218,7 +220,10 @@ INSERT INTO `credit_note_items` (`id`, `credit_note_id`, `item_id`, `item_name`,
 (1, 4, 339, 'Compressor Oil, VDL68', 1.00, 'Liter', 2000.00),
 (2, 4, 396, 'Ferrite Core, 40 x 200 mm', 1.00, 'Each', 2000.00),
 (3, 4, 437, 'Indicator Bulb, blue, 220V', 5.00, 'Each', 2000.00),
-(4, 4, 575, 'Return Flow Impeder, 22 x 230 mm', 1.00, 'Each', 2000.00);
+(4, 4, 575, 'Return Flow Impeder, 22 x 230 mm', 1.00, 'Each', 2000.00),
+(5, 5, 673, 'V-Belt, A117', 2.00, 'Each', 2000.00),
+(6, 5, 185, 'Battery, 6V', 2.00, 'Each', 2000.00),
+(7, 6, 1, 'V-Belt, A117', 5.00, 'Each', 0.00);
 
 -- --------------------------------------------------------
 
@@ -472,9 +477,9 @@ CREATE TABLE `customers` (
 --
 
 INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_number`, `customer_svat_number`, `customer_address_line1`, `customer_address_line2`, `customer_type_of_customer`, `customer_mobile_number`, `customer_fixed_phone_number`, `customer_email`, `customer_payment_terms`, `customer_credit_limit`, `customer_credit_period`, `customer_status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`, `email`, `tin_number`, `is_distributor`, `virtual_warehouse_id`) VALUES
-(1, '001', 'Shiva', '2203', '2204', '32', 'daisy', '1', '0221122444', '122334455', 'shiva@gmail.com', '2', 1.00, '21', 4, NULL, NULL, NULL, NULL, '2026-01-04 22:37:01', '2026-01-14 05:05:58', 1, 'test@example.com', NULL, 0, NULL),
+(1, '001', 'Shiva', '2203', '2204', '32', 'daisy', '1', '0221122444', '122334455', 'shiva@gmail.com', '2', 500000.00, '21', 4, NULL, NULL, NULL, NULL, '2026-01-04 22:37:01', '2026-08-12 11:00:50', 1, 'test@example.com', NULL, 0, NULL),
 (2, '22', 'fffffff', '11', 'dd', '11', 'fhieff', '11', '111', '11', '11', '11', 11.00, '111', 11, NULL, NULL, 343525, '2026-03-27 10:38:22', '2026-01-06 17:02:48', '2026-03-27 10:38:22', 0, NULL, NULL, 0, NULL),
-(3, 'Sanduni', 'Sanduni', 'aa', 'aa', 'ss', 'ss', 'ss', 'sss', 'ss', 'sss', 'ss', 4.00, 'ss', 3, NULL, NULL, NULL, NULL, '2026-01-06 11:35:40', '2026-01-06 11:35:40', 1, NULL, NULL, 0, NULL),
+(3, 'Sanduni', 'Sanduni', 'aa', 'aa', 'ss', 'ss', 'ss', 'sss', 'ss', 'sss', 'ss', 40000.00, 'ss', 3, NULL, NULL, NULL, NULL, '2026-01-06 11:35:40', '2026-08-17 04:44:39', 1, NULL, NULL, 0, NULL),
 (4, 'ssss', 'ddd', '11', 'dd', '11', 'fhieff', '11', '111', '11', '11', '11', 11.00, '111', 11, NULL, NULL, NULL, NULL, '2026-01-07 01:38:29', '2026-01-07 01:38:29', 1, NULL, NULL, 0, NULL),
 (5, 'abiiiiii', 'dfdzvz', '54444', '55', '565665', '111', '11', '11', '22', 'adfz', '211', 201.00, '212', 127, NULL, NULL, 343525, '2026-03-27 10:39:21', '2026-01-07 04:47:09', '2026-03-27 10:39:21', 0, NULL, NULL, 0, NULL),
 (6, '11', 'afgaa', 'aa', 'aa', 'aa', 'aa', 'aa', '1344', '4111', 'aaa', 'aa', 2.00, 'aa', 2, NULL, NULL, 343525, '2026-03-27 10:39:26', '2026-01-07 10:27:23', '2026-03-27 10:39:26', 0, NULL, NULL, 0, NULL),
@@ -484,7 +489,7 @@ INSERT INTO `customers` (`id`, `customer_code`, `customer_name`, `customer_vat_n
 (10, 'CUS-0013', ',mmmm', NULL, NULL, 'nnnn', NULL, 'nnnn', '4444', NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, NULL, NULL, '2026-01-08 06:28:06', '2026-01-08 06:28:06', 1, NULL, NULL, 0, NULL),
 (11, 'CUS-0014', 'dfrsrf', 'erfs', 'erfs', 'srefsser', 'sfrsd', 'sfrs', '1', '-2', 'dasfa@gmail.com', 'srfs', -3.00, '444', -13, NULL, NULL, 343525, '2026-03-27 10:38:45', '2026-01-08 06:46:51', '2026-03-27 10:38:45', 0, NULL, NULL, 0, NULL),
 (12, 'CUS-0015', 'gfyfyi', 'gfhf', 'gjy', 'jgkj', 'hgj', 'hfjf', '888888888886', '444443', 'hjh@gmail.com', 'gggggg', 2.00, NULL, 127, NULL, NULL, NULL, '2026-01-09 05:38:43', '2026-01-08 07:44:57', '2026-01-09 05:38:43', 0, NULL, NULL, 0, NULL),
-(13, 'CUS-0016', 'shiva', 'cod221', 'cod223', '32', '34', 'sw', '007782000', '8765432', 'suh@gmail.com', 'sec', 1120000.00, '20000', 4, NULL, NULL, NULL, NULL, '2026-01-09 04:24:16', '2026-01-09 04:24:16', 1, NULL, NULL, 0, NULL),
+(13, 'CUS-0016', 'shiva', 'cod221', 'cod223', '32', '34', 'sw', '007782000', '8765432', 'suh@gmail.com', 'sec', 500000.00, '20000', 4, NULL, NULL, NULL, NULL, '2026-01-09 04:24:16', '2026-08-12 11:00:50', 1, NULL, NULL, 0, NULL),
 (14, 'CUS-0017', 'Printha', '2112', '2212', '21', 'Vila Avaneue', 'Cash', '0717717227', '0752098584', 'abilaxshan@gmail.com', '10', 9987.00, '1000', 9, 343525, 343525, 1, '2026-03-26 09:22:02', '2026-01-14 04:44:55', '2026-03-26 09:22:02', 0, NULL, NULL, 0, NULL),
 (15, 'CUS-0018', 'Sutharson', '22', '2203', '32', 'de alwi', 'good', '0758052974', '0758052974', 'sutharsonsarma@gmail.com', '100', 1000000.00, '19', 1, 343525, 343525, NULL, NULL, '2026-01-14 06:26:42', '2026-01-14 06:26:42', 1, NULL, NULL, 0, NULL),
 (16, 'CUS-0019', 'Raahavi', '11', '11', 'Inuvil', 'Jaffna', '1', '0752098584', NULL, 'ashivaphiriyan50@gmail.com', '11', 11.00, '111', 11, 343525, 343525, 343525, '2026-03-27 10:39:44', '2026-01-14 07:39:24', '2026-03-27 10:39:44', 0, NULL, NULL, 0, NULL),
@@ -507,12 +512,12 @@ CREATE TABLE `customer_credit_limit_logs` (
   `customer_code` varchar(50) DEFAULT NULL,
   `customer_name` varchar(255) DEFAULT NULL,
   `credit_limit` decimal(15,2) DEFAULT NULL,
-  `created_by` int(11) DEFAULT NULL,
+  `created_by` varchar(255) DEFAULT NULL,
   `created_at` datetime DEFAULT current_timestamp(),
   `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `deleted_at` datetime DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
-  `updated_by` int(11) DEFAULT NULL,
+  `updated_by` varchar(255) DEFAULT NULL,
   `deleted_by` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -521,8 +526,10 @@ CREATE TABLE `customer_credit_limit_logs` (
 --
 
 INSERT INTO `customer_credit_limit_logs` (`id`, `customer_code`, `customer_name`, `credit_limit`, `created_by`, `created_at`, `updated_at`, `deleted_at`, `is_active`, `updated_by`, `deleted_by`) VALUES
-(1, '11', '11', 11.00, 11, '2026-01-13 15:12:40', '2026-01-13 15:12:40', NULL, 1, NULL, NULL),
-(2, 'ddddd', 'ddddd', 0.00, 0, '2026-01-13 15:33:13', '2026-01-13 15:33:13', NULL, 1, NULL, NULL);
+(1, '11', '11', 11.00, '11', '2026-01-13 15:12:40', '2026-01-13 15:12:40', NULL, 1, NULL, NULL),
+(2, 'ddddd', 'ddddd', 0.00, '0', '2026-01-13 15:33:13', '2026-01-13 15:33:13', NULL, 1, NULL, NULL),
+(3, '001', 'Shiva', 500000.00, 'Suthan', '2026-08-12 16:30:50', '2026-08-12 16:30:50', NULL, 1, NULL, NULL),
+(4, 'Sanduni', 'Sanduni', 40000.00, 'Suthan', '2026-08-17 10:14:39', '2026-08-17 10:14:39', NULL, 1, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1046,7 +1053,7 @@ CREATE TABLE `employees` (
   `remark` text DEFAULT NULL,
   `role_id` bigint(20) UNSIGNED DEFAULT NULL,
   `responsibility` varchar(255) DEFAULT NULL,
-  `fleet_number` bigint(20) UNSIGNED DEFAULT NULL,
+  `fleet_number` varchar(50) DEFAULT NULL,
   `employee_status` tinyint(4) DEFAULT 1,
   `created_by` bigint(20) UNSIGNED DEFAULT NULL,
   `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
@@ -1124,12 +1131,12 @@ CREATE TABLE `equipments` (
   `po_number` varchar(100) DEFAULT NULL,
   `grn_number` varchar(100) DEFAULT NULL,
   `equipment_description` text DEFAULT NULL,
-  `equipment_type` bigint(20) UNSIGNED DEFAULT NULL,
-  `power_source` bigint(20) UNSIGNED DEFAULT NULL,
+  `equipment_type` varchar(100) DEFAULT NULL,
+  `power_source` varchar(100) DEFAULT NULL,
   `equipment_registration_status` tinyint(4) DEFAULT 1,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `deleted_by` bigint(20) UNSIGNED DEFAULT NULL,
+  `created_by` varchar(255) DEFAULT NULL,
+  `updated_by` varchar(255) DEFAULT NULL,
+  `deleted_by` varchar(255) DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
@@ -1141,8 +1148,9 @@ CREATE TABLE `equipments` (
 --
 
 INSERT INTO `equipments` (`id`, `equipment_code`, `stock_number`, `equipment_name`, `po_number`, `grn_number`, `equipment_description`, `equipment_type`, `power_source`, `equipment_registration_status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
-(1, '111', '1', '1', NULL, NULL, NULL, 1, 1, 1, 343525, 343525, NULL, NULL, '2026-02-03 11:06:03', '2026-02-03 11:06:03', 1),
-(2, '22', '222', '222', '222', '222', '22', 22, 22, 1, 1, 1, NULL, NULL, '2026-07-27 07:10:38', '2026-07-27 07:10:38', 1);
+(1, '111', '1', '1', NULL, NULL, NULL, '1', '1', 1, '343525', '343525', NULL, NULL, '2026-02-03 11:06:03', '2026-02-03 11:06:03', 1),
+(2, '22', '222', '222', '222', '222', '22', '22', '22', 1, '1', '1', NULL, NULL, '2026-07-27 07:10:38', '2026-07-27 07:10:38', 1),
+(4, 'Eq001', 'EQ26455', 'Hammer', 'PO266', 'GRN3455', 'Hand tool', 'Hand tool', 'Manual', 1, 'Admin User', 'Admin User', NULL, NULL, '2026-08-12 06:24:57', '2026-08-12 06:30:20', 1);
 
 -- --------------------------------------------------------
 
@@ -1192,7 +1200,8 @@ CREATE TABLE `fleets` (
 INSERT INTO `fleets` (`id`, `fleet_number`, `fleet_name`, `fleet_registration_number`, `fleet_model_manufacture`, `category_of_fleet`, `current_meter_reading`, `type_of_fuel_consumption`, `loading_capacity`, `fleet_type`, `make`, `model`, `fleet_manufacture_year`, `colour`, `engine_capacity`, `engine_number`, `chassis_number`, `tax_period_from`, `tax_period_to`, `paid_amount`, `insured_company`, `insurance_policy`, `insurance_start_date`, `insurance_expire_date`, `amount`, `fleet_registration_status`, `created_by`, `updated_by`, `deleted_by`, `deleted`, `deleted_at`, `is_active`) VALUES
 (1, '23', 'Iron', '25902', 'steel', 'full steal', 3, 'petrol', '8.00', 'steal', '11', NULL, NULL, NULL, NULL, NULL, NULL, '2026-01-08', '2026-01-10', NULL, NULL, NULL, '2026-01-07', '2026-01-30', NULL, NULL, NULL, NULL, NULL, 0, NULL, 1),
 (2, '21', 'Truck', '002', 'bmw', 'car', 999, 'D', '1000.00', 'car', '2006', 'car', 2001, 'blue', '1500', '21122200', '2123453209', '2026-01-08', '2026-01-08', 10000.00, 'slic', 'tax', '2026-01-08', '2026-01-08', 10000.00, NULL, NULL, NULL, NULL, 0, NULL, 1),
-(3, '23', 'Car', '2122', '222', '2222', 222, 'd', '2222.00', '2222', '2222', '22222', 2222, '22', '222', '2222', '2222', '2026-01-09', '2026-01-09', 2222.00, '2222', '22222', '2026-01-09', '2026-01-09', 222.00, NULL, NULL, NULL, NULL, 0, NULL, 1);
+(3, '23', 'Car', '2122', '222', '2222', 222, 'd', '2222.00', '2222', '2222', '22222', 2222, '22', '222', '2222', '2222', '2026-01-09', '2026-01-09', 2222.00, '2222', '22222', '2026-01-09', '2026-01-09', 222.00, NULL, NULL, NULL, NULL, 0, NULL, 1),
+(21, '22', 'Hiace Van', 'PF-9495', 'Toyota', 'Van', 2578, 'Diesel', '5000', 'Van', '2012', '172', 2013, 'white', '2000', '200346638', 'MJH-40024-SH', '2026-08-12', '2027-08-12', 2000.00, 'SLIC', 'Custom', '2026-08-12', '2027-08-12', 4500.00, 'Active', 0, 0, NULL, 0, NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -1776,7 +1785,9 @@ INSERT INTO `invoice` (`id`, `customer_id`, `invoice_number`, `invoice_date`, `e
 (53, 15, 'NT_26AUG_JSBZ_3', '2026-08-05', NULL, NULL, NULL, NULL, 1, 1, NULL, 4000.00, 720.00, 4000.00, NULL, NULL, 0.00, 0.00, 0.00, 4720.00, 2, 0, NULL, '2026-08-06 05:13:28', '2026-08-06 10:43:40', NULL, 1, 1, NULL, 'Non-Tax Invoice', NULL, '2026-08-05', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL, NULL, 'SC-012', 'SM-001'),
 (54, 15, 'NT_26AUG_JSBZ_4', '2026-08-06', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 0.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 0.00, 1, 1, NULL, '2026-08-06 10:55:29', '2026-08-06 10:55:42', '2026-08-06 10:55:42', 0, NULL, 1, 'Non-Tax Invoice', NULL, '2026-08-06', '123456789-7000', NULL, NULL, NULL, 'Rupees Zero Only', 'Open', 1, NULL, NULL, NULL, 'SC-013', 'SM-001'),
 (55, 15, 'NT_26AUG_JSBZ_5', '2026-08-06', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 0.00, 0.00, NULL, NULL, NULL, 0.00, NULL, 4000.00, 1, 1, NULL, '2026-08-06 10:57:37', '2026-08-06 10:57:37', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-08-06', '123456789-7000', NULL, NULL, NULL, 'Rupees Four Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-014', 'SM-001'),
-(56, NULL, 'RET-INV-998793', '2026-08-06', NULL, 'Rishi', NULL, NULL, NULL, NULL, NULL, 4000.00, 520.00, 0.00, NULL, NULL, 0.00, 0.00, NULL, 4520.00, 1, NULL, NULL, '2026-08-06 11:13:18', '2026-08-06 11:13:18', NULL, 1, NULL, NULL, 'retail', NULL, NULL, NULL, 'Cash', NULL, 'Cash', NULL, 'Open', 1, NULL, NULL, NULL, NULL, NULL);
+(56, NULL, 'RET-INV-998793', '2026-08-06', NULL, 'Rishi', NULL, NULL, NULL, NULL, NULL, 4000.00, 520.00, 0.00, NULL, NULL, 0.00, 0.00, NULL, 4520.00, 1, NULL, NULL, '2026-08-06 11:13:18', '2026-08-06 11:13:18', NULL, 1, NULL, NULL, 'retail', NULL, NULL, NULL, 'Cash', NULL, 'Cash', NULL, 'Open', 1, NULL, NULL, NULL, NULL, NULL),
+(57, NULL, 'RET-INV-264320', '2026-08-07', NULL, 'Rishi', NULL, NULL, NULL, NULL, NULL, 8000.00, 1040.00, 0.00, NULL, NULL, 0.00, 0.00, NULL, 9040.00, 1, NULL, NULL, '2026-08-07 15:21:04', '2026-08-07 15:21:04', NULL, 1, NULL, NULL, 'retail', NULL, NULL, NULL, 'Cash', NULL, 'Cash', NULL, 'Open', 1, NULL, NULL, NULL, NULL, NULL),
+(58, NULL, 'RET-INV-388349', '2026-08-07', NULL, 'Rishi', NULL, NULL, NULL, NULL, NULL, 8000.00, 1040.00, 0.00, NULL, NULL, 0.00, 0.00, NULL, 9040.00, 1, NULL, NULL, '2026-08-07 16:46:28', '2026-08-07 16:46:28', NULL, 1, NULL, NULL, 'retail', NULL, NULL, NULL, 'Cash', NULL, 'Cash', NULL, 'Open', 1, NULL, NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -2021,8 +2032,8 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `item_id`, `item_name`, `quanti
 (278, 53, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (279, 53, 57, 'HR Coil, 2.8 MM x 196 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
 (280, 53, 133, 'Air Filter, A1126', 1.00, 'Each', 2000.00, 0.00, 0.00, 2000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
-(281, 55, 673, 'V-Belt, A117', 1.00, 'Each', 2000.00, 0.00, 0.00, 2000.00, NULL, 1, NULL, NULL, 0.00, 0.00),
-(282, 55, 185, 'Battery, 6V', 1.00, 'Each', 2000.00, 0.00, 0.00, 2000.00, NULL, 1, NULL, NULL, 0.00, 0.00);
+(281, 55, 673, 'V-Belt, A117', 1.00, 'Each', 2000.00, 0.00, 0.00, 2000.00, NULL, 1, NULL, NULL, 0.00, 2.00),
+(282, 55, 185, 'Battery, 6V', 1.00, 'Each', 2000.00, 0.00, 0.00, 2000.00, NULL, 1, NULL, NULL, 0.00, 2.00);
 
 -- --------------------------------------------------------
 
@@ -7496,7 +7507,9 @@ CREATE TABLE `material_returns` (
 INSERT INTO `material_returns` (`id`, `invoice_id`, `do_id`, `return_date`, `return_number`, `remarks`, `created_at`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `customer_id`) VALUES
 (1, 20, 0, '2026-01-26', 'SLR-000001', '', '2026-01-26 06:50:21', NULL, NULL, NULL, NULL, 16),
 (2, 20, 0, '2026-01-26', 'SLR-000002', 'Excess', '2026-01-26 06:50:34', NULL, NULL, NULL, NULL, 16),
-(3, 3, 0, '2026-01-26', 'SLR-000003', 'Defective', '2026-01-26 06:52:54', NULL, NULL, NULL, NULL, 14);
+(3, 3, 0, '2026-01-26', 'SLR-000003', 'Defective', '2026-01-26 06:52:54', NULL, NULL, NULL, NULL, 14),
+(4, 55, 0, '2026-08-17', 'SLR-000004', '', '2026-08-17 05:02:37', NULL, NULL, NULL, NULL, 15),
+(5, 55, NULL, '2026-08-17', 'SLR-000005', NULL, '2026-08-17 05:07:09', NULL, NULL, NULL, NULL, 32);
 
 -- --------------------------------------------------------
 
@@ -7521,7 +7534,10 @@ CREATE TABLE `material_return_items` (
 
 INSERT INTO `material_return_items` (`id`, `return_id`, `item_id`, `quantity`, `uom`, `deleted_at`, `reason`, `item_name`) VALUES
 (1, 3, 1, 2.00, '45', NULL, 'Defective / Excess', NULL),
-(2, 3, 2, 2.00, 'kg', NULL, 'Defective / Excess', NULL);
+(2, 3, 2, 2.00, 'kg', NULL, 'Defective / Excess', NULL),
+(3, 4, 673, 2.00, 'Each', NULL, 'Defective / Excess', 'V-Belt, A117'),
+(4, 4, 185, 2.00, 'Each', NULL, 'Defective / Excess', 'Battery, 6V'),
+(5, 5, 1, 5.00, 'Each', NULL, 'Defective', 'V-Belt, A117');
 
 -- --------------------------------------------------------
 
@@ -7652,8 +7668,8 @@ CREATE TABLE `plants` (
   `warehouse_code` bigint(20) UNSIGNED DEFAULT NULL,
   `condition` varchar(50) DEFAULT NULL,
   `tag_number` varchar(100) DEFAULT NULL,
-  `size` decimal(10,2) DEFAULT NULL,
-  `weight` decimal(10,2) DEFAULT NULL,
+  `size` varchar(100) DEFAULT NULL,
+  `weight` varchar(100) DEFAULT NULL,
   `output` varchar(100) DEFAULT NULL,
   `plant_registration_status` tinyint(4) DEFAULT 1,
   `created_by` bigint(20) UNSIGNED DEFAULT NULL,
@@ -7670,7 +7686,9 @@ CREATE TABLE `plants` (
 --
 
 INSERT INTO `plants` (`id`, `plant_number`, `plant_name`, `plant_type`, `plant_serial_number`, `model_number`, `manufactor_number`, `capacity`, `maintenance_period`, `technical_specification`, `electricalandelectronic_specification`, `electronic_specification`, `manual_operation_specification`, `maintaining_guide`, `operation_methods`, `analytical_manual`, `vendors_instruction_manual`, `safety_manual`, `purchase_date`, `po_number`, `grn_number`, `asset_code`, `warehouse_code`, `condition`, `tag_number`, `size`, `weight`, `output`, `plant_registration_status`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
-(1, '1', '1', '1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 11, NULL, NULL, NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-02-03 11:05:46', '2026-02-03 11:05:46', 1);
+(1, '1', '1', '1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 11, NULL, NULL, NULL, NULL, NULL, 1, 343525, 343525, NULL, NULL, '2026-02-03 11:05:46', '2026-02-03 11:05:46', 1),
+(2, 'P001', 'Hydraulic Jack', 'Hybrid', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-12', NULL, NULL, NULL, 10, NULL, NULL, '50cm', '20kg', NULL, 1, 1, 1, NULL, NULL, '2026-08-12 05:48:32', '2026-08-12 06:07:04', 1),
+(3, 'P002', 'Engine ', 'Electric', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', NULL, NULL, NULL, 7, NULL, NULL, '40m', '100kg', NULL, 1, 1, 1, NULL, NULL, '2026-08-12 06:10:46', '2026-08-12 06:10:46', 1);
 
 -- --------------------------------------------------------
 
@@ -8290,7 +8308,9 @@ CREATE TABLE `special_discounts` (
 --
 
 INSERT INTO `special_discounts` (`id`, `customer_id`, `invoice_id`, `discount_date`, `amount`, `reason`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_by`, `deleted_at`, `is_active`) VALUES
-(1, 16, 0, '2026-01-26', 50000.00, 'janu', '2026-01-26 09:51:25', NULL, '2026-01-26 09:51:25', NULL, NULL, NULL, 1);
+(1, 16, 0, '2026-01-26', 50000.00, 'janu', '2026-01-26 09:51:25', NULL, '2026-01-26 09:51:25', NULL, NULL, NULL, 1),
+(2, 3, 0, '2026-08-17', 10000.00, 'Special Offer', '2026-08-17 04:47:25', NULL, '2026-08-17 04:47:25', NULL, NULL, NULL, 1),
+(3, 1, NULL, '2026-08-17', 25.50, 'Valid promotional discount', '2026-08-17 04:55:08', NULL, '2026-08-17 04:55:08', NULL, NULL, NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -8832,7 +8852,7 @@ CREATE TABLE `stock_items` (
 
 INSERT INTO `stock_items` (`id`, `stock_number`, `description`, `unit`, `cost_price`, `barcode`, `keyword`, `group_name`, `class_name`, `group`, `class`, `serial_number`, `part_number`, `model`, `make`, `minimum_qty`, `maximum_qty`, `re_order_level`, `substitute_stock_number`, `enduser`, `created_by`, `verified_by`, `approved_by`, `updated_by`, `stock_item_grade`, `stock_item_chem_c`, `stock_item_chem_mn`, `stock_item_mech_ys`, `stock_item_mech_ts`, `stock_item_mech_el`, `stock_item_physical_weight`, `stock_item_physical_width`, `stock_item_physical_thickness`, `stock_item_date_of_mfr`, `stock_item_date_of_expiry`, `stock_item_special_ins`, `stock_item_storage_method`, `stock_item_handling_method`, `stock_item_inspection_required`, `deleted_by`, `stock_items_status`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
 (1, 'one way', 'the way', '45', 3.00, 'mnbvbj', 'jgjhch', NULL, NULL, 'ngkhgh', 'bmbhjvb', 'kjhjbulh', 'nmvbh', 'kjblj', 'jhvjlv', 6, 5, 10, 'bhigk', 2, NULL, 1, 1, 1, 'fine', 'hhh', 'jyhjjhhjh', 'b', 'hhh', 'jjhh', 56.00, '4555', 'hhhh', '2026-01-27', '2027-10-05', 'jjjjh', 'bbbbbb', 'hhhhhh', 1, NULL, 1, NULL, '2026-01-07 05:34:53', '2026-07-31 11:12:53', 1),
-(2, '100', 'swert', 'kg', 122345.00, 'sw3476', 'ss', NULL, NULL, 'we', 'd', '222', 'de33', 'swer', 'ger', 10, 98, 100, '221', 11, NULL, 1, 1, NULL, '222', '22', '222', '222', '222', '222', 2222.00, '222', '2222', '2026-01-09', '2026-01-09', 'sedrg', 'dertt', 'gtgr', 1, NULL, 1, NULL, '2026-01-09 04:20:22', '2026-07-31 11:12:53', 1),
+(2, '100', 'swert', 'kg', 122345.00, 'sw3476', 'ss', NULL, NULL, 'we', 'd', '222', 'de33', 'swer', 'ger', 10, 98, 100, '221', 11, NULL, 1, 1, 1, '222', '22', '222', '222', '222', '222', 2222.00, '222', '2222', '2025-08-10', '2028-08-10', 'sedrg', 'dertt', 'gtgr', 1, NULL, 1, NULL, '2026-01-09 04:20:22', '2026-08-10 05:09:16', 1),
 (3, 'TEST-CRM-001', 'CRM Test Item', NULL, 100.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-02-20 04:28:45', '2026-07-31 11:12:53', 1),
 (4, 'Steel ', 'Best one', 'Kg', 20.00, '11', '11', NULL, NULL, '11', '11', '12345', '123', 'idel', '11', 100, 1100, 100, '100', NULL, 343525, 343525, 343525, 343525, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-03-09 04:29:15', '2026-07-31 11:12:53', 1),
 (5, '4444', 'special', 'Grams', 50.00, 'nnnn', 'spl', NULL, NULL, 'kkkj', 'classified', '123none', '456', 'new', 'srilanka', 45, 100, 11, '545', 2, 1, 1, 1, 1, 'super', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-03-09 04:36:05', '2026-07-31 11:12:53', 1),
@@ -8963,7 +8983,7 @@ INSERT INTO `stock_items` (`id`, `stock_number`, `description`, `unit`, `cost_pr
 (130, 'CL28185', 'GI Coil, 2.8MM x 185MM', 'Kg', 1000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
 (131, 'CL30235', 'GI Coil, 3.0 MM x 235 MM', 'Kg', 1000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
 (132, 'GS26001', 'Air Filter, 9.61.0300001', 'Each', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
-(133, 'GS26002', 'Air Filter, A1126', 'Each', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
+(133, 'GS26002', 'Air Filter, A1126', 'Each', 3000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-08-12 09:35:46', 1),
 (134, 'GS26003', 'Air Filter, A7939', 'Each', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
 (135, 'MS26004', 'Air Filter, P5104005', 'Each', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
 (136, 'GS26005', 'Air Filter, SFA8889', 'Each', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:55', '2026-07-31 11:12:53', 1),
@@ -9857,7 +9877,9 @@ INSERT INTO `stock_items` (`id`, `stock_number`, `description`, `unit`, `cost_pr
 (1018, 'GEN9005', 'Control Cable, 0.5 mm2, 4 core', 'Meter', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:56', '2026-07-31 11:12:53', 1),
 (1019, 'GEN9006', 'Control Cable, 0.75 mm2, 8 core', 'Meter', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:56', '2026-07-31 11:12:53', 1),
 (1020, 'GEN9007', 'Flexible Cable, 1.5 mm2, 3 core', 'Meter', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:56', '2026-07-31 11:12:53', 1),
-(1021, 'CL30103', 'Wire less Mouse', 'Pcs', 600.00, 'cccc', 'mouse', NULL, NULL, 'electronic', 'plastic', '2001266', '22', 'C22', '2012', 500, 1000, 1198, 'CL30103', 4, 1, 1, 1, 1, 'A', 'C', 'Mn', 'YS', 'TS', 'EL', 50.00, '12cm', '5cm', '2014-09-01', '2030-12-03', 'good', 'clean', 'good', 1, NULL, 1, NULL, '2026-07-31 11:09:25', '2026-07-31 11:12:53', 1);
+(1021, 'CL30103', 'Wire less Mouse', 'Pcs', 600.00, 'cccc', 'mouse', NULL, NULL, 'electronic', 'plastic', '2001266', '22', 'C22', '2012', 500, 1000, 1198, 'CL30103', 4, 1, 1, 1, 1, 'A', 'C', 'Mn', 'YS', 'TS', 'EL', 50.00, '12cm', '5cm', '2014-09-01', '2030-12-03', 'good', 'clean', 'good', 1, NULL, 1, NULL, '2026-07-31 11:09:25', '2026-07-31 11:12:53', 1),
+(1022, 'GL26455', 'QA Stock Item', 'Kg', 4997.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', '2026-09-04', NULL, NULL, NULL, 0, NULL, 0, NULL, '2026-08-10 06:53:23', '2026-08-10 07:00:13', 1),
+(1023, 'GL26456', 'QA Stock Item 2', 'Kg', 5000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', '2026-09-04', NULL, NULL, NULL, 1, NULL, 0, NULL, '2026-08-10 07:13:53', '2026-08-10 07:13:53', 1);
 
 -- --------------------------------------------------------
 
@@ -9954,7 +9976,10 @@ INSERT INTO `stock_ledger` (`id`, `item_id`, `warehouse_id`, `transaction_type`,
 (71, 185, 7, 'RETURN', 1.00, 'Return Note', 1, '2026-07-14 09:20:54', NULL),
 (72, 133, 7, 'RETURN', 2.00, 'Return Note', 1, '2026-07-14 09:20:54', NULL),
 (73, 9, 7, 'OUT', 1.00, 'DO', 31, '2026-07-15 10:28:52', NULL),
-(74, 133, 7, 'OUT', 1.00, 'DO', 31, '2026-07-15 10:28:52', NULL);
+(74, 133, 7, 'OUT', 1.00, 'DO', 31, '2026-07-15 10:28:52', NULL),
+(75, 673, 6, 'RETURN', 2.00, 'Return', 4, '2026-08-17 05:02:37', NULL),
+(76, 185, 6, 'RETURN', 2.00, 'Return', 4, '2026-08-17 05:02:37', NULL),
+(77, 1, 1, 'RETURN', 5.00, 'Return', 5, '2026-08-17 05:07:09', NULL);
 
 -- --------------------------------------------------------
 
@@ -10423,7 +10448,8 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `re
 (343544, 'New First Time Employee', 'force_change_1785149967367@example.com', NULL, '', NULL, 1, '2026-07-27 10:59:27', '2026-07-27 11:05:20', 'user', NULL, 0, NULL, NULL, NULL, NULL),
 (343545, 'New First Time Employee', 'force_change_1785149983498@example.com', NULL, '', NULL, 1, '2026-07-27 10:59:43', '2026-07-27 11:05:20', 'user', NULL, 0, NULL, NULL, NULL, NULL),
 (343548, 'Vaish', 'vaish@gmail.com', NULL, '$2b$10$7Fkzo/wcOD9Xaoa6nToJ4eOiVNl.zLt0.pHnFZcqJXrLFzdz8uOKK', NULL, 1, '2026-07-27 11:03:05', '2026-07-28 05:27:15', 'user', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"]}', 0, NULL, 1, 0, NULL),
-(343549, 'Priya', 'priya@gmail.com', NULL, '$2b$10$HXSHJ1l8RFabja/fRFlEpuHj/Fle9fZUrasGLi1ANtl.TMBV1Z//G', NULL, 1, '2026-07-28 05:38:37', '2026-07-28 05:56:33', 'user', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"sales-orders\":[\"view\",\"add\",\"send-email\"],\"invoices\":[\"view\",\"add\",\"edit\",\"cancel\"],\"customer-payments\":[\"view\",\"add\",\"send-email\"],\"credit-notes\":[\"view\",\"add\"],\"credit-limits\":[\"view\"],\"delivery-orders\":[\"view\",\"add\"],\"balance-orders\":[\"view\"],\"dispatch-notes\":[\"view\",\"add\"],\"material-returns\":[\"view\",\"add\"],\"return-notes\":[\"view\",\"add\"],\"special-discounts\":[\"view\",\"add\"],\"bill-types\":[\"view\",\"add\"],\"stock-balance\":[\"view\"],\"grn\":[\"view\",\"add\"],\"adjustments\":[\"view\",\"add\"],\"transfers\":[\"view\",\"add\"],\"issues\":[\"view\",\"add\"],\"wms-setup\":[\"view\",\"add\"],\"wms-balances\":[\"view\"],\"wms-receive\":[\"view\",\"add\"],\"wms-issue\":[\"view\",\"add\"],\"wms-control\":[\"view\",\"add\"],\"wms-transactions\":[\"view\"]}', 0, NULL, 1, 1, NULL);
+(343549, 'Priya', 'priya@gmail.com', NULL, '$2b$10$HXSHJ1l8RFabja/fRFlEpuHj/Fle9fZUrasGLi1ANtl.TMBV1Z//G', NULL, 1, '2026-07-28 05:38:37', '2026-07-28 05:56:33', 'user', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"sales-orders\":[\"view\",\"add\",\"send-email\"],\"invoices\":[\"view\",\"add\",\"edit\",\"cancel\"],\"customer-payments\":[\"view\",\"add\",\"send-email\"],\"credit-notes\":[\"view\",\"add\"],\"credit-limits\":[\"view\"],\"delivery-orders\":[\"view\",\"add\"],\"balance-orders\":[\"view\"],\"dispatch-notes\":[\"view\",\"add\"],\"material-returns\":[\"view\",\"add\"],\"return-notes\":[\"view\",\"add\"],\"special-discounts\":[\"view\",\"add\"],\"bill-types\":[\"view\",\"add\"],\"stock-balance\":[\"view\"],\"grn\":[\"view\",\"add\"],\"adjustments\":[\"view\",\"add\"],\"transfers\":[\"view\",\"add\"],\"issues\":[\"view\",\"add\"],\"wms-setup\":[\"view\",\"add\"],\"wms-balances\":[\"view\"],\"wms-receive\":[\"view\",\"add\"],\"wms-issue\":[\"view\",\"add\"],\"wms-control\":[\"view\",\"add\"],\"wms-transactions\":[\"view\"]}', 0, NULL, 1, 1, NULL),
+(343551, 'Niru', 'niru@gmail.com', NULL, '$2b$10$IbvUmecKFYPZTDaHs6Bvre1lCycePDaiEx7.qzxWDTShdzklVHUi.', NULL, 1, '2026-08-12 07:24:26', '2026-08-12 07:29:56', 'user', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"users\":[\"view\",\"add\"]}', 1, NULL, 1, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -11123,13 +11149,13 @@ ALTER TABLE `bill_types`
 -- AUTO_INCREMENT for table `credit_notes`
 --
 ALTER TABLE `credit_notes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `credit_note_items`
 --
 ALTER TABLE `credit_note_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `crm_catalog_items`
@@ -11165,7 +11191,7 @@ ALTER TABLE `customers`
 -- AUTO_INCREMENT for table `customer_credit_limit_logs`
 --
 ALTER TABLE `customer_credit_limit_logs`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `customer_payment_updates`
@@ -11243,13 +11269,13 @@ ALTER TABLE `employees`
 -- AUTO_INCREMENT for table `equipments`
 --
 ALTER TABLE `equipments`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `fleets`
 --
 ALTER TABLE `fleets`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `forecast_requests`
@@ -11303,7 +11329,7 @@ ALTER TABLE `inventory_issue_items`
 -- AUTO_INCREMENT for table `invoice`
 --
 ALTER TABLE `invoice`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=57;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=59;
 
 --
 -- AUTO_INCREMENT for table `invoice_applied_taxes`
@@ -11327,13 +11353,13 @@ ALTER TABLE `locations`
 -- AUTO_INCREMENT for table `material_returns`
 --
 ALTER TABLE `material_returns`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `material_return_items`
 --
 ALTER TABLE `material_return_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `password_resets`
@@ -11357,7 +11383,7 @@ ALTER TABLE `payment_lines`
 -- AUTO_INCREMENT for table `plants`
 --
 ALTER TABLE `plants`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `procurement_evaluation_criteria`
@@ -11489,7 +11515,7 @@ ALTER TABLE `sections`
 -- AUTO_INCREMENT for table `special_discounts`
 --
 ALTER TABLE `special_discounts`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `srm2_catalog_settings`
@@ -11549,13 +11575,13 @@ ALTER TABLE `stock_balances`
 -- AUTO_INCREMENT for table `stock_items`
 --
 ALTER TABLE `stock_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1022;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1024;
 
 --
 -- AUTO_INCREMENT for table `stock_ledger`
 --
 ALTER TABLE `stock_ledger`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=75;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=78;
 
 --
 -- AUTO_INCREMENT for table `stock_transactions`
@@ -11591,7 +11617,7 @@ ALTER TABLE `taxes`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343550;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343552;
 
 --
 -- AUTO_INCREMENT for table `warehouses`

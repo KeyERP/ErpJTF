@@ -56,6 +56,11 @@ const SpecialDiscountList: React.FC = () => {
     }, []);
 
     const handleSave = async (formData: any) => {
+        if (!formData.amount || Number(formData.amount) <= 0) {
+            toast.error("Discount amount must be a positive value");
+            return;
+        }
+
         const isEdit = !!formData.id;
         const url = isEdit ? `/api/sales/special-discounts/${formData.id}` : '/api/sales/special-discounts';
         const method = isEdit ? 'PUT' : 'POST';
@@ -86,7 +91,6 @@ const SpecialDiscountList: React.FC = () => {
     };
 
     const handleDelete = async (row: any) => {
-        if (!window.confirm("Delete this discount record?")) return;
         try {
             const res = await authenticatedFetch(`/api/sales/special-discounts/${row.id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error("Delete failed");
@@ -186,8 +190,11 @@ const SpecialDiscountList: React.FC = () => {
                                 <label className={`block text-sm font-bold mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Discount Amount</label>
                                 <input
                                     type="number"
+                                    min="0"
+                                    step="any"
+                                    onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                                     value={formData.amount}
-                                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                                    onChange={e => setFormData({ ...formData, amount: e.target.value === '' ? '' : Math.max(0, Number(e.target.value)) })}
                                     className={`w-full p-2.5 border rounded-xl text-sm transition-all focus:ring-2 outline-none ${isDark
                                             ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:ring-blue-500/50'
                                             : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:ring-blue-500/20'
@@ -225,6 +232,7 @@ const SpecialDiscountList: React.FC = () => {
             )}
 
             <SalesDataTable
+                title="Special Discounts"
                 columns={columns}
                 rows={rows}
                 loading={loading}

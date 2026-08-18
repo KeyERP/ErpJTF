@@ -51,6 +51,7 @@ const MaterialReturnList: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Material Returns"
                 columns={columns}
                 rows={rows}
                 loading={loading}

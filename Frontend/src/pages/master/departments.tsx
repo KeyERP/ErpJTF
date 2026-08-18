@@ -121,6 +121,7 @@ const Department: React.FC = () => {
       </div>
 
       <DataTable
+        title="Departments"
         columns={columns}
         rows={rows}
         loading={loading}

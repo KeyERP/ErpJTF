@@ -115,6 +115,7 @@ const Requests: React.FC = () => {
 
             <div className="flex-1 overflow-hidden">
                 <SalesDataTable
+                    title="Purchase Requests"
                     columns={columns}
                     rows={rows.map(r => ({
                         ...r,

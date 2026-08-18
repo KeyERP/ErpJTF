@@ -5,6 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { FiSave, FiArrowLeft, FiLayers } from 'react-icons/fi';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
+import { formatDate } from '@/utils/dateUtils';
 
 interface ReferenceDoc {
     id: number;
@@ -130,15 +131,17 @@ const CreditNoteCreate: React.FC = () => {
             .then(data => {
                 if (data.ok) {
                     const mapped: ItemRow[] = data.data.map((item: any) => {
-                        const sales_val = Number(item.quantity) * Number(item.price);
+                        const q = Math.round(Number(item.quantity) || 0);
+                        const p = Number(item.price) || 0;
+                        const sales_val = q * p;
                         const vat = sales_val * 0.18; // 18% VAT
                         return {
                             item_id: item.item_id,
                             item_name: item.item_name,
-                            doc_quantity: Number(item.quantity),
-                            quantity: Number(item.quantity),
+                            doc_quantity: q,
+                            quantity: q,
                             uom: item.uom,
-                            price: Number(item.price),
+                            price: p,
                             sales_value: sales_val,
                             vat: vat,
                             total: sales_val + vat,
@@ -161,7 +164,7 @@ const CreditNoteCreate: React.FC = () => {
     const handleQuantityChange = (index: number, val: number) => {
         const updated = [...items];
         const row = updated[index];
-        row.quantity = Math.min(row.doc_quantity, Math.max(0, val));
+        row.quantity = Math.min(row.doc_quantity, Math.max(0, Math.round(val)));
         row.sales_value = row.quantity * row.price;
         row.vat = row.sales_value * 0.18;
         row.total = row.sales_value + row.vat;
@@ -203,7 +206,10 @@ const CreditNoteCreate: React.FC = () => {
             remarks: remarks,
             credit_note_date: creditNoteDate,
             approved_by: approvedBy || null,
-            items: validItems
+            items: validItems.map(it => ({
+                ...it,
+                quantity: Math.round(Number(it.quantity) || 0)
+            }))
         };
 
 
@@ -283,7 +289,7 @@ const CreditNoteCreate: React.FC = () => {
                         <option value="">Select Invoice</option>
                         {invoices.map(inv => (
                             <option key={inv.id} value={inv.id}>
-                                {inv.invoice_number} ({new Date(inv.invoice_date).toLocaleDateString('en-GB')})
+                                {inv.invoice_number} ({formatDate(inv.invoice_date)})
                             </option>
                         ))}
                     </select>
@@ -317,7 +323,7 @@ const CreditNoteCreate: React.FC = () => {
                         <option value="">Select Ref Doc</option>
                         {filteredRefDocs.map(doc => (
                             <option key={doc.id} value={doc.id}>
-                                {doc.doc_number} ({new Date(doc.doc_date).toLocaleDateString('en-GB')})
+                                {doc.doc_number} ({formatDate(doc.doc_date)})
                             </option>
                         ))}
                     </select>
@@ -410,6 +416,7 @@ const CreditNoteCreate: React.FC = () => {
                                         <input 
                                             type="number" 
                                             min="0" 
+                                            step="1"
                                             max={it.doc_quantity}
                                             value={it.quantity} 
                                             disabled={!it.selected}

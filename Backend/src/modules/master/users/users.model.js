@@ -40,11 +40,7 @@ class UsersModel extends BaseModel {
   }
 
   _normalizeForDb(data) {
-    const cleaned = {};
-    for (const [k, v] of Object.entries(data || {})) {
-      if (v !== undefined) cleaned[k] = v;
-    }
-    return cleaned;
+    return super._normalizeForDb(data);
   }
 
   _normalizeFromDb(row) {

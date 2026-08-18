@@ -15,8 +15,13 @@ interface Column {
   maxLength?: number;
   pattern?: RegExp;
   patternError?: string;
+  minDate?: string;
+  maxDate?: string;
+  disableFutureDates?: boolean;
+  disablePastDates?: boolean;
   options?: { label: string; value: any }[];
   onChangeHook?: (newValue: any, currentFormData: Record<string, any>) => Record<string, any>;
+  defaultValue?: any;
 }
 
 interface DynamicFormProps {
@@ -34,18 +39,36 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'submitting' | 'submitted'>('idle');
 
+  const formatDateForInput = (val: any): string => {
+    if (!val) return '';
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    return str.split('T')[0] || '';
+  };
+
   useEffect(() => {
     let baseData: Record<string, any> = {};
     if (initialData) {
       baseData = { ...initialData };
     }
 
-    // Default value injection for status & active fields
+    // Default value injection for status & active fields vs boolean fields vs explicit defaultValue
     columns.forEach((col) => {
-      const isStatusField = (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.type === 'boolean') && col.type !== 'enum';
+      const isStatusField = (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.id.toLowerCase() === 'status') && col.type !== 'enum' && col.type !== 'boolean';
       if (baseData[col.id] === undefined || baseData[col.id] === null || baseData[col.id] === "") {
-        if (isStatusField) {
-          baseData[col.id] = col.type === 'boolean' ? true : 1; // Default status is 1/true (Active)
+        if (col.defaultValue !== undefined) {
+          baseData[col.id] = col.defaultValue;
+        } else if (isStatusField) {
+          baseData[col.id] = 1; // Default status is 1 (Active)
+        } else if (col.type === 'boolean') {
+          baseData[col.id] = 0; // Default boolean is 0 / False (e.g. Inspection Required)
         }
       }
     });
@@ -105,6 +128,16 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
         }
       }
 
+      // NIC number validation (9 digits + V/X or 12 digits)
+      const isNicField = col.id.toLowerCase().includes("nic") || col.label.toLowerCase().includes("nic");
+      if (isNicField && value !== undefined && value !== "" && !isStringBlank) {
+        const strVal = String(value).trim();
+        const nicRegex = /^([0-9]{9}[vVxX]|[0-9]{12})$/;
+        if (!nicRegex.test(strVal)) {
+          newErrors[col.id] = col.patternError || `${col.label} must be 9 digits followed by 'V'/'X' (e.g. 901234567V) or 12 digits (e.g. 200126600109)`;
+        }
+      }
+
       // Numeric Validations
       if (col.type === "number" && value !== undefined && value !== "" && value !== null) {
         const strVal = String(value);
@@ -128,10 +161,36 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
       }
 
       // Date Validations
-      if (col.type === "date" && value !== undefined && value !== "") {
+      if (col.type === "date" && value !== undefined && value !== "" && !isStringBlank) {
         const d = new Date(value);
         if (isNaN(d.getTime())) {
           newErrors[col.id] = `${col.label} must be a valid date`;
+        } else {
+          const isBirthField = col.id.toLowerCase().includes("birth") || col.label.toLowerCase().includes("birth") || col.id.toLowerCase() === "dob";
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          const parts = String(value).split('T')[0].split('-');
+          const selectedDate = parts.length === 3 ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+          if ((isBirthField || col.disableFutureDates) && selectedDate > today) {
+            newErrors[col.id] = `${col.label} cannot be a future date`;
+          }
+          if (col.disablePastDates && selectedDate < today) {
+            newErrors[col.id] = `${col.label} cannot be a past date`;
+          }
+          if (col.maxDate) {
+            const maxD = new Date(col.maxDate);
+            if (!isNaN(maxD.getTime()) && selectedDate > maxD) {
+              newErrors[col.id] = `${col.label} cannot be after ${col.maxDate}`;
+            }
+          }
+          if (col.minDate) {
+            const minD = new Date(col.minDate);
+            if (!isNaN(minD.getTime()) && selectedDate < minD) {
+              newErrors[col.id] = `${col.label} cannot be before ${col.minDate}`;
+            }
+          }
         }
       }
 
@@ -253,7 +312,7 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
         {/* Form Body */}
         <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4 custom-scrollbar">
           {columns.map((col, index) => {
-            const isStatusField = col.id.toLowerCase().endsWith('status') && col.type !== 'enum';
+            const isStatusField = (col.id.toLowerCase().endsWith('status') || col.id.toLowerCase().includes('active') || col.id.toLowerCase() === 'status') && !col.options && col.type !== 'enum' && col.type !== 'boolean';
 
             return (
               <div key={col.id} className="flex flex-col gap-1.5">
@@ -261,12 +320,16 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
                   {col.label} {col.required && <span className="text-red-500 font-bold">*</span>}
                 </label>
 
-                {/* Status Dropdown Override */}
+                {/* Status Dropdown Override for simple binary status fields without custom options */}
                 {isStatusField ? (
                   <select
                     id={`${col.id}-${index}`}
                     name={col.id}
-                    value={formData[col.id] === undefined ? "1" : String(formData[col.id])}
+                    value={
+                      formData[col.id] === 0 || formData[col.id] === '0' || formData[col.id] === false || String(formData[col.id]).toLowerCase() === 'inactive' || String(formData[col.id]).toLowerCase() === 'no active'
+                        ? "0"
+                        : "1"
+                    }
                     onChange={(e) => handleChange(col.id, Number(e.target.value))}
                     className={getInputClasses(col.id)}
                     aria-label={col.label}
@@ -280,13 +343,13 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
                     id={`${col.id}-${index}`}
                     name={col.id}
                     value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
-                    onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value)}
+                    onChange={(e) => handleChange(col.id, col.type === 'number' && e.target.value !== "" ? Number(e.target.value) : (e.target.value === "" ? null : e.target.value))}
                     className={getInputClasses(col.id)}
                     aria-label={col.label}
                   >
                     <option value="" disabled={col.required}>Select {col.label}</option>
                     {col.options.map((opt, idx) => (
-                      <option key={`${opt.value}-${idx}`} value={opt.value}>
+                      <option key={`${opt.value}-${idx}`} value={String(opt.value)}>
                         {opt.label}
                       </option>
                     ))}
@@ -299,10 +362,27 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
                         id={`${col.id}-${index}`}
                         name={col.id}
                         type={col.type === "number" ? "number" : col.type === "date" ? "date" : col.type === "email" ? "email" : "text"}
-                        placeholder={`Enter ${col.label}`}
-                        min={col.type === "number" ? col.min : undefined}
-                        max={col.type === "number" ? col.max : undefined}
-                        value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                        min={
+                          col.type === "number"
+                            ? col.min
+                            : col.type === "date"
+                            ? col.minDate || (col.disablePastDates ? new Date().toISOString().split('T')[0] : undefined)
+                            : undefined
+                        }
+                        max={
+                          col.type === "number"
+                            ? col.max
+                            : col.type === "date"
+                            ? col.maxDate || (col.disableFutureDates || col.id.toLowerCase().includes('birth') || col.label.toLowerCase().includes('birth') || col.id.toLowerCase() === 'dob' ? new Date().toISOString().split('T')[0] : undefined)
+                            : undefined
+                        }
+                        value={
+                          col.type === "date"
+                            ? formatDateForInput(formData[col.id])
+                            : formData[col.id] === undefined || formData[col.id] === null
+                            ? ""
+                            : String(formData[col.id])
+                        }
                         onKeyDown={(e) => {
                           if (col.type === "number") {
                             if (e.key === "e" || e.key === "E") {
@@ -324,8 +404,14 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
                       <select
                         id={`${col.id}-${index}`}
                         name={col.id}
-                        value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
-                        onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value === 'true')}
+                        value={
+                          formData[col.id] === true || formData[col.id] === 1 || formData[col.id] === '1' || String(formData[col.id]).toLowerCase() === 'true'
+                            ? 'true'
+                            : formData[col.id] === false || formData[col.id] === 0 || formData[col.id] === '0' || String(formData[col.id]).toLowerCase() === 'false'
+                            ? 'false'
+                            : ''
+                        }
+                        onChange={(e) => handleChange(col.id, e.target.value === "" ? null : e.target.value === 'true' ? 1 : 0)}
                         className={getInputClasses(col.id)}
                         aria-label={col.label}
                       >

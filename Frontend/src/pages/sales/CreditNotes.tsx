@@ -71,7 +71,6 @@ const CreditNotes: React.FC = () => {
     };
 
     const handleDelete = async (row: any) => {
-        if (!window.confirm("Are you sure you want to delete this item?")) return;
         try {
             const res = await authenticatedFetch(`/api/sales/credit-notes/${row.id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error("Failed to delete");
@@ -90,6 +89,7 @@ const CreditNotes: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Credit Notes"
                 columns={columns}
                 rows={rows}
                 loading={loading}

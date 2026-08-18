@@ -215,6 +215,7 @@ const Tax_creation: React.FC = () => {
       </div>
 
       <DataTable
+        title="Tax Configuration"
         columns={columns}
         rows={rows}
         loading={loading}

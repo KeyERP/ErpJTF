@@ -44,7 +44,7 @@ class BaseModel {
     await fs.writeFile(filePath, JSON.stringify(data, null, 2));
   }
 
-  async _getAuditFields(conn) {
+  async _ensureTableColumns(conn) {
     if (!this._tableColumns) {
       try {
         const [cols] = await conn.query(`SHOW COLUMNS FROM \`${this.table}\``);
@@ -53,6 +53,11 @@ class BaseModel {
         this._tableColumns = new Set();
       }
     }
+    return this._tableColumns;
+  }
+
+  async _getAuditFields(conn) {
+    await this._ensureTableColumns(conn);
     const selectFields = [];
     const joins = [];
 
@@ -211,6 +216,7 @@ class BaseModel {
 
   async create(data, options = {}) {
     const conn = options.connection || db;
+    await this._ensureTableColumns(conn);
     const payload = this._normalizeForDb(data);
 
     // Auto-generate field if configured
@@ -260,6 +266,7 @@ class BaseModel {
 
   async update(id, data, options = {}) {
     const conn = options.connection || db;
+    await this._ensureTableColumns(conn);
     const payload = this._normalizeForDb(data);
     try {
       await conn.query(`UPDATE \`${this.table}\` SET ? WHERE \`${this.pk}\` = ?`, [payload, id]);
@@ -295,10 +302,9 @@ class BaseModel {
   // ---------- helpers ----------
   _normalizeForDb(data) {
     const cleaned = {};
-    const toClean = this._omitFields(data || {});
-    for (const [k, v] of Object.entries(toClean)) {
+    for (const [k, v] of Object.entries(data || {})) {
       if (v !== undefined) {
-        if (this._tableColumns && !this._tableColumns.has(k)) continue;
+        if (this._tableColumns && this._tableColumns.size > 0 && !this._tableColumns.has(k)) continue;
         cleaned[k] = v;
       }
     }

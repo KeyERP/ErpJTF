@@ -11,6 +11,7 @@ import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoice
 import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
 import { generateDotMatrixInvoice } from '@/utils/generateDotMatrixInvoice';
 import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
+import { formatDateTime } from '@/utils/dateUtils';
 
 import QRCode from 'qrcode';
 
@@ -187,7 +188,7 @@ const InvoiceCreate: React.FC = () => {
                 const newItems: InvoiceItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
-                    quantity: it.pending_qty,
+                    quantity: Math.round(Number(it.pending_qty || it.quantity) || 0),
                     uom: it.uom,
                     price: 0, // Need to fetch price or manual entry
                     discount_percentage: 0,
@@ -220,7 +221,7 @@ const InvoiceCreate: React.FC = () => {
                 const newItems: InvoiceItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
-                    quantity: it.quantity,
+                    quantity: Math.round(Number(it.quantity) || 0),
                     uom: it.uom,
                     price: it.price || 0,
                     discount_percentage: it.discount_percentage || 0,
@@ -248,16 +249,20 @@ const InvoiceCreate: React.FC = () => {
                     po_number: data.po_number || prev.po_number
                 }));
 
-                const newItems: InvoiceItem[] = data.items.map((it: any) => ({
-                    item_id: it.item_id,
-                    item_name: it.description || it.item_name,
-                    quantity: it.quantity,
-                    uom: it.uom || 'Pcs',
-                    price: it.final_price || it.quoted_price || 0,
-                    discount_percentage: 0,
-                    discount_amount: 0,
-                    total: (it.quantity * (it.final_price || it.quoted_price || 0))
-                }));
+                const newItems: InvoiceItem[] = data.items.map((it: any) => {
+                    const q = Math.round(Number(it.quantity) || 0);
+                    const p = it.final_price || it.quoted_price || 0;
+                    return {
+                        item_id: it.item_id,
+                        item_name: it.description || it.item_name,
+                        quantity: q,
+                        uom: it.uom || 'Pcs',
+                        price: p,
+                        discount_percentage: 0,
+                        discount_amount: 0,
+                        total: q * p
+                    };
+                });
                 setItems(newItems);
                 toast.success("Loaded items from Purchase Request");
             }
@@ -275,15 +280,19 @@ const InvoiceCreate: React.FC = () => {
                 item.item_id = stockItem.id;
                 item.item_name = stockItem.description || stockItem.stock_number;
                 item.uom = stockItem.unit || '';
-                item.price = Number(stockItem.cost_price) || 0;
+                item.price = Math.max(0, Number(stockItem.cost_price) || 0);
             }
+        } else if (field === 'quantity') {
+            item.quantity = Math.max(0, Math.round(Number(value) || 0));
+        } else if (field === 'discount_percentage') {
+            item.discount_percentage = Math.max(0, Number(value) || 0);
         } else {
             (item as any)[field] = value;
         }
 
-        const qty = Number(item.quantity) || 0;
-        const price = Number(item.price) || 0;
-        const discPct = Number(item.discount_percentage) || 0;
+        const qty = Math.max(0, Math.round(Number(item.quantity) || 0));
+        const price = Math.max(0, Number(item.price) || 0);
+        const discPct = Math.max(0, Number(item.discount_percentage) || 0);
 
         item.discount_amount = (price * qty * discPct) / 100;
         item.total = (price * qty) - item.discount_amount;
@@ -305,6 +314,19 @@ const InvoiceCreate: React.FC = () => {
     const handleSave = async (isPost = false) => {
         if (!formData.customer_id) {
             toast.error("Please select a customer");
+            return;
+        }
+
+        if (Number(formData.discount_percentage) < 0 || Number(formData.discount_amount) < 0) {
+            toast.error("Discount value must be a positive value");
+            return;
+        }
+
+        const hasNegativeItemDiscount = items.some(
+            i => Number(i.discount_percentage) < 0 || Number(i.discount_amount) < 0
+        );
+        if (hasNegativeItemDiscount) {
+            toast.error("Item discount value must be a positive value");
             return;
         }
 
@@ -405,7 +427,7 @@ const InvoiceCreate: React.FC = () => {
                 if (data.items) {
                     setItems(data.items.map((it: any) => ({
                         ...it,
-                        quantity: Number(it.quantity) || 0,
+                        quantity: Math.round(Number(it.quantity) || 0),
                         price: Number(it.price) || 0,
                         discount_percentage: Number(it.discount_percentage) || 0,
                         discount_amount: Number(it.discount_amount) || 0,
@@ -453,7 +475,7 @@ const InvoiceCreate: React.FC = () => {
             items: items.filter(i => i.item_id).map(item => ({
                 item_name: item.item_name,
                 uom: item.uom,
-                quantity: Number(item.quantity) || 0,
+                quantity: Math.round(Number(item.quantity) || 0),
                 unit_price: Number(item.price) || 0,
                 discount_percentage: Number(item.discount_percentage) || 0,
                 total: Number(item.total) || 0,
@@ -472,10 +494,7 @@ const InvoiceCreate: React.FC = () => {
             salesCode: formData.sales_code || 'N/A',
             salesmanCode: formData.salesman_code || 'N/A',
             preparedBy: formData.creator_name || formData.user_id_time || user?.name || user?.email || 'Unknown',
-            preparedAt: new Date().toLocaleString('en-GB', {
-                day: '2-digit', month: '2-digit', year: 'numeric',
-                hour: '2-digit', minute: '2-digit', hour12: true
-            }),
+            preparedAt: formatDateTime(new Date()),
         };
     };
 
@@ -782,6 +801,7 @@ const InvoiceCreate: React.FC = () => {
                                     <input
                                         type="number"
                                         min="1"
+                                        step="1"
                                         value={item.quantity}
                                         disabled={formData.status > 1}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
@@ -813,9 +833,11 @@ const InvoiceCreate: React.FC = () => {
                                 <td className="py-2">
                                     <input
                                         type="number"
+                                        min="0"
+                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                                         value={item.discount_percentage}
                                         disabled={formData.status > 1}
-                                        onChange={(e) => handleItemChange(index, 'discount_percentage', e.target.value)}
+                                        onChange={(e) => handleItemChange(index, 'discount_percentage', Math.max(0, Number(e.target.value) || 0))}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                                     />
                                 </td>
@@ -850,9 +872,11 @@ const InvoiceCreate: React.FC = () => {
                         <span>Discount (%):</span>
                         <input
                             type="number"
+                            min="0"
+                            onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                             value={formData.discount_percentage}
                             disabled={formData.status > 1}
-                            onChange={e => setFormData({ ...formData, discount_percentage: Number(e.target.value) })}
+                            onChange={e => setFormData({ ...formData, discount_percentage: Math.max(0, Number(e.target.value) || 0) })}
                             className={`w-16 p-1 border rounded text-right ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                         />
                     </div>

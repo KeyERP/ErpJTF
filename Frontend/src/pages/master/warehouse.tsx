@@ -262,6 +262,7 @@ const Warehouse: React.FC = () => {
       </div>
 
       <DataTable
+        title="Warehouses"
         columns={columns}
         rows={rows}
         loading={loading}

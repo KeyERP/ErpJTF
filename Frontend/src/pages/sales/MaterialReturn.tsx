@@ -11,6 +11,9 @@ interface ReturnItem {
     item_id: number | '';
     item_name: string;
     quantity: number;
+    invoiced_qty?: number;
+    returned_qty?: number;
+    max_quantity?: number;
     uom: string;
     reason?: string;
 }
@@ -58,14 +61,22 @@ const MaterialReturn: React.FC = () => {
                     customer_id: data.customer_id,
                     invoice_id: data.id,
                 }));
-                // Map invoice items to return items (initially 0 quantity)
-                const mapped = data.items.map((it: any) => ({
-                    item_id: it.item_id,
-                    item_name: it.item_name,
-                    quantity: 0,
-                    uom: it.uom,
-                    reason: 'Defective / Excess'
-                }));
+                // Map invoice items to return items with invoiced & returnable limits
+                const mapped = (data.items || []).map((it: any) => {
+                    const invoicedQty = Number(it.quantity) || 0;
+                    const previouslyReturned = Number(it.returned_qty) || 0;
+                    const maxReturnable = Math.max(0, invoicedQty - previouslyReturned);
+                    return {
+                        item_id: it.item_id,
+                        item_name: it.item_name,
+                        invoiced_qty: invoicedQty,
+                        returned_qty: previouslyReturned,
+                        max_quantity: maxReturnable,
+                        quantity: 0,
+                        uom: it.uom,
+                        reason: 'Defective / Excess'
+                    };
+                });
                 setItems(mapped);
                 toast.success("Loaded items from Invoice #" + data.invoice_number);
             });
@@ -81,6 +92,18 @@ const MaterialReturn: React.FC = () => {
         if (returnItems.length === 0) {
             toast.error("Please add at least one item with quantity > 0");
             return;
+        }
+
+        // Validate that return quantity does not exceed returnable quantity
+        for (const item of returnItems) {
+            if (item.max_quantity !== undefined && item.quantity > item.max_quantity) {
+                toast.error(`Return quantity for "${item.item_name}" (${item.quantity}) cannot exceed returnable quantity (${item.max_quantity})`);
+                return;
+            }
+            if (item.quantity <= 0) {
+                toast.error(`Return quantity for "${item.item_name}" must be greater than 0`);
+                return;
+            }
         }
 
         setLoading(true);
@@ -121,8 +144,12 @@ const MaterialReturn: React.FC = () => {
 
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
-                    <label className="block text-sm font-medium mb-1">Customer</label>
-                    <select value={String(formData.customer_id)} disabled className="w-full p-2 border rounded-lg bg-gray-100 dark:bg-gray-800">
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
+                    <select 
+                        value={String(formData.customer_id)} 
+                        disabled 
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800/60 border-gray-700 text-gray-300' : 'bg-gray-50 border-gray-300 text-gray-700'} cursor-not-allowed`}
+                    >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
                             <option key={c.id} value={c.id}>
@@ -132,11 +159,16 @@ const MaterialReturn: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium mb-1">Return Date</label>
-                    <input type="date" value={formData.return_date} onChange={e => setFormData({ ...formData, return_date: e.target.value })} className="w-full p-2 border rounded-lg dark:bg-gray-800" />
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Return Date</label>
+                    <input 
+                        type="date" 
+                        value={formData.return_date} 
+                        onChange={e => setFormData({ ...formData, return_date: e.target.value })} 
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                    />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium mb-1">Return To Location</label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Return To Location</label>
                     <select 
                         value={String(formData.warehouse_id)} 
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })} 
@@ -147,38 +179,72 @@ const MaterialReturn: React.FC = () => {
                     </select>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium mb-1">Remarks</label>
-                    <input type="text" value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} className="w-full p-2 border rounded-lg dark:bg-gray-800" placeholder="Reason for return..." />
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
+                    <input 
+                        type="text" 
+                        value={formData.remarks} 
+                        onChange={e => setFormData({ ...formData, remarks: e.target.value })} 
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`} 
+                        placeholder="Reason for return..." 
+                    />
                 </div>
             </div>
 
             <div className={`p-6 rounded-xl shadow-md overflow-x-auto border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
-                <h3 className="text-lg font-semibold mb-4">Return Items</h3>
+                <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>Return Items</h3>
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="border-b text-sm">
-                            <th className="py-2">Item</th>
-                            <th className="py-2 w-32">Return Qty</th>
-                            <th className="py-2">Reason</th>
+                        <tr className={`border-b text-sm ${isDark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-600'}`}>
+                            <th className="py-2.5">Item</th>
+                            <th className="py-2.5 w-28 text-center">Invoiced Qty</th>
+                            <th className="py-2.5 w-28 text-center">Returnable Qty</th>
+                            <th className="py-2.5 w-32 text-center">Return Qty</th>
+                            <th className="py-2.5">Reason</th>
                         </tr>
                     </thead>
                     <tbody>
                         {items.map((it, idx) => (
-                            <tr key={idx} className="border-b">
-                                <td className={`py-2 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{it.item_name}</td>
-                                <td className="py-2">
-                                    <input type="number" min="0" value={it.quantity} onChange={e => {
-                                        const newItems = [...items];
-                                        newItems[idx].quantity = Number(e.target.value);
-                                        setItems(newItems);
-                                    }} className={`w-24 p-1 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                            <tr key={idx} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+                                <td className={`py-2.5 ${isDark ? 'text-gray-300' : 'text-gray-900'}`}>{it.item_name}</td>
+                                <td className={`py-2.5 text-center font-medium ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                    {it.invoiced_qty !== undefined ? it.invoiced_qty : '-'} {it.uom}
                                 </td>
-                                <td className="py-2">
-                                    <input type="text" value={it.reason} onChange={e => {
-                                        const newItems = [...items];
-                                        newItems[idx].reason = e.target.value;
-                                        setItems(newItems);
-                                    }} className={`w-full p-1 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} />
+                                <td className={`py-2.5 text-center font-bold ${isDark ? 'text-blue-400' : 'text-blue-600'}`}>
+                                    {it.max_quantity !== undefined ? it.max_quantity : '-'} {it.uom}
+                                </td>
+                                <td className="py-2.5 text-center">
+                                    <input 
+                                        type="number" 
+                                        min="0" 
+                                        max={it.max_quantity}
+                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+                                        value={it.quantity} 
+                                        onChange={e => {
+                                            const newItems = [...items];
+                                            const val = Math.max(0, Number(e.target.value) || 0);
+                                            const maxAllowed = it.max_quantity !== undefined ? it.max_quantity : val;
+                                            if (val > maxAllowed) {
+                                                toast.error(`Return quantity cannot exceed returnable quantity (${maxAllowed})`);
+                                                newItems[idx].quantity = maxAllowed;
+                                            } else {
+                                                newItems[idx].quantity = val;
+                                            }
+                                            setItems(newItems);
+                                        }} 
+                                        className={`w-24 p-1.5 border rounded text-center font-semibold ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                    />
+                                </td>
+                                <td className="py-2.5">
+                                    <input 
+                                        type="text" 
+                                        value={it.reason} 
+                                        onChange={e => {
+                                            const newItems = [...items];
+                                            newItems[idx].reason = e.target.value;
+                                            setItems(newItems);
+                                        }} 
+                                        className={`w-full p-1.5 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'}`} 
+                                    />
                                 </td>
                             </tr>
                         ))}

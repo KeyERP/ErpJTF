@@ -39,7 +39,12 @@ const columns = [
     ],
     required: true,
   },
-  { id: 'loading_capacity', label: 'Loading Capacity (e.g. 10 Tons, 5000 kg)', type: 'string' as const },
+  {
+    id: 'loading_capacity',
+    label: 'Loading Capacity (in kg/tons)',
+    type: 'number' as const,
+    min: 0,
+  },
   { id: 'fleet_type', label: 'Fleet Type', type: 'string' as const, required: true },
   { id: 'make', label: 'Make', type: 'string' as const },
   { id: 'model', label: 'Model', type: 'string' as const },
@@ -63,11 +68,10 @@ const columns = [
     render: (val: any, row: any) => {
       const isActive = val === 1 || val === '1' || val === true || row.fleet_registration_status === 1 || row.fleet_registration_status === '1';
       return (
-        <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${
-          isActive
+        <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block ${isActive
             ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
             : 'bg-red-500/10 text-red-500 border border-red-500/20'
-        }`}>
+          }`}>
           {isActive ? 'Active' : 'Inactive'}
         </span>
       );
@@ -145,23 +149,41 @@ const Fleet_Registration: React.FC = () => {
       }
     }
 
-    // 4. Loading Capacity (Alphanumeric positive)
-    if (formData.loading_capacity && String(formData.loading_capacity).trim() !== '') {
-      if (!ALPHANUMERIC_REGEX.test(String(formData.loading_capacity).trim())) {
-        errors.loading_capacity = 'Loading Capacity must be alphanumeric (e.g., 10 Tons, 5000 kg).';
+    // 4. Loading Capacity (Positive Numeric)
+    if (formData.loading_capacity !== undefined && formData.loading_capacity !== null && formData.loading_capacity !== '') {
+      const strVal = String(formData.loading_capacity);
+      const val = parseFloat(formData.loading_capacity);
+      if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
+        errors.loading_capacity = 'Loading Capacity must be a non-negative number (0 or greater).';
       }
     }
 
-    // 5. Engine Number (Alphanumeric)
+    // 5. Duplicate & Alphanumeric Engine Number Check
     if (formData.engine_number && String(formData.engine_number).trim() !== '') {
-      if (!ALPHANUMERIC_REGEX.test(String(formData.engine_number).trim())) {
+      const eng = String(formData.engine_number).trim().toLowerCase();
+      const duplicateEng = rows.find(r =>
+        r.engine_number &&
+        String(r.engine_number).trim().toLowerCase() === eng &&
+        String(r.id) !== String(formData.id || '')
+      );
+      if (duplicateEng) {
+        errors.engine_number = `Engine Number '${formData.engine_number}' already exists. Duplicate values are not allowed.`;
+      } else if (!ALPHANUMERIC_REGEX.test(String(formData.engine_number).trim())) {
         errors.engine_number = 'Engine Number must be alphanumeric.';
       }
     }
 
-    // 6. Chassis Number (Alphanumeric with dashes)
+    // 6. Duplicate & Alphanumeric Chassis Number Check
     if (formData.chassis_number && String(formData.chassis_number).trim() !== '') {
-      if (!CHASSIS_REGEX.test(String(formData.chassis_number).trim())) {
+      const chas = String(formData.chassis_number).trim().toLowerCase();
+      const duplicateChas = rows.find(r =>
+        r.chassis_number &&
+        String(r.chassis_number).trim().toLowerCase() === chas &&
+        String(r.id) !== String(formData.id || '')
+      );
+      if (duplicateChas) {
+        errors.chassis_number = `Chassis Number '${formData.chassis_number}' already exists. Duplicate values are not allowed.`;
+      } else if (!CHASSIS_REGEX.test(String(formData.chassis_number).trim())) {
         errors.chassis_number = 'Chassis Number must be alphanumeric and may contain dashes (-).';
       }
     }
@@ -181,13 +203,17 @@ const Fleet_Registration: React.FC = () => {
 
     // 8. Positive Amounts
     if (formData.paid_amount !== undefined && formData.paid_amount !== null && formData.paid_amount !== '') {
-      if (parseFloat(formData.paid_amount) < 0) {
+      const strVal = String(formData.paid_amount);
+      const val = parseFloat(formData.paid_amount);
+      if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
         errors.paid_amount = 'Paid Amount cannot be negative.';
       }
     }
 
     if (formData.amount !== undefined && formData.amount !== null && formData.amount !== '') {
-      if (parseFloat(formData.amount) < 0) {
+      const strVal = String(formData.amount);
+      const val = parseFloat(formData.amount);
+      if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
         errors.amount = 'Insurance Amount cannot be negative.';
       }
     }
@@ -207,9 +233,9 @@ const Fleet_Registration: React.FC = () => {
         fleet_registration_number: String(formData.fleet_registration_number).trim(),
         fleet_model_manufacture: formData.fleet_model_manufacture || null,
         category_of_fleet: formData.category_of_fleet || null,
-        current_meter_reading: formData.current_meter_reading !== undefined && formData.current_meter_reading !== '' ? parseFloat(formData.current_meter_reading) : null,
+        current_meter_reading: formData.current_meter_reading !== undefined && formData.current_meter_reading !== null && formData.current_meter_reading !== '' ? parseFloat(formData.current_meter_reading) : null,
         type_of_fuel_consumption: formData.type_of_fuel_consumption || 'Petrol',
-        loading_capacity: formData.loading_capacity ? String(formData.loading_capacity).trim() : null,
+        loading_capacity: formData.loading_capacity !== undefined && formData.loading_capacity !== null && formData.loading_capacity !== '' ? parseFloat(formData.loading_capacity) : null,
         fleet_type: formData.fleet_type || null,
         make: formData.make || null,
         model: formData.model || null,
@@ -220,12 +246,12 @@ const Fleet_Registration: React.FC = () => {
         chassis_number: formData.chassis_number || null,
         tax_period_from: formData.tax_period_from || null,
         tax_period_to: formData.tax_period_to || null,
-        paid_amount: formData.paid_amount !== undefined && formData.paid_amount !== '' ? parseFloat(formData.paid_amount) : null,
+        paid_amount: formData.paid_amount !== undefined && formData.paid_amount !== null && formData.paid_amount !== '' ? parseFloat(formData.paid_amount) : null,
         insured_company: formData.insured_company || null,
         insurance_policy: formData.insurance_policy || null,
         insurance_start_date: formData.insurance_start_date || null,
         insurance_expire_date: formData.insurance_expire_date || null,
-        amount: formData.amount !== undefined && formData.amount !== '' ? parseFloat(formData.amount) : null,
+        amount: formData.amount !== undefined && formData.amount !== null && formData.amount !== '' ? parseFloat(formData.amount) : null,
         is_active: formData.is_active !== undefined ? (formData.is_active ? 1 : 0) : 1,
         fleet_registration_status: 'Active',
         ...(isEdit && { updated_by: formData.updated_by }),
@@ -269,6 +295,7 @@ const Fleet_Registration: React.FC = () => {
       </div>
 
       <DataTable
+        title="Fleet Registration"
         columns={columns}
         rows={rows}
         loading={loading}

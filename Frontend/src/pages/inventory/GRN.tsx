@@ -150,6 +150,7 @@ const GRN: React.FC = () => {
             </div>
 
             <DataTable
+                title="Goods Received Notes (GRN)"
                 columns={columns}
                 rows={rows}
                 loading={loading}

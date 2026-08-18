@@ -9,6 +9,7 @@ class RetailSalesController {
         FROM invoice 
         WHERE (invoice_type = 'retail' OR invoice_number LIKE 'RET-%') 
           AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')
+          AND (status IS NULL OR status = 1 OR status = '1')
       `).catch((err) => {
         console.error("Summary query error:", err.message);
         return [[{ total_sales: 0, total_revenue: 0 }]];
@@ -120,6 +121,10 @@ class RetailSalesController {
         return res.status(400).json({ success: false, message: "Cart items are required for checkout." });
       }
 
+      if (discount_amount !== undefined && parseFloat(discount_amount) < 0) {
+        return res.status(400).json({ success: false, message: "Discount amount must be a positive value." });
+      }
+
       const invoice_number = `RET-INV-${Date.now().toString().slice(-6)}`;
       const issue_date = new Date().toISOString().split('T')[0];
 
@@ -150,9 +155,23 @@ class RetailSalesController {
         invoiceId = Date.now();
       }
 
-      // Update stock balances for each purchased item
+      // Insert items into invoice_items table and deduct stock balances
       for (const item of items) {
         if (item.id && item.qty) {
+          await db.query(`
+            INSERT INTO invoice_items (
+              invoice_id, item_id, item_name, quantity, uom, price, total, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+          `, [
+            invoiceId,
+            item.id,
+            item.name || item.description || 'Retail Item',
+            parseFloat(item.qty || 1),
+            item.uom || 'PCS',
+            parseFloat(item.unit_price || 0),
+            parseFloat(item.qty || 1) * parseFloat(item.unit_price || 0)
+          ]).catch(err => console.error("Error inserting retail invoice_item:", err.message));
+
           await db.query(`
             UPDATE stock_balances 
             SET qty_on_hand = GREATEST(0, qty_on_hand - ?) 
@@ -181,7 +200,7 @@ class RetailSalesController {
     }
   }
 
-  // 4. Fetch Retail Invoices / Sales History
+  // 4. Fetch Retail Invoices / Sales History (with line items and status)
   async getRetailInvoices(req, res) {
     try {
       const [rows] = await db.query(`
@@ -207,9 +226,134 @@ class RetailSalesController {
         return [[]];
       });
 
+      // Attach invoice items to each invoice
+      for (const inv of rows) {
+        const [items] = await db.query(`
+          SELECT 
+            ii.id,
+            ii.item_id,
+            ii.item_name,
+            ii.item_name as name,
+            ii.quantity as qty,
+            ii.quantity,
+            ii.price as unit_price,
+            ii.price,
+            ii.total,
+            si.stock_number
+          FROM invoice_items ii
+          LEFT JOIN stock_items si ON ii.item_id = si.id
+          WHERE ii.invoice_id = ? AND (ii.deleted_at IS NULL OR ii.deleted_at = '0000-00-00 00:00:00')
+        `, [inv.id]).catch(() => [[]]);
+        inv.items = items || [];
+      }
+
       res.json({ success: true, data: rows });
     } catch (error) {
       console.error("Error in getRetailInvoices:", error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  // 4b. Cancel a Retail Invoice (without deleting it) and revert inventory stock
+  async cancelRetailInvoice(req, res) {
+    try {
+      const { id } = req.params;
+      const { cancellation_reason } = req.body || {};
+
+      // 1. Verify invoice exists
+      const [[invoice]] = await db.query(`
+        SELECT id, invoice_number, status, deleted_at 
+        FROM invoice 
+        WHERE id = ? AND (invoice_type = 'retail' OR invoice_number LIKE 'RET-%')
+      `, [id]);
+
+      if (!invoice) {
+        return res.status(404).json({ success: false, message: "Retail invoice not found." });
+      }
+
+      if (invoice.status === 0 || invoice.status === '0' || invoice.status === 'Cancelled') {
+        return res.status(400).json({ success: false, message: "Invoice is already cancelled." });
+      }
+
+      // 2. Fetch line items for this invoice
+      const [items] = await db.query(`
+        SELECT item_id, quantity 
+        FROM invoice_items 
+        WHERE invoice_id = ? AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')
+      `, [id]);
+
+      // 3. Restore stock balances
+      for (const item of items) {
+        if (item.item_id && item.quantity > 0) {
+          const [[balance]] = await db.query(`
+            SELECT id FROM stock_balances WHERE item_id = ? LIMIT 1
+          `, [item.item_id]).catch(() => [[]]);
+
+          if (balance) {
+            await db.query(`
+              UPDATE stock_balances 
+              SET qty_on_hand = qty_on_hand + ? 
+              WHERE id = ?
+            `, [parseFloat(item.quantity), balance.id]);
+          } else {
+            await db.query(`
+              INSERT INTO stock_balances (item_id, warehouse_id, qty_on_hand, qty_reserved, is_active, created_at)
+              VALUES (?, 1, ?, 0, 1, NOW())
+            `, [item.item_id, parseFloat(item.quantity)]);
+          }
+        }
+      }
+
+      // 4. Update invoice status to Cancelled (status = 0) without setting deleted_at
+      await db.query(`
+        UPDATE invoice 
+        SET status = 0, updated_at = NOW() 
+        WHERE id = ?
+      `, [id]);
+
+      console.log(`✅ Retail invoice ${invoice.invoice_number} (ID: ${id}) cancelled and stock reverted.`);
+
+      res.json({
+        success: true,
+        message: `Invoice ${invoice.invoice_number} has been successfully cancelled and stock restored to inventory.`,
+        data: { id, invoice_number: invoice.invoice_number, status: 0, cancellation_reason }
+      });
+    } catch (error) {
+      console.error("Error in cancelRetailInvoice:", error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  // 4c. Dynamically update stock item selling / cost price from Retail Module
+  async updateRetailStockPrice(req, res) {
+    try {
+      const { id } = req.params;
+      const { unit_price, cost_price } = req.body;
+      const priceToSet = unit_price !== undefined ? parseFloat(unit_price) : parseFloat(cost_price);
+
+      if (isNaN(priceToSet) || priceToSet < 0) {
+        return res.status(400).json({ success: false, message: "Valid positive price is required." });
+      }
+
+      const [result] = await db.query(`
+        UPDATE stock_items 
+        SET cost_price = ?, updated_at = NOW() 
+        WHERE id = ?
+      `, [priceToSet, id]);
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ success: false, message: "Stock item not found." });
+      }
+
+      console.log(`✅ Stock item ID ${id} price updated to: $${priceToSet.toFixed(2)}`);
+
+      res.json({
+        success: true,
+        message: `Stock item price updated to $${priceToSet.toFixed(2)} successfully.`,
+        data: { id, unit_price: priceToSet, cost_price: priceToSet }
+      });
+    } catch (error) {
+      console.error("Error in updateRetailStockPrice:", error);
       res.status(500).json({ success: false, message: error.message });
     }
   }

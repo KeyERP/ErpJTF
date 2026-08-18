@@ -51,6 +51,7 @@ const BalanceOrderList: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Balance Orders"
                 columns={columns}
                 rows={rows}
                 loading={loading}

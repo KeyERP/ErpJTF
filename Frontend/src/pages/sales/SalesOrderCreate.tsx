@@ -14,11 +14,11 @@ interface SOItem {
     uom: string;
 }
 
+import { formatDate } from '@/utils/dateUtils';
+
 const fmtDate = (value?: string): string => {
     if (!value) return 'N/A';
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return String(value);
-    return d.toLocaleDateString('en-GB'); // DD/MM/YYYY
+    return formatDate(value) || 'N/A';
 };
 
 const SalesOrderCreate: React.FC = () => {

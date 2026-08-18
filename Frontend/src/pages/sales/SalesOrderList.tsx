@@ -71,6 +71,7 @@ const SalesOrderList: React.FC = () => {
             </div>
 
             <SalesDataTable
+                title="Sales Orders"
                 columns={columns}
                 rows={rows}
                 loading={loading}
@@ -83,7 +84,7 @@ const SalesOrderList: React.FC = () => {
                         <button
                             onClick={(e) => { 
                                 e.stopPropagation(); 
-                                setSelectedSoId(row.id);
+                                setSelectedSoId(row.id ?? null);
                                 setViewerOpen(true);
                             }}
                             className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-all"

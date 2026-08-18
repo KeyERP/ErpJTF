@@ -10,6 +10,7 @@ import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { addStandardHeader } from '@/utils/pdfHeader';
 import { generatePrePrintedDeliveryOrder } from '@/utils/generatePrePrintedDeliveryOrder';
 import { generateDotMatrixDeliveryOrder } from '@/utils/generateDotMatrixDeliveryOrder';
+import { formatDate } from '@/utils/dateUtils';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface DOItem {
@@ -143,10 +144,10 @@ const DeliveryOrder: React.FC = () => {
                 const pendingItems: DOItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
-                    quantity: it.pending_qty,
+                    quantity: Math.round(Number(it.pending_qty) || 0),
                     uom: it.uom,
                     invoice_item_id: it.id,
-                    pending_qty: it.pending_qty
+                    pending_qty: Math.round(Number(it.pending_qty) || 0)
                 }));
                 setItems(pendingItems);
                 toast.success("Loaded pending items from Invoice");
@@ -173,10 +174,10 @@ const DeliveryOrder: React.FC = () => {
                 const pendingItems: DOItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
-                    quantity: it.pending_qty,
+                    quantity: Math.round(Number(it.pending_qty) || 0),
                     uom: it.uom,
                     dispatch_note_item_id: it.id,
-                    pending_qty: it.pending_qty
+                    pending_qty: Math.round(Number(it.pending_qty) || 0)
                 }));
                 setItems(pendingItems);
                 toast.success("Loaded pending items from Dispatch Note");
@@ -204,10 +205,10 @@ const DeliveryOrder: React.FC = () => {
                 const pendingItems: DOItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
-                    quantity: it.pending_qty,
+                    quantity: Math.round(Number(it.pending_qty) || 0),
                     uom: it.uom,
                     balance_order_item_id: it.id,
-                    pending_qty: it.pending_qty
+                    pending_qty: Math.round(Number(it.pending_qty) || 0)
                 }));
                 setItems(pendingItems);
                 toast.success("Loaded pending items from Balance Order");
@@ -256,9 +257,9 @@ const DeliveryOrder: React.FC = () => {
             const loaded = filtered.map((it: any) => ({
                 item_id: it.item_id,
                 item_name: it.item_name || it.item_description || it.stock_number,
-                quantity: parseFloat(it.quantity),
+                quantity: Math.round(parseFloat(it.quantity) || 0),
                 uom: it.uom || '',
-                pending_qty: parseFloat(it.quantity)
+                pending_qty: Math.round(parseFloat(it.quantity) || 0)
             }));
             setItems(loaded.length ? loaded : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
         }
@@ -286,6 +287,8 @@ const DeliveryOrder: React.FC = () => {
                 item.item_name = stockItem.description || stockItem.stock_number;
                 item.uom = stockItem.unit || '';
             }
+        } else if (field === 'quantity') {
+            item.quantity = Math.max(0, Math.round(Number(value) || 0));
         } else {
             (item as any)[field] = value;
         }
@@ -315,7 +318,10 @@ const DeliveryOrder: React.FC = () => {
         try {
             const payload = {
                 ...formData,
-                items: items.filter(i => i.item_id)
+                items: items.filter(i => i.item_id).map(i => ({
+                    ...i,
+                    quantity: Math.round(Number(i.quantity) || 0)
+                }))
             };
 
             const url = editId ? `/api/sales/delivery-orders/${editId}` : '/api/sales/delivery-orders';
@@ -360,14 +366,17 @@ const DeliveryOrder: React.FC = () => {
                 invoice_date: formData.do_date,
                 do_number: formData.do_number || "Provisional",
                 warehouse_code: warehouse?.warehouse_code || warehouse?.warehouse_name || formData.warehouse_id || "",
-                items: items.filter(i => i.item_id).map(item => ({
-                    stock_number: stockItems.find(s => s.id == item.item_id)?.stock_number || "",
-                    item_name: item.item_name,
-                    uom: item.uom,
-                    quantity: item.quantity,
-                    ordered_qty: item.quantity,
-                    issued_qty: item.quantity,
-                })),
+                items: items.filter(i => i.item_id).map(item => {
+                    const q = Math.round(Number(item.quantity) || 0);
+                    return {
+                        stock_number: stockItems.find(s => s.id == item.item_id)?.stock_number || "",
+                        item_name: item.item_name,
+                        uom: item.uom,
+                        quantity: q,
+                        ordered_qty: q,
+                        issued_qty: q,
+                    };
+                }),
                 bo_number: formData.bo_number || "",
                 receiver_name: formData.receiver_name || "",
                 nic_no: formData.nic_no || "",
@@ -395,7 +404,7 @@ const DeliveryOrder: React.FC = () => {
 
         doc.setFontSize(10);
         doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
-        doc.text(`Date: ${formData.do_date}`, 14, startY + 5);
+        doc.text(`Date: ${formatDate(formData.do_date)}`, 14, startY + 5);
         doc.text(`DO #: ${formData.do_number}`, 14, startY + 10);
         doc.text(`Ref #: ${formData.ref_number}`, 14, startY + 15);
 
@@ -403,7 +412,7 @@ const DeliveryOrder: React.FC = () => {
         const tableRows = items.filter(i => i.item_id).map((item, idx) => [
             idx + 1,
             item.item_name,
-            item.quantity,
+            Math.round(Number(item.quantity) || 0),
             item.uom
         ]);
 
@@ -619,17 +628,18 @@ const DeliveryOrder: React.FC = () => {
                                     <input
                                         type="number"
                                         min="0"
+                                        step="1"
                                         max={item.pending_qty}
                                         value={item.quantity}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     />
                                     {item.pending_qty !== undefined && (
-                                        <div className="text-xs text-blue-500 font-medium ml-1">Pending: {item.pending_qty}</div>
+                                        <div className="text-xs text-blue-500 font-medium ml-1">Pending: {Math.round(Number(item.pending_qty) || 0)}</div>
                                     )}
                                     {item.item_id && (
                                         <div className={`text-xs font-semibold ml-1 mt-0.5 ${(warehouseStocks[item.item_id as number] || 0) > 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                            Available: {warehouseStocks[item.item_id as number] || 0}
+                                            Available: {Math.round(Number(warehouseStocks[item.item_id as number]) || 0)}
                                         </div>
                                     )}
                                   </td>

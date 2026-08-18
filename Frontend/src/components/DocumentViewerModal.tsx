@@ -17,6 +17,7 @@ import { generateDotMatrixCreditNote } from '../utils/generateDotMatrixCreditNot
 import { generateDotMatrixSalesOrder } from '../utils/generateDotMatrixSalesOrder';
 import { generateDotMatrixDispatchNote } from '../utils/generateDotMatrixDispatchNote';
 import { generateDotMatrixReturnNote } from '../utils/generateDotMatrixReturnNote';
+import { formatDate, formatDateTime } from '../utils/dateUtils';
 
 interface DocumentViewerModalProps {
     isOpen: boolean;
@@ -111,7 +112,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         salesCode: raw.sales_code || 'N/A',
         salesmanCode: raw.salesman_code || 'N/A',
         preparedBy: raw.created_by_name || raw.creator_name || raw.created_by_username || (raw.created_by && raw.created_by !== 0 ? `User #${raw.created_by}` : 'System'),
-        preparedAt: new Date().toLocaleString(),
+        preparedAt: formatDateTime(new Date()),
     });
 
     const generatePDF = async (shouldSave = true) => {
@@ -289,8 +290,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text(String(data.warehouse_code || '14'), locX + 15, locY + 11, { align: 'center' });
 
         // Date in the middle right
-        const boDate = data.bo_date ? new Date(data.bo_date) : new Date();
-        const dateStr = `${String(boDate.getDate()).padStart(2, '0')}.${String(boDate.getMonth() + 1).padStart(2, '0')}.${String(boDate.getFullYear()).slice(-2)}`;
+        const dateStr = formatDate(data.bo_date || new Date());
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9);
         doc.setTextColor(30, 41, 59);
@@ -604,7 +604,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text('Invoice Date :', cardX + 2, row2Y + 5);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(30, 41, 59);
-        const invDate = data.do_date ? new Date(data.do_date).toLocaleDateString('en-GB') : '';
+        const invDate = formatDate(data.do_date || data.invoice_date);
         doc.text(invDate, cardX + 26, row2Y + 5);
 
         doc.setFont('helvetica', 'bold');
@@ -714,9 +714,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             const descLines = doc.splitTextToSize(String(item.item_name || item.item_id || ''), cDescW - 4);
             doc.text(descLines[0], cDescX + 2, ry);
             doc.text(String(item.uom || ''), cUMX + cUMW / 2, ry, { align: 'center' });
-            doc.text(String(orderedQty), cOrdX + cOrderedW - 2, ry, { align: 'right' });
-            doc.text(String(issuedQty),  cIssX + cIssuedW - 2,  ry, { align: 'right' });
-            doc.text(String(balanceQty), cBalX + cBalanceW - 2, ry, { align: 'right' });
+            doc.text(String(Math.round(orderedQty)), cOrdX + cOrderedW - 2, ry, { align: 'right' });
+            doc.text(String(Math.round(issuedQty)),  cIssX + cIssuedW - 2,  ry, { align: 'right' });
+            doc.text(String(Math.round(balanceQty)), cBalX + cBalanceW - 2, ry, { align: 'right' });
         });
 
         // ── FOOTER ROW 1: ORDER VALID | Bo.No | Vehicle ───────────────────────
@@ -846,7 +846,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("Invoice Date :", margin + 4, currentY + 31);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(30, 41, 59);
-        const invDateStr = data.linked_invoice_date ? new Date(data.linked_invoice_date).toLocaleDateString('en-GB') : (data.invoice_date ? new Date(data.invoice_date).toLocaleDateString('en-GB') : '-');
+        const invDateStr = formatDate(data.linked_invoice_date || data.invoice_date) || '-';
         doc.text(invDateStr, margin + 35, currentY + 31);
 
         doc.setFont("helvetica", "bold");
@@ -869,7 +869,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("Credit note Date :", pageWidth / 2 + 4, currentY + 15);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(30, 41, 59);
-        const cnDateStr = data.credit_note_date ? new Date(data.credit_note_date).toLocaleDateString('en-GB') : '-';
+        const cnDateStr = formatDate(data.credit_note_date) || '-';
         doc.text(cnDateStr, pageWidth / 2 + 45, currentY + 15);
 
         doc.setFont("helvetica", "bold");
@@ -877,7 +877,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("Hand chit date :", pageWidth / 2 + 4, currentY + 23);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(30, 41, 59);
-        const hcDateStr = data.hand_chit_date ? new Date(data.hand_chit_date).toLocaleDateString('en-GB') : '-';
+        const hcDateStr = formatDate(data.hand_chit_date) || '-';
         doc.text(hcDateStr, pageWidth / 2 + 45, currentY + 23);
 
         doc.setFont("helvetica", "bold");
@@ -894,7 +894,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         const tableRows = (data.items || []).map((item: any, idx: number) => [
             String(idx + 1),
             String(data.reference_no || '-'),
-            String(item.quantity || '0'),
+            String(Math.round(Number(item.quantity) || 0)),
             String(item.item_name || item.item_id || '-'),
             Number(item.price || 0).toFixed(2),
             Number(item.sales_value || 0).toFixed(2),
@@ -1026,7 +1026,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         // DATE and DOCUMENT NO Row values resolved early for QR
         const docNum = data.grn_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.rn_number || data.credit_note_no || data.dn_number || data.adjustment_number || data.transfer_number || data.sales_order_number || 'N/A';
-        const docDate = data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.rn_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || data.so_date || data.created_at || 'N/A';
+        const rawDocDate = data.grn_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.rn_date || data.credit_note_date || data.dn_date || data.date || data.transfer_date || data.so_date || data.created_at;
+        const docDate = formatDate(rawDocDate) || 'N/A';
         const purchaserName = data.customer_name || 'N/A';
         const displayGrandTotal = Number(data.grand_total || 0) > 0 ? Number(data.grand_total) : (data.items || []).reduce((s: number, i: any) => s + Number(i.total || i.total_price || 0), 0);
 
@@ -1177,7 +1178,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.rect(startX, currentY, pageWidth - 28, 8);
         doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
         doc.setFont("helvetica", "bold");
-        doc.text(`Date of Delivery : ${data.date_of_delivery || data.delivery_date || data.grn_date || data.invoice_date || ''}`, startX + 2, currentY + 5);
+        const deliveryDateStr = formatDate(data.date_of_delivery || data.delivery_date || data.grn_date || data.invoice_date);
+        doc.text(`Date of Delivery : ${deliveryDateStr}`, startX + 2, currentY + 5);
         doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5);
 
         currentY += 8;
@@ -1194,7 +1196,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             item.stock_number || '-',
             item.item_name || item.item_id,
             item.uom || '-',
-            item.quantity || '0',
+            Math.round(Number(item.quantity) || 0).toString(),
             (item.unit_price || item.price) ? Number(item.unit_price || item.price).toFixed(2) : '-',
             (item.total_price || item.total) ? Number(item.total_price || item.total).toFixed(2) : '-',
             item.discount_percentage ? Number(item.discount_percentage).toFixed(2) : '0.00',
@@ -1445,7 +1447,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 <div className="text-right">
                                     <h2 className="text-xl font-bold uppercase">{docType}</h2>
                                     <p className="text-sm"># {data.sales_order_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
-                                    <p className="text-sm">Date: {data.so_date ? new Date(data.so_date).toLocaleDateString('en-GB') : (data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date)}</p>
+                                    <p className="text-sm">Date: {formatDate(data.so_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date || data.created_at)}</p>
                                 </div>
                             </div>
 
@@ -1475,7 +1477,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                     {data.receiver_name && <p className="text-sm">Receiver: {data.receiver_name}</p>}
                                     {data.delivery_place && <p className="text-sm">Place of Delivery: {data.delivery_place}</p>}
                                     {data.delivery_address && <p className="text-sm">Delivery Address: {data.delivery_address}</p>}
-                                    {data.delivery_date && <p className="text-sm">Delivery Date: {new Date(data.delivery_date).toLocaleDateString('en-GB')}</p>}
+                                    {data.delivery_date && <p className="text-sm">Delivery Date: {formatDate(data.delivery_date)}</p>}
                                 </div>
                             </div>
 
@@ -1497,7 +1499,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                             <tr key={idx}>
                                                 <td className="px-4 py-3 text-sm font-medium">{item.item_name || item.item_id}</td>
                                                 <td className="px-4 py-3 text-sm text-gray-500">{item.stock_number || '-'}</td>
-                                                <td className="px-4 py-3 text-sm text-right font-bold text-blue-600">{item.quantity}</td>
+                                                <td className="px-4 py-3 text-sm text-right font-bold text-blue-600">{Number.isFinite(Number(item.quantity)) ? Math.round(Number(item.quantity)) : item.quantity}</td>
                                                 <td className="px-4 py-3 text-sm text-right">{item.uom}</td>
                                                 {item.price !== undefined && <td className="px-4 py-3 text-sm text-right">{Number(item.price).toFixed(2)}</td>}
                                                 {item.total !== undefined && <td className="px-4 py-3 text-sm text-right font-bold">{Number(item.total).toFixed(2)}</td>}

@@ -3,6 +3,7 @@ import numberToWords from "./AmountInWords";
 import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
 import type { InvoicePDFData } from "./generateInvoicePDF";
+import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
     tin: '174022291',
@@ -14,9 +15,7 @@ const DEFAULT_COMPANY = {
 
 function fmtDate(value?: string): string {
     if (!value) return 'N/A';
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return String(value);
-    return d.toLocaleDateString('en-GB'); // DD/MM/YYYY
+    return formatDate(value) || 'N/A';
 }
 
 export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<jsPDF> {
@@ -150,7 +149,7 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
         const uomLabel = item.uom?.trim().toLowerCase() === 'each' ? 'EA' : item.uom ?? "";
         drawText(doc, uomLabel, tblCols.uom, y);
 
-        drawText(doc, item.quantity.toFixed(2), tblCols.qty, y, { align: "right" });
+        drawText(doc, Math.round(item.quantity).toString(), tblCols.qty, y, { align: "right" });
         drawText(doc, item.unit_price.toFixed(2), tblCols.rate, y, { align: "right" });
         drawText(doc, itemAmount.toFixed(2), tblCols.itemAmt, y, { align: "right" });
         drawText(doc, (item.discount_percentage ?? 0).toFixed(2), tblCols.discount, y, { align: "right" });

@@ -7,6 +7,72 @@ import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
 
+const EMPLOYEE_STATUS_OPTIONS = [
+  { label: 'Active', value: 1 },
+  { label: 'Inactive', value: 2 },
+  { label: 'On Leave', value: 3 },
+  { label: 'Terminated', value: 4 },
+  { label: 'Probation', value: 5 }
+];
+
+const EMPLOYEE_STATUS_MAP: Record<string | number, { label: string; cls: string }> = {
+  1: { label: 'Active', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+  2: { label: 'Inactive', cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' },
+  3: { label: 'On Leave', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+  4: { label: 'Terminated', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30' },
+  5: { label: 'Probation', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' },
+  'active': { label: 'Active', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+  'inactive': { label: 'Inactive', cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' },
+  'on leave': { label: 'On Leave', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+  'terminated': { label: 'Terminated', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30' },
+  'probation': { label: 'Probation', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' },
+};
+
+const EMPLOYEE_TYPE_OPTIONS = [
+  { label: 'Permanent', value: 1 },
+  { label: 'Contract', value: 2 },
+  { label: 'Temporary', value: 3 },
+  { label: 'Casual', value: 4 },
+  { label: 'Intern', value: 5 },
+  { label: 'Probation', value: 6 },
+];
+
+const EMPLOYEE_TYPE_MAP: Record<string | number, { label: string; cls: string }> = {
+  1: { label: 'Permanent', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+  2: { label: 'Contract', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' },
+  3: { label: 'Temporary', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+  4: { label: 'Casual', cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30' },
+  5: { label: 'Intern', cls: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+  6: { label: 'Probation', cls: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30' },
+  'permanent': { label: 'Permanent', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
+  'contract': { label: 'Contract', cls: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30' },
+  'temporary': { label: 'Temporary', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+  'casual': { label: 'Casual', cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30' },
+  'intern': { label: 'Intern', cls: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+  'probation': { label: 'Probation', cls: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30' },
+};
+
+const ROLE_OPTIONS = [
+  { label: 'Admin', value: 1 },
+  { label: 'Manager', value: 2 },
+  { label: 'User', value: 3 },
+  { label: 'Staff', value: 4 },
+  { label: 'Supervisor', value: 5 }
+];
+
+const ROLE_MAP: Record<string | number, { label: string; cls: string }> = {
+  1: { label: 'Admin', cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30' },
+  2: { label: 'Manager', cls: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' },
+  3: { label: 'User', cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30' },
+  4: { label: 'Staff', cls: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+  5: { label: 'Supervisor', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+  'admin': { label: 'Admin', cls: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30' },
+  'manager': { label: 'Manager', cls: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' },
+  'user': { label: 'User', cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30' },
+  'staff': { label: 'Staff', cls: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30' },
+  'supervisor': { label: 'Supervisor', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+};
+
 const Employee: React.FC = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -121,10 +187,23 @@ const Employee: React.FC = () => {
     { id: 'epf_deduction', label: 'EPF Deduction (8%)', type: 'number' as const, min: 0, required: true, hideInTable: true },
     { id: 'tax_deduction', label: 'Tax Deduction', type: 'number' as const, min: 0, onChangeHook: salaryOnChangeHook, hideInTable: true },
     { id: 'net_payment', label: 'Net Payment', type: 'number' as const, min: 0, required: true, hideInTable: true },
-    { id: 'date_of_birth', label: 'Date of Birth', type: 'date' as const, required: true },
+    {
+      id: 'date_of_birth',
+      label: 'Date of Birth',
+      type: 'date' as const,
+      required: true,
+      disableFutureDates: true
+    },
     { id: 'gender', label: 'Gender', type: 'enum' as const, enumValues: ['Male', 'Female', 'Other'], required: true },
     { id: 'civil_status', label: 'Civil Status', type: 'enum' as const, enumValues: ['Single', 'Married', 'Divorced', 'Widowed'], required: true },
-    { id: 'employee_nic_no', label: 'Employee NIC No', type: 'string' as const, required: true, pattern: /^\d+$/ },
+    {
+      id: 'employee_nic_no',
+      label: 'Employee NIC No',
+      type: 'string' as const,
+      required: true,
+      pattern: /^([0-9]{9}[vVxX]|[0-9]{12})$/,
+      patternError: "NIC must be 9 digits followed by 'V' or 'X' (e.g. 901234567V) or 12 digits (e.g. 200126600109)"
+    },
     {
       id: 'employee_mobile_number',
       label: 'Employee Mobile No (10 digits)',
@@ -171,11 +250,18 @@ const Employee: React.FC = () => {
     {
       id: 'employee_type_id',
       label: 'Employee Type',
-      type: 'string' as const,
+      type: 'number' as const,
       required: true,
-      pattern: /^[a-zA-Z\s]+$/,
-      minLength: 2,
-      maxLength: 100
+      options: EMPLOYEE_TYPE_OPTIONS,
+      render: (val: any) => {
+        const key = typeof val === 'string' ? val.toLowerCase() : val;
+        const typeItem = EMPLOYEE_TYPE_MAP[key] || { label: String(val ?? '—'), cls: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/30' };
+        return (
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${typeItem.cls}`}>
+            <span>{typeItem.label}</span>
+          </span>
+        );
+      }
     },
     {
       id: 'section_id',
@@ -183,14 +269,22 @@ const Employee: React.FC = () => {
       type: 'string' as const,
       required: true,
       options: sections,
-      creatable: true  // user can type a new section name or pick an existing one
+      creatable: true,  // user can type a new section name or pick an existing one
+      render: (val: any) => {
+        const found = sections.find(s => String(s.value) === String(val));
+        return <span>{found ? found.label : (val ? String(val) : '—')}</span>;
+      }
     },
     {
       id: 'department_id',
       label: 'Department',
       type: 'string' as const,
       required: true,
-      options: departments
+      options: departments,
+      render: (val: any) => {
+        const found = departments.find(d => String(d.value) === String(val));
+        return <span>{found ? found.label : (val ? String(val) : '—')}</span>;
+      }
     },
     { id: 'join_date', label: 'Join Date', type: 'date' as const, required: true },
     { id: 'last_date', label: 'Last Date', type: 'date' as const },
@@ -209,14 +303,25 @@ const Employee: React.FC = () => {
       label: 'Role',
       type: 'number' as const,
       required: true,
-      options: [
-        { label: 'Admin', value: 1 },
-        { label: 'Manager', value: 2 },
-        { label: 'User', value: 3 }
-      ]
+      options: ROLE_OPTIONS,
+      render: (val: any) => {
+        const key = typeof val === 'string' ? val.toLowerCase() : val;
+        const role = ROLE_MAP[key] || { label: String(val ?? 'User'), cls: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/30' };
+        return (
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${role.cls}`}>
+            <span>{role.label}</span>
+          </span>
+        );
+      }
     },
     { id: 'responsibility', label: 'Responsibility', type: 'string' as const },
-    { id: 'fleet_number', label: 'Fleet Number', type: 'number' as const },
+    {
+      id: 'fleet_number',
+      label: 'Fleet Number',
+      type: 'string' as const,
+      pattern: /^[a-zA-Z0-9\-]*$/,
+      patternError: "Fleet Number must be alphanumeric and can include '-' (e.g. FL-001 or 101-A)"
+    },
     {
       id: 'is_active',
       label: 'Status',
@@ -237,8 +342,17 @@ const Employee: React.FC = () => {
     {
       id: 'employee_status',
       label: 'Employee Status',
-      type: 'enum' as const,
-      enumValues: ['Active', 'Inactive', 'On Leave', 'Terminated', 'Probation']
+      type: 'number' as const,
+      options: EMPLOYEE_STATUS_OPTIONS,
+      render: (val: any) => {
+        const key = typeof val === 'string' ? val.toLowerCase() : val;
+        const status = EMPLOYEE_STATUS_MAP[key] || { label: String(val ?? 'Active'), cls: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/30' };
+        return (
+          <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full border ${status.cls}`}>
+            <span>{status.label}</span>
+          </span>
+        );
+      }
     },
   ], [departments, sections]);
 
@@ -305,17 +419,17 @@ const Employee: React.FC = () => {
 
         employee_residential_phone_number: formData.employee_residential_phone_number,
         employee_email: formData.employee_email,
-        employee_type_id: formData.employee_type_id,
+        employee_type_id: formData.employee_type_id !== undefined && formData.employee_type_id !== '' && !isNaN(Number(formData.employee_type_id)) ? Number(formData.employee_type_id) : (formData.employee_type_id || undefined),
         section_id: formData.section_id,
         department_id: formData.department_id,
         join_date: formData.join_date ? String(formData.join_date).slice(0, 10) : undefined,
         last_date: formData.last_date ? String(formData.last_date).slice(0, 10) : undefined,
         designation: formData.designation,
         remark: formData.remark,
-        role_id: formData.role_id,
+        role_id: formData.role_id !== undefined && formData.role_id !== '' ? Number(formData.role_id) : undefined,
         responsibility: formData.responsibility,
-        fleet_number: formData.fleet_number,
-        employee_status: formData.employee_status,
+        fleet_number: formData.fleet_number ? String(formData.fleet_number).trim() : undefined,
+        employee_status: formData.employee_status !== undefined && formData.employee_status !== '' ? Number(formData.employee_status) : 1,
       };
 
       // Remove undefined fields

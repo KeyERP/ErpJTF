@@ -111,35 +111,35 @@ const Plant_Registration: React.FC = () => {
       errors.plant_number = 'Plant Number is required and cannot be blank spaces';
     }
 
-    // Capacity validation: numbers and alphabetics only
+    // Capacity validation: numbers, spaces, and alphabetics
     if (formData.capacity !== undefined && formData.capacity !== null && String(formData.capacity).trim() !== '') {
       const val = String(formData.capacity).trim();
-      if (!/^[a-zA-Z0-9]+$/.test(val)) {
-        errors.capacity = 'Capacity must be a positive value containing only numbers and alphabetic characters';
+      if (!/^[a-zA-Z0-9\s\-_.#/]+$/.test(val)) {
+        errors.capacity = 'Capacity must be a positive value containing only numbers, spaces, and alphabetic characters';
       }
     }
 
-    // Maintenance period validation: numbers and alphabetics only
+    // Maintenance period validation: numbers, spaces, and alphabetics
     if (formData.maintenance_period !== undefined && formData.maintenance_period !== null && String(formData.maintenance_period).trim() !== '') {
       const val = String(formData.maintenance_period).trim();
-      if (!/^[a-zA-Z0-9]+$/.test(val)) {
-        errors.maintenance_period = 'Maintenance Period must be a positive value containing only numbers and alphabetic characters';
+      if (!/^[a-zA-Z0-9\s\-_.#/]+$/.test(val)) {
+        errors.maintenance_period = 'Maintenance Period must be a positive value containing only numbers, spaces, and alphabetic characters';
       }
     }
 
-    // Size validation: numbers, decimals, alphabetics
+    // Size validation: numbers, decimals, alphabetics, spaces, units
     if (formData.size !== undefined && formData.size !== null && String(formData.size).trim() !== '') {
       const val = String(formData.size).trim();
-      if (!/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)?$/.test(val)) {
-        errors.size = 'Size must be a positive value containing only numbers, decimals, and alphabetic characters';
+      if (!/^[a-zA-Z0-9\s\-_.#/xX*]+$/.test(val)) {
+        errors.size = 'Size must be a positive value containing only numbers, decimals, spaces, and alphabetic characters';
       }
     }
 
-    // Weight validation: numbers, decimals, alphabetics
+    // Weight validation: numbers, decimals, alphabetics, spaces, units
     if (formData.weight !== undefined && formData.weight !== null && String(formData.weight).trim() !== '') {
       const val = String(formData.weight).trim();
-      if (!/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)?$/.test(val)) {
-        errors.weight = 'Weight must be a positive value containing only numbers, decimals, and alphabetic characters';
+      if (!/^[a-zA-Z0-9\s\-_.#/xX*]+$/.test(val)) {
+        errors.weight = 'Weight must be a positive value containing only numbers, decimals, spaces, and alphabetic characters';
       }
     }
 
@@ -257,6 +257,7 @@ const Plant_Registration: React.FC = () => {
       </div>
 
       <DataTable
+        title="Plant Registrations"
         columns={columns}
         rows={rows}
         loading={loading}

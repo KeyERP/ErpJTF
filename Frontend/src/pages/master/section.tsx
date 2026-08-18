@@ -194,6 +194,7 @@ const Section: React.FC = () => {
       </div>
 
       <DataTable
+        title="Sections"
         columns={columns}
         rows={rows}
         loading={loading}

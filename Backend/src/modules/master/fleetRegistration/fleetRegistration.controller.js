@@ -53,28 +53,35 @@ function validateFleetData(data, isEdit = false, id = null) {
     return "Chassis Number must be alphanumeric and may contain dashes (-).";
   }
 
-  if (loading_capacity && !ALPHANUMERIC_REGEX.test(String(loading_capacity).trim())) {
-    return "Loading Capacity must be alphanumeric (e.g., 10 Tons, 5000 kg).";
+  // 2. Numeric non-negative checks
+  if (loading_capacity !== undefined && loading_capacity !== null && loading_capacity !== '') {
+    const strVal = String(loading_capacity);
+    const val = parseFloat(loading_capacity);
+    if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
+      return "Loading Capacity must be a non-negative number (0 or greater).";
+    }
   }
 
-  // 2. Numeric non-negative checks
   if (current_meter_reading !== undefined && current_meter_reading !== null && current_meter_reading !== '') {
+    const strVal = String(current_meter_reading);
     const val = parseFloat(current_meter_reading);
-    if (isNaN(val) || val < 0) {
-      return "Current Meter Reading must be a positive number in meters.";
+    if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
+      return "Current Meter Reading must be a non-negative number in meters.";
     }
   }
 
   if (paid_amount !== undefined && paid_amount !== null && paid_amount !== '') {
+    const strVal = String(paid_amount);
     const val = parseFloat(paid_amount);
-    if (isNaN(val) || val < 0) {
+    if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
       return "Paid Amount cannot be negative.";
     }
   }
 
   if (amount !== undefined && amount !== null && amount !== '') {
+    const strVal = String(amount);
     const val = parseFloat(amount);
-    if (isNaN(val) || val < 0) {
+    if (/[eE]/.test(strVal) || isNaN(val) || val < 0) {
       return "Insurance Amount cannot be negative.";
     }
   }
@@ -140,6 +147,38 @@ module.exports = {
         });
       }
 
+      // Check duplicate engine_number
+      if (req.body.engine_number && String(req.body.engine_number).trim() !== '') {
+        const trimmedEngineNum = String(req.body.engine_number).trim();
+        const [existingEngineNum] = await db.query(
+          'SELECT id FROM fleets WHERE LOWER(engine_number) = LOWER(?) AND (deleted = 0 OR deleted IS NULL OR is_active != 0)',
+          [trimmedEngineNum]
+        );
+        if (existingEngineNum && existingEngineNum.length > 0) {
+          return res.status(400).json({
+            ok: false,
+            message: `Engine Number '${trimmedEngineNum}' already exists. Duplicate values are not allowed.`
+          });
+        }
+        req.body.engine_number = trimmedEngineNum;
+      }
+
+      // Check duplicate chassis_number
+      if (req.body.chassis_number && String(req.body.chassis_number).trim() !== '') {
+        const trimmedChassisNum = String(req.body.chassis_number).trim();
+        const [existingChassisNum] = await db.query(
+          'SELECT id FROM fleets WHERE LOWER(chassis_number) = LOWER(?) AND (deleted = 0 OR deleted IS NULL OR is_active != 0)',
+          [trimmedChassisNum]
+        );
+        if (existingChassisNum && existingChassisNum.length > 0) {
+          return res.status(400).json({
+            ok: false,
+            message: `Chassis Number '${trimmedChassisNum}' already exists. Duplicate values are not allowed.`
+          });
+        }
+        req.body.chassis_number = trimmedChassisNum;
+      }
+
       // Format validations
       const err = validateFleetData(req.body);
       if (err) return res.status(400).json({ ok: false, message: err });
@@ -199,6 +238,36 @@ module.exports = {
           });
         }
         req.body.fleet_registration_number = trimmedRegNum;
+      }
+
+      if (req.body.engine_number !== undefined && req.body.engine_number !== null && String(req.body.engine_number).trim() !== '') {
+        const trimmedEngineNum = String(req.body.engine_number).trim();
+        const [existingEngineNum] = await db.query(
+          'SELECT id FROM fleets WHERE LOWER(engine_number) = LOWER(?) AND id != ? AND (deleted = 0 OR deleted IS NULL OR is_active != 0)',
+          [trimmedEngineNum, id]
+        );
+        if (existingEngineNum && existingEngineNum.length > 0) {
+          return res.status(400).json({
+            ok: false,
+            message: `Engine Number '${trimmedEngineNum}' already exists. Duplicate values are not allowed.`
+          });
+        }
+        req.body.engine_number = trimmedEngineNum;
+      }
+
+      if (req.body.chassis_number !== undefined && req.body.chassis_number !== null && String(req.body.chassis_number).trim() !== '') {
+        const trimmedChassisNum = String(req.body.chassis_number).trim();
+        const [existingChassisNum] = await db.query(
+          'SELECT id FROM fleets WHERE LOWER(chassis_number) = LOWER(?) AND id != ? AND (deleted = 0 OR deleted IS NULL OR is_active != 0)',
+          [trimmedChassisNum, id]
+        );
+        if (existingChassisNum && existingChassisNum.length > 0) {
+          return res.status(400).json({
+            ok: false,
+            message: `Chassis Number '${trimmedChassisNum}' already exists. Duplicate values are not allowed.`
+          });
+        }
+        req.body.chassis_number = trimmedChassisNum;
       }
 
       // Format validations

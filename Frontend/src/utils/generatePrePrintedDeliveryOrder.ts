@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { PREPRINTED_DO_LAYOUT } from "./prePrintedDeliveryOrderLayout";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF> {
     // Custom page size: width 217mm, height 139mm
@@ -23,9 +24,7 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
     );
 
     // Metadata Row: Invoice Date | Invoice No | D.O. No | Location
-    const invDate = data.invoice_date
-        ? new Date(data.invoice_date).toLocaleDateString('en-GB')
-        : (data.do_date ? new Date(data.do_date).toLocaleDateString('en-GB') : "");
+    const invDate = formatDate(data.invoice_date || data.do_date);
 
     drawText(doc, invDate, PREPRINTED_DO_LAYOUT.metadata.invoiceDateX, PREPRINTED_DO_LAYOUT.metadata.y);
     drawText(doc, data.invoice_number || "", PREPRINTED_DO_LAYOUT.metadata.invoiceNoX, PREPRINTED_DO_LAYOUT.metadata.y);
@@ -72,13 +71,13 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
 
 
         // Ordered Qty
-        drawText(doc, orderedQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.orderedQtyX, y, { align: "right" });
+        drawText(doc, Math.round(orderedQty).toString(), PREPRINTED_DO_LAYOUT.table.orderedQtyX, y, { align: "right" });
 
         // Issued Qty
-        drawText(doc, issuedQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.issuedQtyX, y, { align: "right" });
+        drawText(doc, Math.round(issuedQty).toString(), PREPRINTED_DO_LAYOUT.table.issuedQtyX, y, { align: "right" });
 
         // Balance Qty
-        drawText(doc, balanceQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.balanceQtyX, y, { align: "right" });
+        drawText(doc, Math.round(balanceQty).toString(), PREPRINTED_DO_LAYOUT.table.balanceQtyX, y, { align: "right" });
 
         y += PREPRINTED_DO_LAYOUT.table.rowHeight;
     });

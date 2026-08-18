@@ -51,12 +51,6 @@ function makeBaseController(model) {
 
         req.body.created_by = auditUser;
         req.body.updated_by = auditUser;
-        if (!req.body.verified_by) {
-          req.body.verified_by = auditUser;
-        }
-        if (!req.body.approved_by) {
-          req.body.approved_by = auditUser;
-        }
 
         const created = await model.create(req.body);
         res.status(201).json({ ok: true, data: created });
@@ -82,12 +76,6 @@ function makeBaseController(model) {
         const auditUser = userId !== undefined && userId !== null ? userId : userName;
 
         req.body.updated_by = auditUser;
-        if (!req.body.verified_by) {
-          req.body.verified_by = auditUser;
-        }
-        if (!req.body.approved_by) {
-          req.body.approved_by = auditUser;
-        }
 
         const updated = await model.update(req.params.id, req.body);
         if (!updated) return res.status(404).json({ ok: false, message: "Not found" });

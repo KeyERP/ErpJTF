@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import { PREPRINTED_DO_LAYOUT } from "./prePrintedDeliveryOrderLayout";
 import { drawText } from "./pdfDraw";
+import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
     name: 'VIS ERP SYSTEM',
@@ -56,9 +57,7 @@ export async function generateDotMatrixDeliveryOrder(data: any): Promise<jsPDF> 
     doc.text("Location", PREPRINTED_DO_LAYOUT.metadata.locationX, 31, { align: "center" });
 
     doc.setFont("courier", "normal");
-    const invDate = data.invoice_date
-        ? new Date(data.invoice_date).toLocaleDateString('en-GB')
-        : (data.do_date ? new Date(data.do_date).toLocaleDateString('en-GB') : "");
+    const invDate = formatDate(data.invoice_date || data.do_date);
 
     doc.text(invDate, PREPRINTED_DO_LAYOUT.metadata.invoiceDateX, 36, { align: "center" });
     doc.text(data.invoice_number || "", PREPRINTED_DO_LAYOUT.metadata.invoiceNoX, 36, { align: "center" });
@@ -103,9 +102,9 @@ export async function generateDotMatrixDeliveryOrder(data: any): Promise<jsPDF> 
         }
         drawText(doc, uom, PREPRINTED_DO_LAYOUT.table.uomX, y);
 
-        drawText(doc, orderedQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.orderedQtyX, y, { align: "right" });
-        drawText(doc, issuedQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.issuedQtyX, y, { align: "right" });
-        drawText(doc, balanceQty.toFixed(2), PREPRINTED_DO_LAYOUT.table.balanceQtyX, y, { align: "right" });
+        drawText(doc, Math.round(orderedQty).toString(), PREPRINTED_DO_LAYOUT.table.orderedQtyX, y, { align: "right" });
+        drawText(doc, Math.round(issuedQty).toString(), PREPRINTED_DO_LAYOUT.table.issuedQtyX, y, { align: "right" });
+        drawText(doc, Math.round(balanceQty).toString(), PREPRINTED_DO_LAYOUT.table.balanceQtyX, y, { align: "right" });
 
         y += PREPRINTED_DO_LAYOUT.table.rowHeight;
     });

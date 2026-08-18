@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import numberToWords from './AmountInWords';
+import { formatDate } from './dateUtils';
 
 // ─────────────────────────────────────────────────────────────────────────
 // This is the ONE canonical invoice PDF layout, based on the "Invoice_40"
@@ -82,10 +83,7 @@ const DEFAULT_COMPANY = {
 
 function fmtDate(value?: string): string {
     if (!value) return 'N/A';
-    // Guard against raw ISO timestamps like 2026-07-01T18:30:00.000Z
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return String(value);
-    return d.toLocaleDateString('en-GB'); // DD/MM/YYYY
+    return formatDate(value) || 'N/A';
 }
 
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
@@ -199,7 +197,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
             item.stock_number || '-',
             item.item_name,
             item.uom || '-',
-            item.quantity.toFixed(2),
+            Math.round(item.quantity).toString(),
             item.unit_price.toFixed(2),
             itemAmount.toFixed(2),
             (item.discount_percentage || 0).toFixed(2),

@@ -135,6 +135,7 @@ const Location: React.FC = () => {
             </div>
 
             <DataTable
+                title="Stock Locations"
                 columns={columns}
                 rows={rows}
                 loading={loading}

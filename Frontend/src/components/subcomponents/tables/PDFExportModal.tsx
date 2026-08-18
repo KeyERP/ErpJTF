@@ -13,12 +13,21 @@ import {
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { formatDate } from '@/utils/dateUtils';
 import { tokens } from '../../../theme';
+
+export interface PDFExportColumn {
+    field: string;
+    headerName: string;
+    type?: string;
+    options?: { label: string; value: any }[];
+    [key: string]: any;
+}
 
 interface PDFExportModalProps {
     isOpen: boolean;
     onClose: () => void;
-    columns: { field: string; headerName: string }[];
+    columns: PDFExportColumn[];
     data: any[];
     title?: string;
 }
@@ -55,6 +64,11 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
     };
 
     const handlePrint = async () => {
+        if (selectedColumns.length === 0) {
+            alert('Please select at least one column to export.');
+            return;
+        }
+
         const orientation = selectedColumns.length > 5 ? 'landscape' : 'portrait';
         const doc = new jsPDF({ orientation, format: 'a4' });
         const pageWidth = doc.internal.pageSize.getWidth();
@@ -92,27 +106,38 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
 
         // Document Info (Right side)
         const now = new Date();
-        doc.setFontSize(9);
+        const rawTitle = (title && title.trim() !== '' && title !== 'Data Export') ? title.trim() : 'Data Export';
+        const displayTitle = rawTitle.toUpperCase().endsWith('REPORT') || rawTitle.toUpperCase().endsWith('LIST') || rawTitle.toUpperCase().endsWith('TABLE')
+            ? rawTitle
+            : `${rawTitle} Report`;
+
+        doc.setFontSize(10);
         doc.setFont("helvetica", "bold");
-        doc.setTextColor(0);
-        doc.text(`REPORT: ${title.toUpperCase()}`, pageWidth - 15, currentY + 5, { align: 'right' });
+        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.text(`REPORT: ${displayTitle.toUpperCase()}`, pageWidth - 14, currentY + 5, { align: 'right' });
+        doc.setFontSize(9);
         doc.setFont("helvetica", "normal");
-        doc.text(`Date: ${now.toLocaleDateString()}`, pageWidth - 15, currentY + 10, { align: 'right' });
-        doc.text(`Time: ${now.toLocaleTimeString()}`, pageWidth - 15, currentY + 15, { align: 'right' });
+        doc.setTextColor(0);
+        doc.text(`Date: ${formatDate(now)}`, pageWidth - 14, currentY + 10, { align: 'right' });
+        doc.text(`Time: ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}`, pageWidth - 14, currentY + 15, { align: 'right' });
 
         currentY += 25;
 
-        // 3. Document Number Row
+        // 3. Document Summary & Heading Banner
         doc.setDrawColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.setFillColor(254, 242, 242); // very light rose tint
         doc.setLineWidth(0.3);
-        doc.rect(startX, currentY, pageWidth - 28, 8);
-        doc.setFontSize(9);
+        doc.rect(startX, currentY, pageWidth - 28, 9, 'FD');
+        doc.setFontSize(9.5);
         doc.setFont("helvetica", "bold");
-        doc.text(`EXPORT TYPE: ${title}`, startX + 2, currentY + 5.5);
-        doc.text(`TOTAL RECORDS: ${data.length}`, pageWidth / 2 + 2, currentY + 5.5);
-        doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
+        doc.setTextColor(primaryRed[0], primaryRed[1], primaryRed[2]);
+        doc.text(`TABLE: ${displayTitle.toUpperCase()}`, startX + 3, currentY + 6);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(30, 41, 59);
+        doc.text(`TOTAL RECORDS: ${data.length}`, pageWidth - 17, currentY + 6, { align: 'right' });
+        doc.line(pageWidth - 65, currentY, pageWidth - 65, currentY + 9);
 
-        currentY += 15;
+        currentY += 13;
 
         // 4. Table Generation
         const tableColumns = columns.filter(col => selectedColumns.includes(col.field));
@@ -120,11 +145,70 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
         const tableData = data.map(row => tableColumns.map(col => {
             const field = col.field.toLowerCase();
             const val = row[col.field];
+            const isInspection = field.includes('inspection_required') || field.includes('inspection');
+            const isStatus = (field.endsWith('status') || field === 'status' || field === 'is_active' || field === 'active' || field.endsWith('_active')) && !isInspection && col.type !== 'boolean' && field !== 'employee_status';
+            const isBoolean = col.type === 'boolean' || isInspection;
 
-            if (field.endsWith('status') || field.includes('active') || field === 'status' || field === 'is_active') {
+            if (isBoolean) {
+                if (val === null || val === undefined || val === '') return 'False';
+                const isTrue = val === 1 || val === '1' || val === true || String(val).toLowerCase() === 'true';
+                return isTrue ? 'True' : 'False';
+            }
+
+            if (field === 'employee_status') {
+                const statusMap: Record<string, string> = {
+                    '1': 'Active',
+                    '2': 'Inactive',
+                    '3': 'On Leave',
+                    '4': 'Terminated',
+                    '5': 'Probation',
+                    'Active': 'Active',
+                    'Inactive': 'Inactive',
+                    'On Leave': 'On Leave',
+                    'Terminated': 'Terminated',
+                    'Probation': 'Probation'
+                };
+                return statusMap[String(val)] || (val ? String(val) : 'Active');
+            }
+
+            if (field === 'role_id' || field === 'role') {
+                const roleMap: Record<string, string> = {
+                    '1': 'Admin',
+                    '2': 'Manager',
+                    '3': 'User',
+                    '4': 'Staff',
+                    '5': 'Supervisor'
+                };
+                return roleMap[String(val)] || (val ? String(val) : 'User');
+            }
+
+            if (field === 'employee_type_id' || field === 'employee_type') {
+                const typeMap: Record<string, string> = {
+                    '1': 'Permanent',
+                    '2': 'Contract',
+                    '3': 'Temporary',
+                    '4': 'Casual',
+                    '5': 'Intern',
+                    '6': 'Probation'
+                };
+                return typeMap[String(val)] || (val ? String(val) : '-');
+            }
+
+            if (col.options && val !== null && val !== undefined) {
+                const opt = col.options.find((o: any) => String(o.value) === String(val));
+                if (opt) return opt.label;
+            }
+
+            if (isStatus) {
                 if (val === null || val === undefined) return 'Active';
-                const isInactive = val === 0 || val === '0' || val === false || String(val).toLowerCase() === 'inactive' || String(val).toLowerCase() === 'cancelled';
-                return isInactive ? 'Inactive' : 'Active';
+                const isInactive = val === 0 || val === '0' || val === false || String(val).toLowerCase() === 'inactive' || String(val).toLowerCase() === 'cancelled' || String(val).toLowerCase() === 'no active';
+                return isInactive ? 'No Active' : 'Active';
+            }
+
+            // Date formatting
+            if (col.type === 'date' || field.includes('date') || field.includes('_at') || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val))) {
+                if (!val) return '-';
+                return formatDate(val) || String(val);
             }
 
             if (field === 'created_by' || field === 'created_by_name' || field === 'creator_name') {
@@ -132,8 +216,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             }
 
             if (val === null || val === undefined) return '-';
-            if (typeof val === 'boolean') return val ? 'Active' : 'Inactive';
-            if (typeof val === 'string' && val.includes('T') && val.includes('Z')) return val.split('T')[0];
+            if (typeof val === 'boolean') return val ? 'True' : 'False';
             return String(val);
         }));
 
@@ -175,12 +258,12 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
                 doc.setFontSize(8);
                 doc.setFont("helvetica", "italic");
                 doc.setTextColor(150);
-                doc.text("VIS ERP System - Professional Master Data Export", 14, footerY + 5);
+                doc.text(`VIS ERP System - ${displayTitle}`, 14, footerY + 5);
                 doc.text(`Page ${dataArg.pageNumber}`, pageWidth - 14, footerY + 5, { align: 'right' });
             }
         });
 
-        doc.save(`${title.replace(/\s+/g, '_').toLowerCase()}_${now.getTime()}.pdf`);
+        doc.save(`${displayTitle.replace(/\s+/g, '_').toLowerCase()}_${now.getTime()}.pdf`);
         onClose();
     };
 
@@ -200,7 +283,7 @@ const PDFExportModal: React.FC<PDFExportModalProps> = ({
             }}
         >
             <DialogTitle component="div" sx={{ color: colors.grey[100], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="h6">Select Columns to Print</Typography>
+                <Typography variant="h6">Export {title && title !== 'Data Export' ? title : 'Table'} to PDF</Typography>
             </DialogTitle>
             <DialogContent className="custom-scrollbar" sx={{ overflowY: 'auto', maxHeight: '400px' }}>
                 <Box display="flex" justifyContent="space-between" mb={2} mt={1}>
