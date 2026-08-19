@@ -9,6 +9,9 @@ router.use(verifyToken);
 router.use(enforceGlobalRules);
 
 router.use("/stock-items", require("./stockItem/stockItem.routes"));
+router.use("/stock-item-groups", require("./stockItemGroup/stockItemGroup.routes"));
+router.use("/stock-item-classes", require("./stockItemClass/stockItemClass.routes"));
+router.use("/stock-item-subclasses", require("./stockItemSubclass/stockItemSubclass.routes"));
 router.use("/customers", require("./customer/customer.routes"));
 router.use("/suppliers", require("./supplier/supplier.routes"));
 router.use("/fleet-registrations", require("./fleetRegistration/fleetRegistration.routes"));

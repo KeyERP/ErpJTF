@@ -39,6 +39,18 @@ export const SYSTEM_MODULES: ModuleOption[] = [
         ]
       },
       {
+        id: 'stock-group-classification',
+        label: 'Stock Group Classification',
+        path: '/master/stock-group-classification',
+        activities: [
+          { id: 'view', label: 'View' },
+          { id: 'add', label: 'Add' },
+          { id: 'edit', label: 'Edit/Update' },
+          { id: 'delete', label: 'Delete' },
+          { id: 'export', label: 'Export Excel/PDF' },
+        ]
+      },
+      {
         id: 'supplier',
         label: 'Supplier Master',
         path: '/master/supplier',

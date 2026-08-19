@@ -45,6 +45,7 @@ interface DataTableProps {
   formColumnsFilter?: (col: Column) => boolean;
   customValidate?: (formData: Record<string, any>) => Record<string, string>;
   disableDefaultForm?: boolean;
+  extraHeaderButtons?: React.ReactNode;
 }
 
 // Simple Error Boundary for DynamicForm
@@ -75,6 +76,7 @@ export default function DataTable({
   formColumnsFilter = () => true,
   customValidate,
   disableDefaultForm = false,
+  extraHeaderButtons,
 }: DataTableProps) {
   const { currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
@@ -336,6 +338,7 @@ export default function DataTable({
               <span>Refresh</span>
             </button>
           )}
+          {extraHeaderButtons}
           {onAdd && (
             <button
               onClick={handleAddClick}

@@ -180,6 +180,7 @@ const Sidebar: React.FC = () => {
                 {/* Master Group */}
                 {filterItems([
                   { to: "/master/stock-item", label: "Stock Item", icon: FiBox, pageId: "stock-item" },
+                  //{ to: "/master/stock-group-classification", label: "Group Classification", icon: FiLayers, pageId: "stock-item" },
                   { to: "/master/customer", label: "Customer", icon: FiUsers, pageId: "customer" },
                   { to: "/master/supplier", label: "Supplier", icon: FiTruck, pageId: "supplier" },
                   { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage, pageId: "plant-registration" },
@@ -217,6 +218,7 @@ const Sidebar: React.FC = () => {
                           >
                             {filterItems([
                               { to: "/master/stock-item", label: "Stock Item", icon: FiBox, pageId: "stock-item" },
+                              //{ to: "/master/stock-group-classification", label: "Group Classification", icon: FiLayers, pageId: "stock-item" },
                               { to: "/master/customer", label: "Customer", icon: FiUsers, pageId: "customer" },
                               { to: "/master/supplier", label: "Supplier", icon: FiTruck, pageId: "supplier" },
                               { to: "/master/plant-registration", label: "Plant Registration", icon: FiPackage, pageId: "plant-registration" },

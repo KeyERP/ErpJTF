@@ -78,6 +78,7 @@ import Reports from './pages/reports';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
 import Stockitem from './pages/master/stockitem';
+import StockGroupClassification from './pages/master/StockGroupClassification';
 
 // Procurement Imports
 import PRFList from './pages/procurement/PRFList';
@@ -270,6 +271,7 @@ const App: React.FC = () => {
               <Route path="/accounts-finance/retail-sales" element={<RequirePermission pageId="retail-sales"><RetailSales /></RequirePermission>} />
 
               <Route path="/master/stock-item" element={<RequirePermission pageId="stock-item"><Stockitem /></RequirePermission>} />
+              <Route path="/master/stock-group-classification" element={<RequirePermission pageId="stock-item"><StockGroupClassification /></RequirePermission>} />
               {/* Admin Only for Users */}
               <Route path="/master/users" element={<RequireAdmin><Users /></RequireAdmin>} />
               <Route path="/master/supplier" element={<RequirePermission pageId="supplier"><Supplier /></RequirePermission>} />

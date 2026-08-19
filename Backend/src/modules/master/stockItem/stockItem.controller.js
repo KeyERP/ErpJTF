@@ -40,6 +40,127 @@ function validateStockItemData(data) {
 module.exports = {
   ...baseController,
 
+  async getNextSequence(req, res) {
+    try {
+      const { format = "12", group_code = "", class_code = "", subclass_code = "", variant = "00" } = req.query;
+      const allItems = await model.findAll();
+
+      const cleanGroup = String(group_code || "").trim().toUpperCase();
+      const cleanClass = String(class_code || "").trim().toUpperCase();
+      const cleanSubclass = String(subclass_code || "").trim().toUpperCase();
+      const cleanVariant = String(variant || "00").trim().toUpperCase();
+
+      if (format === "5") {
+        let maxSeq = 0;
+        allItems.forEach((i) => {
+          const sn = String(i.stock_number || "").trim();
+          if (sn.length === 5 && /^\d+$/.test(sn)) {
+            const val = parseInt(sn, 10);
+            if (val > maxSeq) maxSeq = val;
+          }
+        });
+        const nextRunning = String(maxSeq + 1).padStart(5, "0");
+        return res.json({
+          ok: true,
+          data: {
+            format: "5",
+            running_number: nextRunning,
+            raw_stock_number: nextRunning,
+            formatted_stock_number: nextRunning,
+          },
+        });
+      }
+
+      if (format === "7") {
+        const prefix = `${cleanGroup}${cleanClass}`;
+        let maxSeq = 0;
+        allItems.forEach((i) => {
+          const sn = String(i.stock_number || "").trim().toUpperCase();
+          if (sn.length === 7 && sn.startsWith(prefix)) {
+            const seqPart = sn.slice(4, 7);
+            const val = parseInt(seqPart, 10);
+            if (!isNaN(val) && val > maxSeq) maxSeq = val;
+          }
+        });
+        const nextRunning = String(maxSeq + 1).padStart(3, "0");
+        const rawStockNumber = `${cleanGroup}${cleanClass}${nextRunning}`;
+        const formatted = `${cleanGroup}-${cleanClass}-${nextRunning}`;
+        return res.json({
+          ok: true,
+          data: {
+            format: "7",
+            group_code: cleanGroup,
+            class_code: cleanClass,
+            running_number: nextRunning,
+            raw_stock_number: rawStockNumber,
+            formatted_stock_number: formatted,
+          },
+        });
+      }
+
+      if (format === "9") {
+        const prefix = `${cleanGroup}${cleanClass}${cleanSubclass}`;
+        let maxSeq = 0;
+        allItems.forEach((i) => {
+          const sn = String(i.stock_number || "").trim().toUpperCase();
+          if (sn.length === 9 && sn.startsWith(prefix)) {
+            const seqPart = sn.slice(6, 9);
+            const val = parseInt(seqPart, 10);
+            if (!isNaN(val) && val > maxSeq) maxSeq = val;
+          }
+        });
+        const nextRunning = String(maxSeq + 1).padStart(3, "0");
+        const rawStockNumber = `${cleanGroup}${cleanClass}${cleanSubclass}${nextRunning}`;
+        const formatted = `${cleanGroup}-${cleanClass}-${cleanSubclass}-${nextRunning}`;
+        return res.json({
+          ok: true,
+          data: {
+            format: "9",
+            group_code: cleanGroup,
+            class_code: cleanClass,
+            subclass_code: cleanSubclass,
+            running_number: nextRunning,
+            raw_stock_number: rawStockNumber,
+            formatted_stock_number: formatted,
+          },
+        });
+      }
+
+      // Default: Format 12 Master SKU
+      const prefix = `${cleanGroup}${cleanClass}${cleanSubclass}`;
+      let maxSeq = 0;
+      allItems.forEach((i) => {
+        const sn = String(i.stock_number || "").trim().toUpperCase();
+        if (sn.length === 12 && sn.startsWith(prefix)) {
+          const seqPart = sn.slice(6, 10);
+          const val = parseInt(seqPart, 10);
+          if (!isNaN(val) && val > maxSeq) maxSeq = val;
+        }
+      });
+      const nextRunning = String(maxSeq + 1).padStart(4, "0");
+      const varCode = cleanVariant || "00";
+      const rawStockNumber = `${cleanGroup}${cleanClass}${cleanSubclass}${nextRunning}${varCode}`;
+      const formatted = `${cleanGroup}-${cleanClass}-${cleanSubclass}-${nextRunning}-${varCode}`;
+
+      return res.json({
+        ok: true,
+        data: {
+          format: "12",
+          group_code: cleanGroup,
+          class_code: cleanClass,
+          subclass_code: cleanSubclass,
+          running_number: nextRunning,
+          variant: varCode,
+          raw_stock_number: rawStockNumber,
+          formatted_stock_number: formatted,
+        },
+      });
+    } catch (err) {
+      console.error("GET NEXT SEQUENCE ERROR:", err);
+      return res.status(500).json({ ok: false, message: err?.message || "Failed to compute next sequence" });
+    }
+  },
+
   async create(req, res) {
     try {
       const stockNumber = req.body?.stock_number ? String(req.body.stock_number).trim() : "";

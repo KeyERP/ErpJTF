@@ -1,18 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { authenticatedFetch } from '../../utils/api';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiHome } from 'react-icons/fi';
+import { FiHome, FiLayers } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
+import StockItemCreateModal from '@/components/subcomponents/master/StockItemCreateModal';
 
 const DEFAULT_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "ml", "Each", "Set"];
 
 const StockItem: React.FC = () => {
-  const { theme } = useTheme();
+  const { theme, currentTheme } = useTheme();
+  const isDark = currentTheme === 'theme_dark_pro';
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Custom Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalInitialData, setModalInitialData] = useState<any>(null);
+  const [preselectedGroup, setPreselectedGroup] = useState<string>('');
+  const [preselectedClass, setPreselectedClass] = useState<string>('');
+  const [preselectedSubclass, setPreselectedSubclass] = useState<string>('');
 
   const dynamicUnits = useMemo(() => {
     const set = new Set(DEFAULT_UNITS);
@@ -26,7 +37,38 @@ const StockItem: React.FC = () => {
 
   const columns = useMemo(() => [
     { id: 'id', label: 'ID', type: 'number' as const },
-    { id: 'stock_number', label: 'Stock Number', type: 'string' as const, required: true, pattern: /^[a-zA-Z0-9]+$/, patternError: 'Stock Number must contain only alphabetic and numeric values (no spaces or special characters).' },
+    {
+      id: 'stock_number',
+      label: 'Stock Number',
+      type: 'string' as const,
+      required: true,
+      pattern: /^[a-zA-Z0-9]+$/,
+      patternError: 'Stock Number must contain only alphabetic and numeric values (no spaces or special characters).',
+      render: (val: string) => {
+        if (!val) return '—';
+        const str = String(val).trim();
+        // Format display if matches standard lengths
+        let display = str;
+        if (str.length === 12) {
+          display = `${str.slice(0, 2)}-${str.slice(2, 4)}-${str.slice(4, 6)}-${str.slice(6, 10)}-${str.slice(10, 12)}`;
+        } else if (str.length === 9) {
+          display = `${str.slice(0, 2)}-${str.slice(2, 4)}-${str.slice(4, 6)}-${str.slice(6, 9)}`;
+        } else if (str.length === 7) {
+          display = `${str.slice(0, 2)}-${str.slice(2, 4)}-${str.slice(4, 7)}`;
+        }
+
+        return (
+          <div className="font-mono font-bold text-xs text-blue-600 dark:text-blue-400">
+            <span>{str}</span>
+            {display !== str && (
+              <span className="block text-[10px] text-gray-400 font-normal">
+                {display}
+              </span>
+            )}
+          </div>
+        );
+      }
+    },
     { id: 'description', label: 'Description', type: 'string' as const, required: true },
     { id: 'unit', label: 'Unit', type: 'enum' as const, allowCustom: true, enumValues: dynamicUnits, required: true },
     { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true, min: 0 },
@@ -85,148 +127,45 @@ const StockItem: React.FC = () => {
     fetchStockItems();
   }, []);
 
+  // Check URL query params if navigating from Group Classification window
+  useEffect(() => {
+    const isNew = searchParams.get('new') === 'true';
+    const grp = searchParams.get('group');
+    const cls = searchParams.get('class');
+    const sub = searchParams.get('subclass');
+
+    if (isNew) {
+      if (grp) setPreselectedGroup(grp);
+      if (cls) setPreselectedClass(cls);
+      if (sub) setPreselectedSubclass(sub);
+      setModalInitialData(null);
+      setIsModalOpen(true);
+    }
+  }, [searchParams]);
+
   const handleRefresh = () => fetchStockItems();
 
-  const handleFormSubmit = async (formData: any) => {
-    const isEdit = !!formData.id;
-    const stockNum = String(formData.stock_number || '').trim();
+  const handleOpenAdd = () => {
+    setModalInitialData(null);
+    setPreselectedGroup('');
+    setPreselectedClass('');
+    setPreselectedSubclass('');
+    setIsModalOpen(true);
+  };
 
-    if (!stockNum) {
-      toast.error('Stock number is required.');
-      return;
-    }
+  const handleOpenEdit = (row: any) => {
+    setModalInitialData(row);
+    setIsModalOpen(true);
+  };
 
-    if (!/^[a-zA-Z0-9]+$/.test(stockNum)) {
-      toast.error('Stock number must contain only alphabetic and numeric values.');
-      return;
-    }
-
-    const isDuplicate = rows.some(
-      r => (isEdit ? String(r.id) !== String(formData.id) : true) &&
-        r.stock_number && String(r.stock_number).trim().toLowerCase() === stockNum.toLowerCase()
-    );
-
-    if (isDuplicate) {
-      toast.error('Stock number already exists. Duplicate stock numbers are not allowed.');
-      return;
-    }
-
-    // Quantity Validations
-    const minQtyVal = formData.minimum_qty !== undefined && formData.minimum_qty !== "" && formData.minimum_qty !== null ? Number(formData.minimum_qty) : null;
-    const maxQtyVal = formData.maximum_qty !== undefined && formData.maximum_qty !== "" && formData.maximum_qty !== null ? Number(formData.maximum_qty) : null;
-    const reOrderVal = formData.re_order_level !== undefined && formData.re_order_level !== "" && formData.re_order_level !== null ? Number(formData.re_order_level) : null;
-
-    if (minQtyVal !== null && maxQtyVal !== null && !isNaN(minQtyVal) && !isNaN(maxQtyVal)) {
-      if (minQtyVal >= maxQtyVal) {
-        toast.error('Minimum Quantity must be less than Maximum Quantity.');
-        return;
+  const handleItemSaved = (saved: any) => {
+    setRows((prev) => {
+      const exists = prev.some((r) => String(r.id) === String(saved.id));
+      if (exists) {
+        return prev.map((r) => (String(r.id) === String(saved.id) ? saved : r));
       }
-    }
-
-    if (reOrderVal !== null && maxQtyVal !== null && !isNaN(reOrderVal) && !isNaN(maxQtyVal)) {
-      if (reOrderVal <= maxQtyVal) {
-        toast.error('Re-order Level must be greater than Maximum Quantity.');
-        return;
-      }
-    }
-
-    // Manufacture Date vs Expiry Date Validation
-    const mfrStr = formData.stock_item_date_of_mfr;
-    const expStr = formData.stock_item_date_of_expiry;
-    if (mfrStr && expStr) {
-      const mfrDate = new Date(mfrStr);
-      const expDate = new Date(expStr);
-      if (!isNaN(mfrDate.getTime()) && !isNaN(expDate.getTime())) {
-        const diffTime = expDate.getTime() - mfrDate.getTime();
-        if (diffTime < 86400000) {
-          toast.error('Manufacture Date must be at least 1 day prior to the Expiry Date.');
-          return;
-        }
-      }
-    }
-
-    const url = isEdit ? `/api/master/stock-items/${formData.id}` : '/api/master/stock-items';
-    const method = isEdit ? 'PUT' : 'POST';
-
-    try {
-      // Sanitizing payload to only include relevant fields
-      const payloadData = {
-        stock_number: formData.stock_number,
-        description: formData.description,
-        unit: formData.unit,
-        cost_price: formData.cost_price,
-        barcode: formData.barcode,
-        keyword: formData.keyword,
-        group: formData.group,
-        class: formData.class,
-        serial_number: formData.serial_number,
-        part_number: formData.part_number,
-        model: formData.model,
-        make: formData.make,
-        minimum_qty: formData.minimum_qty,
-        maximum_qty: formData.maximum_qty,
-        re_order_level: formData.re_order_level,
-        substitute_stock_number: formData.substitute_stock_number,
-        enduser: formData.enduser,
-        stock_item_grade: formData.stock_item_grade,
-        stock_item_chem_c: formData.stock_item_chem_c,
-        stock_item_chem_mn: formData.stock_item_chem_mn,
-        stock_item_mech_ys: formData.stock_item_mech_ys,
-        stock_item_mech_ts: formData.stock_item_mech_ts,
-        stock_item_mech_el: formData.stock_item_mech_el,
-        stock_item_physical_weight: formData.stock_item_physical_weight,
-        stock_item_physical_width: formData.stock_item_physical_width,
-        stock_item_physical_thickness: formData.stock_item_physical_thickness,
-        stock_item_date_of_mfr: formData.stock_item_date_of_mfr ? String(formData.stock_item_date_of_mfr).split('T')[0] : null,
-        stock_item_date_of_expiry: formData.stock_item_date_of_expiry ? String(formData.stock_item_date_of_expiry).split('T')[0] : null,
-        stock_item_special_ins: formData.stock_item_special_ins,
-        stock_item_storage_method: formData.stock_item_storage_method,
-        stock_item_handling_method: formData.stock_item_handling_method,
-        stock_item_inspection_required: formData.stock_item_inspection_required !== undefined ? Number(Boolean(formData.stock_item_inspection_required)) : 0,
-        stock_items_status: formData.stock_items_status !== undefined
-          ? Number(formData.stock_items_status)
-          : (formData.stock_item_status !== undefined ? Number(formData.stock_item_status) : 1),
-        ...(isEdit && { updated_by: formData.updated_by }),
-      };
-
-      const res = await authenticatedFetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payloadData),
-      });
-
-      const contentType = res.headers.get('content-type') || '';
-      const payload = contentType.includes('application/json')
-        ? await res.json()
-        : await res.text();
-
-      if (!res.ok) {
-        const msg = typeof payload === 'string' ? payload : payload?.message || payload?.error || `HTTP ${res.status}`;
-        throw new Error(msg);
-      }
-
-      // Check for saved data or fallback
-      let saved = null;
-      if (payload && typeof payload === 'object') {
-        saved = payload.data ?? payload;
-      }
-      if (!saved && res.status >= 200 && res.status < 300) {
-        saved = { ...formData };
-      }
-
-      if (!saved) throw new Error('Server did not return saved stock item');
-
-      if (isEdit) {
-        setRows(prev => prev.map(r => r.id === saved.id ? saved : r));
-        toast.success('Stock Item updated successfully!');
-      } else {
-        setRows((prev) => [...prev, saved]);
-        toast.success('Stock Item created successfully!');
-      }
-    } catch (err: any) {
-      console.error('Failed to save stock item:', err);
-      toast.error(err?.message || 'Stock Item save failed. Check backend.');
-    }
+      return [...prev, saved];
+    });
   };
 
   const handleDelete = async (row: any) => {
@@ -242,9 +181,14 @@ const StockItem: React.FC = () => {
   return (
     <div className={`${theme.textPrimary} space-y-6 p-6`}>
       <div className="flex justify-between items-center">
-        <h2 className={`text-xl font-bold ${theme.headingText}`}>
-          Stock Management
-        </h2>
+        <div>
+          <h2 className={`text-xl font-bold ${theme.headingText}`}>
+            Stock Management
+          </h2>
+          <p className="text-xs text-gray-400 mt-0.5">
+            Enterprise Master Stock Registry & Federal Supply Group (FSG) Standard Numbering
+          </p>
+        </div>
         <Link
           to="/dashboard"
           className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`}
@@ -260,16 +204,40 @@ const StockItem: React.FC = () => {
         rows={rows}
         loading={loading}
         onRefresh={handleRefresh}
-        onAdd={() => { }}
-        onEdit={() => { }}
+        onAdd={handleOpenAdd}
+        onEdit={handleOpenEdit}
         onDelete={(r) => handleDelete(r)}
-        onSave={handleFormSubmit}
+        disableDefaultForm={true}
+        extraHeaderButtons={
+          <button
+            onClick={() => navigate('/master/stock-group-classification')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
+              isDark
+                ? 'bg-indigo-600/90 border-indigo-500 text-white hover:bg-indigo-600 shadow-lg shadow-indigo-500/20'
+                : 'bg-indigo-600 border-transparent text-white hover:bg-indigo-700 shadow-lg shadow-indigo-500/20'
+            }`}
+            title="Stock Item Group Classification Hierarchy"
+          >
+            <FiLayers className="w-4 h-4" />
+            <span>Group Classification</span>
+          </button>
+        }
         formColumnsFilter={(col) => !['id', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'verified_by', 'approved_by', 'deleted_by'].includes(col.id)}
+      />
+
+      {/* High-Performance FSG Stock Item Creator & Editor Modal */}
+      <StockItemCreateModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSaved={handleItemSaved}
+        initialData={modalInitialData}
+        existingItems={rows}
+        preselectedGroup={preselectedGroup}
+        preselectedClass={preselectedClass}
+        preselectedSubclass={preselectedSubclass}
       />
     </div>
   );
 };
 
 export default StockItem;
-
-
