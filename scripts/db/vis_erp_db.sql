@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Aug 18, 2026 at 06:40 AM
+-- Generation Time: Aug 19, 2026 at 07:25 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -9879,7 +9879,165 @@ INSERT INTO `stock_items` (`id`, `stock_number`, `description`, `unit`, `cost_pr
 (1020, 'GEN9007', 'Flexible Cable, 1.5 mm2, 3 core', 'Meter', 2000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, NULL, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 1, NULL, '2026-06-25 04:12:56', '2026-07-31 11:12:53', 1),
 (1021, 'CL30103', 'Wire less Mouse', 'Pcs', 600.00, 'cccc', 'mouse', NULL, NULL, 'electronic', 'plastic', '2001266', '22', 'C22', '2012', 500, 1000, 1198, 'CL30103', 4, 1, 1, 1, 1, 'A', 'C', 'Mn', 'YS', 'TS', 'EL', 50.00, '12cm', '5cm', '2014-09-01', '2030-12-03', 'good', 'clean', 'good', 1, NULL, 1, NULL, '2026-07-31 11:09:25', '2026-07-31 11:12:53', 1),
 (1022, 'GL26455', 'QA Stock Item', 'Kg', 4997.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', '2026-09-04', NULL, NULL, NULL, 0, NULL, 0, NULL, '2026-08-10 06:53:23', '2026-08-10 07:00:13', 1),
-(1023, 'GL26456', 'QA Stock Item 2', 'Kg', 5000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', '2026-09-04', NULL, NULL, NULL, 1, NULL, 0, NULL, '2026-08-10 07:13:53', '2026-08-10 07:13:53', 1);
+(1023, 'GL26456', 'QA Stock Item 2', 'Kg', 5000.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 1, 1, 1, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-07-04', '2026-09-04', NULL, NULL, NULL, 1, NULL, 0, NULL, '2026-08-10 07:13:53', '2026-08-10 07:13:53', 1),
+(1025, '750101001', 'Logitech Mouse', 'Pcs', 2000.00, '145474', 'mouse', 'Office supplies and devices', 'Computer', '75', '01', 'SN2612HS4', 'PN810', 'B100', 'Logitech', 500, 5000, 10000, '', NULL, 1, NULL, NULL, 1, 'A', '50%', '12%', '10N', '20N', '80%', 0.25, '6cm', '4cm', '2025-05-14', '2030-12-03', 'Electronic Equipment / May Fragile. ', 'Indoor', 'by hand', 1, NULL, 1, NULL, '2026-08-19 04:53:07', '2026-08-19 04:53:07', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `stock_item_classes`
+--
+
+CREATE TABLE `stock_item_classes` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `group_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `group_code` varchar(10) NOT NULL,
+  `class_code` varchar(10) NOT NULL,
+  `class_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `created_by` varchar(100) DEFAULT NULL,
+  `updated_by` varchar(100) DEFAULT NULL,
+  `deleted_by` varchar(100) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `is_active` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `stock_item_classes`
+--
+
+INSERT INTO `stock_item_classes` (`id`, `group_id`, `group_code`, `class_code`, `class_name`, `description`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
+(1, 23, '43', '01', 'Centrifugal Pumps', NULL, 'Admin User', 'Admin User', NULL, NULL, '2026-08-18 09:51:40', '2026-08-18 09:51:40', 1),
+(2, 52, '75', '01', 'Computer', 'Computer and Accessories', 'Suthan', 'Suthan', NULL, NULL, '2026-08-18 11:21:34', '2026-08-18 11:21:34', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `stock_item_groups`
+--
+
+CREATE TABLE `stock_item_groups` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `group_code` varchar(10) NOT NULL,
+  `group_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `created_by` varchar(100) DEFAULT NULL,
+  `updated_by` varchar(100) DEFAULT NULL,
+  `deleted_by` varchar(100) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `is_active` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `stock_item_groups`
+--
+
+INSERT INTO `stock_item_groups` (`id`, `group_code`, `group_name`, `description`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
+(1, '12', 'Fire control equipment', 'Fire control equipment and related components', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(2, '20', 'Ship and marine equipment', 'Ship and marine equipment, hulls and marine craft', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(3, '22', 'Railway equipment', 'Railway equipment, tracks, and rolling stock', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(4, '23', 'Ground effect vehicles, motor vehicles, trailers and cycles', 'Motor vehicles, cycles, and transport trailers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(5, '24', 'Tractors', 'Industrial and agricultural tractors', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(6, '25', 'Vehicular equipment components', 'Automotive and vehicular parts and assemblies', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(7, '27', 'Tires and tubes', 'Tires, tubes, and related vulcanized materials', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(8, '28', 'Engines, turbines and components', 'Engines, steam/gas turbines and components', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(9, '29', 'Engine accessories', 'Engine accessories, filters, carburetors, cooling', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(10, '30', 'Mechanical power transmission equipment', 'Gears, pulleys, shafts, belts, clutches', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(11, '31', 'Bearings', 'Ball, roller, thrust, and plain bearings', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(12, '32', 'Woodworking machinery and equipment', 'Wood processing saws, planers, lathes', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(13, '33', 'Deleted / Reserved', 'Reserved / Historical classification group', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(14, '34', 'Metalworking machinery', 'Lathes, milling, drilling, CNC, forming equipment', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(15, '35', 'Service and trade equipment', 'Commercial and trade maintenance equipment', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(16, '36', 'Special industry machinery', 'Specialized manufacturing and processing machines', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(17, '37', 'Agricultural machinery and equipment', 'Farming, harvesting, and cultivation machinery', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(18, '38', 'Construction, mining, excavating and highway maintenance equipment', 'Heavy excavating, pavers, earthmoving machinery', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(19, '39', 'Material handling equipment', 'Forklifts, conveyors, hoists, cranes, pallet jacks', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(20, '40', 'Rope, cable, chain and fittings', 'Wire ropes, lifting chains, rigging hardware', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(21, '41', 'Refrigeration, air conditioning and air circulating equipment', 'HVAC systems, compressors, evaporators, fans', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(22, '42', 'Fire fighting, rescue and safety equipment', 'Fire suppression, PPE, harnesses, breathing gear', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(23, '43', 'Pumps and compressors', 'Centrifugal pumps, reciprocating pumps, compressors', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(24, '44', 'Furnace, steam plant, drying equipment and nuclear reactors', 'Boilers, heat exchangers, industrial furnaces', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(25, '45', 'Plumbing, heating and sanitation equipment', 'Sanitary fixtures, water heating, drainage', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(26, '46', 'Water purification and sewage treatment equipment', 'Water treatment, reverse osmosis, clarifiers, UV', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(27, '47', 'Pipe, tubing, hose and fittings', 'Industrial piping, hydraulic hoses, flanges, elbows', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(28, '48', 'Valves', 'Ball, gate, butterfly, globe, check, relief valves', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(29, '49', 'Maintenance and repair shop equipment', 'Garage tools, diagnostic stations, bench tools', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(30, '51', 'Hand tools', 'Wrenches, screwdrivers, sockets, pliers, hammers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(31, '52', 'Measuring tools', 'Calipers, micrometers, gauges, dial indicators', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(32, '53', 'Hardware and abrasives', 'Bolts, nuts, screws, washers, sandpaper, grinding wheels', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(33, '54', 'Prefabricated structures and scaffoldings', 'Modular sheds, scaffolding frames, walkways', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(34, '55', 'Lumber, millwork, plywood and veneer', 'Timber, lumber, construction plywood, boards', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(35, '56', 'Construction and building materials', 'Cement, asphalt, bricks, drywall, insulation', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(36, '58', 'Communication, detection and coherent radiation equipment', 'Radio, radar, sonar, telemetry, optical sensors', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(37, '59', 'Electrical and electronic equipment components', 'Resistors, capacitors, semiconductors, switches', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(38, '60', 'Fiber optics materials, components assemblies and accessories', 'Optical fiber cables, connectors, transceivers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(39, '61', 'Electric wire, power and distribution equipment', 'Generators, transformers, cables, switchgear', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(40, '62', 'Lighting fixtures and lamps', 'LED lights, floodlights, emergency lamps, ballasts', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(41, '63', 'Alarm and signal systems', 'Intrusion alarms, annunciators, smoke detectors', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(42, '65', 'Medical, dental, veterinary equipment and supplies', 'Medical instruments, surgical tools, first aid', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(43, '66', 'Instruments and laboratory equipment', 'Flowmeters, temperature probes, analyzers, lab gear', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(44, '67', 'Photography equipment', 'Cameras, optics, lenses, imaging accessories', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(45, '68', 'Chemicals and chemical products', 'Solvents, industrial chemicals, reagents, acids', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(46, '69', 'Training aids and devices', 'Simulators, training mockups, educational kits', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(47, '70', 'General purpose automatic data processing equipment, software, supplies and support equipment', 'Servers, workstations, network switches, peripherals', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(48, '71', 'Furniture', 'Desks, chairs, filing cabinets, workbenches', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(49, '72', 'Household and commercial furnishing and appliances', 'Kitchen appliances, commercial fixtures', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(50, '73', 'Food preparation and serving equipment', 'Catering equipment, warming trays, food dispensers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(51, '74', 'Office machines and visible record equipment', 'Calculators, printers, plotters, shredders', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(52, '75', 'Office supplies and devices', 'Stationery, binders, forms, writing instruments', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(53, '76', 'Books, maps and other publications', 'Manuals, technical standards, charts, catalogs', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(54, '77', 'Musical instruments, phonographs and home-type radios', 'Audio equipment, instruments, acoustic units', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(55, '78', 'Recreational and athletic equipment', 'Fitness gear, protective athletic equipment', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(56, '79', 'Cleaning equipment and supplies', 'Industrial vacuum cleaners, sweepers, mops, detergents', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(57, '80', 'Brushes, paints, sealers and adhesives', 'Industrial primers, epoxies, silicones, brushes', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(58, '81', 'Containers, packaging and packing supplies', 'Drums, boxes, crates, bubble wrap, strapping', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(59, '83', 'Textiles, leather, furs, apparel and shoe findings, tents and flags', 'Industrial fabrics, canvas, tarpaulins, covers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(60, '84', 'Clothing, individual equipment and insignia', 'Work overalls, safety boots, high-vis vests', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(61, '85', 'Toiletries', 'Hygiene supplies, soaps, hand sanitizers', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(62, '87', 'Agricultural supplies', 'Seeds, fertilizers, pesticides, animal feed', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(63, '88', 'Live animals', 'Working and agricultural livestock', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(64, '89', 'Subsistence', 'Packaged rations, food items, emergency water', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(65, '91', 'Fuels, lubricants, oils and waxes', 'Diesel, gasoline, hydraulic oil, gear grease, coolant', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(66, '93', 'Nonmetallic fabricated materials', 'Plastics, rubber sheets, fiberglass, composite stock', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(67, '94', 'Nonmetallic crude materials', 'Raw minerals, crude rubber, clay, sand, gravel', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(68, '95', 'Metal bars, sheets and shapes', 'Structural steel, aluminum sheets, round bars, angle iron', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(69, '96', 'Ores, minerals and their primary products', 'Ingots, pig iron, raw smelted materials', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1),
+(70, '99', 'Miscellaneous', 'Miscellaneous uncategorized inventory items', 'System', NULL, NULL, NULL, '2026-08-18 09:29:11', '2026-08-18 09:29:11', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `stock_item_subclasses`
+--
+
+CREATE TABLE `stock_item_subclasses` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `class_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `group_code` varchar(10) NOT NULL,
+  `class_code` varchar(10) NOT NULL,
+  `subclass_code` varchar(10) NOT NULL,
+  `subclass_name` varchar(255) NOT NULL,
+  `description` text DEFAULT NULL,
+  `created_by` varchar(100) DEFAULT NULL,
+  `updated_by` varchar(100) DEFAULT NULL,
+  `deleted_by` varchar(100) DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `is_active` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `stock_item_subclasses`
+--
+
+INSERT INTO `stock_item_subclasses` (`id`, `class_id`, `group_code`, `class_code`, `subclass_code`, `subclass_name`, `description`, `created_by`, `updated_by`, `deleted_by`, `deleted_at`, `created_at`, `updated_at`, `is_active`) VALUES
+(1, 1, '43', '01', '01', 'High Pressure Multistage', NULL, 'Admin User', 'Admin User', NULL, NULL, '2026-08-18 09:51:40', '2026-08-18 09:51:40', 1),
+(2, 2, '75', '01', '01', 'Mouse', '', 'Suthan', 'Suthan', NULL, NULL, '2026-08-18 11:21:48', '2026-08-18 11:21:48', 1);
 
 -- --------------------------------------------------------
 
@@ -11060,6 +11218,29 @@ ALTER TABLE `stock_items`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `stock_item_classes`
+--
+ALTER TABLE `stock_item_classes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `idx_group_class_code` (`group_code`,`class_code`),
+  ADD KEY `idx_class_group_code` (`group_code`);
+
+--
+-- Indexes for table `stock_item_groups`
+--
+ALTER TABLE `stock_item_groups`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `idx_group_code` (`group_code`);
+
+--
+-- Indexes for table `stock_item_subclasses`
+--
+ALTER TABLE `stock_item_subclasses`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `idx_group_class_subclass_code` (`group_code`,`class_code`,`subclass_code`),
+  ADD KEY `idx_subclass_group_class` (`group_code`,`class_code`);
+
+--
 -- Indexes for table `stock_ledger`
 --
 ALTER TABLE `stock_ledger`
@@ -11575,7 +11756,25 @@ ALTER TABLE `stock_balances`
 -- AUTO_INCREMENT for table `stock_items`
 --
 ALTER TABLE `stock_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1024;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1026;
+
+--
+-- AUTO_INCREMENT for table `stock_item_classes`
+--
+ALTER TABLE `stock_item_classes`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `stock_item_groups`
+--
+ALTER TABLE `stock_item_groups`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=71;
+
+--
+-- AUTO_INCREMENT for table `stock_item_subclasses`
+--
+ALTER TABLE `stock_item_subclasses`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `stock_ledger`
