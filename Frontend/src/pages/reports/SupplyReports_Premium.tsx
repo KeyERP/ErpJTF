@@ -85,7 +85,7 @@ const SupplyReports: React.FC = () => {
                             <FiBox size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>LKR {totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
 

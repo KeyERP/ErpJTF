@@ -483,15 +483,13 @@ export default function StockItemCreateModal({
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className={`w-full max-w-5xl rounded-3xl border shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh] ${
-          isDark ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-100 text-gray-900'
-        }`}
+        className={`w-full max-w-5xl rounded-3xl border shadow-2xl overflow-hidden my-8 flex flex-col max-h-[90vh] ${isDark ? 'bg-gray-900 border-gray-800 text-white' : 'bg-white border-gray-100 text-gray-900'
+          }`}
       >
         {/* Modal Header */}
         <div
-          className={`p-6 border-b flex items-center justify-between ${
-            isDark ? 'bg-gray-900/90 border-gray-800' : 'bg-gray-50/80 border-gray-100'
-          }`}
+          className={`p-6 border-b flex items-center justify-between ${isDark ? 'bg-gray-900/90 border-gray-800' : 'bg-gray-50/80 border-gray-100'
+            }`}
         >
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20">
@@ -526,9 +524,8 @@ export default function StockItemCreateModal({
               SECTION 1: SMART STOCK NUMBER GENERATOR & CLASSIFICATION PICKER
              ========================================================================= */}
           <div
-            className={`p-5 rounded-2xl border ${
-              isDark ? 'bg-gradient-to-br from-blue-950/40 to-indigo-950/20 border-blue-900/40' : 'bg-gradient-to-br from-blue-50/70 to-indigo-50/40 border-blue-100'
-            }`}
+            className={`p-5 rounded-2xl border ${isDark ? 'bg-gradient-to-br from-blue-950/40 to-indigo-950/20 border-blue-900/40' : 'bg-gradient-to-br from-blue-50/70 to-indigo-50/40 border-blue-100'
+              }`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2">
@@ -545,22 +542,20 @@ export default function StockItemCreateModal({
                 <button
                   type="button"
                   onClick={() => setEntryMode('fsg_builder')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                    entryMode === 'fsg_builder'
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${entryMode === 'fsg_builder'
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-gray-400 hover:text-gray-200'
-                  }`}
+                    }`}
                 >
                   FSG Guided Builder
                 </button>
                 <button
                   type="button"
                   onClick={() => setEntryMode('manual')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                    entryMode === 'manual'
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${entryMode === 'manual'
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'text-gray-400 hover:text-gray-200'
-                  }`}
+                    }`}
                 >
                   Direct / Manual SKU
                 </button>
@@ -586,13 +581,12 @@ export default function StockItemCreateModal({
                         key={tier.id}
                         type="button"
                         onClick={() => setFormatTier(tier.id as any)}
-                        className={`p-3 rounded-xl border text-left transition-all relative ${
-                          formatTier === tier.id
+                        className={`p-3 rounded-xl border text-left transition-all relative ${formatTier === tier.id
                             ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20'
                             : isDark
-                            ? 'bg-gray-900/70 border-gray-800 text-gray-300 hover:bg-gray-800'
-                            : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
-                        }`}
+                              ? 'bg-gray-900/70 border-gray-800 text-gray-300 hover:bg-gray-800'
+                              : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                          }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-xs">{tier.label}</span>
@@ -628,9 +622,8 @@ export default function StockItemCreateModal({
                           );
                           setSelectedSubclassCode(subForCls[0]?.subclass_code || '01');
                         }}
-                        className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${
-                          isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                        }`}
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                          }`}
                       >
                         {groups.map((g) => (
                           <option key={g.group_code} value={g.group_code}>
@@ -658,9 +651,8 @@ export default function StockItemCreateModal({
                             );
                             setSelectedSubclassCode(subForCls[0]?.subclass_code || '01');
                           }}
-                          className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${
-                            isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                          }`}
+                          className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                            }`}
                         >
                           {availableClasses.length === 0 ? (
                             <option value={selectedClassCode || '01'}>[{selectedClassCode || '01'}] General Class</option>
@@ -684,9 +676,8 @@ export default function StockItemCreateModal({
                         <select
                           value={selectedSubclassCode}
                           onChange={(e) => setSelectedSubclassCode(e.target.value)}
-                          className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${
-                            isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                          }`}
+                          className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                            }`}
                         >
                           {availableSubclasses.length === 0 ? (
                             <option value={selectedSubclassCode || '01'}>[{selectedSubclassCode || '01'}] Primary Subclass</option>
@@ -715,9 +706,8 @@ export default function StockItemCreateModal({
                       maxLength={formatTier === '12' ? 4 : formatTier === '5' ? 5 : 3}
                       value={runningSeq}
                       onChange={(e) => setRunningSeq(e.target.value.toUpperCase())}
-                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-mono font-bold border outline-none ${
-                        isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                      }`}
+                      className={`w-full px-3 py-2.5 rounded-xl text-xs font-mono font-bold border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                        }`}
                     />
                   </div>
 
@@ -732,9 +722,8 @@ export default function StockItemCreateModal({
                         placeholder="00 = OEM/Primary"
                         value={variantCode}
                         onChange={(e) => setVariantCode(e.target.value.toUpperCase())}
-                        className={`w-full px-3 py-2.5 rounded-xl text-xs font-mono font-bold border outline-none ${
-                          isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                        }`}
+                        className={`w-full px-3 py-2.5 rounded-xl text-xs font-mono font-bold border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                          }`}
                       />
                       <span className="text-[10px] text-gray-400 mt-1 block">
                         `00` = Primary/OEM SKU, `01`–`ZZ` = Form-fit-function substitute
@@ -755,9 +744,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. 430101000100 or STK001"
                     value={manualStockNumber}
                     onChange={(e) => setManualStockNumber(e.target.value.toUpperCase())}
-                    className={`w-full px-4 py-3 rounded-xl text-base font-mono font-black border outline-none tracking-wider ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-4 py-3 rounded-xl text-base font-mono font-black border outline-none tracking-wider ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'
+                      }`}
                   />
                   <p className="text-[11px] text-gray-400 mt-1">
                     Accepts 5, 7, 9, 12 characters or custom alphanumeric identifier.
@@ -768,13 +756,12 @@ export default function StockItemCreateModal({
 
             {/* Live Stock Number Badge & Verification Ribbon */}
             <div
-              className={`mt-4 p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                duplicateCheck.isDuplicate
+              className={`mt-4 p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${duplicateCheck.isDuplicate
                   ? 'bg-red-500/10 border-red-500/30 text-red-400'
                   : isDark
-                  ? 'bg-gray-900/90 border-gray-800'
-                  : 'bg-white border-gray-200'
-              }`}
+                    ? 'bg-gray-900/90 border-gray-800'
+                    : 'bg-white border-gray-200'
+                }`}
             >
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
@@ -818,11 +805,10 @@ export default function StockItemCreateModal({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all ${
-                    isActive
+                  className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all ${isActive
                       ? 'border-blue-500 text-blue-500'
                       : 'border-transparent text-gray-400 hover:text-gray-200'
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   <span>{tab.label}</span>
@@ -843,9 +829,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. Centrifugal High Pressure Water Pump 15HP"
                     value={formData.description || ''}
                     onChange={(e) => handleFieldChange('description', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -854,9 +839,8 @@ export default function StockItemCreateModal({
                   <select
                     value={formData.unit || 'Pcs'}
                     onChange={(e) => handleFieldChange('unit', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   >
                     {DEFAULT_UNITS.map((u) => (
                       <option key={u} value={u}>
@@ -869,7 +853,7 @@ export default function StockItemCreateModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1.5">Cost Price (LKR / USD)*</label>
+                  <label className="block text-xs font-bold text-gray-400 mb-1.5">Cost Price (LKR)*</label>
                   <input
                     type="number"
                     min={0}
@@ -878,9 +862,8 @@ export default function StockItemCreateModal({
                     placeholder="0.00"
                     value={formData.cost_price ?? ''}
                     onChange={(e) => handleFieldChange('cost_price', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -891,9 +874,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. 893450912"
                     value={formData.barcode || ''}
                     onChange={(e) => handleFieldChange('barcode', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -904,9 +886,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. pump, motor, cooling"
                     value={formData.keyword || ''}
                     onChange={(e) => handleFieldChange('keyword', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -921,9 +902,8 @@ export default function StockItemCreateModal({
                     placeholder="0"
                     value={formData.minimum_qty ?? ''}
                     onChange={(e) => handleFieldChange('minimum_qty', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -935,9 +915,8 @@ export default function StockItemCreateModal({
                     placeholder="0"
                     value={formData.maximum_qty ?? ''}
                     onChange={(e) => handleFieldChange('maximum_qty', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -949,9 +928,8 @@ export default function StockItemCreateModal({
                     placeholder="0"
                     value={formData.re_order_level ?? ''}
                     onChange={(e) => handleFieldChange('re_order_level', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -960,9 +938,8 @@ export default function StockItemCreateModal({
                   <select
                     value={formData.stock_items_status ?? 1}
                     onChange={(e) => handleFieldChange('stock_items_status', Number(e.target.value))}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   >
                     <option value={1}>Active</option>
                     <option value={0}>Inactive</option>
@@ -979,9 +956,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. Grundfos"
                     value={formData.make || ''}
                     onChange={(e) => handleFieldChange('make', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -992,9 +968,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. CR-15"
                     value={formData.model || ''}
                     onChange={(e) => handleFieldChange('model', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1005,9 +980,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. PN-9908"
                     value={formData.part_number || ''}
                     onChange={(e) => handleFieldChange('part_number', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1018,9 +992,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. SN-4566"
                     value={formData.serial_number || ''}
                     onChange={(e) => handleFieldChange('serial_number', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1038,9 +1011,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. SS316 / Grade A"
                     value={formData.stock_item_grade || ''}
                     onChange={(e) => handleFieldChange('stock_item_grade', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1051,9 +1023,8 @@ export default function StockItemCreateModal({
                     placeholder="Carbon %"
                     value={formData.stock_item_chem_c || ''}
                     onChange={(e) => handleFieldChange('stock_item_chem_c', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1064,9 +1035,8 @@ export default function StockItemCreateModal({
                     placeholder="Manganese %"
                     value={formData.stock_item_chem_mn || ''}
                     onChange={(e) => handleFieldChange('stock_item_chem_mn', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1079,9 +1049,8 @@ export default function StockItemCreateModal({
                     placeholder="Yield Strength"
                     value={formData.stock_item_mech_ys || ''}
                     onChange={(e) => handleFieldChange('stock_item_mech_ys', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1092,9 +1061,8 @@ export default function StockItemCreateModal({
                     placeholder="Tensile Strength"
                     value={formData.stock_item_mech_ts || ''}
                     onChange={(e) => handleFieldChange('stock_item_mech_ts', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1105,9 +1073,8 @@ export default function StockItemCreateModal({
                     placeholder="Elongation %"
                     value={formData.stock_item_mech_el || ''}
                     onChange={(e) => handleFieldChange('stock_item_mech_el', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1121,9 +1088,8 @@ export default function StockItemCreateModal({
                     placeholder="0.00"
                     value={formData.stock_item_physical_weight || ''}
                     onChange={(e) => handleFieldChange('stock_item_physical_weight', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1134,9 +1100,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. 150mm"
                     value={formData.stock_item_physical_width || ''}
                     onChange={(e) => handleFieldChange('stock_item_physical_width', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1147,9 +1112,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. 12mm"
                     value={formData.stock_item_physical_thickness || ''}
                     onChange={(e) => handleFieldChange('stock_item_physical_thickness', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1166,9 +1130,8 @@ export default function StockItemCreateModal({
                     type="date"
                     value={formData.stock_item_date_of_mfr || ''}
                     onChange={(e) => handleFieldChange('stock_item_date_of_mfr', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1178,9 +1141,8 @@ export default function StockItemCreateModal({
                     type="date"
                     value={formData.stock_item_date_of_expiry || ''}
                     onChange={(e) => handleFieldChange('stock_item_date_of_expiry', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1193,9 +1155,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. Dry indoor, ambient temp"
                     value={formData.stock_item_storage_method || ''}
                     onChange={(e) => handleFieldChange('stock_item_storage_method', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
 
@@ -1206,9 +1167,8 @@ export default function StockItemCreateModal({
                     placeholder="e.g. Forklift, crane hoist"
                     value={formData.stock_item_handling_method || ''}
                     onChange={(e) => handleFieldChange('stock_item_handling_method', e.target.value)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${
-                      isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
                   />
                 </div>
               </div>
@@ -1220,9 +1180,8 @@ export default function StockItemCreateModal({
                   placeholder="e.g. Keep upright, do not stack above 2 pallets"
                   value={formData.stock_item_special_ins || ''}
                   onChange={(e) => handleFieldChange('stock_item_special_ins', e.target.value)}
-                  className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none resize-none ${
-                    isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-                  }`}
+                  className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none resize-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                    }`}
                 />
               </div>
 

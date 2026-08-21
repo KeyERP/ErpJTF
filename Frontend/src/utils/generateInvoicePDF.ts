@@ -295,15 +295,19 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
         rowY += rowH;
     };
 
-    const totalValueOfSupply = data.subTotal - (data.discountAmount || 0);
-    drawTotalsRow('Total Value of Supply', `Rs. ${totalValueOfSupply.toFixed(2)}`);
+    drawTotalsRow('Subtotal (Excluding VAT)', `Rs. ${data.subTotal.toFixed(2)}`);
     if (data.includeVat) {
         drawTotalsRow('VAT Amount (18%)', `Rs. ${data.vatAmount.toFixed(2)}`);
+    }
+    const netTotal = data.subTotal + (data.includeVat ? data.vatAmount : 0);
+    drawTotalsRow('Net Total', `Rs. ${netTotal.toFixed(2)}`, true);
+    if (data.discountAmount && data.discountAmount > 0) {
+        drawTotalsRow('Discount Amount', `Rs. -${data.discountAmount.toFixed(2)}`);
     }
     (data.appliedTaxes || []).forEach((t) => {
         drawTotalsRow(`${t.tax_name} (${t.tax_rate}%)`, `Rs. ${t.tax_amount.toFixed(2)}`);
     });
-    drawTotalsRow('Total Amount (Incl. VAT)', `Rs. ${data.grandTotal.toFixed(2)}`, true);
+    drawTotalsRow('Grand Total', `Rs. ${data.grandTotal.toFixed(2)}`, true);
 
     currentY = footerBoxY + footerBoxH + 8;
 

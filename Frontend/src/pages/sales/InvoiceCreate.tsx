@@ -12,6 +12,7 @@ import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
 import { generateDotMatrixInvoice } from '@/utils/generateDotMatrixInvoice';
 import { getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 import { formatDateTime } from '@/utils/dateUtils';
+import ConfirmModal from '@/components/ConfirmModal';
 
 import QRCode from 'qrcode';
 
@@ -22,6 +23,7 @@ interface InvoiceItem {
     quantity: number;
     uom: string;
     price: number;
+    original_price?: number;
     discount_percentage: number;
     discount_amount: number;
     total: number;
@@ -113,7 +115,24 @@ const InvoiceCreate: React.FC = () => {
 
                 if (custRes.ok) {
                     const data = await custRes.json();
-                    setCustomers(Array.isArray(data) ? data : data.data || []);
+                    const custList = Array.isArray(data) ? data : data.data || [];
+                    setCustomers(custList);
+                    setFormData(prev => {
+                        if (prev.customer_id && prev.customer_id !== '0' && prev.customer_id !== 0) {
+                            const found = custList.find((c: any) => String(c.id) === String(prev.customer_id));
+                            if (found) {
+                                return {
+                                    ...prev,
+                                    purchaser_tin: prev.purchaser_tin || found.tin_number || found.customer_vat_number || '',
+                                    customer_name: prev.customer_name || found.customer_name || '',
+                                    customer_address: prev.customer_address || found.customer_address_line1 || '',
+                                    customer_email: prev.customer_email || found.customer_email || found.email || '',
+                                    customer_tel: prev.customer_tel || found.customer_mobile_number || found.customer_fixed_phone_number || '',
+                                };
+                            }
+                        }
+                        return prev;
+                    });
                 }
                 if (stockRes.ok) {
                     const data = await stockRes.json();
@@ -138,10 +157,6 @@ const InvoiceCreate: React.FC = () => {
                 if (invRes.ok) {
                     const data = await invRes.json();
                     const invoiceList = Array.isArray(data) ? data : data.data || [];
-                    // Auto-generate Sales Code / Salesman Code — only for a brand
-                    // new invoice. When editing an existing one, loadInvoice()
-                    // below will overwrite these with the values already saved
-                    // on that record, so a code never changes after creation.
                     if (!editId) {
                         setFormData(prev => ({
                             ...prev,
@@ -151,7 +166,6 @@ const InvoiceCreate: React.FC = () => {
                     }
                 }
             } catch (err) {
-
                 toast.error("Failed to load master data");
             }
         };
@@ -160,16 +174,24 @@ const InvoiceCreate: React.FC = () => {
 
     // Calculations
     const subTotal = items.reduce((sum, item) => sum + (item.total || 0), 0);
-    const globalDiscount = formData.discount_amount > 0 ? Number(formData.discount_amount) : (subTotal * (Number(formData.discount_percentage) || 0) / 100);
-    const taxableAmount = subTotal - globalDiscount;
 
     // VAT Logic (18%) - Excluded for Non-Tax Invoice
-    const vatAmount = (formData.invoice_type !== 'Non-Tax Invoice' && formData.include_vat) ? (taxableAmount * 0.18) : 0;
+    const vatAmount = (formData.invoice_type !== 'Non-Tax Invoice') ? (Math.round(subTotal * 0.18 * 100) / 100) : 0;
 
-    // Custom Taxes Logic
-    const totalCustomTaxes = appliedTaxes.reduce((sum, tax) => sum + (taxableAmount * (Number(tax.tax_rate) || 0) / 100), 0);
+    // Net Total = Subtotal + VAT
+    const netTotal = subTotal + vatAmount;
 
-    const grandTotal = taxableAmount + vatAmount + totalCustomTaxes;
+    // Discount on Net Total
+    const globalDiscount = formData.discount_amount > 0
+        ? Number(formData.discount_amount)
+        : Number((netTotal * (Number(formData.discount_percentage) || 0) / 100).toFixed(2));
+
+    const discountedNetTotal = Math.max(0, netTotal - globalDiscount);
+
+    // Custom Taxes Logic (calculated on Discounted Net Total)
+    const totalCustomTaxes = appliedTaxes.reduce((sum, tax) => sum + Number((discountedNetTotal * (Number(tax.tax_rate) || 0) / 100).toFixed(2)), 0);
+
+    const grandTotal = discountedNetTotal + totalCustomTaxes;
 
     // Load from Dispatch Note
     const loadDNData = async (dnId: string | number) => {
@@ -242,19 +264,30 @@ const InvoiceCreate: React.FC = () => {
             const res = await authenticatedFetch(`/api/crm/requests/${reqId}`);
             if (res.ok) {
                 const data = await res.json();
+                const matchedCustId = (data.customer_id && data.customer_id !== 0 && data.customer_id !== '0')
+                    ? String(data.customer_id)
+                    : (data.customer?.id ? String(data.customer.id) : '');
+
+                const cust = (customers.length > 0 ? customers.find(c => String(c.id) === String(matchedCustId)) : null) || data.customer;
+
                 setFormData(prev => ({
                     ...prev,
-                    customer_id: data.customer_id || prev.customer_id,
-                    ref_number: `PR: ${data.request_number}`,
+                    customer_id: matchedCustId || prev.customer_id,
+                    purchaser_tin: cust?.tin_number || cust?.customer_vat_number || prev.purchaser_tin,
+                    customer_name: cust?.customer_name || prev.customer_name,
+                    customer_address: cust?.customer_address_line1 || prev.customer_address,
+                    customer_email: cust?.customer_email || cust?.email || prev.customer_email,
+                    customer_tel: cust?.customer_mobile_number || cust?.customer_fixed_phone_number || prev.customer_tel,
+                    ref_number: `PR: ${data.request_number || ('PR-' + String(reqId).padStart(6, '0'))}`,
                     po_number: data.po_number || prev.po_number
                 }));
 
-                const newItems: InvoiceItem[] = data.items.map((it: any) => {
+                const newItems: InvoiceItem[] = (data.items || []).map((it: any) => {
                     const q = Math.round(Number(it.quantity) || 0);
-                    const p = it.final_price || it.quoted_price || 0;
+                    const p = Number(it.final_price ?? it.quoted_price ?? 0);
                     return {
                         item_id: it.item_id,
-                        item_name: it.description || it.item_name,
+                        item_name: it.description || it.item_name || '',
                         quantity: q,
                         uom: it.uom || 'Pcs',
                         price: p,
@@ -270,6 +303,30 @@ const InvoiceCreate: React.FC = () => {
             toast.error("Failed to load request data");
         }
     };
+    const handleVatToggle = (newIncludeVat: boolean) => {
+        setFormData(prev => ({ ...prev, include_vat: newIncludeVat }));
+        setItems(prevItems => prevItems.map(item => {
+            if (!item.item_id) return item;
+            const basePrice = item.original_price !== undefined
+                ? item.original_price
+                : (formData.include_vat ? item.price : Number((item.price * 1.18).toFixed(2)));
+
+            const newPrice = newIncludeVat ? Number(basePrice.toFixed(2)) : Number((basePrice / 1.18).toFixed(2));
+            const qty = Math.max(0, Math.round(Number(item.quantity) || 0));
+            const discPct = Math.max(0, Number(item.discount_percentage) || 0);
+            const discAmt = (newPrice * qty * discPct) / 100;
+            const total = (newPrice * qty) - discAmt;
+
+            return {
+                ...item,
+                original_price: basePrice,
+                price: newPrice,
+                discount_amount: discAmt,
+                total: total
+            };
+        }));
+    };
+
     const handleItemChange = (index: number, field: keyof InvoiceItem, value: any) => {
         const newItems = [...items];
         const item = { ...newItems[index] };
@@ -277,11 +334,17 @@ const InvoiceCreate: React.FC = () => {
         if (field === 'item_id') {
             const stockItem = stockItems.find(s => s.id == value);
             if (stockItem) {
+                const basePrice = Math.max(0, Number(stockItem.cost_price) || 0);
                 item.item_id = stockItem.id;
                 item.item_name = stockItem.description || stockItem.stock_number;
                 item.uom = stockItem.unit || '';
-                item.price = Math.max(0, Number(stockItem.cost_price) || 0);
+                item.original_price = basePrice;
+                item.price = formData.include_vat ? basePrice : Number((basePrice / 1.18).toFixed(2));
             }
+        } else if (field === 'price') {
+            const typedPrice = Math.max(0, Number(value) || 0);
+            item.price = typedPrice;
+            item.original_price = formData.include_vat ? typedPrice : Number((typedPrice * 1.18).toFixed(2));
         } else if (field === 'quantity') {
             item.quantity = Math.max(0, Math.round(Number(value) || 0));
         } else if (field === 'discount_percentage') {
@@ -344,7 +407,7 @@ const InvoiceCreate: React.FC = () => {
                 applied_taxes: appliedTaxes,
                 sub_total: subTotal,
                 vat_amount: vatAmount,
-                net_total: taxableAmount,
+                net_total: discountedNetTotal,
                 grand_total: grandTotal,
                 discount: globalDiscount,
                 amount_in_words: numberToWords(grandTotal), // Generate here too
@@ -388,25 +451,48 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    const handlePost = async (id: string | number, shouldNavigate = true): Promise<boolean> => {
-        if (!window.confirm("Are you sure you want to POST this invoice? \n\nThis action is IRREVERSIBLE. A Posted Tax Invoice is a legal document and cannot be edited or deleted.")) return false;
+    const [confirmPostModal, setConfirmPostModal] = useState<{
+        isOpen: boolean;
+        invoiceId: string | number | null;
+        shouldNavigate: boolean;
+        loading: boolean;
+    }>({
+        isOpen: false,
+        invoiceId: null,
+        shouldNavigate: true,
+        loading: false,
+    });
 
+    const handlePost = async (id: string | number, shouldNavigate = true): Promise<boolean> => {
+        setConfirmPostModal({
+            isOpen: true,
+            invoiceId: id,
+            shouldNavigate,
+            loading: false
+        });
+        return false;
+    };
+
+    const executePost = async () => {
+        if (!confirmPostModal.invoiceId) return;
+        const { invoiceId, shouldNavigate } = confirmPostModal;
+        setConfirmPostModal(prev => ({ ...prev, loading: true }));
         setLoading(true);
         try {
-            const res = await authenticatedFetch(`/api/sales/invoices/${id}/post`, {
+            const res = await authenticatedFetch(`/api/sales/invoices/${invoiceId}/post`, {
                 method: 'POST'
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || "Failed to post");
 
             toast.success("Invoice POSTED Successfully!");
+            setConfirmPostModal({ isOpen: false, invoiceId: null, shouldNavigate: true, loading: false });
             if (shouldNavigate) {
-                navigate(`/sales/invoices?highlight=${id}`);
+                navigate(`/sales/invoices?highlight=${invoiceId}`);
             }
-            return true;
         } catch (err: any) {
             toast.error(err.message);
-            return false;
+            setConfirmPostModal(prev => ({ ...prev, loading: false }));
         } finally {
             setLoading(false);
         }
@@ -487,7 +573,7 @@ const InvoiceCreate: React.FC = () => {
             appliedTaxes: appliedTaxes.map(tax => ({
                 tax_name: tax.tax_name,
                 tax_rate: Number(tax.tax_rate) || 0,
-                tax_amount: taxableAmount * (Number(tax.tax_rate) || 0) / 100,
+                tax_amount: discountedNetTotal * (Number(tax.tax_rate) || 0) / 100,
             })),
             grandTotal,
             paymentMode: formData.payment_mode,
@@ -597,15 +683,19 @@ const InvoiceCreate: React.FC = () => {
                         value={String(formData.customer_id || '')}
                         onChange={e => {
                             const custId = e.target.value;
-                            const cust = customers.find(c => c.id == custId);
+                            const cust = customers.find(c => String(c.id) === String(custId));
                             setFormData({
                                 ...formData,
                                 customer_id: custId,
-                                purchaser_tin: cust?.tin_number || ''
+                                purchaser_tin: cust?.tin_number || cust?.customer_vat_number || '',
+                                customer_name: cust?.customer_name || '',
+                                customer_address: cust?.customer_address_line1 || '',
+                                customer_email: cust?.customer_email || cust?.email || '',
+                                customer_tel: cust?.customer_mobile_number || cust?.customer_fixed_phone_number || ''
                             });
                         }}
-                        disabled={!!formData.do_id || !!requestId}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${(formData.do_id || requestId) ? 'opacity-70 cursor-not-allowed' : ''}`}
+                        disabled={!!formData.do_id || (!!requestId && Boolean(formData.customer_id && formData.customer_id !== '0' && formData.customer_id !== 0))}
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${(formData.do_id || (requestId && formData.customer_id && formData.customer_id !== '0' && formData.customer_id !== 0)) ? 'opacity-70 cursor-not-allowed' : ''}`}
                     >
                         <option value="">Select Customer</option>
                         {customers.map(c => (
@@ -700,25 +790,48 @@ const InvoiceCreate: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Invoice Type</label>
                     <div className="flex gap-2">
                         <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Tax Invoice', include_vat: true })}
+                            onClick={() => {
+                                handleVatToggle(true);
+                                setFormData(prev => ({ ...prev, invoice_type: 'Tax Invoice', include_vat: true }));
+                            }}
                             className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
                             Tax
                         </button>
                         <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Non-Tax Invoice', include_vat: false })}
+                            onClick={() => {
+                                handleVatToggle(false);
+                                setFormData(prev => ({ ...prev, invoice_type: 'Non-Tax Invoice', include_vat: false }));
+                            }}
                             className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Non-Tax Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
                             Non-Tax
                         </button>
                         <button
-                            onClick={() => setFormData({ ...formData, invoice_type: 'Agent Invoice' })}
+                            onClick={() => setFormData(prev => ({ ...prev, invoice_type: 'Agent Invoice' }))}
                             className={`flex-1 py-1 px-3 rounded text-sm font-medium transition-all ${formData.invoice_type === 'Agent Invoice' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}
                         >
                             Agent
                         </button>
                     </div>
                 </div>
+                {formData.invoice_type !== 'Non-Tax Invoice' && (
+                    <div>
+                        <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>VAT (18%)</label>
+                        <div className={`flex items-center justify-between p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-300'}`}>
+                            <span className={`text-sm font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
+                                {formData.include_vat ? 'Included' : 'Excluded'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => handleVatToggle(!formData.include_vat)}
+                                className={`w-11 h-6 rounded-full transition-colors relative flex items-center p-1 ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
+                            >
+                                <div className={`w-4 h-4 bg-white rounded-full transition-transform shadow-md ${formData.include_vat ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
+                        </div>
+                    </div>
+                )}
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Supplier TIN</label>
                     <input
@@ -865,9 +978,22 @@ const InvoiceCreate: React.FC = () => {
             <div className="flex justify-end mt-6">
                 <div className={`p-6 rounded-xl shadow-md w-full md:w-1/3 space-y-3 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                     <div className={`flex justify-between ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                        <span>Subtotal:</span>
+                        <span>Subtotal (Excluding VAT):</span>
                         <span className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{subTotal.toFixed(2)}</span>
                     </div>
+
+                    {formData.invoice_type !== 'Non-Tax Invoice' && (
+                        <div className={`flex justify-between ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                            <span>VAT (18%):</span>
+                            <span className={`font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>{vatAmount.toFixed(2)}</span>
+                        </div>
+                    )}
+
+                    <div className={`flex justify-between pt-2 border-t font-bold ${isDark ? 'text-gray-200 border-gray-800' : 'text-gray-800 border-gray-100'}`}>
+                        <span>Net Total:</span>
+                        <span>{netTotal.toFixed(2)}</span>
+                    </div>
+
                     <div className={`flex justify-between items-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                         <span>Discount (%):</span>
                         <input
@@ -884,20 +1010,6 @@ const InvoiceCreate: React.FC = () => {
                         <span>Discount Amt:</span>
                         <span className={isDark ? 'text-white' : 'text-gray-900'}>{globalDiscount.toFixed(2)}</span>
                     </div>
-                    {formData.invoice_type !== 'Non-Tax Invoice' && (
-                        <div className={`flex justify-between items-center ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                            <span>VAT (18%):</span>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs">{formData.include_vat ? 'Included' : 'Excluded'}</span>
-                                <button
-                                    onClick={() => setFormData({ ...formData, include_vat: !formData.include_vat })}
-                                    className={`w-10 h-5 rounded-full transition-colors relative ${formData.include_vat ? 'bg-blue-600' : 'bg-gray-400'}`}
-                                >
-                                    <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${formData.include_vat ? 'right-1' : 'left-1'}`} />
-                                </button>
-                            </div>
-                        </div>
-                    )}
 
                     {formData.invoice_type === 'Tax Invoice' && (
                         <div className="space-y-3 border-t pt-3 mt-2">
@@ -932,7 +1044,7 @@ const InvoiceCreate: React.FC = () => {
                                         <div key={tax.id} className="flex justify-between text-xs">
                                             <span className="text-gray-500">{tax.tax_name}:</span>
                                             <span className={`font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                {(taxableAmount * (Number(tax.tax_rate) / 100)).toFixed(2)}
+                                                {(discountedNetTotal * (Number(tax.tax_rate) / 100)).toFixed(2)}
                                             </span>
                                         </div>
                                     ))}
@@ -1103,6 +1215,18 @@ const InvoiceCreate: React.FC = () => {
                     docId={savedInvoiceId}
                 />
             )}
+
+            <ConfirmModal
+                isOpen={confirmPostModal.isOpen}
+                title="Confirm Post Invoice"
+                message={"Are you sure you want to POST this invoice?\n\nThis action is IRREVERSIBLE. A Posted Tax Invoice is a legal document and cannot be edited or deleted."}
+                confirmText="POST INVOICE"
+                cancelText="Cancel"
+                type="danger"
+                loading={confirmPostModal.loading}
+                onConfirm={executePost}
+                onCancel={() => setConfirmPostModal({ isOpen: false, invoiceId: null, shouldNavigate: true, loading: false })}
+            />
         </div>
     );
 };

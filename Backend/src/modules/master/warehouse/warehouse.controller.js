@@ -38,18 +38,10 @@ function validateWarehouseData(data) {
   if (!w.valid) return "Width must be a valid positive number followed by a unit of measure (e.g. 12m, 30ft, 200cm).";
   if (!l.valid) return "Length must be a valid positive number followed by a unit of measure (e.g. 12m, 30ft, 200cm).";
 
-  // Check unit consistency across height, width, length
-  const unitsPresent = [];
-  if (l.num !== null && l.unit) unitsPresent.push({ field: 'Length', unit: l.unit });
-  if (w.num !== null && w.unit) unitsPresent.push({ field: 'Width', unit: w.unit });
-  if (h.num !== null && h.unit) unitsPresent.push({ field: 'Height', unit: h.unit });
-
-  if (unitsPresent.length > 1) {
-    const firstUnit = unitsPresent[0].unit;
-    for (let i = 1; i < unitsPresent.length; i++) {
-      if (unitsPresent[i].unit !== firstUnit) {
-        return `Height, Width, and Length must use the exact same unit of measure (e.g. all in 'm', 'ft', or 'cm'). Currently ${unitsPresent[0].field} is in '${unitsPresent[0].unit}' while ${unitsPresent[i].field} is in '${unitsPresent[i].unit}'.`;
-      }
+  // Check unit consistency between Length and Width for Floor Area calculation
+  if (l.num !== null && l.unit && w.num !== null && w.unit) {
+    if (l.unit !== w.unit) {
+      return `Length and Width must use the same unit of measure (e.g. both in 'm' or both in 'ft') to calculate Floor Area. Currently Length is in '${l.unit}' while Width is in '${w.unit}'.`;
     }
   }
 

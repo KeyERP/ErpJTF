@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useTheme } from '@/contexts/ThemeContext';
 import { authenticatedFetch } from '@/utils/api';
+import ConfirmModal from '@/components/ConfirmModal';
 
 interface StockGroup {
   id: number | string;
@@ -369,52 +370,81 @@ export default function StockGroupClassification() {
     }
   };
 
+  // Confirm Modal state for deletion
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    type: 'group' | 'class' | 'subclass' | null;
+    target: any;
+    loading: boolean;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: null,
+    target: null,
+    loading: false
+  });
+
   // Delete handlers
-  const handleDeleteGroup = async (group: StockGroup, e: React.MouseEvent) => {
+  const handleDeleteGroup = (group: StockGroup, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(`Are you sure you want to delete Group [${group.group_code}] ${group.group_name}?`)) return;
-    try {
-      const res = await authenticatedFetch(`/api/master/stock-item-groups/${group.id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'Failed to delete group');
-      }
-      toast.success(`Group [${group.group_code}] deleted.`);
-      await fetchTree();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete');
-    }
+    setDeleteConfirm({
+      isOpen: true,
+      title: 'Delete Group',
+      message: `Are you sure you want to delete Group [${group.group_code}] ${group.group_name}?`,
+      type: 'group',
+      target: group,
+      loading: false
+    });
   };
 
-  const handleDeleteClass = async (cls: StockClass, e: React.MouseEvent) => {
+  const handleDeleteClass = (cls: StockClass, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(`Are you sure you want to delete Class [${cls.class_code}] ${cls.class_name}?`)) return;
-    try {
-      const res = await authenticatedFetch(`/api/master/stock-item-classes/${cls.id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || 'Failed to delete class');
-      }
-      toast.success(`Class [${cls.class_code}] deleted.`);
-      await fetchTree();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete');
-    }
+    setDeleteConfirm({
+      isOpen: true,
+      title: 'Delete Class',
+      message: `Are you sure you want to delete Class [${cls.class_code}] ${cls.class_name}?`,
+      type: 'class',
+      target: cls,
+      loading: false
+    });
   };
 
-  const handleDeleteSubclass = async (sub: StockSubclass, e: React.MouseEvent) => {
+  const handleDeleteSubclass = (sub: StockSubclass, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(`Are you sure you want to delete Subclass [${sub.subclass_code}] ${sub.subclass_name}?`)) return;
+    setDeleteConfirm({
+      isOpen: true,
+      title: 'Delete Subclass',
+      message: `Are you sure you want to delete Subclass [${sub.subclass_code}] ${sub.subclass_name}?`,
+      type: 'subclass',
+      target: sub,
+      loading: false
+    });
+  };
+
+  const executeDeleteClassification = async () => {
+    const { type, target } = deleteConfirm;
+    if (!type || !target) return;
+    setDeleteConfirm(prev => ({ ...prev, loading: true }));
     try {
-      const res = await authenticatedFetch(`/api/master/stock-item-subclasses/${sub.id}`, { method: 'DELETE' });
+      let endpoint = '';
+      if (type === 'group') endpoint = `/api/master/stock-item-groups/${target.id}`;
+      else if (type === 'class') endpoint = `/api/master/stock-item-classes/${target.id}`;
+      else if (type === 'subclass') endpoint = `/api/master/stock-item-subclasses/${target.id}`;
+
+      const res = await authenticatedFetch(endpoint, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || 'Failed to delete subclass');
+        throw new Error(err.message || `Failed to delete ${type}`);
       }
-      toast.success(`Subclass [${sub.subclass_code}] deleted.`);
+      toast.success(`${type.toUpperCase()} deleted successfully.`);
+      setDeleteConfirm({ isOpen: false, title: '', message: '', type: null, target: null, loading: false });
       await fetchTree();
     } catch (err: any) {
       toast.error(err.message || 'Failed to delete');
+      setDeleteConfirm(prev => ({ ...prev, loading: false }));
     }
   };
 
@@ -1385,6 +1415,18 @@ export default function StockGroupClassification() {
           </div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        title={deleteConfirm.title}
+        message={deleteConfirm.message}
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+        loading={deleteConfirm.loading}
+        onConfirm={executeDeleteClassification}
+        onCancel={() => setDeleteConfirm({ isOpen: false, title: '', message: '', type: null, target: null, loading: false })}
+      />
     </div>
   );
 }

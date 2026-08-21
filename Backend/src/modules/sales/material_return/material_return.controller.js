@@ -177,13 +177,25 @@ const MaterialReturnController = {
             const { id } = req.params;
             const [returns] = await db.query(`
                 SELECT r.*, c.customer_name, c.tin_number as customer_tin,
-                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       CONCAT(IFNULL(c.customer_address_line1,''), ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
-                       c.customer_mobile_number as customer_tel
+                       c.customer_mobile_number as customer_tel,
+                       i.invoice_number,
+                       d.do_number,
+                       d.do_date,
+                       d.vehicle_number,
+                       rw.warehouse_code as warehouse_code,
+                       rw.warehouse_name as warehouse_name,
+                       iw.warehouse_code as issued_warehouse_code,
+                       iw.warehouse_name as issued_warehouse_name
                 FROM material_returns r
                 LEFT JOIN invoice i ON r.invoice_id = i.id
-                LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN delivery_orders d ON (r.do_id = d.id OR (r.do_id IS NULL AND i.id = d.invoice_id))
+                LEFT JOIN customers c ON (r.customer_id = c.id OR i.customer_id = c.id OR d.customer_id = c.id)
+                LEFT JOIN warehouses rw ON r.warehouse_id = rw.id
+                LEFT JOIN warehouses iw ON d.warehouse_id = iw.id
                 WHERE r.id = ?
+                LIMIT 1
             `, [id]);
             
             if (returns.length === 0) {
@@ -191,9 +203,13 @@ const MaterialReturnController = {
             }
             const ret = returns[0];
             const [items] = await db.query(`
-                SELECT m.*, s.description as item_name 
+                SELECT m.*, s.description as item_name, s.stock_number,
+                       m.quantity as received_qty,
+                       IFNULL(ii.quantity, m.quantity) as issued_qty
                 FROM material_return_items m
                 LEFT JOIN stock_items s ON m.item_id = s.id
+                LEFT JOIN material_returns r ON m.return_id = r.id
+                LEFT JOIN invoice_items ii ON r.invoice_id = ii.invoice_id AND m.item_id = ii.item_id
                 WHERE m.return_id = ?
             `, [id]);
             res.json({ ...ret, items });

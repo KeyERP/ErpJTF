@@ -4,6 +4,7 @@ import { ArrowLeft, Mail, Printer, CheckCircle, XCircle, ShoppingCart, Plus, Tra
 import toast from 'react-hot-toast';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '../../contexts/ThemeContext';
+import ConfirmModal from '@/components/ConfirmModal';
 
 const MAX_SUPPLIERS = 10;
 
@@ -246,15 +247,28 @@ const RFQView: React.FC = () => {
     }
   };
 
-  const handleRemoveSupplier = async (rfqSupplierId: number) => {
-    if (!window.confirm('Remove this supplier from the RFQ?')) return;
+  const [removeRfqSupplierId, setRemoveRfqSupplierId] = useState<number | null>(null);
+  const [removingSupplier, setRemovingSupplier] = useState(false);
+
+  const handleRemoveSupplier = (rfqSupplierId: number) => {
+    setRemoveRfqSupplierId(rfqSupplierId);
+  };
+
+  const confirmRemoveSupplier = async () => {
+    if (!removeRfqSupplierId) return;
+    setRemovingSupplier(true);
     try {
-      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/suppliers/${rfqSupplierId}`, { method: 'DELETE' });
+      const response = await authenticatedFetch(`/api/procurement/rfq/${id}/suppliers/${removeRfqSupplierId}`, { method: 'DELETE' });
       const data = await response.json();
-      if (data.success) { toast.success('Supplier removed'); fetchRFQ(); }
-      else toast.error(data.message);
+      if (data.success) {
+        toast.success('Supplier removed');
+        setRemoveRfqSupplierId(null);
+        fetchRFQ();
+      } else toast.error(data.message);
     } catch (error) {
       toast.error('Failed to remove supplier');
+    } finally {
+      setRemovingSupplier(false);
     }
   };
 
@@ -1010,6 +1024,18 @@ const RFQView: React.FC = () => {
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={removeRfqSupplierId !== null}
+        title="Remove Supplier"
+        message="Are you sure you want to remove this supplier from the RFQ?"
+        confirmText="Remove"
+        cancelText="Cancel"
+        type="danger"
+        loading={removingSupplier}
+        onConfirm={confirmRemoveSupplier}
+        onCancel={() => setRemoveRfqSupplierId(null)}
+      />
     </div>
   );
 };

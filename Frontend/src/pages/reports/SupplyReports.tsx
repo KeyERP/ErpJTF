@@ -102,7 +102,7 @@ const SupplyReports: React.FC = () => {
                             <FiBox size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>${totalVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>LKR {totalVolume.toLocaleString()}</h3>
                     </div>
                 </div>
 
@@ -115,7 +115,7 @@ const SupplyReports: React.FC = () => {
                             <FiTrendingUp size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Avg Purchase</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>Rs {avgVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>LKR {avgVolume.toLocaleString()}</h3>
                     </div>
                 </div>
             </div>
@@ -143,7 +143,7 @@ const SupplyReports: React.FC = () => {
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
-                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
                                 <YAxis dataKey="supplier_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                 <Tooltip
                                     cursor={{ fill: isDark ? '#334155' : '#f8fafc', opacity: 0.4 }}
@@ -154,7 +154,7 @@ const SupplyReports: React.FC = () => {
                                         boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
                                         padding: '12px'
                                     }}
-                                    formatter={(value: any) => [`$${value.toLocaleString()}`, 'Total Purchased']}
+                                    formatter={(value: any) => [`LKR ${value.toLocaleString()}`, 'Total Purchased']}
                                 />
                                 <Bar dataKey="total_purchased" fill="url(#supplierGrad)" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Supply" />
                             </BarChart>

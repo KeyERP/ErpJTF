@@ -410,7 +410,7 @@ const SalesReports: React.FC = () => {
                                             <td className={`px-6 py-5 font-bold ${theme.textPrimary}`}>{row.staff_name || 'Unassigned'}</td>
                                             <td className="px-6 py-5 text-center font-medium text-slate-500">{row.invoice_count || 0}</td>
                                             <td className={`px-6 py-5 text-right font-extrabold ${theme.textPrimary}`}>
-                                                ${Number(row.total_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                LKR {Number(row.total_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
                                             <td className="px-6 py-5 text-right font-medium text-slate-500">{row.draft_invoices || 0}</td>
                                             <td className="px-6 py-5 text-right font-medium text-slate-500">{row.posted_invoices || 0}</td>

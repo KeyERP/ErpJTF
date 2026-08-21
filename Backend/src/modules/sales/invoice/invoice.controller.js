@@ -145,7 +145,11 @@ const InvoiceController = {
             let totalValueSupply = 0;
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
-                    const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
+                    const itemQty = parseFloat(item.quantity) || 0;
+                    const itemPrice = parseFloat(item.price) || 0;
+                    const itemDiscPct = parseFloat(item.discount_percentage) || 0;
+                    const itemDiscAmt = parseFloat(item.discount_amount) || ((itemQty * itemPrice * itemDiscPct) / 100);
+                    const lineAmount = (itemQty * itemPrice) - itemDiscAmt;
                     item.total = lineAmount;
                     totalValueSupply += lineAmount;
                 });
@@ -154,19 +158,25 @@ const InvoiceController = {
             // VAT Logic
             const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
             const vatRate = 0.18; // 18%
-            const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
+            const vatAmount = (invoiceData.invoice_type !== 'Non-Tax Invoice') ? (totalValueSupply * vatRate) : 0;
+            const netTotal = totalValueSupply + vatAmount;
+
+            const discountPct = parseFloat(bodyData.discount_percentage) || 0;
+            const discountAmt = parseFloat(bodyData.discount_amount) || 0;
+            const globalDiscount = discountAmt > 0 ? discountAmt : (netTotal * discountPct / 100);
+            const discountedNetTotal = Math.max(0, netTotal - globalDiscount);
 
             // Dynamic Taxes Logic
             let totalTaxesAmount = 0;
             const appliedTaxes = bodyData.applied_taxes || []; // Expecting array of {id, tax_name, tax_rate}
 
             appliedTaxes.forEach(tax => {
-                const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
+                const taxAmount = discountedNetTotal * (parseFloat(tax.tax_rate) / 100);
                 tax.calculated_amount = taxAmount;
                 totalTaxesAmount += taxAmount;
             });
 
-            const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
+            const grandTotal = bodyData.grand_total !== undefined ? parseFloat(bodyData.grand_total) : (discountedNetTotal + totalTaxesAmount);
 
             // Assign Calculated Values
             invoiceData.sub_total = totalValueSupply; // Excl VAT
@@ -380,7 +390,11 @@ const InvoiceController = {
             let totalValueSupply = 0;
             if (items && Array.isArray(items)) {
                 items.forEach(item => {
-                    const lineAmount = (parseFloat(item.quantity) || 0) * (parseFloat(item.price) || 0);
+                    const itemQty = parseFloat(item.quantity) || 0;
+                    const itemPrice = parseFloat(item.price) || 0;
+                    const itemDiscPct = parseFloat(item.discount_percentage) || 0;
+                    const itemDiscAmt = parseFloat(item.discount_amount) || ((itemQty * itemPrice * itemDiscPct) / 100);
+                    const lineAmount = (itemQty * itemPrice) - itemDiscAmt;
                     item.total = lineAmount;
                     totalValueSupply += lineAmount;
                 });
@@ -388,17 +402,23 @@ const InvoiceController = {
 
             const includeVat = bodyData.include_vat !== undefined ? !!bodyData.include_vat : true;
             const vatRate = 0.18;
-            const vatAmount = includeVat ? (totalValueSupply * vatRate) : 0;
+            const vatAmount = (bodyData.invoice_type !== 'Non-Tax Invoice') ? (totalValueSupply * vatRate) : 0;
+            const netTotal = totalValueSupply + vatAmount;
+
+            const discountPct = parseFloat(bodyData.discount_percentage) || 0;
+            const discountAmt = parseFloat(bodyData.discount_amount) || 0;
+            const globalDiscount = discountAmt > 0 ? discountAmt : (netTotal * discountPct / 100);
+            const discountedNetTotal = Math.max(0, netTotal - globalDiscount);
 
             let totalTaxesAmount = 0;
             const taxes = applied_taxes || [];
             taxes.forEach(tax => {
-                const taxAmount = totalValueSupply * (parseFloat(tax.tax_rate) / 100);
+                const taxAmount = discountedNetTotal * (parseFloat(tax.tax_rate) / 100);
                 tax.calculated_amount = taxAmount;
                 totalTaxesAmount += taxAmount;
             });
 
-            const grandTotal = totalValueSupply + vatAmount + totalTaxesAmount;
+            const grandTotal = bodyData.grand_total !== undefined ? parseFloat(bodyData.grand_total) : (discountedNetTotal + totalTaxesAmount);
 
             const invoiceData = {
                 ...bodyData,

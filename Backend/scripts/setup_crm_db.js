@@ -52,7 +52,7 @@ async function createCRMTables() {
         CREATE TABLE IF NOT EXISTS \`crm_purchase_requests\` (
             \`id\` int(11) NOT NULL AUTO_INCREMENT,
             \`request_number\` varchar(50) DEFAULT NULL,
-            \`customer_id\` int(11) NOT NULL,
+            \`customer_id\` int(11) DEFAULT 0,
             \`status\` varchar(50) DEFAULT 'Draft',
             \`total_amount\` decimal(10,2) DEFAULT 0.00,
             \`sales_order_id\` int(11) DEFAULT NULL,

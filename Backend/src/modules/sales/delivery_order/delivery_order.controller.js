@@ -11,7 +11,42 @@ const DeliveryOrderController = {
     // Override create to handle master-detail, fulfillment tracking, and stock ledger
     list: async (req, res) => {
         try {
-            const [rows] = await db.query("SELECT * FROM delivery_orders WHERE deleted_at IS NULL ORDER BY id DESC");
+            const { invoice_id, customer_id } = req.query;
+            let query = "";
+            let params = [];
+
+            if (invoice_id) {
+                query = `
+                    SELECT d.*, w.warehouse_code, w.warehouse_name,
+                           (CASE WHEN d.invoice_id = i.id OR i.do_id = d.id THEN 1 ELSE 0 END) as is_direct_match
+                    FROM delivery_orders d 
+                    LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    LEFT JOIN invoice i ON i.id = ?
+                    WHERE d.deleted_at IS NULL 
+                      AND (d.invoice_id = i.id OR i.do_id = d.id OR (d.customer_id = i.customer_id AND i.customer_id IS NOT NULL))
+                    ORDER BY is_direct_match DESC, d.id DESC
+                `;
+                params = [invoice_id];
+            } else if (customer_id) {
+                query = `
+                    SELECT d.*, w.warehouse_code, w.warehouse_name 
+                    FROM delivery_orders d 
+                    LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    WHERE d.deleted_at IS NULL AND d.customer_id = ?
+                    ORDER BY d.id DESC
+                `;
+                params = [customer_id];
+            } else {
+                query = `
+                    SELECT d.*, w.warehouse_code, w.warehouse_name 
+                    FROM delivery_orders d 
+                    LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    WHERE d.deleted_at IS NULL 
+                    ORDER BY d.id DESC
+                `;
+            }
+
+            const [rows] = await db.query(query, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET DO LIST ERROR:", err);

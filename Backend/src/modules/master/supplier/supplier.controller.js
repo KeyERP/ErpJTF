@@ -91,8 +91,8 @@ async function validateSupplierData(req, isEdit = false) {
   // 5. VAT Number
   if (supplier_vat_number !== undefined && supplier_vat_number !== null && String(supplier_vat_number).trim() !== "") {
     const vatStr = String(supplier_vat_number).trim();
-    if (!/^\d+$/.test(vatStr)) {
-      return "VAT Number must contain only numeric digits.";
+    if (!/^[0-9\-]+$/.test(vatStr)) {
+      return "VAT Number can only contain numeric digits and hyphens (-).";
     }
   }
 

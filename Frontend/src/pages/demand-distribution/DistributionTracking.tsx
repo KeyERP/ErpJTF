@@ -20,6 +20,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmModal from '@/components/ConfirmModal';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -181,22 +182,33 @@ const DistributionTracking: React.FC = () => {
     });
   };
 
-  const handleMarkDelivered = async (id: number) => {
-    if (!window.confirm(`Mark this demand request as Delivered?`)) return;
+  const [confirmDeliveredId, setConfirmDeliveredId] = useState<number | null>(null);
+  const [markingDelivered, setMarkingDelivered] = useState(false);
+
+  const handleMarkDelivered = (id: number) => {
+    setConfirmDeliveredId(id);
+  };
+
+  const confirmMarkDelivered = async () => {
+    if (!confirmDeliveredId) return;
+    setMarkingDelivered(true);
     try {
       const response = await demandDistributionService.createDistribution({
-        request_id: id,
+        request_id: confirmDeliveredId,
         tracking_number: 'N/A',
         notes: 'Marked as delivered from tracking pipeline'
       });
       if (response.success) {
         toast.success(`Request marked as Delivered successfully`);
+        setConfirmDeliveredId(null);
         fetchPipeline();
       } else {
         toast.error(response.message || 'Action failed');
       }
     } catch (error) {
       toast.error('Error marking as delivered');
+    } finally {
+      setMarkingDelivered(false);
     }
   };
 
@@ -592,6 +604,18 @@ const DistributionTracking: React.FC = () => {
           })
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={confirmDeliveredId !== null}
+        title="Confirm Delivery"
+        message="Mark this demand request as Delivered?"
+        confirmText="Mark Delivered"
+        cancelText="Cancel"
+        type="info"
+        loading={markingDelivered}
+        onConfirm={confirmMarkDelivered}
+        onCancel={() => setConfirmDeliveredId(null)}
+      />
     </div>
   );
 };

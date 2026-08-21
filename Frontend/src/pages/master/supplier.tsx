@@ -49,7 +49,7 @@ const columns = [
     ],
   },
   { id: 'tin_number', label: 'TIN Number', type: 'string' as const, required: true, pattern: /^\d+$/, patternError: 'TIN Number must contain only numeric digits.' },
-  { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const, pattern: /^\d+$/, patternError: 'VAT Number must contain only numeric digits.' },
+  { id: 'supplier_vat_number', label: 'VAT Number', type: 'string' as const, pattern: /^[0-9\-]+$/, patternError: 'VAT Number can only contain numeric digits and hyphens (-).' },
   { id: 'supplier_svat_number', label: 'SVAT Number', type: 'string' as const, pattern: /^\d+$/, patternError: 'SVAT Number must contain only numeric digits.' },
   {
     id: 'supplier_product_type',
@@ -250,8 +250,8 @@ const Supplier: React.FC = () => {
 
     // 5. VAT Number
     if (formData.supplier_vat_number !== undefined && formData.supplier_vat_number !== null && String(formData.supplier_vat_number).trim() !== '') {
-      if (!/^\d+$/.test(String(formData.supplier_vat_number).trim())) {
-        errors.supplier_vat_number = 'VAT Number must contain only numeric digits.';
+      if (!/^[0-9\-]+$/.test(String(formData.supplier_vat_number).trim())) {
+        errors.supplier_vat_number = 'VAT Number can only contain numeric digits and hyphens (-).';
       }
     }
 

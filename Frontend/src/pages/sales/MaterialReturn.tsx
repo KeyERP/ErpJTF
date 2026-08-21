@@ -30,6 +30,9 @@ const MaterialReturn: React.FC = () => {
     const [viewerOpen, setViewerOpen] = useState(false);
     const [warehouses, setWarehouses] = useState<any[]>([]);
 
+    const [allInvoiceItems, setAllInvoiceItems] = useState<ReturnItem[]>([]);
+    const [deliveryOrders, setDeliveryOrders] = useState<any[]>([]);
+
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
         invoice_id: '' as string | number,
@@ -51,6 +54,38 @@ const MaterialReturn: React.FC = () => {
         });
     }, []);
 
+    const loadDOItems = (doId: string | number, invItemsBase = allInvoiceItems) => {
+        if (!doId) {
+            setItems(invItemsBase);
+            return;
+        }
+        authenticatedFetch(`/api/sales/delivery-orders/${doId}`).then(res => res.json()).then(data => {
+            if (data && data.items && Array.isArray(data.items) && data.items.length > 0) {
+                const doItemsList = data.items;
+                const filtered = doItemsList.map((doIt: any) => {
+                    const deliveredQty = Number(doIt.quantity || doIt.ordered_qty) || 0;
+                    const invMatch = invItemsBase.find(invIt => String(invIt.item_id) === String(doIt.item_id));
+                    const maxReturnable = invMatch?.max_quantity !== undefined ? Math.min(deliveredQty, invMatch.max_quantity) : deliveredQty;
+
+                    return {
+                        item_id: doIt.item_id,
+                        item_name: doIt.item_name || invMatch?.item_name || ('Item #' + doIt.item_id),
+                        invoiced_qty: deliveredQty,
+                        returned_qty: invMatch?.returned_qty || 0,
+                        max_quantity: maxReturnable,
+                        quantity: 0,
+                        uom: doIt.uom || invMatch?.uom || 'Each',
+                        reason: 'Defective / Excess'
+                    };
+                });
+                setItems(filtered);
+                toast.success(`Loaded items from D/O #${data.do_number || doId}`);
+            }
+        }).catch(err => {
+            console.error("Failed to load DO items:", err);
+        });
+    };
+
     // Load from Invoice/DO if provided
     useEffect(() => {
         const invoiceId = searchParams.get('invoice_id');
@@ -61,7 +96,6 @@ const MaterialReturn: React.FC = () => {
                     customer_id: data.customer_id,
                     invoice_id: data.id,
                 }));
-                // Map invoice items to return items with invoiced & returnable limits
                 const mapped = (data.items || []).map((it: any) => {
                     const invoicedQty = Number(it.quantity) || 0;
                     const previouslyReturned = Number(it.returned_qty) || 0;
@@ -77,8 +111,22 @@ const MaterialReturn: React.FC = () => {
                         reason: 'Defective / Excess'
                     };
                 });
+                setAllInvoiceItems(mapped);
                 setItems(mapped);
                 toast.success("Loaded items from Invoice #" + data.invoice_number);
+
+                // Fetch Delivery Orders generated against this Invoice
+                authenticatedFetch(`/api/sales/delivery-orders?invoice_id=${invoiceId}`).then(res => res.json()).then(doRes => {
+                    const list = doRes.data || doRes || [];
+                    setDeliveryOrders(list);
+                    if (list.length > 0) {
+                        setFormData(prev => ({
+                            ...prev,
+                            do_id: list[0].id
+                        }));
+                        loadDOItems(list[0].id, mapped);
+                    }
+                });
             });
         }
     }, [searchParams]);
@@ -159,6 +207,25 @@ const MaterialReturn: React.FC = () => {
                     </select>
                 </div>
                 <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Delivery Order (D/O No)</label>
+                    <select 
+                        value={String(formData.do_id)} 
+                        onChange={e => {
+                            const selectedDoId = e.target.value;
+                            setFormData(prev => ({ ...prev, do_id: selectedDoId }));
+                            loadDOItems(selectedDoId);
+                        }} 
+                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    >
+                        <option value="">Select Delivery Order</option>
+                        {deliveryOrders.map(d => (
+                            <option key={d.id} value={d.id}>
+                                {d.do_number} {d.warehouse_code ? `(${d.warehouse_code})` : ''} {d.do_date ? `- ${d.do_date}` : ''}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Return Date</label>
                     <input 
                         type="date" 
@@ -168,14 +235,14 @@ const MaterialReturn: React.FC = () => {
                     />
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Return To Location</label>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Return To Location (Warehouse)</label>
                     <select 
                         value={String(formData.warehouse_id)} 
                         onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })} 
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
-                        <option value="">Select Warehouse</option>
-                        {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
+                        <option value="">Select Receiving Warehouse</option>
+                        {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name} ({w.warehouse_code})</option>)}
                     </select>
                 </div>
                 <div>

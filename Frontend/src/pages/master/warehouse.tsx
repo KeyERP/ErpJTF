@@ -185,18 +185,10 @@ const Warehouse: React.FC = () => {
       errors.warehouse_height = 'Height must be a valid positive number followed by a unit of measure (e.g. 5m, 12ft, 200cm).';
     }
 
-    // 3. Same Unit of Measure Validation for Height, Length, and Width
-    const unitsPresent: { field: string; unit: string; id: string }[] = [];
-    if (len.num !== null && len.unit) unitsPresent.push({ field: 'Length', unit: len.unit, id: 'warehouse_length' });
-    if (wid.num !== null && wid.unit) unitsPresent.push({ field: 'Width', unit: wid.unit, id: 'warehouse_width' });
-    if (hgt.num !== null && hgt.unit) unitsPresent.push({ field: 'Height', unit: hgt.unit, id: 'warehouse_height' });
-
-    if (unitsPresent.length > 1) {
-      const primaryUnit = unitsPresent[0].unit;
-      for (let i = 1; i < unitsPresent.length; i++) {
-        if (unitsPresent[i].unit !== primaryUnit) {
-          errors[unitsPresent[i].id] = `${unitsPresent[i].field} must use the same unit of measure as ${unitsPresent[0].field} ('${primaryUnit}'). Currently '${unitsPresent[i].unit}' is entered.`;
-        }
+    // 3. Same Unit of Measure Validation for Length and Width (required for Floor Area calculation)
+    if (len.num !== null && len.unit && wid.num !== null && wid.unit) {
+      if (len.unit !== wid.unit) {
+        errors.warehouse_width = `Width unit ('${wid.unit}') must match Length unit ('${len.unit}') to calculate Floor Area.`;
       }
     }
 

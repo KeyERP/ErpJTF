@@ -304,7 +304,7 @@ const CustomerReports: React.FC = () => {
                             <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
-                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
                                 <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
                                 <Bar dataKey="customer_credit_limit" fill="#3b82f6" radius={[6, 6, 0, 0]} name="Credit Limit" barSize={30} />
                             </BarChart>
@@ -327,7 +327,7 @@ const CustomerReports: React.FC = () => {
                             <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
-                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
                                 <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
                                 <Bar dataKey="total_amount" fill="#8b5cf6" radius={[6, 6, 0, 0]} name="Total Invoiced" barSize={30} />
                             </BarChart>
@@ -350,7 +350,7 @@ const CustomerReports: React.FC = () => {
                             <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
-                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
                                 <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
                                 <Bar dataKey="received_amount" fill="#10b981" radius={[6, 6, 0, 0]} name="Received Amount" barSize={30} />
                             </BarChart>
@@ -373,7 +373,7 @@ const CustomerReports: React.FC = () => {
                             <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
-                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `$${val.toLocaleString()}`} />
+                                <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
                                 <Tooltip contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', borderColor: isDark ? '#334155' : '#e2e8f0', borderRadius: '16px' }} />
                                 <Bar dataKey="total_invoiced" fill="#3b82f6" name="Total Invoiced" radius={[4, 4, 0, 0]} />
                                 <Bar dataKey="total_paid" fill="#10b981" name="Total Paid" radius={[4, 4, 0, 0]} />

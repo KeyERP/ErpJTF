@@ -318,7 +318,7 @@ const Catalog: React.FC = () => {
                                                     </button>
                                                 </div>
                                                 {item.show_price && (
-                                                    <span className="font-bold text-teal-600">${(Number(item.price) * item.quantity).toFixed(2)}</span>
+                                                    <span className="font-bold text-teal-600">LKR {(Number(item.price) * item.quantity).toFixed(2)}</span>
                                                 )}
                                             </div>
                                         </div>
@@ -330,7 +330,7 @@ const Catalog: React.FC = () => {
                                 <div className={`p-6 border-t space-y-4 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-100'}`}>
                                     <div className="flex justify-between items-center">
                                         <span className="font-bold text-gray-400">Estimated Total</span>
-                                        <span className="text-2xl font-black text-teal-600">${totalAmount.toFixed(2)}</span>
+                                        <span className="text-2xl font-black text-teal-600">LKR {totalAmount.toFixed(2)}</span>
                                     </div>
 
                                     <button

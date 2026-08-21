@@ -105,7 +105,7 @@ const WmsStockBalance: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: 'Total Items', value: items.length, color: 'from-indigo-500 to-purple-500' },
-          { label: 'Total Qty On Hand', value: items.reduce((s, i) => s + Number(i.total_qty_on_hand), 0).toFixed(2), color: 'from-emerald-500 to-teal-500' },
+          { label: 'Total Qty On Hand', value: Math.round(items.reduce((s, i) => s + Number(i.total_qty_on_hand), 0)), color: 'from-emerald-500 to-teal-500' },
           { label: 'Items in Stock', value: items.filter(i => Number(i.total_qty_on_hand) > 0).length, color: 'from-blue-500 to-cyan-500' },
           { label: 'Filtered Results', value: filtered.length, color: 'from-orange-500 to-amber-500' },
         ].map(s => (
@@ -144,7 +144,7 @@ const WmsStockBalance: React.FC = () => {
                   <div className="text-right">
                     <p className="text-xs text-gray-500 font-medium">On Hand Balance</p>
                     <p className={`text-lg font-black ${Number(item.total_qty_on_hand) > 0 ? 'text-emerald-500' : 'text-red-400'}`}>
-                      {Number(item.total_qty_on_hand).toFixed(2)} <span className="text-xs font-medium text-gray-400">{item.unit}</span>
+                      {Math.round(Number(item.total_qty_on_hand))} <span className="text-xs font-medium text-gray-400">{item.unit}</span>
                     </p>
                   </div>
                   {expandedItem === item.item_id ? <FiChevronUp className="text-indigo-500" /> : <FiChevronDown className="text-gray-400" />}
@@ -191,9 +191,9 @@ const WmsStockBalance: React.FC = () => {
                                   </td>
                                   <td className="px-3 py-2">{lb.unit || item.unit}</td>
                                   <td className="px-3 py-2">{Number(lb.unit_price ?? item.unit_price ?? 0).toFixed(2)}</td>
-                                  <td className="px-3 py-2">{Number(lb.minimum_qty ?? item.minimum_qty ?? 0).toFixed(2)}</td>
-                                  <td className="px-3 py-2">{Number(lb.maximum_qty ?? item.maximum_qty ?? 0).toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-right font-bold">{Number(lb.qty_on_hand).toFixed(2)}</td>
+                                  <td className="px-3 py-2">{Math.round(Number(lb.minimum_qty ?? item.minimum_qty ?? 0))}</td>
+                                  <td className="px-3 py-2">{Math.round(Number(lb.maximum_qty ?? item.maximum_qty ?? 0))}</td>
+                                  <td className="px-3 py-2 text-right font-bold">{Math.round(Number(lb.qty_on_hand))}</td>
                                 </tr>
                               ))}
                             </tbody>

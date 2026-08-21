@@ -1,9 +1,54 @@
 const db = require("../../../config/db");
 
+// Helper function to dynamically locate or auto-create the 'Retail Warehouse' in the DB
+async function getRetailWarehouseId() {
+  try {
+    // 1. Search for an existing warehouse with 'retail' in warehouse_name or warehouse_code
+    const [[retailWh]] = await db.query(`
+      SELECT id, warehouse_name 
+      FROM warehouses 
+      WHERE (LOWER(warehouse_name) LIKE '%retail%' OR LOWER(warehouse_code) LIKE '%retail%')
+        AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')
+      ORDER BY id ASC 
+      LIMIT 1
+    `).catch(() => [[]]);
+
+    if (retailWh && retailWh.id) {
+      return retailWh.id;
+    }
+
+    // 2. If no Retail Warehouse exists yet, auto-create 'Retail Warehouse'
+    try {
+      const [insertRes] = await db.query(`
+        INSERT INTO warehouses (warehouse_name, warehouse_code, is_active, created_at)
+        VALUES ('Retail Warehouse', 'WH-RETAIL', 1, NOW())
+      `);
+      console.log("✅ Auto-created 'Retail Warehouse' in DB with ID:", insertRes.insertId);
+      return insertRes.insertId;
+    } catch (insertErr) {
+      console.error("Auto-create Retail Warehouse error:", insertErr.message);
+    }
+
+    // 3. Fallback to first available warehouse
+    const [[firstWh]] = await db.query(`
+      SELECT id FROM warehouses 
+      WHERE (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00') 
+      ORDER BY id ASC 
+      LIMIT 1
+    `).catch(() => [[]]);
+
+    return firstWh?.id || 1;
+  } catch (err) {
+    return 1;
+  }
+}
+
 class RetailSalesController {
-  // 1. Get Retail Dashboard Summary & Analytics
+  // 1. Get Retail Dashboard Summary & Analytics (scoped to Retail Warehouse)
   async getRetailSummary(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
+
       const [[salesCountRow]] = await db.query(`
         SELECT COUNT(*) as total_sales, COALESCE(SUM(grand_total), 0) as total_revenue 
         FROM invoice 
@@ -18,7 +63,8 @@ class RetailSalesController {
       const [[stockCountRow]] = await db.query(`
         SELECT COUNT(*) as total_items, COALESCE(SUM(qty_on_hand), 0) as total_qty 
         FROM stock_balances
-      `).catch(() => [[{ total_items: 0, total_qty: 0 }]]);
+        WHERE warehouse_id = ? AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')
+      `, [retailWhId]).catch(() => [[{ total_items: 0, total_qty: 0 }]]);
 
       const [[supplierCountRow]] = await db.query(`
         SELECT COUNT(*) as total_suppliers FROM suppliers WHERE deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00'
@@ -45,7 +91,7 @@ class RetailSalesController {
           total_sales: salesCountRow?.total_sales || 0,
           total_revenue: parseFloat(salesCountRow?.total_revenue || 0),
           total_items: stockCountRow?.total_items || 0,
-          total_stock_qty: parseFloat(stockCountRow?.total_qty || 0),
+          total_stock_qty: Math.round(parseFloat(stockCountRow?.total_qty || 0)),
           total_suppliers: supplierCountRow?.total_suppliers || 0,
           total_grn: grnCountRow?.total_grn || 0,
           total_returns: returnCountRow?.total_returns || 0,
@@ -58,9 +104,11 @@ class RetailSalesController {
     }
   }
 
-  // 2. Fetch Retail POS Items (ALL stock items with prices and current stock)
+  // 2. Fetch Retail POS Items (scoped to Retail Warehouse stock balance)
   async getRetailPosItems(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
+
       const [rows] = await db.query(`
         SELECT 
           si.id,
@@ -73,11 +121,11 @@ class RetailSalesController {
           COALESCE(NULLIF(si.barcode, ''), si.stock_number, '') as barcode,
           IF(si.is_active = 0, 'Inactive', 'Active') as status
         FROM stock_items si
-        LEFT JOIN stock_balances sb ON si.id = sb.item_id AND (sb.deleted_at IS NULL OR sb.deleted_at = '0000-00-00 00:00:00')
+        LEFT JOIN stock_balances sb ON si.id = sb.item_id AND sb.warehouse_id = ? AND (sb.deleted_at IS NULL OR sb.deleted_at = '0000-00-00 00:00:00')
         WHERE si.deleted_at IS NULL OR si.deleted_at = '0000-00-00 00:00:00'
         GROUP BY si.id, si.stock_number, si.description, si.group_name, si.class_name, si.unit, si.cost_price, si.barcode, si.is_active
         ORDER BY si.description ASC
-      `).catch(async (err) => {
+      `, [retailWhId]).catch(async (err) => {
         console.error("PosItems primary query error:", err.message);
         const [items] = await db.query(`SELECT * FROM stock_items WHERE deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00' LIMIT 500`);
         return [items.map(item => ({
@@ -93,16 +141,22 @@ class RetailSalesController {
         }))];
       });
 
-      res.json({ success: true, data: rows });
+      const formattedRows = (rows || []).map((r) => ({
+        ...r,
+        stock_qty: Math.round(parseFloat(r.stock_qty || 0))
+      }));
+
+      res.json({ success: true, data: formattedRows });
     } catch (error) {
       console.error("Error in getRetailPosItems:", error);
       res.status(500).json({ success: false, message: error.message });
     }
   }
 
-  // 3. Process Retail Sales Checkout / Invoice Generation
+  // 3. Process Retail Sales Checkout / Invoice Generation (deducts stock from Retail Warehouse)
   async createRetailInvoice(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
       const {
         customer_name,
         customer_phone,
@@ -128,7 +182,6 @@ class RetailSalesController {
       const invoice_number = `RET-INV-${Date.now().toString().slice(-6)}`;
       const issue_date = new Date().toISOString().split('T')[0];
 
-      // Insert into singular `invoice` table matching actual vis_erp_db schema
       let invoiceId = null;
       try {
         const [result] = await db.query(`
@@ -155,9 +208,11 @@ class RetailSalesController {
         invoiceId = Date.now();
       }
 
-      // Insert items into invoice_items table and deduct stock balances
+      // Insert line items & deduct stock balances specifically from Retail Warehouse
       for (const item of items) {
         if (item.id && item.qty) {
+          const qtyToDeduct = parseFloat(item.qty || 1);
+
           await db.query(`
             INSERT INTO invoice_items (
               invoice_id, item_id, item_name, quantity, uom, price, total, is_active
@@ -166,17 +221,24 @@ class RetailSalesController {
             invoiceId,
             item.id,
             item.name || item.description || 'Retail Item',
-            parseFloat(item.qty || 1),
+            qtyToDeduct,
             item.uom || 'PCS',
             parseFloat(item.unit_price || 0),
-            parseFloat(item.qty || 1) * parseFloat(item.unit_price || 0)
+            qtyToDeduct * parseFloat(item.unit_price || 0)
           ]).catch(err => console.error("Error inserting retail invoice_item:", err.message));
 
-          await db.query(`
-            UPDATE stock_balances 
-            SET qty_on_hand = GREATEST(0, qty_on_hand - ?) 
-            WHERE item_id = ?
-          `).catch(() => null);
+          // Check if balance exists for Retail Warehouse
+          const [[existingBalance]] = await db.query(`
+            SELECT id, qty_on_hand FROM stock_balances WHERE item_id = ? AND warehouse_id = ? LIMIT 1
+          `, [item.id, retailWhId]).catch(() => [[]]);
+
+          if (existingBalance) {
+            await db.query(`
+              UPDATE stock_balances 
+              SET qty_on_hand = GREATEST(0, qty_on_hand - ?) 
+              WHERE id = ?
+            `, [qtyToDeduct, existingBalance.id]).catch(() => null);
+          }
         }
       }
 
@@ -200,7 +262,7 @@ class RetailSalesController {
     }
   }
 
-  // 4. Fetch Retail Invoices / Sales History (with line items and status)
+  // 4. Fetch Retail Invoices / Sales History
   async getRetailInvoices(req, res) {
     try {
       const [rows] = await db.query(`
@@ -226,7 +288,6 @@ class RetailSalesController {
         return [[]];
       });
 
-      // Attach invoice items to each invoice
       for (const inv of rows) {
         const [items] = await db.query(`
           SELECT 
@@ -254,13 +315,13 @@ class RetailSalesController {
     }
   }
 
-  // 4b. Cancel a Retail Invoice (without deleting it) and revert inventory stock
+  // 4b. Cancel a Retail Invoice and revert stock back to Retail Warehouse
   async cancelRetailInvoice(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
       const { id } = req.params;
       const { cancellation_reason } = req.body || {};
 
-      // 1. Verify invoice exists
       const [[invoice]] = await db.query(`
         SELECT id, invoice_number, status, deleted_at 
         FROM invoice 
@@ -275,19 +336,18 @@ class RetailSalesController {
         return res.status(400).json({ success: false, message: "Invoice is already cancelled." });
       }
 
-      // 2. Fetch line items for this invoice
       const [items] = await db.query(`
         SELECT item_id, quantity 
         FROM invoice_items 
         WHERE invoice_id = ? AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')
       `, [id]);
 
-      // 3. Restore stock balances
+      // Restore stock balances to Retail Warehouse
       for (const item of items) {
         if (item.item_id && item.quantity > 0) {
           const [[balance]] = await db.query(`
-            SELECT id FROM stock_balances WHERE item_id = ? LIMIT 1
-          `, [item.item_id]).catch(() => [[]]);
+            SELECT id FROM stock_balances WHERE item_id = ? AND warehouse_id = ? LIMIT 1
+          `, [item.item_id, retailWhId]).catch(() => [[]]);
 
           if (balance) {
             await db.query(`
@@ -298,24 +358,23 @@ class RetailSalesController {
           } else {
             await db.query(`
               INSERT INTO stock_balances (item_id, warehouse_id, qty_on_hand, qty_reserved, is_active, created_at)
-              VALUES (?, 1, ?, 0, 1, NOW())
-            `, [item.item_id, parseFloat(item.quantity)]);
+              VALUES (?, ?, ?, 0, 1, NOW())
+            `, [item.item_id, retailWhId, parseFloat(item.quantity)]);
           }
         }
       }
 
-      // 4. Update invoice status to Cancelled (status = 0) without setting deleted_at
       await db.query(`
         UPDATE invoice 
         SET status = 0, updated_at = NOW() 
         WHERE id = ?
       `, [id]);
 
-      console.log(`✅ Retail invoice ${invoice.invoice_number} (ID: ${id}) cancelled and stock reverted.`);
+      console.log(`✅ Retail invoice ${invoice.invoice_number} (ID: ${id}) cancelled and stock reverted to Retail Warehouse (ID: ${retailWhId}).`);
 
       res.json({
         success: true,
-        message: `Invoice ${invoice.invoice_number} has been successfully cancelled and stock restored to inventory.`,
+        message: `Invoice ${invoice.invoice_number} has been cancelled and stock restored to Retail Warehouse.`,
         data: { id, invoice_number: invoice.invoice_number, status: 0, cancellation_reason }
       });
     } catch (error) {
@@ -324,7 +383,7 @@ class RetailSalesController {
     }
   }
 
-  // 4c. Dynamically update stock item selling / cost price from Retail Module
+  // 4c. Dynamically update stock item price from Retail Module
   async updateRetailStockPrice(req, res) {
     try {
       const { id } = req.params;
@@ -345,11 +404,9 @@ class RetailSalesController {
         return res.status(404).json({ success: false, message: "Stock item not found." });
       }
 
-      console.log(`✅ Stock item ID ${id} price updated to: $${priceToSet.toFixed(2)}`);
-
       res.json({
         success: true,
-        message: `Stock item price updated to $${priceToSet.toFixed(2)} successfully.`,
+        message: `Stock item price updated successfully.`,
         data: { id, unit_price: priceToSet, cost_price: priceToSet }
       });
     } catch (error) {
@@ -358,9 +415,11 @@ class RetailSalesController {
     }
   }
 
-  // 5. Fetch Stock Balances for Retail
+  // 5. Fetch Stock Balances for Retail Warehouse ONLY
   async getRetailStockBalances(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
+
       const [rows] = await db.query(`
         SELECT 
           sb.id,
@@ -370,17 +429,24 @@ class RetailSalesController {
           sb.qty_reserved,
           si.description as item_name,
           si.stock_number,
-          COALESCE(si.group_name, 'General') as category,
-          'Main Warehouse' as warehouse_name
+          COALESCE(w.warehouse_name, 'Retail Warehouse') as warehouse_name
         FROM stock_balances sb
         JOIN stock_items si ON sb.item_id = si.id
+        LEFT JOIN warehouses w ON sb.warehouse_id = w.id
+        WHERE sb.warehouse_id = ?
         ORDER BY sb.id DESC
-      `).catch(async () => {
-        const [balances] = await db.query(`SELECT * FROM stock_balances LIMIT 100`).catch(() => [[]]);
+      `, [retailWhId]).catch(async () => {
+        const [balances] = await db.query(`SELECT * FROM stock_balances WHERE warehouse_id = ? LIMIT 100`, [retailWhId]).catch(() => [[]]);
         return [balances];
       });
 
-      res.json({ success: true, data: rows });
+      const formattedRows = (rows || []).map((r) => ({
+        ...r,
+        qty_on_hand: Math.round(parseFloat(r.qty_on_hand || 0)),
+        qty_reserved: Math.round(parseFloat(r.qty_reserved || 0))
+      }));
+
+      res.json({ success: true, data: formattedRows });
     } catch (error) {
       console.error("Error in getRetailStockBalances:", error);
       res.status(500).json({ success: false, message: error.message });
@@ -445,9 +511,10 @@ class RetailSalesController {
     }
   }
 
-  // 8. Create Retail GRN Entry & Update Stock Balances
+  // 8. Create Retail GRN Entry & Update Stock Balances for Retail Warehouse
   async createRetailGRN(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
       const { supplier_id, po_number, grn_date, items } = req.body;
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ success: false, message: "GRN items list is required." });
@@ -456,7 +523,6 @@ class RetailSalesController {
       const grn_number = `RET-GRN-${Date.now().toString().slice(-6)}`;
       const received_date = grn_date || new Date().toISOString().split('T')[0];
 
-      // Insert header row into grn_header
       let grnId = null;
       try {
         const [result] = await db.query(`
@@ -476,7 +542,7 @@ class RetailSalesController {
         grnId = Date.now();
       }
 
-      // Insert line items & update stock_balances in vis_erp_db
+      // Insert line items & update stock_balances for Retail Warehouse
       for (const item of items) {
         const qty = parseFloat(item.quantity || item.qty || 0);
         const price = parseFloat(item.unit_price || item.price || 0);
@@ -496,10 +562,10 @@ class RetailSalesController {
             totalPrice
           ]).catch(err => console.error("GRN Item insert error:", err.message));
 
-          // Increment/Insert into stock_balances
+          // Increment or Insert into stock_balances specifically for Retail Warehouse
           const [[existingBalance]] = await db.query(`
-            SELECT id, qty_on_hand FROM stock_balances WHERE item_id = ? LIMIT 1
-          `, [item.item_id]).catch(() => [[]]);
+            SELECT id, qty_on_hand FROM stock_balances WHERE item_id = ? AND warehouse_id = ? LIMIT 1
+          `, [item.item_id, retailWhId]).catch(() => [[]]);
 
           if (existingBalance) {
             await db.query(`
@@ -510,20 +576,21 @@ class RetailSalesController {
           } else {
             await db.query(`
               INSERT INTO stock_balances (item_id, warehouse_id, qty_on_hand, qty_reserved, is_active, created_at)
-              VALUES (?, 1, ?, 0, 1, NOW())
-            `, [item.item_id, qty]);
+              VALUES (?, ?, ?, 0, 1, NOW())
+            `, [item.item_id, retailWhId, qty]);
           }
         }
       }
 
       res.json({
         success: true,
-        message: "Retail GRN entry created successfully and inventory stock updated.",
+        message: "Retail GRN entry created successfully and inventory stock updated in Retail Warehouse.",
         data: {
           id: grnId,
           grn_number,
           received_date,
           supplier_id,
+          warehouse_id: retailWhId,
           items
         }
       });
@@ -550,16 +617,80 @@ class RetailSalesController {
     }
   }
 
-  // 10. Fetch Retail Stock Adjustments
+  // 10. Fetch Retail Stock Adjustments (filtered by Retail Warehouse)
   async getRetailAdjustments(req, res) {
     try {
+      const retailWhId = await getRetailWarehouseId();
+
       const [rows] = await db.query(`
-        SELECT * FROM stock_adjustments ORDER BY id DESC LIMIT 50
-      `).catch(() => []);
+        SELECT 
+          sa.*,
+          COALESCE(w.warehouse_name, 'Retail Warehouse') as warehouse_name
+        FROM stock_adjustments sa
+        LEFT JOIN warehouses w ON sa.warehouse_id = w.id
+        WHERE sa.warehouse_id = ? OR sa.warehouse_id IS NULL
+        ORDER BY sa.id DESC 
+        LIMIT 50
+      `, [retailWhId]).catch(() => []);
 
       res.json({ success: true, data: rows });
     } catch (error) {
       console.error("Error in getRetailAdjustments:", error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  // 11. Create Retail Stock Adjustment (adjusts stock_balances for Retail Warehouse)
+  async createRetailAdjustment(req, res) {
+    try {
+      const retailWhId = await getRetailWarehouseId();
+      const { item_id, item_name, adj_qty, reason } = req.body;
+
+      if (!item_id || !adj_qty || isNaN(parseFloat(adj_qty))) {
+        return res.status(400).json({ success: false, message: "Item ID and numerical adjustment quantity are required." });
+      }
+
+      const numericQty = parseFloat(adj_qty);
+      const adj_number = `ADJ-${Date.now().toString().slice(-6)}`;
+
+      await db.query(`
+        INSERT INTO stock_adjustments (
+          adj_number, item_id, item_name, warehouse_id, adj_qty, reason, is_active, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
+      `, [
+        adj_number,
+        item_id,
+        item_name || 'Retail Item',
+        retailWhId,
+        numericQty,
+        reason || 'Retail Stock Audit'
+      ]).catch(err => console.error("Stock adjustment log insert error:", err.message));
+
+      // Update or Insert stock_balances for Retail Warehouse
+      const [[existingBalance]] = await db.query(`
+        SELECT id, qty_on_hand FROM stock_balances WHERE item_id = ? AND warehouse_id = ? LIMIT 1
+      `, [item_id, retailWhId]).catch(() => [[]]);
+
+      if (existingBalance) {
+        await db.query(`
+          UPDATE stock_balances 
+          SET qty_on_hand = GREATEST(0, qty_on_hand + ?) 
+          WHERE id = ?
+        `, [numericQty, existingBalance.id]);
+      } else {
+        await db.query(`
+          INSERT INTO stock_balances (item_id, warehouse_id, qty_on_hand, qty_reserved, is_active, created_at)
+          VALUES (?, ?, ?, 0, 1, NOW())
+        `, [item_id, retailWhId, Math.max(0, numericQty)]);
+      }
+
+      res.json({
+        success: true,
+        message: "Retail stock adjustment applied successfully to Retail Warehouse.",
+        data: { adj_number, item_id, warehouse_id: retailWhId, adj_qty: numericQty }
+      });
+    } catch (error) {
+      console.error("Error creating retail adjustment:", error);
       res.status(500).json({ success: false, message: error.message });
     }
   }

@@ -127,14 +127,40 @@ exports.getWarehouseLayout = async (req, res) => {
             };
         });
 
+        const generalLocKey = `general-${id}`;
+
         balances.forEach(bal => {
+            const intQty = Math.round(parseFloat(bal.qty_on_hand || 0));
             if (bal.location_id && locMap[bal.location_id]) {
                 locMap[bal.location_id].items.push({
                     item_id: bal.item_id,
                     stock_number: bal.stock_number,
                     item_name: bal.item_name,
                     unit: bal.unit,
-                    qty_on_hand: bal.qty_on_hand,
+                    qty_on_hand: intQty,
+                    lot_number: bal.lot_number,
+                    serial_number: bal.serial_number
+                });
+            } else {
+                if (!locMap[generalLocKey]) {
+                    locMap[generalLocKey] = {
+                        id: generalLocKey,
+                        warehouse_id: Number(id),
+                        location_code: 'MAIN-FLOOR',
+                        location_name: 'Main Receiving & Floor Storage',
+                        bay_code: 'FLOOR',
+                        row_code: '01',
+                        rack_code: '01',
+                        shelf_code: '01',
+                        items: []
+                    };
+                }
+                locMap[generalLocKey].items.push({
+                    item_id: bal.item_id,
+                    stock_number: bal.stock_number,
+                    item_name: bal.item_name,
+                    unit: bal.unit,
+                    qty_on_hand: intQty,
                     lot_number: bal.lot_number,
                     serial_number: bal.serial_number
                 });
@@ -537,12 +563,14 @@ exports.getBalances = async (req, res) => {
                 SELECT sb.*, si.stock_number, si.description as item_name, si.unit,
                        si.cost_price as unit_price,
                        si.minimum_qty, si.maximum_qty,
-                       l.location_code, l.location_name, w.warehouse_name
+                        COALESCE(l.location_code, 'MAIN-FLOOR') as location_code, 
+                        COALESCE(l.location_name, 'Main Receiving & Floor Storage') as location_name, 
+                        COALESCE(w.warehouse_name, 'Retail Warehouse') as warehouse_name
                 FROM stock_balances sb
                 JOIN stock_items si ON sb.item_id = si.id
                 LEFT JOIN locations l ON sb.location_id = l.id
                 LEFT JOIN warehouses w ON sb.warehouse_id = w.id
-                WHERE sb.item_id = ? AND sb.qty_on_hand > 0 AND sb.is_active = 1
+                WHERE sb.item_id = ? AND sb.qty_on_hand > 0 AND (sb.is_active = 1 OR sb.is_active IS NULL)
             `;
             const [rows] = await db.query(query, [item_id]);
             return res.json({ success: true, data: rows });

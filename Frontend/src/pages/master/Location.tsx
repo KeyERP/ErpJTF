@@ -5,12 +5,15 @@ import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
+import ConfirmModal from '@/components/ConfirmModal';
 
 const Location: React.FC = () => {
     const { theme } = useTheme();
     const [rows, setRows] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
+    const [deleteRow, setDeleteRow] = useState<any>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const columns = [
         { id: 'id', label: 'ID', type: 'number' as const },
@@ -114,16 +117,24 @@ const Location: React.FC = () => {
         }
     };
 
-    const handleDelete = async (row: any) => {
-        if (!window.confirm("Are you sure you want to delete this location?")) return;
+    const handleDelete = (row: any) => {
+        setDeleteRow(row);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteRow) return;
+        setDeleting(true);
         try {
-            const res = await authenticatedFetch(`/api/master/locations/${row.id}`, { method: 'DELETE' });
+            const res = await authenticatedFetch(`/api/master/locations/${deleteRow.id}`, { method: 'DELETE' });
             if (res.ok) {
                 toast.success("Location deleted");
+                setDeleteRow(null);
                 fetchData();
             }
         } catch (err) {
             toast.error("Delete failed");
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -146,6 +157,18 @@ const Location: React.FC = () => {
                 onSave={handleFormSubmit}
                 customValidate={customValidate}
                 formColumnsFilter={(col) => !['id', 'created_at'].includes(col.id)}
+            />
+
+            <ConfirmModal
+                isOpen={!!deleteRow}
+                title="Delete Location"
+                message={`Are you sure you want to delete location [${deleteRow?.location_code || ''}]?`}
+                confirmText="Delete"
+                cancelText="Cancel"
+                type="danger"
+                loading={deleting}
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleteRow(null)}
             />
         </div>
     );

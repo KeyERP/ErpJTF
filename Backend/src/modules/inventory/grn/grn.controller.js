@@ -194,9 +194,11 @@ exports.getGRNById = async (req, res) => {
         const [grnRows] = await db.query(`
             SELECT g.*, s.supplier_name, COALESCE(s.business_registration_number, s.supplier_vat_number) as supplier_tin, 
                    CONCAT(s.supplier_address_line1, ', ', IFNULL(s.supplier_address_line2, '')) as supplier_address, 
-                   s.supplier_email, s.supplier_mobile_number as supplier_tel
+                   s.supplier_email, s.supplier_mobile_number as supplier_tel,
+                   COALESCE(w.warehouse_name, IF(g.grn_number LIKE 'RET-%', 'Retail Warehouse', 'Main Warehouse')) as warehouse_name
             FROM grn_header g
             LEFT JOIN suppliers s ON g.supplier_id = s.id
+            LEFT JOIN warehouses w ON g.warehouse_id = w.id
             WHERE g.id = ?
         `, [id]);
         

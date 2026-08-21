@@ -69,15 +69,26 @@ exports.getCatalog = async (req, res) => {
 // Purchase Request Actions
 exports.createRequest = async (req, res) => {
     try {
-        const { items } = req.body; // [{ item_id, quantity }]
-        const customerId = req.user.customer_id || req.body.customer_id;
+        const { items, customer_id } = req.body; // [{ item_id, quantity }]
+        let customerId = req.user.customer_id || customer_id || req.body.customerId;
         const userId = req.user.id;
 
         if (!items || items.length === 0) return res.status(400).json({ error: "No items provided" });
 
+        // If customerId not provided, check if user email matches any customer
+        if (!customerId) {
+            const [cust] = await db.query(
+                "SELECT id FROM customers WHERE (customer_email = ? OR email = ?) AND deleted_at IS NULL",
+                [req.user.email, req.user.email]
+            );
+            if (cust && cust.length > 0) {
+                customerId = cust[0].id;
+            }
+        }
+
         // 1. Create Header
         const request = await crmRequestModel.create({
-            customer_id: customerId,
+            customer_id: customerId ? Number(customerId) : 0,
             status: "Submitted",
             total_amount: 0, // Will calculate
             created_by: userId
@@ -90,7 +101,7 @@ exports.createRequest = async (req, res) => {
         // 2. Process Items
         for (const item of items) {
             const resolved = await crmService.resolvePrice(item.item_id, customerId);
-            const price = resolved ? resolved.price : 0;
+            const price = resolved ? resolved.price : (item.quoted_price || 0);
             const lineTotal = price * item.quantity;
             totalAmount += lineTotal;
 
@@ -118,16 +129,20 @@ exports.getRequests = async (req, res) => {
     try {
         const customerId = req.user.customer_id;
         let query = `
-            SELECT r.*, c.customer_name 
+            SELECT r.*, 
+                   COALESCE(c.customer_name, cu.customer_name, u.name, 'Customer') as customer_name,
+                   COALESCE(c.id, cu.id, r.customer_id) as resolved_customer_id
             FROM crm_purchase_requests r
             LEFT JOIN customers c ON r.customer_id = c.id
+            LEFT JOIN users u ON r.created_by = u.id
+            LEFT JOIN customers cu ON (cu.customer_email = u.email OR cu.email = u.email) AND cu.deleted_at IS NULL
             WHERE r.deleted_at IS NULL
         `;
         const params = [];
 
         if (customerId) {
-            query += " AND r.customer_id = ?";
-            params.push(customerId);
+            query += " AND (r.customer_id = ? OR cu.id = ?)";
+            params.push(customerId, customerId);
         }
 
         query += " ORDER BY r.created_at DESC";
@@ -232,11 +247,41 @@ exports.getRequestDetails = async (req, res) => {
             const stockItem = await require("../master/stockItem/stockItem.model").findById(item.item_id);
             return {
                 ...item,
-                description: stockItem ? stockItem.description : "Unknown Item"
+                item_name: stockItem ? (stockItem.description || stockItem.stock_number) : (item.item_name || "Unknown Item"),
+                description: stockItem ? stockItem.description : "Unknown Item",
+                uom: stockItem ? (stockItem.unit || "Pcs") : "Pcs"
             };
         }));
 
-        res.json({ ...request, items: itemsWithDetails });
+        let customer = null;
+        let customerId = request.customer_id;
+
+        if (customerId && customerId > 0) {
+            const [custRows] = await db.query("SELECT * FROM customers WHERE id = ?", [customerId]);
+            if (custRows && custRows.length > 0) customer = custRows[0];
+        } else if (request.created_by) {
+            // If customer_id was not set, look up via creator's user account
+            const [userRows] = await db.query("SELECT email FROM users WHERE id = ?", [request.created_by]);
+            if (userRows && userRows.length > 0) {
+                const userEmail = userRows[0].email;
+                const [custRows] = await db.query(
+                    "SELECT * FROM customers WHERE (customer_email = ? OR email = ?) AND deleted_at IS NULL",
+                    [userEmail, userEmail]
+                );
+                if (custRows && custRows.length > 0) {
+                    customer = custRows[0];
+                    customerId = customer.id;
+                    await crmRequestModel.update(requestId, { customer_id: customerId });
+                }
+            }
+        }
+
+        res.json({
+            ...request,
+            customer_id: customerId || request.customer_id,
+            customer,
+            items: itemsWithDetails
+        });
     } catch (error) {
         console.error("Error fetching request details:", error);
         res.status(500).json({ error: "Failed to fetch request details" });

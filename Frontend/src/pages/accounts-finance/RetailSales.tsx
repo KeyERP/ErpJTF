@@ -101,6 +101,8 @@ export const RetailSales: React.FC = () => {
   const [invoiceSearchQuery, setInvoiceSearchQuery] = useState('');
   const [inventoryList, setInventoryList] = useState<any[]>([]);
   const [stockBalances, setStockBalances] = useState<any[]>([]);
+  const [balanceSearchQuery, setBalanceSearchQuery] = useState('');
+  const [balanceFilterMode, setBalanceFilterMode] = useState<'all' | 'in_stock' | 'out_of_stock'>('all');
   const [supplierList, setSupplierList] = useState<any[]>([]);
   const [grnList, setGrnList] = useState<any[]>([]);
   const [returnsList, setReturnsList] = useState<any[]>([]);
@@ -130,11 +132,12 @@ export const RetailSales: React.FC = () => {
   const [newPriceValue, setNewPriceValue] = useState<string>('');
   const [isUpdatingPrice, setIsUpdatingPrice] = useState<boolean>(false);
 
-  // Fetch initial summary, POS, and invoice data
+  // Fetch initial summary, POS, suppliers, and invoice data
   useEffect(() => {
     fetchSummary();
     fetchPosItems();
     fetchInvoices();
+    fetchSuppliers();
   }, []);
 
   // Fetch data when switching tabs
@@ -143,10 +146,21 @@ export const RetailSales: React.FC = () => {
     if (activeTab === 'inventory') fetchInventory();
     if (activeTab === 'balances') fetchStockBalances();
     if (activeTab === 'suppliers') fetchSuppliers();
-    if (activeTab === 'grn') fetchGrn();
+    if (activeTab === 'grn') {
+      fetchGrn();
+      fetchSuppliers();
+    }
     if (activeTab === 'returns') fetchReturns();
     if (activeTab === 'adjustments') fetchAdjustments();
   }, [activeTab]);
+
+  // Ensure suppliers and stock items are loaded whenever GRN Modal is opened
+  useEffect(() => {
+    if (isGrnModalOpen) {
+      fetchSuppliers();
+      fetchPosItems();
+    }
+  }, [isGrnModalOpen]);
 
   const fetchInvoices = async () => {
     setLoading(true);
@@ -225,7 +239,7 @@ export const RetailSales: React.FC = () => {
       });
       const json = await res.json();
       if (json.success) {
-        toast.success(`Price updated to $${numericPrice.toFixed(2)} for ${priceEditTarget.name || priceEditTarget.stock_number}!`);
+        toast.success(`Price updated to LKR ${numericPrice.toFixed(2)} for ${priceEditTarget.name || priceEditTarget.stock_number}!`);
         setPriceEditTarget(null);
         setNewPriceValue('');
         fetchPosItems();
@@ -748,7 +762,7 @@ export const RetailSales: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm`}>
             <p className="text-[11px] font-semibold text-gray-500 uppercase">Retail Revenue</p>
-            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">${summary.total_revenue?.toFixed(2)}</p>
+            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">LKR {summary.total_revenue?.toFixed(2)}</p>
           </div>
           <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm`}>
             <p className="text-[11px] font-semibold text-gray-500 uppercase">Invoices Created</p>
@@ -880,7 +894,7 @@ export const RetailSales: React.FC = () => {
 
                   <div className="flex justify-between items-center pt-2 border-t border-gray-100 dark:border-slate-800">
                     <span className="text-base font-extrabold text-blue-600 dark:text-blue-400">
-                      ${parseFloat(item.unit_price || 0).toFixed(2)}
+                      LKR {parseFloat(item.unit_price || 0).toFixed(2)}
                     </span>
                     <button className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors">
                       <FiPlus className="w-4 h-4" />
@@ -942,7 +956,7 @@ export const RetailSales: React.FC = () => {
                     <div key={item.id} className="pt-2 flex items-center justify-between gap-2">
                       <div className="flex-1 overflow-hidden">
                         <p className="text-xs font-semibold truncate">{item.name}</p>
-                        <p className="text-[10px] text-gray-400">${item.unit_price.toFixed(2)} x {item.qty}</p>
+                        <p className="text-[10px] text-gray-400">LKR {item.unit_price.toFixed(2)} x {item.qty}</p>
                       </div>
 
                       <div className="flex items-center gap-1.5">
@@ -970,8 +984,8 @@ export const RetailSales: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="text-right w-16 font-bold text-xs">
-                        ${(item.unit_price * item.qty).toFixed(2)}
+                      <div className="text-right w-20 font-bold text-xs">
+                        LKR {(item.unit_price * item.qty).toFixed(2)}
                       </div>
                     </div>
                   ))
@@ -982,7 +996,7 @@ export const RetailSales: React.FC = () => {
               <div className="pt-3 border-t border-gray-200 dark:border-slate-800 space-y-2 text-xs">
                 <div className="flex justify-between text-gray-500">
                   <span>Subtotal</span>
-                  <span className="font-semibold text-gray-700 dark:text-slate-200">${subtotal.toFixed(2)}</span>
+                  <span className="font-semibold text-gray-700 dark:text-slate-200">LKR {subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between items-center text-gray-500">
                   <span>Discount ({discountPercent}%)</span>
@@ -1000,12 +1014,12 @@ export const RetailSales: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center text-gray-500">
                   <span>Tax ({taxPercent}%)</span>
-                  <span className="font-semibold">${taxAmount.toFixed(2)}</span>
+                  <span className="font-semibold">LKR {taxAmount.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between text-sm font-extrabold pt-2 border-t border-gray-200 dark:border-slate-800 text-blue-600 dark:text-blue-400">
                   <span>Grand Total</span>
-                  <span>${grandTotal.toFixed(2)}</span>
+                  <span>LKR {grandTotal.toFixed(2)}</span>
                 </div>
 
                 {/* Payment Options */}
@@ -1049,7 +1063,7 @@ export const RetailSales: React.FC = () => {
                 {paymentMethod === 'Cash' && cashTendered && (
                   <div className="flex justify-between text-xs font-bold text-emerald-500 pt-1">
                     <span>Change Due</span>
-                    <span>${changeDue.toFixed(2)}</span>
+                    <span>LKR {changeDue.toFixed(2)}</span>
                   </div>
                 )}
 
@@ -1127,7 +1141,7 @@ export const RetailSales: React.FC = () => {
                           <td className="p-3 font-medium">{inv.customer_name || 'Walk-in Customer'}</td>
                           <td className="p-3">{inv.payment_method || 'Cash'}</td>
                           <td className={`p-3 text-right font-extrabold ${isCancelled ? 'text-gray-400 line-through' : 'text-blue-600 dark:text-blue-400'}`}>
-                            ${parseFloat(inv.grand_total || 0).toFixed(2)}
+                            LKR {parseFloat(inv.grand_total || 0).toFixed(2)}
                           </td>
                           <td className="p-3 text-center">
                             {isCancelled ? (
@@ -1216,8 +1230,8 @@ export const RetailSales: React.FC = () => {
                     <td className="p-3 font-medium">{item.name}</td>
                     <td className="p-3">{item.category || 'General'}</td>
                     <td className="p-3 font-mono text-gray-400">{item.barcode || '—'}</td>
-                    <td className="p-3 text-right font-extrabold text-blue-600 dark:text-blue-400">${parseFloat(item.unit_price || 0).toFixed(2)}</td>
-                    <td className="p-3 text-right font-bold text-emerald-500">{item.stock_qty}</td>
+                    <td className="p-3 text-right font-extrabold text-blue-600 dark:text-blue-400">LKR {parseFloat(item.unit_price || 0).toFixed(2)}</td>
+                    <td className="p-3 text-right font-bold text-emerald-500">{Math.round(Number(item.stock_qty || 0))}</td>
                     <td className="p-3 text-center">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500">
                         {item.status || 'Active'}
@@ -1248,8 +1262,61 @@ export const RetailSales: React.FC = () => {
       {/* TAB 3: STOCK BALANCES */}
       {activeTab === 'balances' && (
         <div className={`p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm space-y-4`}>
-          <div className="flex justify-between items-center">
-            <h2 className="font-bold text-lg">Stock Balances per Location</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-lg">Stock Balances per Location</h2>
+              <p className="text-xs text-gray-400">View current stock balances across locations, filter by availability, and track out-of-stock items.</p>
+            </div>
+            
+            <div className="relative w-full sm:w-64">
+              <FiSearch className="absolute left-3 top-2.5 text-gray-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search stock #, item, or location..."
+                value={balanceSearchQuery}
+                onChange={(e) => setBalanceSearchQuery(e.target.value)}
+                className={`w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border focus:outline-none ${
+                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* Filter Pills / Tabs */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setBalanceFilterMode('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                balanceFilterMode === 'all'
+                  ? 'bg-blue-600 text-white shadow-md'
+                  : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              All Items ({stockBalances.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setBalanceFilterMode('in_stock')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                balanceFilterMode === 'in_stock'
+                  ? 'bg-emerald-600 text-white shadow-md'
+                  : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              In Stock Only ({stockBalances.filter(b => (parseFloat(b.qty_on_hand || 0)) > 0).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setBalanceFilterMode('out_of_stock')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                balanceFilterMode === 'out_of_stock'
+                  ? 'bg-red-600 text-white shadow-md'
+                  : isDark ? 'bg-slate-800 text-slate-300 hover:bg-slate-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              Out of Stock Only ({stockBalances.filter(b => (parseFloat(b.qty_on_hand || 0)) <= 0).length})
+            </button>
           </div>
 
           <div className="overflow-x-auto">
@@ -1265,20 +1332,56 @@ export const RetailSales: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                {stockBalances.map((b, idx) => (
-                  <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
-                    <td className="p-3 font-mono text-blue-500">{b.stock_number}</td>
-                    <td className="p-3 font-medium">{b.item_name}</td>
-                    <td className="p-3 text-gray-400">{b.warehouse_name || 'Retail Store'}</td>
-                    <td className="p-3 text-right font-bold text-blue-600">{b.qty_on_hand}</td>
-                    <td className="p-3 text-right text-gray-400">{b.qty_reserved || 0}</td>
-                    <td className="p-3 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.qty_on_hand > 20 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
-                        {b.qty_on_hand > 20 ? 'In Stock' : 'Low Stock'}
-                      </span>
+                {stockBalances.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-gray-400 text-xs">
+                      No stock balance records found.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  stockBalances
+                    .filter((b) => {
+                      const matchesSearch = !balanceSearchQuery ||
+                        b.stock_number?.toLowerCase().includes(balanceSearchQuery.toLowerCase()) ||
+                        b.item_name?.toLowerCase().includes(balanceSearchQuery.toLowerCase()) ||
+                        b.warehouse_name?.toLowerCase().includes(balanceSearchQuery.toLowerCase());
+
+                      const qty = parseFloat(b.qty_on_hand || 0);
+                      if (!matchesSearch) return false;
+                      if (balanceFilterMode === 'in_stock') return qty > 0;
+                      if (balanceFilterMode === 'out_of_stock') return qty <= 0;
+                      return true;
+                    })
+                    .map((b, idx) => {
+                      const qty = Math.round(parseFloat(b.qty_on_hand || 0));
+                      return (
+                        <tr key={idx} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30">
+                          <td className="p-3 font-mono text-blue-500 font-bold">{b.stock_number}</td>
+                          <td className="p-3 font-medium">{b.item_name}</td>
+                          <td className="p-3 text-gray-400">{b.warehouse_name || 'Retail Store'}</td>
+                          <td className={`p-3 text-right font-extrabold ${qty <= 0 ? 'text-red-500' : qty <= 20 ? 'text-amber-500' : 'text-blue-600'}`}>
+                            {qty}
+                          </td>
+                          <td className="p-3 text-right text-gray-400">{Math.round(parseFloat(b.qty_reserved || 0))}</td>
+                          <td className="p-3 text-center">
+                            {qty <= 0 ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">
+                                Out of Stock
+                              </span>
+                            ) : qty <= 20 ? (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                                Low Stock
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                In Stock
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                )}
               </tbody>
             </table>
           </div>
@@ -1352,7 +1455,7 @@ export const RetailSales: React.FC = () => {
                       <td className="p-3 font-mono font-bold text-blue-500">{g.grn_number}</td>
                       <td className="p-3 font-medium">{g.supplier_name}</td>
                       <td className="p-3">{g.received_date}</td>
-                      <td className="p-3 text-right font-bold">${parseFloat(g.total_amount || 0).toFixed(2)}</td>
+                      <td className="p-3 text-right font-bold">LKR {parseFloat(g.total_amount || 0).toFixed(2)}</td>
                       <td className="p-3 text-center">
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500">
                           {g.status || 'Verified'}
@@ -1478,7 +1581,7 @@ export const RetailSales: React.FC = () => {
                       </div>
 
                       <div className="w-full sm:w-32 flex items-center gap-1">
-                        <span className="text-gray-400 text-[10px]">Unit $:</span>
+                        <span className="text-gray-400 text-[10px]">Unit LKR:</span>
                         <input
                           type="number"
                           step="0.01"
@@ -1515,7 +1618,7 @@ export const RetailSales: React.FC = () => {
                 <div>
                   <span className="text-gray-400">Est. Total GRN Value: </span>
                   <span className="font-mono font-extrabold text-sm text-blue-600 dark:text-blue-400">
-                    ${newGrnData.items.reduce((sum, i) => sum + (Number(i.quantity) * Number(i.unit_price)), 0).toFixed(2)}
+                    LKR {newGrnData.items.reduce((sum, i) => sum + (Number(i.quantity) * Number(i.unit_price)), 0).toFixed(2)}
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -1565,7 +1668,7 @@ export const RetailSales: React.FC = () => {
                     <td className="p-3 font-medium">{r.customer_name || 'Walk-in'}</td>
                     <td className="p-3">{r.issue_date || '2026-07-29'}</td>
                     <td className="p-3 text-gray-400">{r.reason || 'Customer Return'}</td>
-                    <td className="p-3 text-right font-bold text-red-500">${parseFloat(r.total_refund || 0).toFixed(2)}</td>
+                    <td className="p-3 text-right font-bold text-red-500">LKR {parseFloat(r.total_refund || 0).toFixed(2)}</td>
                     <td className="p-3 text-center">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500">
                         {r.status || 'Processed'}
@@ -1696,8 +1799,8 @@ export const RetailSales: React.FC = () => {
                         {item.stock_number ? `[${item.stock_number}] ` : ''}{name}
                       </div>
                       <div className="w-12 text-right">{qty}</div>
-                      <div className="w-14 text-right">${price.toFixed(2)}</div>
-                      <div className="w-16 text-right font-bold">${total.toFixed(2)}</div>
+                      <div className="w-14 text-right">LKR {price.toFixed(2)}</div>
+                      <div className="w-16 text-right font-bold">LKR {total.toFixed(2)}</div>
                     </div>
                   );
                 })}
@@ -1707,26 +1810,26 @@ export const RetailSales: React.FC = () => {
               <div className="space-y-1.5 text-xs pt-1">
                 <div className="flex justify-between text-xs">
                   <span>SUBTOTAL:</span>
-                  <span>${parseFloat(activeInvoice.subtotal || activeInvoice.grand_total || 0).toFixed(2)}</span>
+                  <span>LKR {parseFloat(activeInvoice.subtotal || activeInvoice.grand_total || 0).toFixed(2)}</span>
                 </div>
 
                 {activeInvoice.discount_amount > 0 && (
                   <div className="flex justify-between text-xs">
                     <span>DISCOUNT:</span>
-                    <span>-${parseFloat(activeInvoice.discount_amount).toFixed(2)}</span>
+                    <span>-LKR {parseFloat(activeInvoice.discount_amount).toFixed(2)}</span>
                   </div>
                 )}
 
                 {activeInvoice.tax_amount > 0 && (
                   <div className="flex justify-between text-xs">
                     <span>TAX / VAT (13%):</span>
-                    <span>${parseFloat(activeInvoice.tax_amount).toFixed(2)}</span>
+                    <span>LKR {parseFloat(activeInvoice.tax_amount).toFixed(2)}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between font-black text-sm py-1.5 border-t border-b border-black">
                   <span>GRAND TOTAL:</span>
-                  <span>${parseFloat(activeInvoice.grand_total || 0).toFixed(2)}</span>
+                  <span>LKR {parseFloat(activeInvoice.grand_total || 0).toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between text-xs pt-1">
@@ -1738,11 +1841,11 @@ export const RetailSales: React.FC = () => {
                   <>
                     <div className="flex justify-between text-xs">
                       <span>CASH TENDERED:</span>
-                      <span>${parseFloat(activeInvoice.cash_tendered).toFixed(2)}</span>
+                      <span>LKR {parseFloat(activeInvoice.cash_tendered).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold">
                       <span>CHANGE DUE:</span>
-                      <span>${parseFloat(activeInvoice.change_amount || (activeInvoice.cash_tendered - activeInvoice.grand_total)).toFixed(2)}</span>
+                      <span>LKR {parseFloat(activeInvoice.change_amount || (activeInvoice.cash_tendered - activeInvoice.grand_total)).toFixed(2)}</span>
                     </div>
                   </>
                 )}
@@ -1826,7 +1929,7 @@ export const RetailSales: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Total Amount:</span>
-                <span className="font-extrabold text-red-500">${parseFloat(cancelInvoiceTarget.grand_total || 0).toFixed(2)}</span>
+                <span className="font-extrabold text-red-500">LKR {parseFloat(cancelInvoiceTarget.grand_total || 0).toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Line Items to Restore:</span>
@@ -1912,7 +2015,7 @@ export const RetailSales: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Current Unit Price:</span>
-                <span className="font-bold text-gray-700 dark:text-slate-200">${parseFloat(priceEditTarget.unit_price || 0).toFixed(2)}</span>
+                <span className="font-bold text-gray-700 dark:text-slate-200">LKR {parseFloat(priceEditTarget.unit_price || 0).toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Current Stock Qty:</span>
@@ -1923,10 +2026,10 @@ export const RetailSales: React.FC = () => {
             <form onSubmit={handleUpdatePriceSubmit} className="space-y-4 text-xs">
               <div>
                 <label className="block mb-1.5 font-bold text-gray-500 dark:text-slate-400">
-                  New Selling Price ($) <span className="text-red-500">*</span>
+                  New Selling Price (LKR) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 text-gray-400 font-bold text-sm">$</span>
+                  <span className="absolute left-3 top-2.5 text-gray-400 font-bold text-xs">LKR</span>
                   <input
                     type="number"
                     step="0.01"
@@ -1936,7 +2039,7 @@ export const RetailSales: React.FC = () => {
                     placeholder="0.00"
                     value={newPriceValue}
                     onChange={(e) => setNewPriceValue(e.target.value)}
-                    className={`w-full pl-8 pr-4 py-2.5 rounded-xl border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`}
+                    className={`w-full pl-11 pr-4 py-2.5 rounded-xl border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'}`}
                   />
                 </div>
               </div>

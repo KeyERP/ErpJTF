@@ -297,7 +297,7 @@ const WarehouseSetup: React.FC = () => {
                 <div className="mt-2 space-y-1">
                   {selectedCell.items.map((it, i) => (
                     <div key={i} className={`text-xs px-2 py-1 rounded-lg ${isDark ? 'bg-emerald-800/30 text-emerald-300' : 'bg-emerald-50 text-emerald-700'}`}>
-                      {it.stock_number} — {it.item_name} · Qty: {it.qty_on_hand} {it.unit}
+                      {it.stock_number} — {it.item_name} · Qty: {Math.round(Number(it.qty_on_hand))} {it.unit}
                     </div>
                   ))}
                 </div>

@@ -236,7 +236,7 @@ const DistributorIssueForm: React.FC = () => {
                                     />
                                 </td>
                                 <td className="p-4 text-right font-black text-xl tracking-tighter">
-                                    ${(item.quantity * item.unit_price).toLocaleString()}
+                                    LKR {(item.quantity * item.unit_price).toLocaleString()}
                                 </td>
                                 <td className="p-4 text-center">
                                     <button onClick={() => removeItem(index)} className="p-3 rounded-xl bg-red-500/10 text-red-500 opacity-0 group-hover:opacity-100 transition-all hover:bg-red-500 hover:text-white">
@@ -254,7 +254,7 @@ const DistributorIssueForm: React.FC = () => {
                     <div className="text-right">
                         <p className={`text-[10px] font-black uppercase tracking-widest opacity-40 ${theme.textSecondary}`}>Total Grand Exposure</p>
                         <h4 className={`text-4xl font-extrabold tracking-tighter ${theme.textPrimary}`}>
-                            ${items.reduce((sum, i) => sum + (i.quantity * i.unit_price), 0).toLocaleString()}
+                            LKR {items.reduce((sum, i) => sum + (i.quantity * i.unit_price), 0).toLocaleString()}
                         </h4>
                     </div>
                 </div>

@@ -16,5 +16,6 @@ router.get("/grn", verifyToken, controller.getRetailGRN);
 router.post("/grn", verifyToken, controller.createRetailGRN);
 router.get("/returns", verifyToken, controller.getRetailReturns);
 router.get("/adjustments", verifyToken, controller.getRetailAdjustments);
+router.post("/adjustments", verifyToken, controller.createRetailAdjustment);
 
 module.exports = router;

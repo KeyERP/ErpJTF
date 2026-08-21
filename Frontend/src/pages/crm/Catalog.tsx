@@ -15,6 +15,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
+import { useAuth } from '../../contexts/AuthContext';
+import { authenticatedFetch } from '../../utils/api';
+
 interface CatalogItem {
     id: number;
     description: string;
@@ -32,6 +35,7 @@ interface CartItem extends CatalogItem {
 
 const Catalog: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { user } = useAuth();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [items, setItems] = useState<CatalogItem[]>([]);
@@ -40,10 +44,29 @@ const Catalog: React.FC = () => {
     const [cart, setCart] = useState<CartItem[]>([]);
     const [showDrawer, setShowDrawer] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+
+    const isAdminOrStaff = user?.role !== 'customer';
 
     useEffect(() => {
         fetchCatalog();
-    }, []);
+        if (isAdminOrStaff) {
+            fetchCustomers();
+        }
+    }, [isAdminOrStaff]);
+
+    const fetchCustomers = async () => {
+        try {
+            const res = await authenticatedFetch('/api/master/customers');
+            if (res.ok) {
+                const data = await res.json();
+                setCustomers(Array.isArray(data) ? data : data.data || []);
+            }
+        } catch (err) {
+            console.error("Failed to load customers:", err);
+        }
+    };
 
     const fetchCatalog = async () => {
         setLoading(true);
@@ -99,9 +122,14 @@ const Catalog: React.FC = () => {
 
     const handleSubmitRequest = async () => {
         if (cart.length === 0) return;
+        if (isAdminOrStaff && !selectedCustomerId) {
+            toast.error("Please select a customer for this request");
+            return;
+        }
         setIsSubmitting(true);
         try {
             const payload = {
+                customer_id: selectedCustomerId || undefined,
                 items: cart.map(item => ({
                     item_id: item.id,
                     quantity: item.quantity,
@@ -111,6 +139,7 @@ const Catalog: React.FC = () => {
             await crmService.createRequest(payload);
             toast.success("Purchase Request submitted successfully!");
             setCart([]);
+            setSelectedCustomerId('');
             setShowDrawer(false);
         } catch (err: any) {
             toast.error(err.message || "Failed to submit request");
@@ -318,7 +347,7 @@ const Catalog: React.FC = () => {
                                                     </button>
                                                 </div>
                                                 {item.show_price && (
-                                                    <span className="font-bold text-blue-600">${(item.price * item.quantity).toFixed(2)}</span>
+                                                    <span className="font-bold text-blue-600">LKR {(item.price * item.quantity).toFixed(2)}</span>
                                                 )}
                                             </div>
                                         </div>
@@ -328,9 +357,29 @@ const Catalog: React.FC = () => {
 
                             {cart.length > 0 && (
                                 <div className={`p-6 border-t space-y-4 ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-100'}`}>
+                                    {isAdminOrStaff && (
+                                        <div>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                Select Customer <span className="text-red-500">*</span>
+                                            </label>
+                                            <select
+                                                value={selectedCustomerId}
+                                                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                                                className={`w-full p-2.5 rounded-xl border text-sm outline-none transition-colors ${isDark ? 'bg-gray-900 border-gray-700 text-white focus:border-blue-500' : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'}`}
+                                            >
+                                                <option value="">-- Choose Customer --</option>
+                                                {customers.map(c => (
+                                                    <option key={c.id} value={c.id}>
+                                                        {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+
                                     <div className="flex justify-between items-center">
                                         <span className="font-bold text-gray-400">Estimated Total</span>
-                                        <span className="text-2xl font-black text-blue-600">${totalAmount.toFixed(2)}</span>
+                                        <span className="text-2xl font-black text-blue-600">LKR {totalAmount.toFixed(2)}</span>
                                     </div>
 
                                     <button
