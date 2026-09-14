@@ -158,9 +158,10 @@ exports.convertRequestToPO = async (req, res) => {
 
         // 1. Create PO Header
         const poNumber = await NumberingService.generateNextNumber('purchase_order', 'PO', connection);
+        const poNotes = `Converted from SRM Request ${request.request_number}. ${request.notes || ''}`.trim();
         const [poResult] = await connection.query(
             "INSERT INTO srm2_purchase_orders (po_number, supplier_id, order_date, status, total_amount, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [poNumber, request.supplier_id, new Date(), 'Draft', request.total_amount, `Converted from SRM Request ${request.request_number}`, req.user.id]
+            [poNumber, request.supplier_id, new Date(), 'Draft', request.total_amount, poNotes, req.user.id]
         );
         const poId = poResult.insertId;
 
@@ -211,7 +212,30 @@ exports.getPurchaseOrders = async (req, res) => {
         query += " ORDER BY po.created_at DESC";
 
         const [orders] = await db.query(query, params);
-        res.json(orders);
+
+        const ordersWithItems = await Promise.all(orders.map(async (order) => {
+            const [items] = await db.query(`
+                SELECT poi.*, si.description, si.stock_number, si.unit
+                FROM srm2_purchase_order_items poi
+                LEFT JOIN stock_items si ON poi.item_id = si.id
+                WHERE poi.po_id = ?
+            `, [order.id]);
+
+            const total_qty = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+            const item_names = items.map(i => i.description || i.stock_number).filter(Boolean);
+            const forecastMatch = (order.notes || '').match(/(FCREQ-\d+)/i);
+            const forecast_reference = forecastMatch ? forecastMatch[1] : null;
+
+            return {
+                ...order,
+                items,
+                total_qty,
+                item_names,
+                forecast_reference
+            };
+        }));
+
+        res.json(ordersWithItems);
     } catch (error) {
         console.error("Error fetching Purchase Orders:", error);
         res.status(500).json({ error: "Failed to fetch purchase orders" });

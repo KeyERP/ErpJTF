@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
 import { motion } from 'framer-motion';
 import {
@@ -18,6 +19,7 @@ import toast from 'react-hot-toast';
 
 const PurchaseOrderList: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
     const navigate = useNavigate();
 
@@ -54,7 +56,9 @@ const PurchaseOrderList: React.FC = () => {
 
     const filteredOrders = orders.filter(o => 
         o.po_number.toLowerCase().includes(search.toLowerCase()) ||
-        o.supplier_name.toLowerCase().includes(search.toLowerCase())
+        o.supplier_name.toLowerCase().includes(search.toLowerCase()) ||
+        (o.forecast_reference && o.forecast_reference.toLowerCase().includes(search.toLowerCase())) ||
+        (o.notes && o.notes.toLowerCase().includes(search.toLowerCase()))
     );
 
     return (
@@ -84,7 +88,7 @@ const PurchaseOrderList: React.FC = () => {
                 <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl" />
                 <input
                     type="text"
-                    placeholder="Search by PO# or Supplier..."
+                    placeholder="Search by PO#, Supplier, or Forecast Ref..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className={`w-full pl-12 pr-6 py-4 rounded-2xl outline-none border transition-all ${isDark ? 'bg-slate-900 border-slate-800 focus:border-indigo-500' : 'bg-white border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'}`}
@@ -105,33 +109,55 @@ const PurchaseOrderList: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.05 }}
                             key={order.id}
-                            className={`group p-8 rounded-[2.5rem] border transition-all duration-300 hover:shadow-2xl ${isDark ? 'bg-slate-900/50 border-slate-800 hover:border-indigo-500/50' : 'bg-white border-slate-100 hover:border-indigo-200 shadow-sm'}`}
+                            className={`group p-8 rounded-[2.5rem] border transition-all duration-300 hover:shadow-2xl flex flex-col justify-between ${isDark ? 'bg-slate-900/50 border-slate-800 hover:border-indigo-500/50' : 'bg-white border-slate-100 hover:border-indigo-200 shadow-sm'}`}
                         >
-                            <div className="flex justify-between items-start mb-6">
-                                <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${getStatusColor(order.status)}`}>
-                                    {order.status}
-                                </span>
-                                <div className="text-right">
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Order Date</span>
-                                    <span className="text-xs font-black">{new Date(order.order_date).toLocaleDateString()}</span>
+                            <div>
+                                <div className="flex justify-between items-start mb-4">
+                                    <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${getStatusColor(order.status)}`}>
+                                        {order.status}
+                                    </span>
+                                    <div className="text-right">
+                                        <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Order Date</span>
+                                        <span className="text-xs font-black">{new Date(order.order_date).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+
+                                {order.forecast_reference && (
+                                    <div className="mb-3">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-500 dark:bg-indigo-400 dark:bg-indigo-500/20 border border-indigo-500/30">
+                                            Forecast Ref: {order.forecast_reference}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <h3 className="text-xl font-black mb-2 flex items-center gap-2 group-hover:text-indigo-500 transition-colors">
+                                    {order.po_number}
+                                </h3>
+                                
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400">
+                                        <FiTruck size={14} />
+                                    </div>
+                                    <span className="font-bold text-sm truncate">{order.supplier_name}</span>
+                                </div>
+
+                                <div className={`p-3.5 rounded-2xl mb-4 text-xs ${isDark ? 'bg-slate-900 border border-slate-800' : 'bg-slate-50 border border-slate-100'}`}>
+                                    <div className="flex justify-between items-center mb-1">
+                                        <span className="font-bold text-slate-400 uppercase text-[10px]">Item Details</span>
+                                        <span className="font-black text-indigo-500 dark:text-indigo-400 text-[11px]">Total Qty: {order.total_qty || 0}</span>
+                                    </div>
+                                    <p className="font-semibold truncate text-slate-700 dark:text-slate-200">
+                                        {order.item_names && order.item_names.length > 0 
+                                            ? order.item_names.join(', ')
+                                            : 'No items listed'}
+                                    </p>
                                 </div>
                             </div>
 
-                            <h3 className="text-xl font-black mb-2 flex items-center gap-2 group-hover:text-indigo-500 transition-colors">
-                                {order.po_number}
-                            </h3>
-                            
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="p-2 rounded-lg bg-slate-500/10 text-slate-400">
-                                    <FiTruck size={14} />
-                                </div>
-                                <span className="font-bold text-sm truncate">{order.supplier_name}</span>
-                            </div>
-
-                            <div className="pt-6 border-t border-dashed border-slate-800/50 flex justify-between items-end">
+                            <div className="pt-4 border-t border-dashed border-slate-800/50 flex justify-between items-end">
                                 <div>
                                     <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Value</span>
-                                    <span className="text-lg font-black text-indigo-400">LKR {order.total_amount.toLocaleString()}</span>
+                                    <span className="text-lg font-black text-indigo-500 dark:text-indigo-400">{formatMoney(order.total_amount)}</span>
                                 </div>
                                 <button className={`p-3 rounded-xl transition-all ${isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-50 text-slate-400 hover:bg-white hover:shadow-md'}`}>
                                     <FiEye size={18} />

@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import numberToWords from './AmountInWords';
 import { formatDate } from './dateUtils';
+import { formatMoney } from '../contexts/CurrencyContext';
 
 // ─────────────────────────────────────────────────────────────────────────
 // This is the ONE canonical invoice PDF layout, based on the "Invoice_40"
@@ -295,19 +296,19 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
         rowY += rowH;
     };
 
-    drawTotalsRow('Subtotal (Excluding VAT)', `Rs. ${data.subTotal.toFixed(2)}`);
+    drawTotalsRow('Subtotal (Excluding VAT)', formatMoney(data.subTotal));
     if (data.includeVat) {
-        drawTotalsRow('VAT Amount (18%)', `Rs. ${data.vatAmount.toFixed(2)}`);
+        drawTotalsRow('VAT Amount (18%)', formatMoney(data.vatAmount));
     }
     const netTotal = data.subTotal + (data.includeVat ? data.vatAmount : 0);
-    drawTotalsRow('Net Total', `Rs. ${netTotal.toFixed(2)}`, true);
+    drawTotalsRow('Net Total', formatMoney(netTotal), true);
     if (data.discountAmount && data.discountAmount > 0) {
-        drawTotalsRow('Discount Amount', `Rs. -${data.discountAmount.toFixed(2)}`);
+        drawTotalsRow('Discount Amount', `-${formatMoney(data.discountAmount)}`);
     }
     (data.appliedTaxes || []).forEach((t) => {
-        drawTotalsRow(`${t.tax_name} (${t.tax_rate}%)`, `Rs. ${t.tax_amount.toFixed(2)}`);
+        drawTotalsRow(`${t.tax_name} (${t.tax_rate}%)`, formatMoney(t.tax_amount));
     });
-    drawTotalsRow('Grand Total', `Rs. ${data.grandTotal.toFixed(2)}`, true);
+    drawTotalsRow('Grand Total', formatMoney(data.grandTotal), true);
 
     currentY = footerBoxY + footerBoxH + 8;
 

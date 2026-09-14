@@ -542,8 +542,13 @@ const InvoiceController = {
             }
             const invoice = invoices[0];
 
-            // Fetch items
-            const [items] = await db.query("SELECT * FROM invoice_items WHERE invoice_id = ?", [id]);
+            // Fetch items with stock_number
+            const [items] = await db.query(`
+                SELECT ii.*, s.stock_number 
+                FROM invoice_items ii 
+                LEFT JOIN stock_items s ON ii.item_id = s.id 
+                WHERE ii.invoice_id = ?
+            `, [id]);
 
             // Fetch applied taxes
             const [applied_taxes] = await db.query("SELECT * FROM invoice_applied_taxes WHERE invoice_id = ?", [id]);
@@ -612,11 +617,22 @@ const InvoiceController = {
                 return res.status(400).json({ message: "Invoice has no customer linked" });
             }
 
+            // Fetch items if missing
+            let items = invoiceData.items;
+            if ((!items || items.length === 0) && invoiceData.id) {
+                const [dbItems] = await db.query(`
+                    SELECT ii.*, s.stock_number 
+                    FROM invoice_items ii 
+                    LEFT JOIN stock_items s ON ii.item_id = s.id 
+                    WHERE ii.invoice_id = ?
+                `, [invoiceData.id]);
+                items = dbItems;
+            }
+
             // Prepare attachments if PDF provided
             const attachments = [];
             if (pdfBase64) {
                 console.log("PDF Base64 START:", pdfBase64.substring(0, 50));
-                // Robustly extract base64 part: split by comma and take the last part
                 const base64Data = pdfBase64.split(',').pop();
 
                 attachments.push({
@@ -627,7 +643,7 @@ const InvoiceController = {
             }
 
             // Send Email
-            await InvoiceController._sendInvoiceEmail(invoice, invoice.customer_id, attachments);
+            await InvoiceController._sendInvoiceEmail({ ...invoice, items }, invoice.customer_id, attachments);
 
             res.json({ success: true, message: "Email sent successfully" });
 
@@ -649,6 +665,18 @@ const InvoiceController = {
 
             if (customer && toEmail) {
                 console.log("Sending email to:", toEmail);
+
+                // Fetch items if not attached to invoiceData
+                let items = invoiceData.items;
+                if ((!items || items.length === 0) && invoiceData.id) {
+                    const [dbItems] = await db.query(`
+                        SELECT ii.*, s.stock_number 
+                        FROM invoice_items ii 
+                        LEFT JOIN stock_items s ON ii.item_id = s.id 
+                        WHERE ii.invoice_id = ?
+                    `, [invoiceData.id]);
+                    items = dbItems;
+                }
 
                 // Determine Title
                 const isTaxInvoice = invoiceData.invoice_type === 'Tax Invoice';
@@ -717,10 +745,19 @@ const InvoiceController = {
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Items would be populated here if passed, simplistic view for email header notification -->
-                                <tr>
-                                    <td colspan="5" style="padding: 20px; text-align: center; color: #777;">(See attached PDF for full item details)</td>
-                                </tr>
+                                ${items && items.length > 0 ? items.map(item => `
+                                    <tr>
+                                        <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.item_name || item.item_id}</td>
+                                        <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.uom || '-'}</td>
+                                        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity || 0}</td>
+                                        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${Number(item.price || item.unit_price || 0).toFixed(2)}</td>
+                                        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${Number(item.total || 0).toFixed(2)}</td>
+                                    </tr>
+                                `).join('') : `
+                                    <tr>
+                                        <td colspan="5" style="padding: 20px; text-align: center; color: #777;">(See attached PDF for full item details)</td>
+                                    </tr>
+                                `}
                             </tbody>
                         </table>
 

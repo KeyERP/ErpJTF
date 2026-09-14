@@ -106,8 +106,13 @@ const GRNCreate: React.FC = () => {
                 po_number: poDetails.po_number 
             });
             
-            // Map PO items to GRN items
-            const newItems = poDetails.items.map((item: any) => ({
+            // Limit to max 9 items per GRN
+            if (poDetails.items && poDetails.items.length > 9) {
+                toast.error(`Selected PO contains ${poDetails.items.length} items. A maximum of 9 items are allowed per GRN, so only the first 9 items were loaded.`);
+            }
+
+            // Map PO items to GRN items (max 9)
+            const newItems = poDetails.items.slice(0, 9).map((item: any) => ({
                 item_id: item.item_id,
                 item_name: item.description,
                 quantity: Number(item.quantity) || 0,
@@ -150,6 +155,10 @@ const GRNCreate: React.FC = () => {
     };
 
     const addItem = () => {
+        if (items.length >= 9) {
+            toast.error("A maximum of 9 items are allowed per GRN. You cannot add more items.");
+            return;
+        }
         setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '', batches: [] }]);
     };
 
@@ -197,6 +206,11 @@ const GRNCreate: React.FC = () => {
         }
 
         const validItems = items.filter(i => i.item_id && i.quantity > 0);
+
+        if (validItems.length > 9) {
+            toast.error("A maximum of 9 items are allowed per GRN.");
+            return;
+        }
 
         setLoading(true);
         try {
@@ -392,9 +406,18 @@ const GRNCreate: React.FC = () => {
                         ))}
                     </tbody>
                 </table>
-                <button onClick={addItem} className="mt-4 flex items-center gap-2 text-blue-600 font-medium">
-                    <FiPlus /> Add Item
-                </button>
+                <div className="mt-4 flex items-center justify-between">
+                    <button 
+                        onClick={addItem} 
+                        disabled={items.length >= 9}
+                        className={`flex items-center gap-2 font-medium ${items.length >= 9 ? 'text-gray-400 cursor-not-allowed' : 'text-blue-600 hover:text-blue-700'}`}
+                    >
+                        <FiPlus /> Add Item
+                    </button>
+                    <span className={`text-xs font-semibold ${items.length >= 9 ? 'text-amber-500 font-bold' : isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                        Items: {items.length} / 9 {items.length >= 9 ? '(Maximum 9 rows reached)' : '(Max 9 items per GRN)'}
+                    </span>
+                </div>
             </div>
 
             {/* Batch & Serial Modal */}

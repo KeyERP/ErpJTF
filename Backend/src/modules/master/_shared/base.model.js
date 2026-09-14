@@ -243,9 +243,10 @@ class BaseModel {
     const { field, prefix = "", padding = 0 } = this.autoGen;
 
     try {
-      // Find the highest existing value for the auto-gen field
+      // Find the highest existing value for the auto-gen field matching prefix
       const [rows] = await conn.query(
-        `SELECT \`${field}\` FROM \`${this.table}\` WHERE \`${field}\` IS NOT NULL AND \`${field}\` != '' ORDER BY \`${this.pk}\` DESC LIMIT 1`
+        `SELECT \`${field}\` FROM \`${this.table}\` WHERE \`${field}\` LIKE ? ORDER BY \`${this.pk}\` DESC LIMIT 1`,
+        [`${prefix}%`]
       );
 
       let nextVal = 1;

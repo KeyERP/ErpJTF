@@ -81,6 +81,7 @@ const WmsGoodsReceiving: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.warehouse_id || !formData.supplier_id) { toast.error('Please select Warehouse and Supplier'); return; }
+    if (items.length > 9) { toast.error('A maximum of 9 items are allowed per GRN.'); return; }
     for (const it of items) {
       if (!it.item_id || !it.location_id) { toast.error('All items must have an item and location selected'); return; }
     }
@@ -169,8 +170,15 @@ const WmsGoodsReceiving: React.FC = () => {
         <div className={cardClass}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-500">Receiving Items</h2>
-            <button type="button" id="btn-add-grn-item" onClick={() => setItems(i => [...i, emptyItem()])}
-              className="flex items-center gap-2 text-xs px-3 py-2 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 font-semibold transition-colors">
+            <button type="button" id="btn-add-grn-item" onClick={() => {
+              if (items.length >= 9) {
+                toast.error('A maximum of 9 items are allowed per GRN.');
+                return;
+              }
+              setItems(i => [...i, emptyItem()]);
+            }}
+              disabled={items.length >= 9}
+              className={`flex items-center gap-2 text-xs px-3 py-2 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 font-semibold transition-colors ${items.length >= 9 ? 'opacity-50 cursor-not-allowed' : ''}`}>
               <FiPlus /> Add Item
             </button>
           </div>

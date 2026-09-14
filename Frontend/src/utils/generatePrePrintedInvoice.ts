@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import numberToWords from "./AmountInWords";
+import { formatMoney } from "../contexts/CurrencyContext";
 
 import {
     PREPRINTED_LAYOUT
@@ -179,20 +180,20 @@ export async function generatePrePrintedInvoice(
 
     // Row 1 – Total Value of Supply
     drawText(doc, "Total Value of Supply",        lx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y);
-    drawText(doc, `Rs. ${totalValueOfSupply.toFixed(2)}`, vx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y, { align: "right" });
+    drawText(doc, formatMoney(totalValueOfSupply), vx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y, { align: "right" });
 
     // Row 2 – VAT (only when applicable)
     let nextTotalsY = PREPRINTED_LAYOUT.footer.vatAmount.y;
     if (data.includeVat) {
         drawText(doc, "VAT Amount (18%)",             lx, nextTotalsY);
-        drawText(doc, `Rs. ${data.vatAmount.toFixed(2)}`, vx, nextTotalsY, { align: "right" });
+        drawText(doc, formatMoney(data.vatAmount), vx, nextTotalsY, { align: "right" });
         nextTotalsY += PREPRINTED_LAYOUT.footer.extraTaxRowSpacing;
     }
 
     // Additional applied taxes (e.g. 5% new tax)
     (data.appliedTaxes || []).forEach((t) => {
         drawText(doc, `${t.tax_name} (${t.tax_rate}%)`,   lx, nextTotalsY);
-        drawText(doc, `Rs. ${t.tax_amount.toFixed(2)}`,    vx, nextTotalsY, { align: "right" });
+        drawText(doc, formatMoney(t.tax_amount),    vx, nextTotalsY, { align: "right" });
         nextTotalsY += PREPRINTED_LAYOUT.footer.extraTaxRowSpacing;
     });
 
@@ -201,7 +202,7 @@ export async function generatePrePrintedInvoice(
     const grandTotalY = PREPRINTED_LAYOUT.footer.grandTotal.y;
     drawText(doc, "Total Amount",  lx, grandTotalY);
     drawText(doc, "(Incl. VAT)",   lx, grandTotalY + 4);
-    drawText(doc, `Rs. ${data.grandTotal.toFixed(2)}`, vx, grandTotalY + 2, { align: "right" });
+    drawText(doc, formatMoney(data.grandTotal), vx, grandTotalY + 2, { align: "right" });
     doc.setFont("courier", "normal");
 
     // ── LEFT SECTION: labels & values (x: 5.5 → 140.5, 13.5cm wide) ────────

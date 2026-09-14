@@ -193,6 +193,10 @@ exports.receiveGoods = async (req, res) => {
             throw new Error("Missing required receiving fields.");
         }
 
+        if (items.length > 9) {
+            throw new Error("A maximum of 9 items are allowed per GRN.");
+        }
+
         // Generate WGRN number
         const grnNumber = `WGRN-${Date.now().toString().slice(-6)}`;
 

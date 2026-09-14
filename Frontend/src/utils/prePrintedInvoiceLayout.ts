@@ -152,7 +152,7 @@ export const PREPRINTED_LAYOUT = {
         rateX: 139,  // corrected: -8mm left
         itemAmountX: 169,  // corrected: +2mm right
         discountX: 182,  // corrected: -1mm left
-        totalX: 211,  // corrected: +8mm right
+        totalX: 209.5, // adjusted 1.5mm left to ensure last digit is not hidden in margin
 
     },
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { crmService } from '../../services/crmService';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -35,6 +36,7 @@ interface CartItem extends CatalogItem {
 
 const Catalog: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const { user } = useAuth();
     const isDark = currentTheme === 'theme_dark_pro';
 
@@ -237,7 +239,7 @@ const Catalog: React.FC = () => {
                                     <div className="flex flex-col mt-4">
                                         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Indicative Price</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-2xl font-black text-blue-600">LKR {item.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                            <span className="text-2xl font-black text-blue-600">{formatMoney(item.price)}</span>
                                             <div className="group/info relative">
                                                 <FiInfo className="text-slate-300 hover:text-blue-500 cursor-help transition-colors" />
                                                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-3 rounded-xl bg-slate-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover/info:opacity-100 transition-all duration-300 z-10 pointer-events-none shadow-xl border border-white/10">
@@ -347,7 +349,7 @@ const Catalog: React.FC = () => {
                                                     </button>
                                                 </div>
                                                 {item.show_price && (
-                                                    <span className="font-bold text-blue-600">LKR {(item.price * item.quantity).toFixed(2)}</span>
+                                                    <span className="font-bold text-blue-600">{formatMoney(item.price * item.quantity)}</span>
                                                 )}
                                             </div>
                                         </div>
@@ -379,7 +381,7 @@ const Catalog: React.FC = () => {
 
                                     <div className="flex justify-between items-center">
                                         <span className="font-bold text-gray-400">Estimated Total</span>
-                                        <span className="text-2xl font-black text-blue-600">LKR {totalAmount.toFixed(2)}</span>
+                                        <span className="text-2xl font-black text-blue-600">{formatMoney(totalAmount)}</span>
                                     </div>
 
                                     <button

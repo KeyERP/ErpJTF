@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -22,6 +23,7 @@ import toast from 'react-hot-toast';
 
 const AdminSrm: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
     const navigate = useNavigate();
 
@@ -213,7 +215,7 @@ const AdminSrm: React.FC = () => {
                                         <td className="p-6 font-black text-indigo-400">{req.request_number}</td>
                                         <td className="p-6 font-bold">{req.supplier_name}</td>
                                         <td className="p-6 text-sm text-slate-500">{new Date(req.created_at).toLocaleDateString()}</td>
-                                        <td className="p-6 font-black">LKR {req.total_amount.toLocaleString()}</td>
+                                        <td className="p-6 font-black">{formatMoney(req.total_amount)}</td>
                                         <td className="p-6">
                                             <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
                                                 req.status === 'Converted' ? 'bg-emerald-500/10 text-emerald-500' : 
@@ -315,7 +317,7 @@ const AdminSrm: React.FC = () => {
                             <div className={`p-8 border-t border-slate-700/30 flex justify-between items-center ${isDark ? 'bg-slate-800/50' : 'bg-slate-50'}`}>
                                 <div>
                                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 block">Grand Total Value</span>
-                                    <span className="text-3xl font-black text-indigo-400">LKR {selectedRequest.total_amount.toLocaleString()}</span>
+                                    <span className="text-3xl font-black text-indigo-400">{formatMoney(selectedRequest.total_amount)}</span>
                                 </div>
                                 {selectedRequest.status === 'Pending' && (
                                     <div className="flex gap-4">

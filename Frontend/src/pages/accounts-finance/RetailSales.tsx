@@ -28,6 +28,7 @@ import {
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { generateInvoicePDF, type InvoicePDFData } from '../../utils/generateInvoicePDF';
@@ -44,7 +45,8 @@ interface CartItem {
 
 export const RetailSales: React.FC = () => {
   const { currentTheme } = useTheme();
-  const { hasPermission, isAdmin } = useAuth();
+  const { currency, formatMoney } = useCurrency();
+  const { user, hasPermission, isAdmin } = useAuth();
   const isDark = currentTheme === 'theme_dark_pro';
 
   const { tab } = useParams<{ tab?: string }>();
@@ -92,7 +94,7 @@ export const RetailSales: React.FC = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [discountPercent, setDiscountPercent] = useState<number>(0);
-  const [taxPercent, setTaxPercent] = useState<number>(13); // standard default tax %
+  const [taxPercent, setTaxPercent] = useState<number>(18); // standard default VAT %
   const [cashTendered, setCashTendered] = useState<string>('');
   const [activeInvoice, setActiveInvoice] = useState<any | null>(null);
 
@@ -616,6 +618,8 @@ export const RetailSales: React.FC = () => {
       return;
     }
 
+    const currentCashierName = user?.name || user?.email?.split('@')[0] || 'POS Cashier';
+
     const payload = {
       customer_name: customerName,
       customer_phone: customerPhone,
@@ -623,10 +627,12 @@ export const RetailSales: React.FC = () => {
       subtotal,
       discount_amount: discountAmount,
       tax_amount: taxAmount,
+      tax_rate: taxPercent,
       grand_total: grandTotal,
       payment_method: paymentMethod,
       cash_tendered: parseFloat(cashTendered || '0'),
-      change_amount: changeDue
+      change_amount: changeDue,
+      cashier_name: currentCashierName
     };
 
     try {
@@ -642,7 +648,11 @@ export const RetailSales: React.FC = () => {
       const json = await res.json();
       if (json.success) {
         toast.success('Retail invoice generated successfully!');
-        setActiveInvoice(json.data);
+        setActiveInvoice({
+          ...(json.data || {}),
+          cashier_name: currentCashierName,
+          tax_rate: taxPercent
+        });
         setCart([]);
         setCashTendered('');
         fetchSummary();
@@ -661,6 +671,7 @@ export const RetailSales: React.FC = () => {
     const targetInvoice = inv || activeInvoice;
     if (!targetInvoice) return;
     try {
+      const currentCashierName = user?.name || user?.email?.split('@')[0] || 'POS Cashier';
       const thermalData: RetailThermalInvoiceData = {
         invoice_number: targetInvoice.invoice_number || `RET-INV-${Date.now().toString().slice(-6)}`,
         invoice_date: targetInvoice.issue_date || new Date().toISOString().split('T')[0],
@@ -676,11 +687,12 @@ export const RetailSales: React.FC = () => {
         subtotal: parseFloat(targetInvoice.subtotal || targetInvoice.grand_total || 0),
         discount_amount: parseFloat(targetInvoice.discount_amount || 0),
         tax_amount: parseFloat(targetInvoice.tax_amount || 0),
+        tax_rate: targetInvoice.tax_rate || taxPercent || 18,
         grand_total: parseFloat(targetInvoice.grand_total || 0),
         payment_method: targetInvoice.payment_method || 'Cash',
         cash_tendered: parseFloat(targetInvoice.cash_tendered || '0'),
         change_amount: parseFloat(targetInvoice.change_amount || '0'),
-        cashier_name: 'POS Administrator'
+        cashier_name: targetInvoice.cashier_name || currentCashierName
       };
 
       const doc = await generateRetailThermalInvoice(thermalData);
@@ -695,6 +707,7 @@ export const RetailSales: React.FC = () => {
   const handlePrintPDF = async () => {
     if (!activeInvoice) return;
     try {
+      const currentCashierName = user?.name || user?.email?.split('@')[0] || 'POS Cashier';
       const thermalData: RetailThermalInvoiceData = {
         invoice_number: activeInvoice.invoice_number || `RET-INV-${Date.now().toString().slice(-6)}`,
         invoice_date: activeInvoice.issue_date || new Date().toISOString().split('T')[0],
@@ -710,11 +723,12 @@ export const RetailSales: React.FC = () => {
         subtotal: parseFloat(activeInvoice.subtotal || activeInvoice.grand_total || 0),
         discount_amount: parseFloat(activeInvoice.discount_amount || 0),
         tax_amount: parseFloat(activeInvoice.tax_amount || 0),
+        tax_rate: activeInvoice.tax_rate || taxPercent || 18,
         grand_total: parseFloat(activeInvoice.grand_total || 0),
         payment_method: activeInvoice.payment_method || 'Cash',
         cash_tendered: parseFloat(activeInvoice.cash_tendered || '0'),
         change_amount: parseFloat(activeInvoice.change_amount || '0'),
-        cashier_name: 'POS Administrator'
+        cashier_name: activeInvoice.cashier_name || currentCashierName
       };
 
       const doc = await generateRetailThermalInvoice(thermalData);
@@ -762,7 +776,7 @@ export const RetailSales: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm`}>
             <p className="text-[11px] font-semibold text-gray-500 uppercase">Retail Revenue</p>
-            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">LKR {summary.total_revenue?.toFixed(2)}</p>
+            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">{formatMoney(summary.total_revenue || 0)}</p>
           </div>
           <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-200'} shadow-sm`}>
             <p className="text-[11px] font-semibold text-gray-500 uppercase">Invoices Created</p>
@@ -894,7 +908,7 @@ export const RetailSales: React.FC = () => {
 
                   <div className="flex justify-between items-center pt-2 border-t border-gray-100 dark:border-slate-800">
                     <span className="text-base font-extrabold text-blue-600 dark:text-blue-400">
-                      LKR {parseFloat(item.unit_price || 0).toFixed(2)}
+                      {formatMoney(item.unit_price || 0)}
                     </span>
                     <button className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition-colors">
                       <FiPlus className="w-4 h-4" />
@@ -956,7 +970,7 @@ export const RetailSales: React.FC = () => {
                     <div key={item.id} className="pt-2 flex items-center justify-between gap-2">
                       <div className="flex-1 overflow-hidden">
                         <p className="text-xs font-semibold truncate">{item.name}</p>
-                        <p className="text-[10px] text-gray-400">LKR {item.unit_price.toFixed(2)} x {item.qty}</p>
+                        <p className="text-[10px] text-gray-400">{formatMoney(item.unit_price)} x {item.qty}</p>
                       </div>
 
                       <div className="flex items-center gap-1.5">
@@ -985,7 +999,7 @@ export const RetailSales: React.FC = () => {
                       </div>
 
                       <div className="text-right w-20 font-bold text-xs">
-                        LKR {(item.unit_price * item.qty).toFixed(2)}
+                        {formatMoney(item.unit_price * item.qty)}
                       </div>
                     </div>
                   ))
@@ -996,7 +1010,7 @@ export const RetailSales: React.FC = () => {
               <div className="pt-3 border-t border-gray-200 dark:border-slate-800 space-y-2 text-xs">
                 <div className="flex justify-between text-gray-500">
                   <span>Subtotal</span>
-                  <span className="font-semibold text-gray-700 dark:text-slate-200">LKR {subtotal.toFixed(2)}</span>
+                  <span className="font-semibold text-gray-700 dark:text-slate-200">{formatMoney(subtotal)}</span>
                 </div>
                 <div className="flex justify-between items-center text-gray-500">
                   <span>Discount ({discountPercent}%)</span>
@@ -1013,13 +1027,13 @@ export const RetailSales: React.FC = () => {
                   />
                 </div>
                 <div className="flex justify-between items-center text-gray-500">
-                  <span>Tax ({taxPercent}%)</span>
-                  <span className="font-semibold">LKR {taxAmount.toFixed(2)}</span>
+                  <span>VAT ({taxPercent}%)</span>
+                  <span className="font-semibold">{formatMoney(taxAmount)}</span>
                 </div>
 
                 <div className="flex justify-between text-sm font-extrabold pt-2 border-t border-gray-200 dark:border-slate-800 text-blue-600 dark:text-blue-400">
                   <span>Grand Total</span>
-                  <span>LKR {grandTotal.toFixed(2)}</span>
+                  <span>{formatMoney(grandTotal)}</span>
                 </div>
 
                 {/* Payment Options */}
@@ -1063,7 +1077,7 @@ export const RetailSales: React.FC = () => {
                 {paymentMethod === 'Cash' && cashTendered && (
                   <div className="flex justify-between text-xs font-bold text-emerald-500 pt-1">
                     <span>Change Due</span>
-                    <span>LKR {changeDue.toFixed(2)}</span>
+                    <span>{formatMoney(changeDue)}</span>
                   </div>
                 )}
 
@@ -1770,7 +1784,7 @@ export const RetailSales: React.FC = () => {
                   <span>DATE: {activeInvoice.issue_date}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>CASHIER: POS Cashier</span>
+                  <span>CASHIER: {activeInvoice.cashier_name || user?.name || user?.email?.split('@')[0] || 'POS Cashier'}</span>
                   <span>TIME: {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
                 <div>
@@ -1799,8 +1813,8 @@ export const RetailSales: React.FC = () => {
                         {item.stock_number ? `[${item.stock_number}] ` : ''}{name}
                       </div>
                       <div className="w-12 text-right">{qty}</div>
-                      <div className="w-14 text-right">LKR {price.toFixed(2)}</div>
-                      <div className="w-16 text-right font-bold">LKR {total.toFixed(2)}</div>
+                      <div className="w-14 text-right">{formatMoney(price)}</div>
+                      <div className="w-16 text-right font-bold">{formatMoney(total)}</div>
                     </div>
                   );
                 })}
@@ -1810,26 +1824,26 @@ export const RetailSales: React.FC = () => {
               <div className="space-y-1.5 text-xs pt-1">
                 <div className="flex justify-between text-xs">
                   <span>SUBTOTAL:</span>
-                  <span>LKR {parseFloat(activeInvoice.subtotal || activeInvoice.grand_total || 0).toFixed(2)}</span>
+                  <span>{formatMoney(activeInvoice.subtotal || activeInvoice.grand_total || 0)}</span>
                 </div>
 
                 {activeInvoice.discount_amount > 0 && (
                   <div className="flex justify-between text-xs">
                     <span>DISCOUNT:</span>
-                    <span>-LKR {parseFloat(activeInvoice.discount_amount).toFixed(2)}</span>
+                    <span>-{formatMoney(activeInvoice.discount_amount)}</span>
                   </div>
                 )}
 
                 {activeInvoice.tax_amount > 0 && (
                   <div className="flex justify-between text-xs">
-                    <span>TAX / VAT (13%):</span>
-                    <span>LKR {parseFloat(activeInvoice.tax_amount).toFixed(2)}</span>
+                    <span>VAT ({activeInvoice.tax_rate || taxPercent || 18}%):</span>
+                    <span>{formatMoney(activeInvoice.tax_amount)}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between font-black text-sm py-1.5 border-t border-b border-black">
                   <span>GRAND TOTAL:</span>
-                  <span>LKR {parseFloat(activeInvoice.grand_total || 0).toFixed(2)}</span>
+                  <span>{formatMoney(activeInvoice.grand_total || 0)}</span>
                 </div>
 
                 <div className="flex justify-between text-xs pt-1">
@@ -1841,11 +1855,11 @@ export const RetailSales: React.FC = () => {
                   <>
                     <div className="flex justify-between text-xs">
                       <span>CASH TENDERED:</span>
-                      <span>LKR {parseFloat(activeInvoice.cash_tendered).toFixed(2)}</span>
+                      <span>{formatMoney(activeInvoice.cash_tendered)}</span>
                     </div>
                     <div className="flex justify-between text-xs font-bold">
                       <span>CHANGE DUE:</span>
-                      <span>LKR {parseFloat(activeInvoice.change_amount || (activeInvoice.cash_tendered - activeInvoice.grand_total)).toFixed(2)}</span>
+                      <span>{formatMoney(activeInvoice.change_amount || (activeInvoice.cash_tendered - activeInvoice.grand_total))}</span>
                     </div>
                   </>
                 )}
@@ -2015,7 +2029,7 @@ export const RetailSales: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Current Unit Price:</span>
-                <span className="font-bold text-gray-700 dark:text-slate-200">LKR {parseFloat(priceEditTarget.unit_price || 0).toFixed(2)}</span>
+                <span className="font-bold text-gray-700 dark:text-slate-200">{formatMoney(priceEditTarget.unit_price || 0)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">Current Stock Qty:</span>
@@ -2026,10 +2040,10 @@ export const RetailSales: React.FC = () => {
             <form onSubmit={handleUpdatePriceSubmit} className="space-y-4 text-xs">
               <div>
                 <label className="block mb-1.5 font-bold text-gray-500 dark:text-slate-400">
-                  New Selling Price (LKR) <span className="text-red-500">*</span>
+                  New Selling Price ({currency.code}) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-gray-400 font-bold text-xs">LKR</span>
+                  <span className="absolute left-3 top-2.5 text-gray-400 font-bold text-xs">{currency.symbol}</span>
                   <input
                     type="number"
                     step="0.01"

@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 
 interface SupplierSummary {
   supplier_id: number | string;
@@ -52,6 +53,7 @@ interface VoucherRecord {
 
 const AccountsSuppliers: React.FC = () => {
   const { currentTheme } = useTheme();
+  const { formatMoney } = useCurrency();
   const isDark = currentTheme === 'theme_dark_pro';
 
   const [suppliers, setSuppliers] = useState<SupplierSummary[]>([]);
@@ -263,7 +265,7 @@ const AccountsSuppliers: React.FC = () => {
           </div>
           <div>
             <p className={`text-xs font-medium uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total Supplier Billed</p>
-            <h3 className={`text-xl font-bold mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>LKR {totalPayables.toLocaleString('en-US', { minimumFractionDigits: 2 })}</h3>
+            <h3 className={`text-xl font-bold mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>{formatMoney(totalPayables)}</h3>
           </div>
         </div>
 
@@ -273,7 +275,7 @@ const AccountsSuppliers: React.FC = () => {
           </div>
           <div>
             <p className={`text-xs font-medium uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total Payments Disbursed</p>
-            <h3 className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">LKR {totalPaidOut.toLocaleString('en-US', { minimumFractionDigits: 2 })}</h3>
+            <h3 className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{formatMoney(totalPaidOut)}</h3>
           </div>
         </div>
 
@@ -283,7 +285,7 @@ const AccountsSuppliers: React.FC = () => {
           </div>
           <div>
             <p className={`text-xs font-medium uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Outstanding Payables</p>
-            <h3 className="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">LKR {totalOutstanding.toLocaleString('en-US', { minimumFractionDigits: 2 })}</h3>
+            <h3 className="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">{formatMoney(totalOutstanding)}</h3>
           </div>
         </div>
       </div>
@@ -392,13 +394,13 @@ const AccountsSuppliers: React.FC = () => {
                             {sup.business_registration_number}
                           </td>
                           <td className={`py-3.5 px-4 text-right font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                            LKR {sup.total_billed.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            {formatMoney(sup.total_billed)}
                           </td>
                           <td className="py-3.5 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
-                            LKR {sup.total_paid.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            {formatMoney(sup.total_paid)}
                           </td>
                           <td className="py-3.5 px-4 text-right font-black text-rose-600 dark:text-rose-400">
-                            LKR {sup.total_outstanding.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                            {formatMoney(sup.total_outstanding)}
                           </td>
                           <td className="py-3.5 px-4 text-center">
                             <span
@@ -458,15 +460,15 @@ const AccountsSuppliers: React.FC = () => {
                       <div className={`space-y-1.5 text-xs border-t pt-2 ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-600'}`}>
                         <div className="flex justify-between">
                           <span>Total PO / Billed:</span>
-                          <span className="font-semibold">LKR {sup.total_billed.toLocaleString()}</span>
+                          <span className="font-semibold">{formatMoney(sup.total_billed)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Paid to Date:</span>
-                          <span className="font-semibold text-emerald-600">LKR {sup.total_paid.toLocaleString()}</span>
+                          <span className="font-semibold text-emerald-600">{formatMoney(sup.total_paid)}</span>
                         </div>
                         <div className={`flex justify-between text-sm font-bold pt-1.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
                           <span className={isDark ? 'text-white' : 'text-slate-900'}>Net Payable:</span>
-                          <span className="text-rose-600">LKR {sup.total_outstanding.toLocaleString()}</span>
+                          <span className="text-rose-600">{formatMoney(sup.total_outstanding)}</span>
                         </div>
                       </div>
 

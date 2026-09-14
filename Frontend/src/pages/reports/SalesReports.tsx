@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUpRight, FiLoader, FiInbox, FiPrinter, FiMail, FiUsers, FiClock } from 'react-icons/fi';
 import {
     ComposedChart, Area, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart
@@ -17,6 +18,7 @@ interface SalesRow {
 
 const SalesReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
@@ -129,10 +131,7 @@ const SalesReports: React.FC = () => {
         const totalVat = data.reduce((sum, r) => sum + r.total_vat, 0);
         const totalNet = data.reduce((sum, r) => sum + r.total_net, 0);
 
-        const fmt = (v: number) =>
-            v >= 1000
-                ? `Rs ${(v / 1000).toFixed(1)}k`
-                : `Rs ${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const fmt = (v: number) => formatMoney(v);
 
         return [
             { label: 'Total Revenue', value: fmt(totalRevenue), icon: FiDollarSign, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -312,8 +311,8 @@ const SalesReports: React.FC = () => {
                                     axisLine={false}
                                     tickFormatter={(val) => {
                                         const num = Number(val);
-                                        if (isNaN(num)) return 'Rs 0';
-                                        return num >= 1000 ? `Rs ${(num / 1000).toFixed(1)}k` : `Rs ${num}`;
+                                        if (isNaN(num)) return formatMoney(0);
+                                        return formatMoney(num);
                                     }}
                                     dx={-10}
                                 />
@@ -560,13 +559,13 @@ const SalesReports: React.FC = () => {
                                         <td className={`px-8 py-5 font-bold ${theme.textPrimary}`}>{formatDate(row.date)}</td>
                                         <td className={`px-8 py-5 text-center font-medium ${theme.textSecondary}`}>{row.total_invoices}</td>
                                         <td className={`px-8 py-5 text-right font-extrabold ${theme.textPrimary}`}>
-                                            Rs {row.total_revenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            {formatMoney(row.total_revenue)}
                                         </td>
                                         <td className={`px-8 py-5 text-right font-medium text-purple-500`}>
-                                            Rs {row.total_vat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            {formatMoney(row.total_vat)}
                                         </td>
                                         <td className={`px-8 py-5 text-right font-medium text-emerald-500`}>
-                                            Rs {row.total_net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            {formatMoney(row.total_net)}
                                         </td>
                                         <td className="px-8 py-5 text-center">
                                             <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 uppercase tracking-widest">

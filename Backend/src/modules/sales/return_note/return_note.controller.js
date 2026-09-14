@@ -1,6 +1,7 @@
 const { makeBaseController } = require("../../master/_shared/base.controller");
 const ReturnNoteModel = require("./return_note.model");
 const ReturnNoteItemsModel = require("./return_note_items.model");
+const stockTransactionService = require("../../inventory/stock_transaction/stock_transaction.service");
 const db = require("../../../config/db");
 
 const baseController = makeBaseController(ReturnNoteModel);
@@ -40,11 +41,23 @@ const ReturnNoteController = {
                         );
                     }
 
-                    // c) Record Stock Movement (Stock In - Return)
+                    // c) Record Stock Movement (Stock In - Return) & Update Stock Balances
                     await connection.query(
                         "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'RETURN', ?, 'Return Note', ?, ?)",
                         [item.item_id, rnData.warehouse_id || null, item.quantity, returnNoteId, req.user?.id || null]
                     );
+
+                    if (rnData.warehouse_id) {
+                        await stockTransactionService.createTransaction({
+                            txn_type: 'RETURN',
+                            item_id: item.item_id,
+                            to_warehouse_id: rnData.warehouse_id,
+                            quantity: item.quantity,
+                            reference_doc_type: 'Return Note',
+                            reference_doc_id: returnNoteId,
+                            created_by: req.user?.id || null
+                        }, { connection });
+                    }
                 }
             }
 

@@ -93,6 +93,7 @@ app.use("/api/distribution", require("./modules/distribution/distribution.routes
 app.use("/api/procurement", require("./modules/procurement/procurement.routes"));
 app.use("/api/accounts-finance", require("./modules/accounts-finance/accounts-finance.routes"));
 app.use("/api/hr", require("./modules/hr"));
+app.use("/api/settings", require("./modules/settings/settings.routes"));
 
 app.use(notFound);
 app.use(errorHandler);

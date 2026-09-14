@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import numberToWords from "./AmountInWords";
+import { formatMoney } from "../contexts/CurrencyContext";
 import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
 import type { InvoicePDFData } from "./generateInvoicePDF";
@@ -116,7 +117,7 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
         rate: 145,
         itemAmt: 170,
         discount: 186,
-        total: 211
+        total: 209.5
     };
 
     // 6. Table Headers
@@ -191,20 +192,20 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
 
     // Row 1 – Total Value of Supply
     drawText(doc, "Total Value of Supply", lx, 246);
-    drawText(doc, `Rs. ${totalValueOfSupply.toFixed(2)}`, vx, 246, { align: "right" });
+    drawText(doc, formatMoney(totalValueOfSupply), vx, 246, { align: "right" });
 
     // Row 2 – VAT
     let nextTotalsY = 252;
     if (data.includeVat) {
         drawText(doc, "VAT Amount (18%)", lx, nextTotalsY);
-        drawText(doc, `Rs. ${data.vatAmount.toFixed(2)}`, vx, nextTotalsY, { align: "right" });
+        drawText(doc, formatMoney(data.vatAmount), vx, nextTotalsY, { align: "right" });
         nextTotalsY += 6;
     }
 
     // Additional applied taxes
     (data.appliedTaxes || []).forEach((t) => {
         drawText(doc, `${t.tax_name} (${t.tax_rate}%)`, lx, nextTotalsY);
-        drawText(doc, `Rs. ${t.tax_amount.toFixed(2)}`, vx, nextTotalsY, { align: "right" });
+        drawText(doc, formatMoney(t.tax_amount), vx, nextTotalsY, { align: "right" });
         nextTotalsY += 6;
     });
 
@@ -213,7 +214,7 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     const grandTotalY = 264;
     drawText(doc, "Total Amount", lx, grandTotalY);
     drawText(doc, "(Incl. VAT)", lx, grandTotalY + 4);
-    drawText(doc, `Rs. ${data.grandTotal.toFixed(2)}`, vx, grandTotalY + 2, { align: "right" });
+    drawText(doc, formatMoney(data.grandTotal), vx, grandTotalY + 2, { align: "right" });
     doc.setFont("courier", "normal");
 
     // Dynamic Left Section Values

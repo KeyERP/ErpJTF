@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
 import { authenticatedFetch } from '../../utils/api';
 import { 
@@ -17,6 +18,7 @@ import toast from 'react-hot-toast';
 
 const PurchaseOrderCreate: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { currency, formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
     const navigate = useNavigate();
 
@@ -198,11 +200,11 @@ const PurchaseOrderCreate: React.FC = () => {
                             </div>
                             <div className="flex justify-between font-bold opacity-60">
                                 <span>Tax (0%)</span>
-                                <span>LKR 0.00</span>
+                                <span>{formatMoney(0)}</span>
                             </div>
                             <div className="pt-6 border-t border-dashed border-indigo-500/20 flex justify-between items-end">
                                 <span className="text-[10px] font-black uppercase tracking-widest text-indigo-500">Total Valuation</span>
-                                <span className="text-3xl font-black text-indigo-600">LKR {totalOrderAmount.toLocaleString()}</span>
+                                <span className="text-3xl font-black text-indigo-600">{formatMoney(totalOrderAmount)}</span>
                             </div>
                         </div>
 
@@ -221,7 +223,7 @@ const PurchaseOrderCreate: React.FC = () => {
                                 <tr className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
                                     <th className="pb-6 pl-4">Product / Item</th>
                                     <th className="pb-6 w-32">Quantity</th>
-                                    <th className="pb-6 w-48">Unit Price (LKR)</th>
+                                    <th className="pb-6 w-48">Unit Price ({currency.code})</th>
                                     <th className="pb-6 w-48 text-right pr-4">Total</th>
                                     <th className="pb-6 w-16"></th>
                                 </tr>
@@ -260,7 +262,7 @@ const PurchaseOrderCreate: React.FC = () => {
                                             />
                                         </td>
                                         <td className="py-2 pr-4 text-right">
-                                            <span className="text-sm font-black text-indigo-500">LKR {item.total.toLocaleString()}</span>
+                                            <span className="text-sm font-black text-indigo-500">{formatMoney(item.total)}</span>
                                         </td>
                                         <td className="py-2 pr-4">
                                             <button 

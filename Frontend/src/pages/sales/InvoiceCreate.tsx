@@ -20,6 +20,7 @@ interface InvoiceItem {
     id?: number; // local temp id or db id
     item_id: number | '';
     item_name: string;
+    stock_number?: string;
     quantity: number;
     uom: string;
     price: number;
@@ -210,6 +211,7 @@ const InvoiceCreate: React.FC = () => {
                 const newItems: InvoiceItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
+                    stock_number: it.stock_number || '',
                     quantity: Math.round(Number(it.pending_qty || it.quantity) || 0),
                     uom: it.uom,
                     price: 0, // Need to fetch price or manual entry
@@ -243,6 +245,7 @@ const InvoiceCreate: React.FC = () => {
                 const newItems: InvoiceItem[] = data.items.map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
+                    stock_number: it.stock_number || '',
                     quantity: Math.round(Number(it.quantity) || 0),
                     uom: it.uom,
                     price: it.price || 0,
@@ -288,6 +291,7 @@ const InvoiceCreate: React.FC = () => {
                     return {
                         item_id: it.item_id,
                         item_name: it.description || it.item_name || '',
+                        stock_number: it.stock_number || '',
                         quantity: q,
                         uom: it.uom || 'Pcs',
                         price: p,
@@ -337,6 +341,7 @@ const InvoiceCreate: React.FC = () => {
                 const basePrice = Math.max(0, Number(stockItem.cost_price) || 0);
                 item.item_id = stockItem.id;
                 item.item_name = stockItem.description || stockItem.stock_number;
+                item.stock_number = stockItem.stock_number || '';
                 item.uom = stockItem.unit || '';
                 item.original_price = basePrice;
                 item.price = formData.include_vat ? basePrice : Number((basePrice / 1.18).toFixed(2));
@@ -365,7 +370,7 @@ const InvoiceCreate: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { item_id: '', item_name: '', quantity: 1, uom: '', price: 0, discount_percentage: 0, discount_amount: 0, total: 0 }]);
+        setItems([...items, { item_id: '', item_name: '', stock_number: '', quantity: 1, uom: '', price: 0, discount_percentage: 0, discount_amount: 0, total: 0 }]);
     };
 
     const removeItem = (index: number) => {
@@ -560,6 +565,7 @@ const InvoiceCreate: React.FC = () => {
             supplier: formData.supplier_tin ? { tin: formData.supplier_tin } : undefined,
             items: items.filter(i => i.item_id).map(item => ({
                 item_name: item.item_name,
+                stock_number: item.stock_number,
                 uom: item.uom,
                 quantity: Math.round(Number(item.quantity) || 0),
                 unit_price: Number(item.price) || 0,

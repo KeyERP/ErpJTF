@@ -4,6 +4,8 @@ import { useTheme } from '../contexts/ThemeContext';
 import { fetchDashboardStats } from '../services/dashboardService';
 import type { DashboardStats } from '../services/dashboardService';
 import ThemeToggle from '../components/layout/ThemeToggle';
+import CurrencyDevSwitcher from '../components/layout/CurrencyDevSwitcher';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   BarChart,
   Bar,
@@ -61,9 +63,9 @@ const slowMovingItems = [
 ];
 
 const outstandingInvoices = [
-  { id: '#INV-001', client: 'Acme Corp', amount: 'Rs 1,200', due: '2 days ago' },
-  { id: '#INV-002', client: 'Globex', amount: 'Rs 3,400', due: '5 days ago' },
-  { id: '#INV-003', client: 'Soylent', amount: 'Rs 850', due: '1 week ago' },
+  { id: '#INV-001', client: 'Acme Corp', amount: 1200, due: '2 days ago' },
+  { id: '#INV-002', client: 'Globex', amount: 3400, due: '5 days ago' },
+  { id: '#INV-003', client: 'Soylent', amount: 850, due: '1 week ago' },
 ];
 
 const customerStatsData = [
@@ -124,9 +126,8 @@ function formatActivityTime(dateStr: string) {
 }
 
 const Dashboard: React.FC = () => {
-  const { currentTheme, theme } = useTheme();
-  console.log('Dashboard rendered', { currentTheme });
-
+  const { theme, currentTheme } = useTheme();
+  const { formatMoney } = useCurrency();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const fetchInProgress = useRef(false);
@@ -207,6 +208,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         <div className={`hidden md:flex items-center gap-4 p-1.5 rounded-2xl border transition-all duration-300 ${theme.cardBg} ${theme.borderColor}`}>
+          <CurrencyDevSwitcher />
           <ThemeToggle />
           <div className={`h-10 px-4 flex items-center rounded-xl text-sm font-semibold border transition-colors ${isDark ? 'bg-slate-800/50 text-blue-300 border-slate-700' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
             {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -258,7 +260,7 @@ const Dashboard: React.FC = () => {
               <div>
                 <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Paid Invoices</p>
                 <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-                  {isLoading ? '...' : `Rs ${Number(stats?.counts?.paid_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+                  {isLoading ? '...' : formatMoney(stats?.counts?.paid_amount ?? 0)}
                 </h3>
               </div>
               <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
@@ -285,7 +287,7 @@ const Dashboard: React.FC = () => {
               <div>
                 <p className="text-white/75 font-bold uppercase tracking-[0.2em] text-[9px] mb-1">Overdue Invoices</p>
                 <h3 className="text-4xl font-black tracking-tight drop-shadow-lg">
-                  {isLoading ? '...' : `Rs ${Number(stats?.counts?.overdue_amount ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+                  {isLoading ? '...' : formatMoney(stats?.counts?.overdue_amount ?? 0)}
                 </h3>
               </div>
               <div className="p-3 bg-white/15 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg group-hover:rotate-[15deg] group-hover:scale-110 transition-all duration-200">
@@ -319,7 +321,7 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#e2e8f0'} strokeOpacity={isDark ? 0.3 : 0.5} />
                   <XAxis dataKey="name" stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `Rs ${value}`} />
+                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatMoney(value)} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -355,7 +357,7 @@ const Dashboard: React.FC = () => {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#e2e8f0'} strokeOpacity={isDark ? 0.3 : 0.5} />
                   <XAxis dataKey="name" stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => `Rs ${value}`} />
+                  <YAxis stroke={isDark ? '#64748b' : '#94a3b8'} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value: number) => formatMoney(value)} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -467,7 +469,7 @@ const Dashboard: React.FC = () => {
                       <td className={`py-3 pl-2 font-medium ${theme.textPrimary}`}>{inv.id}</td>
                       <td className={`py-3 font-medium ${theme.textPrimary}`}>{inv.client}</td>
                       <td className={`py-3 text-right font-medium ${theme.textPrimary}`}>
-                        {typeof inv.amount === 'number' ? `Rs ${Number(inv.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : inv.amount}
+                        {formatMoney(inv.amount)}
                       </td>
                       <td className="py-3 text-right text-red-500 font-medium">
                         {inv.due && !isNaN(Date.parse(inv.due)) ? new Date(inv.due).toLocaleDateString() : inv.due}

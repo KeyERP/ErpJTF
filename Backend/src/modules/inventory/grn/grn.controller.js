@@ -13,6 +13,12 @@ exports.createGRN = async (req, res) => {
         const { supplier_id, warehouse_id, po_number, grn_date, items, status } = req.body;
         const userId = req.user ? req.user.id : null;
 
+        if (items && items.length > 9) {
+            await connection.rollback();
+            connection.release();
+            return res.status(400).json({ error: "A maximum of 9 items are allowed per GRN." });
+        }
+
         // 1. Create Header
         const grn = await grnModel.create({
             supplier_id,
@@ -252,21 +258,29 @@ exports.updateGRNStatus = async (req, res) => {
 
         // Update stock only if transitioning from Pending (1) to Partial Delivered (2) or Delivered (3)
         if (oldGrn.status === 1 && (status === 2 || status === 3)) {
-            const [items] = await db.query(`SELECT * FROM grn_items WHERE grn_id = ?`, [id]);
-            for (const item of items) {
-                await stockTransactionService.createTransaction({
-                    txn_type: 'GRN',
-                    item_id: item.item_id,
-                    to_warehouse_id: oldGrn.warehouse_id,
-                    to_location_id: item.location_id || null,
-                    quantity: item.quantity,
-                    lot_number: item.lot_number,
-                    serial_number: item.serial_number,
-                    expiry_date: item.expiry_date,
-                    reference_doc_type: 'GRN',
-                    reference_doc_id: id,
-                    created_by: userId
-                });
+            // Prevent duplicate stock additions if transactions were already recorded for this GRN
+            const [existingTxns] = await db.query(
+                "SELECT id FROM stock_transactions WHERE reference_doc_type = 'GRN' AND reference_doc_id = ?",
+                [id]
+            );
+
+            if (!existingTxns || existingTxns.length === 0) {
+                const [items] = await db.query(`SELECT * FROM grn_items WHERE grn_id = ?`, [id]);
+                for (const item of items) {
+                    await stockTransactionService.createTransaction({
+                        txn_type: 'GRN',
+                        item_id: item.item_id,
+                        to_warehouse_id: oldGrn.warehouse_id,
+                        to_location_id: item.location_id || null,
+                        quantity: item.quantity,
+                        lot_number: item.lot_number,
+                        serial_number: item.serial_number,
+                        expiry_date: item.expiry_date,
+                        reference_doc_type: 'GRN',
+                        reference_doc_id: id,
+                        created_by: userId
+                    });
+                }
             }
         }
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import toast from 'react-hot-toast';
 import { FiSave, FiArrowLeft, FiLayers } from 'react-icons/fi';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
@@ -30,6 +31,7 @@ interface ItemRow {
 
 const CreditNoteCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
 
@@ -425,10 +427,10 @@ const CreditNoteCreate: React.FC = () => {
                                         />
                                     </td>
                                     <td className="py-3">{it.uom}</td>
-                                    <td className="py-3 text-right">LKR {it.price.toFixed(2)}</td>
-                                    <td className="py-3 text-right">LKR {it.sales_value.toFixed(2)}</td>
-                                    <td className="py-3 text-right">LKR {it.vat.toFixed(2)}</td>
-                                    <td className="py-3 text-right font-semibold">LKR {it.total.toFixed(2)}</td>
+                                    <td className="py-3 text-right">{formatMoney(it.price)}</td>
+                                    <td className="py-3 text-right">{formatMoney(it.sales_value)}</td>
+                                    <td className="py-3 text-right">{formatMoney(it.vat)}</td>
+                                    <td className="py-3 text-right font-semibold">{formatMoney(it.total)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -442,15 +444,15 @@ const CreditNoteCreate: React.FC = () => {
                         <div className="w-80 space-y-2 border-t pt-4">
                             <div className="flex justify-between text-sm">
                                 <span className="text-gray-500">Sub Total (Sales Value)</span>
-                                <span>LKR {totalSalesValue.toFixed(2)}</span>
+                                <span>{formatMoney(totalSalesValue)}</span>
                             </div>
                             <div className="flex justify-between text-sm">
                                 <span className="text-gray-500">VAT (18%)</span>
-                                <span>LKR {totalVat.toFixed(2)}</span>
+                                <span>{formatMoney(totalVat)}</span>
                             </div>
                             <div className="flex justify-between text-lg font-bold border-t pt-2">
                                 <span>Grand Total</span>
-                                <span className="text-indigo-600">LKR {grandTotal.toFixed(2)}</span>
+                                <span className="text-indigo-600">{formatMoney(grandTotal)}</span>
                             </div>
                         </div>
                     </div>

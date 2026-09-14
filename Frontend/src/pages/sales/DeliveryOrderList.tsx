@@ -10,7 +10,7 @@ const columns = [
     { id: 'id', label: 'ID', type: 'number' as const },
     { id: 'do_number', label: 'DO Number', type: 'document' as const },
     { id: 'do_date', label: 'Date', type: 'date' as const },
-    { id: 'customer_id', label: 'Customer ID', type: 'string' as const },
+    { id: 'customer_name', label: 'Customer Name', type: 'string' as const, render: (row: any) => row.customer_name || (row.customer_id ? `Customer #${row.customer_id}` : 'N/A') },
     { id: 'invoice_id', label: 'Invoice ID', type: 'string' as const },
     { id: 'ref_number', label: 'Reference', type: 'string' as const },
     { id: 'status', label: 'Status', type: 'number' as const },

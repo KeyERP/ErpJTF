@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { crmService } from '../../services/crmService';
 import { useAuth } from '../../contexts/AuthContext';
 import SalesDataTable from '../../components/subcomponents/sales/SalesDataTable';
@@ -29,6 +30,7 @@ const columns = [
 
 const Requests: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const { isAdmin } = useAuth();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -213,7 +215,7 @@ const Requests: React.FC = () => {
                                     <div className={`p-6 rounded-[2rem] border transition-all ${isDark ? 'bg-gray-800/50 border-gray-700' : 'bg-slate-50 border-slate-100'}`}>
                                         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Total Valuation</p>
                                         <p className={`text-3xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                                            LKR {parseFloat(selectedRequest.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                            {formatMoney(selectedRequest.total_amount)}
                                         </p>
                                     </div>
                                 </div>
@@ -240,12 +242,12 @@ const Requests: React.FC = () => {
                                                     <p className={`font-black text-sm tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{item.description || `Item #${item.item_id}`}</p>
                                                     <div className="flex items-center gap-2 mt-1">
                                                         <span className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-500">Qty: {Math.round(item.quantity)}</span>
-                                                        <span className="text-[10px] text-slate-400">× LKR {parseFloat(item.final_price || item.quoted_price).toLocaleString()}</span>
+                                                        <span className="text-[10px] text-slate-400">× {formatMoney(item.final_price || item.quoted_price)}</span>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-black text-blue-600 tracking-tight">LKR {(item.quantity * (item.final_price || item.quoted_price)).toLocaleString()}</p>
+                                                <p className="font-black text-blue-600 tracking-tight">{formatMoney(item.quantity * (item.final_price || item.quoted_price))}</p>
                                             </div>
                                         </div>
                                     ))}

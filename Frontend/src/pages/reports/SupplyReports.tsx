@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp, FiPrinter, FiMail } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -9,6 +10,7 @@ import EmailReportModal from '../../components/EmailReportModal';
 
 const SupplyReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [data, setData] = useState<any[]>([]);
@@ -102,7 +104,7 @@ const SupplyReports: React.FC = () => {
                             <FiBox size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Total Supply Volume</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>LKR {totalVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>{formatMoney(totalVolume)}</h3>
                     </div>
                 </div>
 
@@ -115,7 +117,7 @@ const SupplyReports: React.FC = () => {
                             <FiTrendingUp size={24} />
                         </div>
                         <p className={`text-sm font-bold tracking-tight uppercase opacity-60 ${theme.textSecondary}`}>Avg Purchase</p>
-                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>LKR {avgVolume.toLocaleString()}</h3>
+                        <h3 className={`text-3xl font-extrabold mt-1 ${theme.textPrimary}`}>{formatMoney(avgVolume)}</h3>
                     </div>
                 </div>
             </div>
@@ -143,18 +145,18 @@ const SupplyReports: React.FC = () => {
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
-                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `LKR ${val.toLocaleString()}`} />
+                                <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
                                 <YAxis dataKey="supplier_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                 <Tooltip
                                     cursor={{ fill: isDark ? '#334155' : '#f8fafc', opacity: 0.4 }}
-                                    contentStyle={{ 
-                                        backgroundColor: isDark ? '#1e293b' : '#fff', 
-                                        borderColor: isDark ? '#334155' : '#e2e8f0', 
+                                    contentStyle={{
+                                        backgroundColor: isDark ? '#1e293b' : '#fff',
+                                        borderColor: isDark ? '#334155' : '#e2e8f0',
                                         borderRadius: '16px',
                                         boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
                                         padding: '12px'
                                     }}
-                                    formatter={(value: any) => [`LKR ${value.toLocaleString()}`, 'Total Purchased']}
+                                    formatter={(value: any) => [formatMoney(value), 'Total Purchased']}
                                 />
                                 <Bar dataKey="total_purchased" fill="url(#supplierGrad)" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Supply" />
                             </BarChart>
@@ -215,5 +217,4 @@ const SupplyReports: React.FC = () => {
 };
 
 export default SupplyReports;
-
 

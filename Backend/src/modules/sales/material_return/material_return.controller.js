@@ -1,6 +1,7 @@
 const { makeBaseController } = require("../../master/_shared/base.controller");
 const MaterialReturnModel = require("./material_return.model");
 const MaterialReturnItemsModel = require("./material_return_items.model");
+const stockTransactionService = require("../../inventory/stock_transaction/stock_transaction.service");
 const db = require("../../../config/db");
 
 const baseController = makeBaseController(MaterialReturnModel);
@@ -76,11 +77,23 @@ const MaterialReturnController = {
                     );
                 }
 
-                // c) Record Stock Movement (Stock In)
+                // c) Record Stock Movement (Stock In) & Update Stock Balances
                 await connection.query(
                     "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'RETURN', ?, 'Return', ?, ?)",
                     [item.item_id, returnData.warehouse_id || null, item.quantity, returnId, req.user?.id || null]
                 );
+
+                if (returnData.warehouse_id) {
+                    await stockTransactionService.createTransaction({
+                        txn_type: 'RETURN',
+                        item_id: item.item_id,
+                        to_warehouse_id: returnData.warehouse_id,
+                        quantity: item.quantity,
+                        reference_doc_type: 'Return',
+                        reference_doc_id: returnId,
+                        created_by: req.user?.id || null
+                    }, { connection });
+                }
             }
 
             // 3. Automatically Create Credit Note (Reverse Logistics)

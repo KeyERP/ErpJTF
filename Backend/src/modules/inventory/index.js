@@ -41,6 +41,8 @@ router.get('/balances', verifyToken, async (req, res) => {
         let query = `
             SELECT 
                 sb.*, 
+                IFNULL(sb.qty_reserved, 0) AS qty_reserved,
+                (sb.qty_on_hand - IFNULL(sb.qty_reserved, 0)) AS qty_available,
                 si.description as item_name, 
                 si.stock_number,
                 w.warehouse_name 

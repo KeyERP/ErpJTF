@@ -17,11 +17,12 @@ const DeliveryOrderController = {
 
             if (invoice_id) {
                 query = `
-                    SELECT d.*, w.warehouse_code, w.warehouse_name,
+                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name,
                            (CASE WHEN d.invoice_id = i.id OR i.do_id = d.id THEN 1 ELSE 0 END) as is_direct_match
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
                     LEFT JOIN invoice i ON i.id = ?
+                    LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
                     WHERE d.deleted_at IS NULL 
                       AND (d.invoice_id = i.id OR i.do_id = d.id OR (d.customer_id = i.customer_id AND i.customer_id IS NOT NULL))
                     ORDER BY is_direct_match DESC, d.id DESC
@@ -29,18 +30,21 @@ const DeliveryOrderController = {
                 params = [invoice_id];
             } else if (customer_id) {
                 query = `
-                    SELECT d.*, w.warehouse_code, w.warehouse_name 
+                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    LEFT JOIN customers c ON d.customer_id = c.id
                     WHERE d.deleted_at IS NULL AND d.customer_id = ?
                     ORDER BY d.id DESC
                 `;
                 params = [customer_id];
             } else {
                 query = `
-                    SELECT d.*, w.warehouse_code, w.warehouse_name 
+                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    LEFT JOIN invoice i ON d.invoice_id = i.id
+                    LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
                     WHERE d.deleted_at IS NULL 
                     ORDER BY d.id DESC
                 `;
@@ -185,13 +189,15 @@ const DeliveryOrderController = {
                 );
             }
 
-            // 3. Update Invoice Header Status if linked
+            // 3. Update Invoice Header Status if linked and Generate Balance Orders for remaining quantities
             let totalPending = 0;
             let boId = null;
             let boNumber = null;
 
+            // Collect items with pending quantities from invoice or DO items directly
+            let pendingItems = [];
+
             if (doData.invoice_id) {
-                // ... (existing invoice fulfillment logic)
                 const [remaining] = await connection.query(
                     "SELECT SUM(quantity - delivered_qty) as total_pending FROM invoice_items WHERE invoice_id = ?",
                     [doData.invoice_id]
@@ -208,43 +214,61 @@ const DeliveryOrderController = {
                     [newStatus, doData.invoice_id]
                 );
 
-                // --- AUTO-GENERATE BALANCE ORDER FOR REMAINING ---
                 if (totalPending > 0) {
-                    const [pendingRows] = await connection.query(
+                    const [pRows] = await connection.query(
                         "SELECT item_id, item_name, (quantity - delivered_qty) as pending_qty, uom FROM invoice_items WHERE invoice_id = ? AND (quantity - delivered_qty) > 0",
                         [doData.invoice_id]
                     );
-
-                    if (pendingRows.length > 0) {
-                        // Check if BO already exists for this invoice
-                        const [existingBO] = await connection.query("SELECT id, bo_number FROM balance_orders WHERE invoice_id = ? AND status != 'Closed'", [doData.invoice_id]);
-
-                        if (existingBO.length > 0) {
-                            boId = existingBO[0].id;
-                            boNumber = existingBO[0].bo_number;
-                            // Update existing BO Items (delete and re-insert is simplest for auto-gen)
-                            await connection.query("DELETE FROM balance_order_items WHERE balance_order_id = ?", [boId]);
-                        } else {
-                            // Create New BO Header
-                            boNumber = `BO_${doData.invoice_id}_${Date.now().toString().slice(-4)}`;
-                            const [boResult] = await connection.query(
-                                "INSERT INTO balance_orders (invoice_id, bo_number, bo_date, status, created_by) VALUES (?, ?, ?, 'Pending', ?)",
-                                [doData.invoice_id, boNumber, new Date().toISOString().slice(0, 10), req.user?.id || null]
-                            );
-                            boId = boResult.insertId;
-                        }
-
-                        // Insert BO Items
-                        for (const p of pendingRows) {
-                            await connection.query(
-                                "INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom) VALUES (?, ?, ?, ?, ?)",
-                                [boId, p.item_id, p.item_name, p.pending_qty, p.uom]
-                            );
-                        }
-                    }
+                    pendingItems = pRows;
                 } else {
-                    // Close any existing BO if all fulfilled
+                    // Close existing BOs if all fulfilled
                     await connection.query("UPDATE balance_orders SET status = 'Closed' WHERE invoice_id = ?", [doData.invoice_id]);
+                }
+            } else if (items && Array.isArray(items)) {
+                // For direct DOs, calculate pending items from items where ordered_qty > delivered quantity
+                for (const item of items) {
+                    const orderedQty = parseFloat(item.pending_qty || item.ordered_quantity || 0);
+                    const deliveredQty = parseFloat(item.quantity || 0);
+                    if (orderedQty > deliveredQty) {
+                        const rem = orderedQty - deliveredQty;
+                        totalPending += rem;
+                        pendingItems.push({
+                            item_id: item.item_id,
+                            item_name: item.item_name || '',
+                            pending_qty: rem,
+                            uom: item.uom || ''
+                        });
+                    }
+                }
+            }
+
+            // Create a dedicated, sequentially numbered Balance Order if pending items exist
+            if (pendingItems.length > 0) {
+                // Generate next gapless BO- number with lock
+                const [lastBO] = await connection.query(
+                    "SELECT bo_number FROM balance_orders WHERE bo_number LIKE 'BO-%' ORDER BY id DESC LIMIT 1 FOR UPDATE"
+                );
+                let nextBoSeq = 1;
+                if (lastBO && lastBO.length > 0) {
+                    const match = String(lastBO[0].bo_number).match(/\d+$/);
+                    if (match) {
+                        nextBoSeq = parseInt(match[0], 10) + 1;
+                    }
+                }
+                boNumber = `BO-${String(nextBoSeq).padStart(6, "0")}`;
+
+                const invIdForBo = doData.invoice_id || doId;
+                const [boResult] = await connection.query(
+                    "INSERT INTO balance_orders (invoice_id, bo_number, bo_date, status, created_by) VALUES (?, ?, ?, 'Pending', ?)",
+                    [invIdForBo, boNumber, new Date().toISOString().slice(0, 10), req.user?.id || null]
+                );
+                boId = boResult.insertId;
+
+                for (const p of pendingItems) {
+                    await connection.query(
+                        "INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom) VALUES (?, ?, ?, ?, ?)",
+                        [boId, p.item_id, p.item_name, p.pending_qty, p.uom]
+                    );
                 }
             }
 
@@ -329,7 +353,7 @@ const DeliveryOrderController = {
                        u.name as creator_name
                 FROM delivery_orders d
                 LEFT JOIN invoice i ON d.invoice_id = i.id
-                LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
                 LEFT JOIN users u ON d.created_by = u.id
                 WHERE d.id = ?
             `, [id]);
@@ -355,6 +379,123 @@ const DeliveryOrderController = {
                 ok: false,
                 message: err?.message || "Internal server error",
                 code: err?.code,
+            });
+        }
+    },
+
+    sendEmailTrigger: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { pdfBase64 } = req.body;
+
+            const [orders] = await db.query(`
+                SELECT d.*, c.customer_name, 
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel,
+                       i.invoice_number as invoice_number
+                FROM delivery_orders d
+                LEFT JOIN invoice i ON d.invoice_id = i.id
+                LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
+                WHERE d.id = ?
+            `, [id]);
+
+            if (orders.length === 0) {
+                return res.status(404).json({ ok: false, message: "Delivery Order not found" });
+            }
+            const order = orders[0];
+
+            if (!order.customer_email) {
+                return res.status(400).json({ ok: false, message: "No email address found for the customer" });
+            }
+
+            const [items] = await db.query(`
+                SELECT d.*, d.ordered_quantity as ordered_qty, s.description as item_name, s.stock_number 
+                FROM delivery_order_items_detail d
+                LEFT JOIN stock_items s ON d.item_id = s.id
+                WHERE d.delivery_order_id = ?
+            `, [id]);
+
+            const attachments = [];
+            if (pdfBase64) {
+                const base64Data = pdfBase64.split(',').pop();
+                attachments.push({
+                    filename: `DeliveryOrder_${order.do_number || id}.pdf`,
+                    content: Buffer.from(base64Data, 'base64'),
+                    contentType: 'application/pdf'
+                });
+            }
+
+            const htmlContent = `
+                <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background-color: #ffffff;">
+                    <div style="text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px;">
+                        <h2 style="margin: 0; color: #1e293b; font-size: 22px;">VIS ERP SYSTEM</h2>
+                        <p style="margin: 4px 0 0 0; color: #2563eb; font-weight: bold; font-size: 14px;">DELIVERY ORDER #${order.do_number || id}</p>
+                    </div>
+
+                    <div style="margin-bottom: 20px;">
+                        <p style="font-size: 14px; color: #334155; margin: 0;"><strong>Customer:</strong> ${order.customer_name || 'Valued Customer'}</p>
+                        ${order.customer_address ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">${order.customer_address}</p>` : ''}
+                        ${order.customer_tel ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">Tel: ${order.customer_tel}</p>` : ''}
+                        ${order.invoice_number ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #2563eb;">Ref Invoice #: <strong>${order.invoice_number}</strong></p>` : ''}
+                    </div>
+
+                    <p style="font-size: 14px; color: #334155;">Dear ${order.customer_name || 'Customer'},</p>
+                    <p style="font-size: 14px; color: #334155; line-height: 1.5;">Please find attached the official Delivery Order document for your reference.</p>
+
+                    ${items && items.length > 0 ? `
+                    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                        <thead>
+                            <tr style="background-color: #1e293b; color: #ffffff; text-align: left; font-size: 12px;">
+                                <th style="padding: 10px;">Item Description</th>
+                                <th style="padding: 10px;">Stock No</th>
+                                <th style="padding: 10px; text-align: right;">Quantity</th>
+                                <th style="padding: 10px;">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map(item => `
+                                <tr style="border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #334155;">
+                                    <td style="padding: 10px; font-weight: 500;">${item.item_name || item.item_id}</td>
+                                    <td style="padding: 10px; color: #64748b;">${item.stock_number || '-'}</td>
+                                    <td style="padding: 10px; text-align: right; font-weight: bold; color: #2563eb;">${item.quantity || item.ordered_quantity || 0}</td>
+                                    <td style="padding: 10px;">${item.uom || 'Each'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    ` : ''}
+
+                    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <p style="margin: 0; font-size: 12px; color: #94a3b8;">Thank you for your business!</p>
+                        <p style="margin: 4px 0 0 0; font-size: 11px; color: #cbd5e1;">VIS ERP System &bull; Intelligent Enterprise Solutions</p>
+                    </div>
+                </div>
+            `;
+
+            const MailService = require("../../../utils/mail.service");
+            const emailResult = await MailService.sendEmail({
+                to: order.customer_email,
+                subject: `Delivery Order #${order.do_number || id} - VIS ERP SYSTEM`,
+                html: htmlContent,
+                attachments: attachments
+            });
+
+            const isSuccess = typeof emailResult === 'boolean' ? emailResult : (emailResult && emailResult.success);
+
+            if (isSuccess) {
+                res.json({ ok: true, success: true, message: `Delivery Order email sent to ${order.customer_email}` });
+            } else {
+                const errMsg = (typeof emailResult === 'object' && emailResult?.error) 
+                    ? emailResult.error 
+                    : `Failed to send email to ${order.customer_email}`;
+                res.status(400).json({ ok: false, message: errMsg });
+            }
+        } catch (err) {
+            console.error("SEND DELIVERY ORDER EMAIL ERROR:", err);
+            res.status(500).json({
+                ok: false,
+                message: err?.message || "Failed to send Delivery Order email",
             });
         }
     }

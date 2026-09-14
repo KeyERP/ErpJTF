@@ -70,6 +70,26 @@ const StockItem: React.FC = () => {
       }
     },
     { id: 'description', label: 'Description', type: 'string' as const, required: true },
+    {
+      id: 'availability_status',
+      label: 'Availability',
+      type: 'string' as const,
+      render: (val: string, row: any) => {
+        const isAvail = val === 'Available' || (parseFloat(row?.total_qty || 0) > 0 && row?.stock_items_status !== 0 && row?.stock_items_status !== '0');
+        const displayLabel = isAvail ? 'Available' : 'Not Available';
+        return (
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+              isAvail
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border border-rose-300 dark:border-rose-700'
+            }`}
+          >
+            {displayLabel}
+          </span>
+        );
+      }
+    },
     { id: 'unit', label: 'Unit', type: 'enum' as const, allowCustom: true, enumValues: dynamicUnits, required: true },
     { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true, min: 0 },
     { id: 'barcode', label: 'Barcode', type: 'string' as const },

@@ -46,6 +46,12 @@ const MaterialRequests: React.FC = () => {
         visible: { y: 0, opacity: 1 }
     };
 
+    const getForecastRef = (remarks?: string) => {
+        if (!remarks) return null;
+        const match = remarks.match(/(FCREQ-\d+)/i);
+        return match ? match[1] : null;
+    };
+
     return (
         <motion.div
             className={`p-6 space-y-6 min-h-screen ${theme.mainBg}`}
@@ -74,7 +80,7 @@ const MaterialRequests: React.FC = () => {
                         <thead className={`text-xs uppercase tracking-wider ${theme.textSecondary} border-b ${theme.borderColor}`}>
                             <tr>
                                 <th className="px-6 py-4 font-semibold">MR Number</th>
-                                <th className="px-6 py-4 font-semibold">Job Order</th>
+                                <th className="px-6 py-4 font-semibold">Job Order / Forecast Ref</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
                                 <th className="px-6 py-4 font-semibold">Created At</th>
                                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
@@ -95,20 +101,34 @@ const MaterialRequests: React.FC = () => {
                                     <td colSpan={5} className="px-6 py-10 text-center text-gray-500">No Material Requests found.</td>
                                 </tr>
                             ) : (
-                                mrs.map((mr) => (
-                                    <tr key={mr.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
-                                        <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400 group-hover:underline" onClick={() => handleViewDocument(mr.id)}>{mr.mr_number}</td>
-                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{mr.jo_number || 'N/A'}</td>
-                                        <td className="px-6 py-4">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                                                mr.status === 'Approved' ? 'bg-green-500/10 text-green-500' :
-                                                mr.status === 'Draft' ? 'bg-gray-500/10 text-gray-500' :
-                                                'bg-blue-500/10 text-blue-500'
-                                            }`}>
-                                                {mr.status}
-                                            </span>
-                                        </td>
-                                        <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(mr.created_at).toLocaleDateString()}</td>
+                                mrs.map((mr) => {
+                                    const forecastRef = getForecastRef(mr.remarks);
+                                    return (
+                                        <tr key={mr.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
+                                            <td className="px-6 py-4 font-bold text-orange-600 dark:text-orange-400 group-hover:underline" onClick={() => handleViewDocument(mr.id)}>
+                                                {mr.mr_number}
+                                            </td>
+                                            <td className={`px-6 py-4 ${theme.textPrimary}`}>
+                                                {mr.jo_number ? (
+                                                    <span>{mr.jo_number}</span>
+                                                ) : forecastRef ? (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 dark:bg-blue-900/30 dark:text-blue-400 px-2.5 py-1 rounded-md border border-blue-200 dark:border-blue-800">
+                                                        Forecast Ref: {forecastRef}
+                                                    </span>
+                                                ) : (
+                                                    'N/A'
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                                    mr.status === 'Approved' ? 'bg-green-500/10 text-green-500' :
+                                                    mr.status === 'Draft' ? 'bg-gray-500/10 text-gray-500' :
+                                                    'bg-blue-500/10 text-blue-500'
+                                                }`}>
+                                                    {mr.status}
+                                                </span>
+                                            </td>
+                                            <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(mr.created_at).toLocaleDateString()}</td>
                                         <td className="px-6 py-4 text-right">
                                             <button 
                                                 onClick={(e) => {
@@ -121,8 +141,9 @@ const MaterialRequests: React.FC = () => {
                                             </button>
                                         </td>
                                     </tr>
-                                ))
-                            )}
+                                );
+                            })
+                        )}
                         </tbody>
                     </table>
                 </div>

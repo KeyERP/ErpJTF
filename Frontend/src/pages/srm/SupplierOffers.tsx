@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
 import { motion } from 'framer-motion';
 import {
@@ -14,6 +15,7 @@ import toast from 'react-hot-toast';
 
 const SupplierOffers: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [requests, setRequests] = useState<any[]>([]);
@@ -101,7 +103,7 @@ const SupplierOffers: React.FC = () => {
                                 <div className="flex items-center gap-8 px-6 border-l border-dashed border-slate-700/30">
                                     <div className="text-right">
                                         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Total Valuation</span>
-                                        <span className={`text-2xl font-black ${isDark ? 'text-white' : 'text-blue-600'}`}>LKR {request.total_amount?.toLocaleString()}</span>
+                                        <span className={`text-2xl font-black ${isDark ? 'text-white' : 'text-blue-600'}`}>{formatMoney(request.total_amount)}</span>
                                     </div>
                                     <button className={`p-4 rounded-2xl transition-all active:scale-95 ${isDark ? 'bg-slate-700/50 text-slate-400 hover:text-white' : 'bg-slate-50 text-slate-500 hover:bg-white hover:shadow-md'}`}>
                                         <FiFileText size={20} />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -31,6 +32,7 @@ interface OfferItem extends CatalogItem {
 
 const SupplierCatalog: React.FC = () => {
     const { currentTheme } = useTheme();
+    const { currency, formatMoney } = useCurrency();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [items, setItems] = useState<CatalogItem[]>([]);
@@ -262,21 +264,29 @@ const SupplierCatalog: React.FC = () => {
                                             <div className="grid grid-cols-2 gap-6">
                                                 <div>
                                                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Qty To Supply</label>
-                                                    <div className="flex items-center gap-3 bg-slate-900 rounded-xl p-1 border border-white/5">
-                                                        <button onClick={() => updateItem(item.id, 'quantity', item.quantity - 1)} className="p-2 hover:bg-white/5 rounded-lg text-white"><FiMinus size={14} /></button>
-                                                        <span className="flex-1 text-center font-black text-white text-sm">{item.quantity}</span>
-                                                        <button onClick={() => updateItem(item.id, 'quantity', item.quantity + 1)} className="p-2 hover:bg-white/5 rounded-lg text-white"><FiPlus size={14} /></button>
+                                                    <div className={`flex items-center gap-2 rounded-xl p-1 border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-300'}`}>
+                                                        <button onClick={() => updateItem(item.id, 'quantity', Math.max(1, item.quantity - 1))} className={`p-2 rounded-lg ${isDark ? 'hover:bg-slate-800 text-white' : 'hover:bg-slate-100 text-slate-700'}`}><FiMinus size={14} /></button>
+                                                        <input
+                                                            type="number"
+                                                            min="1"
+                                                            value={item.quantity}
+                                                            onChange={(e) => updateItem(item.id, 'quantity', Math.max(1, parseInt(e.target.value) || 0))}
+                                                            className={`w-full text-center font-black text-sm bg-transparent outline-none ${isDark ? 'text-white' : 'text-slate-900'}`}
+                                                        />
+                                                        <button onClick={() => updateItem(item.id, 'quantity', item.quantity + 1)} className={`p-2 rounded-lg ${isDark ? 'hover:bg-slate-800 text-white' : 'hover:bg-slate-100 text-slate-700'}`}><FiPlus size={14} /></button>
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Unit Price (LKR)</label>
+                                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Unit Price ({currency.code})</label>
                                                     <div className="relative">
                                                         <FiDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-orange-500" />
                                                         <input
                                                             type="number"
                                                             value={item.price || ''}
                                                             onChange={(e) => updateItem(item.id, 'price', parseFloat(e.target.value) || 0)}
-                                                            className="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-white/5 rounded-xl text-white font-black text-sm outline-none focus:border-orange-500/50 transition-colors"
+                                                            className={`w-full pl-9 pr-4 py-2.5 rounded-xl font-black text-sm outline-none border focus:border-orange-500 transition-colors ${
+                                                                isDark ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
+                                                            }`}
                                                             placeholder="0.00"
                                                         />
                                                     </div>
@@ -292,7 +302,11 @@ const SupplierCatalog: React.FC = () => {
                                         <textarea
                                             value={notes}
                                             onChange={(e) => setNotes(e.target.value)}
-                                            className="w-full p-4 bg-slate-900 border border-white/5 rounded-2xl text-white text-sm outline-none focus:border-orange-500/50 h-24 resize-none"
+                                            className={`w-full p-4 rounded-2xl border text-sm outline-none focus:border-orange-500 transition-colors h-24 resize-none ${
+                                                isDark 
+                                                    ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500' 
+                                                    : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
+                                            }`}
                                             placeholder="Write any terms or delivery conditions..."
                                         />
                                     </div>
@@ -304,7 +318,7 @@ const SupplierCatalog: React.FC = () => {
                                     <div className="flex justify-between items-center mb-8">
                                         <div>
                                             <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-1">Estimated Net Value</span>
-                                            <span className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>LKR {totalAmount.toLocaleString()}</span>
+                                            <span className={`text-3xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>{formatMoney(totalAmount)}</span>
                                         </div>
                                         <div className="text-right">
                                             <span className="text-[10px] font-bold text-orange-500 uppercase tracking-widest block mb-1">Items To Offer</span>

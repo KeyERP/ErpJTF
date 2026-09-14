@@ -22,5 +22,10 @@ export const demandForecastService = {
       body: JSON.stringify({ type })
     });
     return await res.json();
+  },
+
+  getRequestById: async (id: number | string) => {
+    const res = await authenticatedFetch(`/api/demand-forecasts/requests/${id}`);
+    return await res.json();
   }
 };

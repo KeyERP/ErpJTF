@@ -23,6 +23,7 @@ router.post('/approve', ForecastController.approveForecasts);
 
 // --- SEPARATED REQUEST WORKFLOW ---
 router.get('/requests', ForecastController.getAllRequests);
+router.get('/requests/:id', ForecastController.getRequestById);
 router.post('/requests', ForecastController.createRequest);
 router.post('/requests/:id/approve', ForecastController.approveRequest);
 

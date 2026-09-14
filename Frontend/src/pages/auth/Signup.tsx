@@ -232,11 +232,11 @@ export default function Signup() {
                                         name="customer_type_of_customer"
                                         value={formData.customer_type_of_customer}
                                         onChange={handleChange}
-                                        className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"
+                                        className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
                                     >
-                                        <option value="Individual">Individual</option>
-                                        <option value="Corporate">Corporate</option>
-                                        <option value="Partner">Partner</option>
+                                        <option value="Individual" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Individual</option>
+                                        <option value="Corporate" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Corporate</option>
+                                        <option value="Partner" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Partner</option>
                                     </select>
                                 </div>
                             </div>
@@ -252,12 +252,12 @@ export default function Signup() {
                                             name="business_organization_type"
                                             value={formData.business_organization_type}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
                                         >
-                                            <option value="Sole Proprietorships">Sole Proprietorships</option>
-                                            <option value="Partnerships">Partnerships</option>
-                                            <option value="Private Limited Companies (Pvt Ltd)">Private Limited Companies (Pvt Ltd)</option>
-                                            <option value="Public Limited Companies (PLC)">Public Limited Companies (PLC)</option>
+                                            <option value="Sole Proprietorships" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Sole Proprietorships</option>
+                                            <option value="Partnerships" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Partnerships</option>
+                                            <option value="Private Limited Companies (Pvt Ltd)" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Private Limited Companies (Pvt Ltd)</option>
+                                            <option value="Public Limited Companies (PLC)" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Public Limited Companies (PLC)</option>
                                         </select>
                                     </div>
                                 </div>
@@ -273,7 +273,7 @@ export default function Signup() {
                                             required
                                             value={formData.bizRegNo}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all"
                                             placeholder="Registration Number"
                                         />
                                     </div>
@@ -288,14 +288,14 @@ export default function Signup() {
                                             name="supplier_product_type"
                                             value={formData.supplier_product_type}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
                                         >
-                                            <option value="Metals & Metallurgy">Metals & Metallurgy</option>
-                                            <option value="Polymers & Plastics">Polymers & Plastics</option>
-                                            <option value="Ceramics & Construction Aggregates">Ceramics & Construction Aggregates</option>
-                                            <option value="Composite Materials">Composite Materials</option>
-                                            <option value="Natural Resources & Organic Materials">Natural Resources & Organic Materials</option>
-                                            <option value="Electrical, Electronic & Mechanical Assemblies">Electrical, Electronic & Mechanical Assemblies</option>
+                                            <option value="Metals & Metallurgy" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Metals & Metallurgy</option>
+                                            <option value="Polymers & Plastics" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Polymers & Plastics</option>
+                                            <option value="Ceramics & Construction Aggregates" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Ceramics & Construction Aggregates</option>
+                                            <option value="Composite Materials" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Composite Materials</option>
+                                            <option value="Natural Resources & Organic Materials" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Natural Resources & Organic Materials</option>
+                                            <option value="Electrical, Electronic & Mechanical Assemblies" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Electrical, Electronic & Mechanical Assemblies</option>
                                         </select>
                                     </div>
                                 </div>
@@ -309,12 +309,12 @@ export default function Signup() {
                                             name="supply_role"
                                             value={formData.supply_role}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all text-sm"
                                         >
-                                            <option value="Agents">Agents</option>
-                                            <option value="Distributors">Distributors</option>
-                                            <option value="Importers">Importers</option>
-                                            <option value="Sole Agent">Sole Agent</option>
+                                            <option value="Agents" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Agents</option>
+                                            <option value="Distributors" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Distributors</option>
+                                            <option value="Importers" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Importers</option>
+                                            <option value="Sole Agent" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Sole Agent</option>
                                         </select>
                                     </div>
                                 </div>
@@ -330,7 +330,7 @@ export default function Signup() {
                                             required
                                             value={formData.contactPerson}
                                             onChange={handleChange}
-                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none transition-all"
+                                            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-medium focus:ring-2 focus:ring-purple-500 outline-none transition-all"
                                             placeholder="Contact Person Name"
                                         />
                                     </div>

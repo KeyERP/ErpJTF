@@ -1,5 +1,6 @@
 const { makeBaseController } = require("../_shared/base.controller");
 const model = require("./stockItem.model");
+const db = require("../../../config/db");
 const baseController = makeBaseController(model);
 
 const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]+$/;
@@ -39,6 +40,38 @@ function validateStockItemData(data) {
 
 module.exports = {
   ...baseController,
+
+  async list(req, res) {
+    try {
+      const rows = await model.findAll();
+
+      // Query stock balance totals per item
+      let qtyMap = new Map();
+      try {
+        const [balanceRows] = await db.query(
+          "SELECT item_id, SUM(IFNULL(qty_on_hand, 0)) as total_qty FROM stock_balances GROUP BY item_id"
+        );
+        balanceRows.forEach(b => qtyMap.set(String(b.item_id), parseFloat(b.total_qty) || 0));
+      } catch (e) {
+        console.warn("[stockItem.controller] Stock balances lookup skipped:", e.message);
+      }
+
+      const enrichedRows = rows.map(r => {
+        const totalQty = qtyMap.get(String(r.id)) || 0;
+        const isAvailable = totalQty > 0 && r.stock_items_status !== 0 && r.stock_items_status !== '0';
+        return {
+          ...r,
+          total_qty: totalQty,
+          availability_status: isAvailable ? 'Available' : 'Not Available'
+        };
+      });
+
+      res.json({ ok: true, data: enrichedRows });
+    } catch (err) {
+      console.error("StockItem LIST ERROR:", err);
+      res.status(500).json({ ok: false, message: err?.message || "Internal server error" });
+    }
+  },
 
   async getNextSequence(req, res) {
     try {

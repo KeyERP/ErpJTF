@@ -2,6 +2,8 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 import ThemeToggle from '../components/layout/ThemeToggle';
+import CurrencyDevSwitcher from '../components/layout/CurrencyDevSwitcher';
+import { useCurrency } from '../contexts/CurrencyContext';
 import { useAuth } from '../contexts/AuthContext';
 import {
   FiTrendingUp, FiDollarSign,
@@ -386,6 +388,7 @@ const CustomerDashboard = () => {
 
 const SupplierDashboard = () => {
     const { theme } = useTheme();
+    const { formatMoney } = useCurrency();
     const navigate = useNavigate();
     return (
         <div className="space-y-6">
@@ -397,7 +400,7 @@ const SupplierDashboard = () => {
                 </div>
                 <div className="bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl p-6 text-white shadow-lg">
                     <p className="text-blue-100 text-sm">Pending Invoices</p>
-                    <h3 className="text-3xl font-bold mt-1">Rs 1,840.50</h3>
+                    <h3 className="text-3xl font-bold mt-1">{formatMoney(1840.50)}</h3>
                     <div className="mt-4 flex items-center text-sm text-blue-100"><FiDollarSign className="mr-2" /> Waiting for approval</div>
                 </div>
                 <div className="bg-gradient-to-r from-violet-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
@@ -478,6 +481,7 @@ const ClientDashboard: React.FC = () => {
                 </div>
 
                 <div className={`hidden md:flex items-center gap-4 p-1.5 rounded-2xl border transition-all duration-300 ${theme.cardBg} ${theme.borderColor}`}>
+                    <CurrencyDevSwitcher />
                     <ThemeToggle />
                     <div className="h-10 px-4 flex items-center rounded-xl text-sm font-semibold border border-transparent">
                         {new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}

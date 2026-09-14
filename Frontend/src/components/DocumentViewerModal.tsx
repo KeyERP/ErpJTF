@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { FiX, FiMail, FiDownload } from 'react-icons/fi';
 import { authenticatedFetch } from '../utils/api';
 import toast from 'react-hot-toast';
@@ -305,15 +306,15 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
         doc.text(String(data.warehouse_code || '14'), locX + locW / 2, locY + 8.8, { align: 'center' });
 
-        // Date in the middle right
+        // Date in the middle right (shifted left so it doesn't overlap the Location box)
         const dateStr = formatDate(data.bo_date || new Date());
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8);
         doc.setTextColor(30, 41, 59);
-        doc.text("Date:", locX - 22, startY + 8.8);
+        doc.text("Date:", locX - 35, startY + 8.8);
         doc.setFont("helvetica", "normal");
-        doc.text(dateStr, locX - 13, startY + 8.8);
-        drawDottedLine(doc, locX - 14, startY + 9.5, locX - 2);
+        doc.text(dateStr, locX - 26, startY + 8.8);
+        drawDottedLine(doc, locX - 27, startY + 9.5, locX - 4);
 
         // Horizontal line under header
         doc.line(startX, startY + 12.5, startX + cardWidth, startY + 12.5);
@@ -329,18 +330,18 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         // Horizontal line under Customer Row
         doc.line(startX, startY + 21.5, startX + cardWidth, startY + 21.5);
 
-        // 5. B.No and O/No Row
+        // 5. Invoice No. and O/No (Delivery Order No) Row
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
-        doc.text("B.No.", startX + 4, startY + 26);
+        doc.text("Invoice No.", startX + 4, startY + 26);
         doc.setFont("helvetica", "normal");
-        doc.text(String(data.invoice_number || 'N/A'), startX + 15, startY + 26);
-        drawDottedLine(doc, startX + 14, startY + 27, startX + cardWidth / 2 - 2);
+        doc.text(String(data.invoice_number || 'N/A'), startX + 23, startY + 26);
+        drawDottedLine(doc, startX + 22, startY + 27, startX + cardWidth / 2 - 2);
 
         doc.setFont("helvetica", "bold");
         doc.text("O/No.", startX + cardWidth / 2 + 2, startY + 26);
         doc.setFont("helvetica", "normal");
-        doc.text(String(data.bo_number || 'N/A'), startX + cardWidth / 2 + 13, startY + 26);
+        doc.text(String(data.do_number || data.do_no || data.delivery_order_number || 'N/A'), startX + cardWidth / 2 + 13, startY + 26);
         drawDottedLine(doc, startX + cardWidth / 2 + 12, startY + 27, startX + cardWidth - 4);
 
         // Horizontal line under B.No & O/No
@@ -467,7 +468,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         drawDottedLine(doc, startX + 42, sigLineY, startX + 76);
         doc.text("Approved by", startX + 59, sigTextY, { align: 'center' });
 
-        // Received By Box
+        // Received By Box - Prints the Balance Order Number
         doc.text("Received by", startX + 107, sigLineY - 7.5, { align: 'center' });
         const recBoxX = startX + 90;
         const recBoxY = sigLineY - 6;
@@ -475,8 +476,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         const recBoxH = 8.5;
         doc.rect(recBoxX, recBoxY, recBoxW, recBoxH);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.text(`No. ${String(data.id || 'N/A').padStart(4, '0')}`, recBoxX + recBoxW / 2, recBoxY + 5.8, { align: 'center' });
+        doc.setFontSize(8.5);
+        const boDisplayNo = data.bo_number || (data.id ? `BO-${String(data.id).padStart(4, '0')}` : 'N/A');
+        doc.text(boDisplayNo, recBoxX + recBoxW / 2, recBoxY + 5.8, { align: 'center' });
 
         // 10. Office use only section
         const sepY = sigTextY + 3.5;
@@ -1663,7 +1665,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text(timeStr, pageWidth - margin - 34, footerY + 2);
     };
 
-    const generateModernFormat = async (doc: jsPDF, data: any, isDark: boolean) => {
+    const generateModernFormat = async (doc: jsPDF, data: any, isDark: boolean = false) => {
 
         const pageWidth = doc.internal.pageSize.getWidth();
         const startX = 14;
@@ -1796,25 +1798,26 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             leftDetails = {
                 tin: data.supplier_tin || data.from_warehouse_tin || '174022291',
                 name: data.supplier_name || data.from_warehouse_name || data.warehouse_name || 'N/A',
-                address: data.supplier_address || data.from_warehouse_location || data.warehouse_location || 'Pallegodawatta Industrial Village, Meegama Road, Mathugama.',
-                email: data.supplier_email || data.from_warehouse_email || 'sales@vis-erp.lk',
-                tel: data.supplier_tel || data.from_warehouse_tel || data.warehouse_tel || '034 2293569'
+                address: data.supplier_address || companyInfo.address,
+                email: data.supplier_email || companyInfo.email,
+                tel: data.supplier_tel || companyInfo.tel
             };
-            rightTitle = docType === 'GRN' ? "Purchaser's Details" : "Destination Details";
-            rightDetails = docType === 'Stock Transfer' ? {
-                tin: data.to_warehouse_tin || '174022291',
-                name: data.to_warehouse_name || 'N/A',
-                address: data.to_warehouse_location || 'N/A',
-                email: data.to_warehouse_email || 'N/A',
-                tel: data.to_warehouse_tel || 'N/A'
-            } : companyInfo;
+
+            rightTitle = docType === 'GRN' ? "Warehouse Details" : "Destination Details";
+            rightDetails = {
+                tin: companyInfo.tin,
+                name: data.warehouse_name || companyInfo.name,
+                address: companyInfo.address,
+                email: companyInfo.email,
+                tel: companyInfo.tel
+            };
         } else {
-            // Sales Docs (Invoice, DO, BO, Return, Credit Note, Dispatch Note)
             leftTitle = "Supplier's Details";
-            leftDetails = { ...companyInfo, tin: data.supplier_tin || companyInfo.tin };
+            leftDetails = companyInfo;
+
             rightTitle = "Purchaser's Details";
             rightDetails = {
-                tin: data.purchaser_tin || data.customer_tin || '',
+                tin: data.customer_tin || data.purchaser_tin || 'N/A',
                 name: data.customer_name || 'N/A',
                 address: data.customer_address || 'N/A',
                 email: data.customer_email || 'N/A',
@@ -1822,27 +1825,30 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             };
         }
 
-        const drawDetailSection = (title: string, details: any, x: number, y: number) => {
-            doc.setFontSize(8);
+        const drawDetailSection = (title: string, details: Record<string, string | undefined>, x: number, y: number) => {
+            doc.setFontSize(8.5);
             doc.setFont("helvetica", "bold");
-            doc.text(title, x + (pageWidth / 2 - startX) / 2, y + 4, { align: "center" });
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text(title, x + (pageWidth / 2 - startX) / 2, y + 4, { align: 'center' });
 
-            const subY = y + 9;
-            const drawRow = (label: string, value: string, rowY: number) => {
+            const drawRow = (label: string, value: string | undefined, rowY: number) => {
                 doc.setFont("helvetica", "bold");
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
                 doc.text(label, x + 2, rowY);
+
                 doc.setFont("helvetica", "normal");
-                const valLines = doc.splitTextToSize(`: ${value || ''}`, (pageWidth / 2 - startX) - 16);
+                doc.setTextColor(30, 41, 59);
+                const valLines = doc.splitTextToSize(`: ${value || 'N/A'}`, (pageWidth / 2 - startX) - 16);
                 doc.text(valLines, x + 15, rowY);
                 return rowY + (valLines.length * 4);
             };
 
-            let nextY = subY;
+            let nextY = y + 9;
             nextY = drawRow("TIN", details.tin, nextY);
             nextY = drawRow("Name", details.name, nextY);
-            nextY = drawRow("Address", details.address, nextY);
+            drawRow("Address", details.address, nextY);
 
-            const emailTelY = y + 30;
+            const emailTelY = y + detailsHeight - 8;
             drawRow("Email", details.email, emailTelY);
             drawRow("Tel No", details.tel, emailTelY + 5);
         };
@@ -1869,17 +1875,27 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         currentY += 10;
 
         // Table
-        const tableColumn = ["Ref.", "Description of Goods", "U/M", "Order Qty", "Unit Rate", "Item Amount", "Item Dis.%", "Amount"];
-        const tableRows = data.items?.map((item: any) => [
-            item.stock_number || '-',
-            item.item_name || item.item_id,
-            item.uom || '-',
-            Math.round(Number(item.quantity) || 0).toString(),
-            (item.unit_price || item.price) ? Number(item.unit_price || item.price).toFixed(2) : '-',
-            (item.total_price || item.total) ? Number(item.total_price || item.total).toFixed(2) : '-',
-            item.discount_percentage ? Number(item.discount_percentage).toFixed(2) : '0.00',
-            (item.total_price || item.total) ? Number(item.total_price || item.total).toFixed(2) : '-'
-        ]) || [];
+        const tableColumn = docType === 'GRN' 
+            ? ["Ref.", "Description of Goods", "U/M", "Received Qty", "Unit Rate", "Item Amount", "Item Dis.%", "Amount"]
+            : ["Ref.", "Description of Goods", "U/M", "Order Qty", "Unit Rate", "Item Amount", "Item Dis.%", "Amount"];
+
+        const tableRows = data.items?.map((item: any) => {
+            const qty = Number(item.quantity ?? item.received_qty ?? item.ordered_qty ?? 0);
+            const unitPrice = Number(item.unit_price ?? item.price ?? 0);
+            const itemAmount = qty * unitPrice;
+            const netAmount = Number(item.total_price ?? item.total ?? itemAmount);
+
+            return [
+                item.stock_number || '-',
+                item.item_name || item.description || item.item_id || '-',
+                item.uom || '-',
+                Math.round(qty).toString(),
+                unitPrice > 0 ? unitPrice.toFixed(2) : '-',
+                itemAmount > 0 ? itemAmount.toFixed(2) : '-',
+                item.discount_percentage ? Number(item.discount_percentage).toFixed(2) : '0.00',
+                netAmount > 0 ? netAmount.toFixed(2) : '-'
+            ];
+        }) || [];
 
         autoTable(doc, {
             head: [tableColumn],
@@ -1957,7 +1973,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
         doc.setTextColor(255, 255, 255);
-        doc.text("Grand Total (Rs.)", gtBoxX + gtLabelW / 2, gtBoxY + 6.5, { align: 'center' });
+        doc.text("Grand Total", gtBoxX + gtLabelW / 2, gtBoxY + 6.5, { align: 'center' });
 
         // Grand Total value cell (white background, blue border)
         const gtValueW = gtBoxW - gtLabelW;
@@ -2035,6 +2051,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             let emailEndpoint = '';
             if (docType === 'Invoice') emailEndpoint = `/api/sales/invoices/${docId}/email`;
             else if (docType === 'Sales Order') emailEndpoint = `/api/sales/sales-orders/${docId}/email`;
+            else if (docType === 'Delivery Order') emailEndpoint = `/api/sales/delivery-orders/${docId}/email`;
 
             if (!emailEndpoint) {
                 toast.error("Email not yet implemented for this document type");

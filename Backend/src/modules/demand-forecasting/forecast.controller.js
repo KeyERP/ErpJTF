@@ -141,6 +141,38 @@ class ForecastController {
     }
   }
 
+  static async getRequestById(req, res) {
+    try {
+      const { id } = req.params;
+      const [requests] = await db.query(`
+        SELECT r.*, u.name as user_name 
+        FROM forecast_requests r
+        LEFT JOIN users u ON r.user_id = u.id
+        WHERE r.id = ? AND r.deleted_at IS NULL
+      `, [id]);
+
+      if (requests.length === 0) {
+        return res.status(404).json({ success: false, message: "Forecast request not found" });
+      }
+
+      const forecastRequest = requests[0];
+
+      const [items] = await db.query(`
+        SELECT ri.*, si.stock_number, si.description, si.unit
+        FROM forecast_request_items ri
+        LEFT JOIN stock_items si ON ri.item_id = si.id
+        WHERE ri.request_id = ?
+      `, [id]);
+
+      forecastRequest.items = items;
+
+      res.json({ success: true, data: forecastRequest });
+    } catch (error) {
+      console.error("Error fetching forecast request by id:", error);
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
   static async approveRequest(req, res) {
     const connection = await db.getConnection();
     await connection.beginTransaction();

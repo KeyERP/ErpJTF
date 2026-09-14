@@ -1,6 +1,7 @@
 const { makeBaseController } = require("../../master/_shared/base.controller");
 const DispatchNoteModel = require("./dispatch_note.model");
 const DispatchNoteItemsModel = require("./dispatch_note_items.model");
+const stockTransactionService = require("../../inventory/stock_transaction/stock_transaction.service");
 const db = require("../../../config/db");
 
 const baseController = makeBaseController(DispatchNoteModel);
@@ -29,11 +30,23 @@ const DispatchNoteController = {
                         dispatch_note_id: dnId
                     });
 
-                    // b) Record Stock Movement (Stock Out - Internal Dispatch)
+                    // b) Record Stock Movement (Stock Out - Internal Dispatch) & Update Stock Balances
                     await connection.query(
                         "INSERT INTO stock_ledger (item_id, warehouse_id, transaction_type, quantity, reference_doc_type, reference_doc_id, created_by) VALUES (?, ?, 'OUT', ?, 'DN', ?, ?)",
                         [item.item_id, dnData.warehouse_id || null, item.quantity, dnId, req.user?.id || null]
                     );
+
+                    if (dnData.warehouse_id) {
+                        await stockTransactionService.createTransaction({
+                            txn_type: 'DN',
+                            item_id: item.item_id,
+                            from_warehouse_id: dnData.warehouse_id,
+                            quantity: item.quantity,
+                            reference_doc_type: 'DN',
+                            reference_doc_id: dnId,
+                            created_by: req.user?.id || null
+                        }, { connection });
+                    }
                 }
             }
 

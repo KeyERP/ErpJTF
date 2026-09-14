@@ -47,9 +47,9 @@ const StockBalanceList: React.FC = () => {
                 value: w.warehouse_name
             }))
         },
-        { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0 },
-        { id: 'qty_reserved', label: 'Reserved', type: 'number' as const, min: 0 },
-        { id: 'qty_available', label: 'Available', type: 'number' as const },
+        { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0, render: (row: any) => Number(row.qty_on_hand || 0).toFixed(2) },
+        { id: 'qty_reserved', label: 'Reserved', type: 'number' as const, min: 0, render: (row: any) => Number(row.qty_reserved || 0).toFixed(2) },
+        { id: 'qty_available', label: 'Available', type: 'number' as const, render: (row: any) => Number((row.qty_on_hand || 0) - (row.qty_reserved || 0)).toFixed(2) },
         { id: 'updated_at', label: 'Last Updated', type: 'date' as const },
     ];
 
@@ -59,7 +59,13 @@ const StockBalanceList: React.FC = () => {
             const res = await authenticatedFetch('/api/inventory/balances');
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
-            setRows(payload.data || payload || []);
+            const rawData = payload.data || payload || [];
+            const mapped = rawData.map((row: any) => ({
+                ...row,
+                qty_reserved: Number(row.qty_reserved || 0),
+                qty_available: Number(row.qty_on_hand || 0) - Number(row.qty_reserved || 0)
+            }));
+            setRows(mapped);
         } catch (err: any) {
             console.error('Failed to fetch stock balances:', err);
             toast.error(err.message || 'Failed to load stock balances');
@@ -85,10 +91,6 @@ const StockBalanceList: React.FC = () => {
         fetchBalances();
         fetchMasters();
     }, []);
-
-    const handleAdd = () => {
-        // DataTable will open the inline form because we pass onSave
-    };
 
     const handleSave = async (formData: any) => {
         setLoading(true);
@@ -125,7 +127,6 @@ const StockBalanceList: React.FC = () => {
                 rows={rows}
                 loading={loading}
                 onRefresh={fetchBalances}
-                onAdd={handleAdd}
                 onSave={handleSave}
             />
         </div>

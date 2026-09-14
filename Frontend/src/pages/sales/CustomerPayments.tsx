@@ -7,6 +7,7 @@ import {
   FiSearch, FiRefreshCw, FiPrinter, FiArrowLeft
 } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
+import { formatMoney } from '@/contexts/CurrencyContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface Customer { id: number; customer_code: string; customer_name: string; }
@@ -533,7 +534,7 @@ const CustomerPayments: React.FC = () => {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-                        {['Invoice No', 'Invoice Date', 'Invoice Amount', 'Already Paid', 'Outstanding', 'Pay Now (LKR)'].map(h => (
+                        {['Invoice No', 'Invoice Date', 'Invoice Amount', 'Already Paid', 'Outstanding', 'Pay Now'].map(h => (
                           <th key={h} className={`text-left py-3 px-3 text-xs font-semibold ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{h}</th>
                         ))}
                       </tr>

@@ -5,6 +5,7 @@ import {
     FiUpload, FiZap, FiAlertCircle, FiCheckCircle 
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface BatchData {
     batch_number: string;
@@ -12,13 +13,6 @@ interface BatchData {
     expiry_date: string;
     serials: string[];
 }
-
-// interface BatchData {
-//     batch_number: string;
-//     quantity: number;
-//     expiry_date: string;
-//     serials: string[]; 
-// }
 
 interface BatchSerialModalProps {
     isOpen: boolean;
@@ -29,18 +23,12 @@ interface BatchSerialModalProps {
     onSave: (batches: BatchData[]) => void;
 }
 
-// interface BatchSerialModalProps{
-//     isOpen: boolean;
-//     onClose: () => void;
-//     itemName: string;
-//     totalQuantity: number;
-//     initialBatches?: BatchData[];
-//     onSave: (batches: BatchData[]) => void;
-// }
-
 const BatchSerialModal: React.FC<BatchSerialModalProps> = ({ 
     isOpen, onClose, itemName, totalQuantity, initialBatches, onSave 
 }) => {
+    const { currentTheme } = useTheme();
+    const isDark = currentTheme === 'theme_dark_pro';
+
     const [batches, setBatches] = useState<BatchData[]>(
         initialBatches && initialBatches.length > 0 
         ? initialBatches 
@@ -159,36 +147,36 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={onClose}
-                    className="absolute inset-0 bg-slate-950/80 backdrop-blur-md"
+                    className={`absolute inset-0 ${isDark ? 'bg-slate-950/80' : 'bg-slate-900/40'} backdrop-blur-md`}
                 />
                 <motion.div
                     initial={{ scale: 0.9, opacity: 0, y: 20 }}
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                    className="relative w-full max-w-6xl max-h-[90vh] bg-slate-900 border border-slate-700 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col text-white"
+                    className={`relative w-full max-w-6xl max-h-[90vh] ${isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col`}
                 >
                     {/* Header */}
-                    <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-gradient-to-r from-indigo-600/20 to-blue-600/20">
+                    <div className={`p-6 border-b ${isDark ? 'border-slate-800 bg-gradient-to-r from-indigo-600/20 to-blue-600/20' : 'border-slate-200 bg-gradient-to-r from-indigo-50 to-blue-50'} flex justify-between items-center`}>
                         <div>
                             <h2 className="text-2xl font-black flex items-center gap-3">
-                                <FiCpu className="text-indigo-400" />
+                                <FiCpu className="text-indigo-600 dark:text-indigo-400" />
                                 Batch & Serial Management
                             </h2>
-                            <p className="text-slate-400 text-sm font-medium mt-1">
-                                {itemName} • Total Required: <span className="text-indigo-400 font-bold">{totalQuantity}</span>
+                            <p className={`text-sm font-medium mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                {itemName} • Total Required: <span className="text-indigo-600 dark:text-indigo-400 font-bold">{totalQuantity}</span>
                             </p>
                         </div>
-                        <button onClick={onClose} className="p-3 hover:bg-white/10 rounded-full transition-colors">
+                        <button onClick={onClose} className={`p-3 rounded-full transition-colors ${isDark ? 'hover:bg-white/10 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'}`}>
                             <FiX size={24} />
                         </button>
                     </div>
 
                     <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
                         {/* Sidebar: Batch List */}
-                        <div className="w-full md:w-80 border-r border-slate-800 bg-slate-900/50 p-6 overflow-y-auto">
+                        <div className={`w-full md:w-80 border-r ${isDark ? 'border-slate-800 bg-slate-900/50' : 'border-slate-200 bg-slate-50/50'} p-6 overflow-y-auto`}>
                             <div className="flex justify-between items-center mb-4">
-                                <h3 className="text-xs font-black uppercase tracking-widest text-slate-500">Batches</h3>
-                                <button onClick={handleAddBatch} className="text-indigo-400 hover:text-indigo-300 transition-colors">
+                                <h3 className={`text-xs font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Batches</h3>
+                                <button onClick={handleAddBatch} className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
                                     <FiPlus size={20} />
                                 </button>
                             </div>
@@ -197,19 +185,27 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                                     <div 
                                         key={idx}
                                         onClick={() => setActiveBatchIndex(idx)}
-                                        className={`p-4 rounded-2xl border cursor-pointer transition-all ${activeBatchIndex === idx ? 'bg-indigo-600/10 border-indigo-500 shadow-lg shadow-indigo-500/10' : 'bg-slate-800/40 border-slate-700 hover:border-slate-500'}`}
+                                        className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                                            activeBatchIndex === idx 
+                                            ? isDark 
+                                                ? 'bg-indigo-600/10 border-indigo-500 shadow-lg shadow-indigo-500/10' 
+                                                : 'bg-indigo-50 border-indigo-500 shadow-md shadow-indigo-500/10'
+                                            : isDark 
+                                                ? 'bg-slate-800/40 border-slate-700 hover:border-slate-500' 
+                                                : 'bg-white border-slate-200 hover:border-slate-300'
+                                        }`}
                                     >
                                         <div className="flex justify-between items-start mb-2">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Batch {idx + 1}</span>
+                                            <span className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Batch {idx + 1}</span>
                                             {batches.length > 1 && (
-                                                <button onClick={(e) => { e.stopPropagation(); handleRemoveBatch(idx); }} className="text-rose-500 hover:text-rose-400">
+                                                <button onClick={(e) => { e.stopPropagation(); handleRemoveBatch(idx); }} className="text-rose-500 hover:text-rose-600">
                                                     <FiTrash2 size={14} />
                                                 </button>
                                             )}
                                         </div>
-                                        <div className="text-sm font-bold truncate">{batch.batch_number || 'Unnamed Batch'}</div>
+                                        <div className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{batch.batch_number || 'Unnamed Batch'}</div>
                                         <div className="flex justify-between items-center mt-2">
-                                            <span className="text-xs text-slate-400">{batch.serials.length} / {batch.quantity} Serials</span>
+                                            <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{batch.serials.length} / {batch.quantity} Serials</span>
                                             {batch.serials.length === Math.round(batch.quantity) && batch.quantity > 0 ? (
                                                 <FiCheckCircle className="text-emerald-500" />
                                             ) : (
@@ -220,14 +216,14 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                                 ))}
                             </div>
 
-                            <div className="mt-8 p-4 rounded-2xl bg-slate-800/30 border border-slate-700/50">
+                            <div className={`mt-8 p-4 rounded-2xl border ${isDark ? 'bg-slate-800/30 border-slate-700/50' : 'bg-slate-100/70 border-slate-200'}`}>
                                 <div className="flex justify-between text-xs font-bold mb-1">
-                                    <span className="text-slate-500 uppercase tracking-widest">Total Assigned</span>
-                                    <span className={totalBatchQty === totalQuantity ? 'text-emerald-400' : 'text-rose-400'}>
+                                    <span className={`uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Total Assigned</span>
+                                    <span className={totalBatchQty === totalQuantity ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-rose-400' : 'text-rose-600')}>
                                         {totalBatchQty} / {totalQuantity}
                                     </span>
                                 </div>
-                                <div className="h-1.5 w-full bg-slate-700 rounded-full overflow-hidden">
+                                <div className={`h-1.5 w-full ${isDark ? 'bg-slate-700' : 'bg-slate-200'} rounded-full overflow-hidden`}>
                                     <div 
                                         className={`h-full transition-all ${totalBatchQty === totalQuantity ? 'bg-emerald-500' : 'bg-indigo-500'}`} 
                                         style={{ width: `${Math.min(100, (totalBatchQty / totalQuantity) * 100)}%` }} 
@@ -237,44 +233,44 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                         </div>
 
                         {/* Main Content: Current Batch Details */}
-                        <div className="flex-1 p-8 overflow-y-auto bg-slate-900">
+                        <div className={`flex-1 p-8 overflow-y-auto ${isDark ? 'bg-slate-900' : 'bg-white'}`}>
                             {currentBatch ? (
                                 <div className="max-w-3xl mx-auto space-y-8">
                                     {/* Batch Details Form */}
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                         <div>
-                                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Batch / Lot Number</label>
+                                            <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>Batch / Lot Number</label>
                                             <input
                                                 type="text"
                                                 value={currentBatch.batch_number}
                                                 onChange={(e) => updateBatch(activeBatchIndex, 'batch_number', e.target.value)}
                                                 placeholder="e.g. BATCH-2024-001"
-                                                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all"
+                                                className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'} border rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all`}
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Quantity</label>
+                                            <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>Quantity</label>
                                             <input
                                                 type="number"
                                                 value={currentBatch.quantity}
                                                 onChange={(e) => updateBatch(activeBatchIndex, 'quantity', Number(e.target.value))}
-                                                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all"
+                                                className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'} border rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all`}
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Expiry Date</label>
+                                            <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>Expiry Date</label>
                                             <input
                                                 type="date"
                                                 value={currentBatch.expiry_date}
                                                 onChange={(e) => updateBatch(activeBatchIndex, 'expiry_date', e.target.value)}
-                                                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all text-slate-400"
+                                                className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'} border rounded-xl px-4 py-3 focus:border-indigo-500 outline-none transition-all`}
                                             />
                                         </div>
                                     </div>
 
                                     {/* Serial Entry Methods */}
-                                    <div className="border-t border-slate-800 pt-8">
-                                        <div className="flex gap-1 p-1 bg-slate-800/50 rounded-2xl w-fit mb-6">
+                                    <div className={`border-t ${isDark ? 'border-slate-800' : 'border-slate-200'} pt-8`}>
+                                        <div className={`flex gap-1 p-1 ${isDark ? 'bg-slate-800/50' : 'bg-slate-100'} rounded-2xl w-fit mb-6`}>
                                             {[
                                                 { id: 'manual', icon: <FiFileText />, label: 'Manual List' },
                                                 { id: 'range', icon: <FiZap />, label: 'Generate Range' },
@@ -283,7 +279,11 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                                                 <button
                                                     key={method.id}
                                                     onClick={() => setEntryMethod(method.id as any)}
-                                                    className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${entryMethod === method.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}
+                                                    className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                                                        entryMethod === method.id 
+                                                        ? 'bg-indigo-600 text-white shadow-lg' 
+                                                        : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-900'
+                                                    }`}
                                                 >
                                                     {method.icon} {method.label}
                                                 </button>
@@ -297,51 +297,51 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                                                         value={manualSerials}
                                                         onChange={(e) => setManualSerials(e.target.value)}
                                                         placeholder="Enter serial numbers separated by commas or new lines..."
-                                                        className="w-full h-64 bg-slate-800/30 border border-slate-700 rounded-[2rem] p-6 focus:border-indigo-500 outline-none transition-all font-mono text-sm resize-none"
+                                                        className={`w-full h-64 ${isDark ? 'bg-slate-800/30 border-slate-700 text-white placeholder-slate-600' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'} border rounded-[2rem] p-6 focus:border-indigo-500 outline-none transition-all font-mono text-sm resize-none`}
                                                     />
-                                                    <div className="absolute bottom-4 right-6 text-[10px] font-bold text-slate-500">
+                                                    <div className={`absolute bottom-4 right-6 text-[10px] font-bold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                                                         {manualSerials.split(/[\n,]/).filter(s => s.trim()).length} serials detected
                                                     </div>
                                                 </div>
-                                                <button onClick={handleApplyManual} className="px-8 py-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                                <button onClick={handleApplyManual} className={`px-8 py-3 ${isDark ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'} rounded-xl text-xs font-black uppercase tracking-widest transition-all`}>
                                                     Apply Serials
                                                 </button>
                                             </div>
                                         )}
 
                                         {entryMethod === 'range' && (
-                                            <div className="p-8 bg-slate-800/30 border border-slate-700 rounded-[2rem] grid grid-cols-1 md:grid-cols-3 gap-8">
+                                            <div className={`p-8 ${isDark ? 'bg-slate-800/30 border-slate-700' : 'bg-slate-50 border-slate-200'} border rounded-[2rem] grid grid-cols-1 md:grid-cols-3 gap-8`}>
                                                 <div>
-                                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Prefix</label>
+                                                    <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>Prefix</label>
                                                     <input
                                                         type="text"
                                                         value={rangePrefix}
                                                         onChange={(e) => setRangePrefix(e.target.value)}
                                                         placeholder="e.g. SN-"
-                                                        className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none"
+                                                        className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-xl px-4 py-3 outline-none`}
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Start Number</label>
+                                                    <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>Start Number</label>
                                                     <input
                                                         type="number"
                                                         value={rangeStart}
                                                         onChange={(e) => setRangeStart(Number(e.target.value))}
-                                                        className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none"
+                                                        className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-xl px-4 py-3 outline-none`}
                                                     />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">End Number</label>
+                                                    <label className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'} mb-2 block`}>End Number</label>
                                                     <input
                                                         type="number"
                                                         value={rangeEnd}
                                                         onChange={(e) => setRangeEnd(Number(e.target.value))}
-                                                        className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none"
+                                                        className={`w-full ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'} border rounded-xl px-4 py-3 outline-none`}
                                                     />
                                                 </div>
                                                 <div className="md:col-span-3 flex justify-between items-center">
-                                                    <p className="text-sm text-slate-400">This will generate <span className="text-white font-bold">{Math.max(0, rangeEnd - rangeStart + 1)}</span> serial numbers.</p>
-                                                    <button onClick={handleGenerateRange} className="px-10 py-4 bg-indigo-600 hover:bg-indigo-700 rounded-2xl text-xs font-black uppercase tracking-widest shadow-xl shadow-indigo-500/20">
+                                                    <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>This will generate <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{Math.max(0, rangeEnd - rangeStart + 1)}</span> serial numbers.</p>
+                                                    <button onClick={handleGenerateRange} className="px-10 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-black uppercase tracking-widest shadow-xl shadow-indigo-500/20">
                                                         Generate & Apply
                                                     </button>
                                                 </div>
@@ -349,17 +349,17 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                                         )}
 
                                         {entryMethod === 'csv' && (
-                                            <div className="p-12 border-2 border-dashed border-slate-700 rounded-[2rem] flex flex-col items-center justify-center bg-slate-800/10 hover:bg-slate-800/20 transition-all cursor-pointer relative group">
+                                            <div className={`p-12 border-2 border-dashed ${isDark ? 'border-slate-700 bg-slate-800/10 hover:bg-slate-800/20' : 'border-slate-300 bg-slate-50/50 hover:bg-slate-100/50'} rounded-[2rem] flex flex-col items-center justify-center transition-all cursor-pointer relative group`}>
                                                 <input type="file" accept=".csv,.txt" onChange={handleCsvUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
-                                                <FiUpload size={48} className="text-slate-600 group-hover:text-indigo-400 transition-colors mb-4" />
-                                                <h4 className="text-lg font-black mb-2">Upload CSV or Text File</h4>
-                                                <p className="text-sm text-slate-500">File should contain serial numbers separated by commas or new lines.</p>
+                                                <FiUpload size={48} className={`mb-4 transition-colors ${isDark ? 'text-slate-600 group-hover:text-indigo-400' : 'text-slate-400 group-hover:text-indigo-600'}`} />
+                                                <h4 className={`text-lg font-black mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Upload CSV or Text File</h4>
+                                                <p className={`text-sm ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>File should contain serial numbers separated by commas or new lines.</p>
                                             </div>
                                         )}
                                     </div>
                                 </div>
                             ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-slate-500">
+                                <div className={`flex flex-col items-center justify-center h-full ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                                     <FiHash size={64} className="mb-4 opacity-20" />
                                     <p className="font-bold">Select a batch to manage its serial numbers</p>
                                 </div>
@@ -368,28 +368,32 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
                     </div>
 
                     {/* Footer */}
-                    <div className="p-8 border-t border-slate-800 flex justify-between items-center bg-slate-900/80 backdrop-blur-md">
+                    <div className={`p-8 border-t ${isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-white/80'} backdrop-blur-md flex justify-between items-center`}>
                         <div className="flex gap-8">
                             <div className="flex flex-col">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Batch Consistency</span>
-                                <span className={`text-sm font-bold ${totalBatchQty === totalQuantity ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Batch Consistency</span>
+                                <span className={`text-sm font-bold ${totalBatchQty === totalQuantity ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-rose-400' : 'text-rose-600')}`}>
                                     {totalBatchQty === totalQuantity ? 'Quantities Match' : 'Mismatch in Quantities'}
                                 </span>
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Serials Verified</span>
-                                <span className={`text-sm font-bold ${batches.every(b => b.serials.length === Math.round(Number(b.quantity))) ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                <span className={`text-[10px] font-black uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Serials Verified</span>
+                                <span className={`text-sm font-bold ${batches.every(b => b.serials.length === Math.round(Number(b.quantity))) ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-amber-400' : 'text-amber-600')}`}>
                                     {batches.every(b => b.serials.length === Math.round(Number(b.quantity))) ? 'All Valid' : 'Incomplete Serials'}
                                 </span>
                             </div>
                         </div>
                         <div className="flex gap-4">
-                            <button onClick={onClose} className="px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest text-slate-400 hover:text-white hover:bg-white/5 transition-all">
+                            <button onClick={onClose} className={`px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${isDark ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'}`}>
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSave}
-                                className={`px-12 py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${isValid ? 'bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/30' : 'bg-slate-700 text-slate-500 cursor-not-allowed'}`}
+                                className={`px-12 py-4 rounded-2xl text-xs font-black uppercase tracking-widest transition-all ${
+                                    isValid 
+                                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/30' 
+                                    : isDark ? 'bg-slate-800 text-slate-600 cursor-not-allowed' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                }`}
                             >
                                 Save Changes
                             </button>
@@ -402,4 +406,5 @@ const BatchSerialModal: React.FC<BatchSerialModalProps> = ({
 };
 
 export default BatchSerialModal;
+
 

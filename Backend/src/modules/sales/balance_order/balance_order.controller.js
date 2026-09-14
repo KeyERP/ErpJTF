@@ -10,8 +10,15 @@ const BalanceOrderController = {
 
     list: async (req, res) => {
         try {
-            // Safe query without joins if strict schema not guaranteed
-            const [rows] = await db.query("SELECT * FROM balance_orders WHERE deleted_at IS NULL ORDER BY id DESC");
+            const [rows] = await db.query(`
+                SELECT b.*, i.invoice_number, d.do_number as do_number, c.customer_name 
+                FROM balance_orders b
+                LEFT JOIN invoice i ON b.invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                LEFT JOIN delivery_orders d ON i.id = d.invoice_id
+                WHERE b.deleted_at IS NULL 
+                ORDER BY b.id DESC
+            `);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET BALANCE ORDERS ERROR:", err);
@@ -65,7 +72,7 @@ const BalanceOrderController = {
         try {
             const { id } = req.params;
             const [orders] = await db.query(`
-                SELECT b.*, i.invoice_number, d.remarks as remarks, c.customer_name, c.tin_number as customer_tin,
+                SELECT b.*, i.invoice_number, d.do_number as do_number, d.remarks as remarks, c.customer_name, c.tin_number as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,

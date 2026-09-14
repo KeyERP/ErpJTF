@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import numberToWords from './AmountInWords';
 import { formatDate } from './dateUtils';
+import { formatMoney } from '../contexts/CurrencyContext';
 
 export interface RetailThermalInvoiceItem {
   item_name: string;
@@ -219,15 +220,15 @@ export async function generateRetailThermalInvoice(data: RetailThermalInvoiceDat
     currentY += 5.5;
   };
 
-  drawSummaryRow('SUBTOTAL :', `LKR ${data.subtotal.toFixed(2)}`);
+  drawSummaryRow('SUBTOTAL :', formatMoney(data.subtotal));
 
   if (data.discount_amount && data.discount_amount > 0) {
-    drawSummaryRow('DISCOUNT :', `-LKR ${data.discount_amount.toFixed(2)}`);
+    drawSummaryRow('DISCOUNT :', `-${formatMoney(data.discount_amount)}`);
   }
 
   if (data.tax_amount && data.tax_amount > 0) {
-    const taxLabel = data.tax_rate ? `TAX / VAT (${data.tax_rate}%) :` : 'TAX / VAT :';
-    drawSummaryRow(taxLabel, `LKR ${data.tax_amount.toFixed(2)}`);
+    const taxLabel = data.tax_rate ? `VAT (${data.tax_rate}%) :` : 'VAT :';
+    drawSummaryRow(taxLabel, formatMoney(data.tax_amount));
   }
 
   doc.setLineWidth(0.4);
@@ -238,7 +239,7 @@ export async function generateRetailThermalInvoice(data: RetailThermalInvoiceDat
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.text('GRAND TOTAL :', margin + 10, currentY);
-  doc.text(`LKR ${data.grand_total.toFixed(2)}`, paperWidth - margin, currentY, { align: 'right' });
+  doc.text(formatMoney(data.grand_total), paperWidth - margin, currentY, { align: 'right' });
   currentY += 7;
 
   doc.setLineWidth(0.4);
@@ -251,9 +252,9 @@ export async function generateRetailThermalInvoice(data: RetailThermalInvoiceDat
   drawSummaryRow('PAYMENT METHOD :', data.payment_method || 'Cash');
 
   if (data.payment_method === 'Cash' && data.cash_tendered) {
-    drawSummaryRow('CASH TENDERED  :', `LKR ${data.cash_tendered.toFixed(2)}`);
+    drawSummaryRow('CASH TENDERED  :', formatMoney(data.cash_tendered));
     const change = data.change_amount || (data.cash_tendered > data.grand_total ? data.cash_tendered - data.grand_total : 0);
-    drawSummaryRow('CHANGE DUE     :', `LKR ${change.toFixed(2)}`, true);
+    drawSummaryRow('CHANGE DUE     :', formatMoney(change), true);
   }
 
   currentY += 2;

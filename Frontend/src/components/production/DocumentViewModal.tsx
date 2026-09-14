@@ -115,6 +115,7 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                 {documentType === 'material-requests' && (
                     <>
                         <DetailItem label="Linked JO" value={data.jo_number || '-'} theme={theme} />
+                        <DetailItem label="Forecast Ref" value={data.remarks?.match(/(FCREQ-\d+)/i)?.[1] || '-'} theme={theme} />
                         <DetailItem label="Status" value={data.status} theme={theme} isBadge />
                         <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
                         <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
