@@ -76,15 +76,16 @@ const InternalIssues: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold">IID Number</th>
                                 <th className="px-6 py-4 font-semibold">MR Number</th>
                                 <th className="px-6 py-4 font-semibold">Job Order</th>
+                                <th className="px-6 py-4 font-semibold">Issued To</th>
+                                <th className="px-6 py-4 font-semibold">Issued Date</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
-                                <th className="px-6 py-4 font-semibold">Created At</th>
                                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-10 text-center">
+                                    <td colSpan={7} className="px-6 py-10 text-center">
                                         <div className="flex justify-center flex-col items-center gap-2">
                                             <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin"></div>
                                             <span className={theme.textSecondary}>Loading Internal Issues...</span>
@@ -93,7 +94,7 @@ const InternalIssues: React.FC = () => {
                                 </tr>
                             ) : issues.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500">No Internal Issues found.</td>
+                                    <td colSpan={7} className="px-6 py-10 text-center text-gray-500">No Internal Issues found.</td>
                                 </tr>
                             ) : (
                                 issues.map((iid) => (
@@ -101,6 +102,8 @@ const InternalIssues: React.FC = () => {
                                         <td className="px-6 py-4 font-bold text-red-600 dark:text-red-400 group-hover:underline" onClick={() => handleViewDocument(iid.id)}>{iid.iid_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{iid.mr_number || 'N/A'}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{iid.jo_number || 'N/A'}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{iid.issued_to || '-'}</td>
+                                        <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{iid.issued_date ? new Date(iid.issued_date).toLocaleDateString() : new Date(iid.created_at).toLocaleDateString()}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-500`}>
                                                 {iid.status}
@@ -111,11 +114,11 @@ const InternalIssues: React.FC = () => {
                                             <button 
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    navigate(`/production/job-orders/create?iid_id=${iid.id}`);
+                                                    navigate(`/production/fgrn/create?iid_id=${iid.id}`);
                                                 }}
                                                 className="text-red-600 hover:text-red-700 font-bold text-sm flex items-center gap-1 ml-auto"
                                             >
-                                                Create Job Order
+                                                Receive Goods (FGRN)
                                             </button>
                                         </td>
                                     </tr>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -18,6 +18,8 @@ interface MRItem {
 const MaterialRequestCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const preselectedJOId = searchParams.get('jo_id') || searchParams.get('job_order_id');
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [loading, setLoading] = useState(false);
@@ -26,7 +28,7 @@ const MaterialRequestCreate: React.FC = () => {
     const [availableSerials, setAvailableSerials] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
-        job_order_id: '' as string | number,
+        job_order_id: (preselectedJOId || '') as string | number,
         remarks: ''
     });
 
@@ -42,7 +44,20 @@ const MaterialRequestCreate: React.FC = () => {
                     authenticatedFetch('/api/master/stock-items'),
                     authenticatedFetch('/api/inventory/serials')
                 ]);
-                if (joRes.ok) setJobOrders(await joRes.json());
+                if (joRes.ok) {
+                    const joData = await joRes.json();
+                    setJobOrders(joData);
+                    if (preselectedJOId) {
+                        const jo = joData.find((j: any) => j.id == preselectedJOId);
+                        if (jo) {
+                            setFormData(prev => ({
+                                ...prev,
+                                job_order_id: jo.id,
+                                remarks: `Material Request for Job Order: ${jo.jo_number}`
+                            }));
+                        }
+                    }
+                }
                 if (stockRes.ok) {
                     const data = await stockRes.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
@@ -56,7 +71,7 @@ const MaterialRequestCreate: React.FC = () => {
             }
         };
         fetchData();
-    }, []);
+    }, [preselectedJOId]);
 
     const handleItemChange = (index: number, field: keyof MRItem, value: any) => {
         const newItems = [...items];

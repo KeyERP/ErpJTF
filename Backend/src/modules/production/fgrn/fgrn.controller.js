@@ -5,39 +5,22 @@ const db = require("../../../config/db");
 
 exports.createFGRN = async (req, res) => {
     try {
-        const { iid_id, job_order_id, batch_no, warehouse_id, items, remarks } = req.body;
+        const { iid_id, batch_no, warehouse_id, items, remarks } = req.body;
         const userId = req.user ? req.user.id : null;
 
-        // Validation: FGRN Qty <= MR Qty
-        // We'll fetch the MR quantity for the items being received.
-        // For simplicity, we compare with the Material Request items related to the JO.
-        for (const item of items) {
-            const [mrItem] = await db.query(`
-                SELECT mri.quantity 
-                FROM production_material_request_items mri
-                JOIN production_job_orders jo ON mri.mr_id = jo.mr_id
-                WHERE jo.id = ? AND mri.stock_item_id = ?
-                LIMIT 1
-            `, [job_order_id, item.stock_item_id]);
+        let job_order_id = req.body.job_order_id || null;
 
-            // If we are producing the Finished Good, and it's in the JO quantity:
-            const [joItem] = await db.query(`
-                SELECT quantity FROM production_job_orders WHERE id = ?
-            `, [job_order_id]);
+        // Automatically resolve job_order_id from IID if not passed directly
+        if (iid_id && !job_order_id) {
+            const [iidRows] = await db.query(`
+                SELECT iid.job_order_id as iid_jo_id, mr.job_order_id as mr_jo_id 
+                FROM production_internal_issues iid
+                LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
+                WHERE iid.id = ?
+            `, [iid_id]);
 
-            const limitQty = joItem[0] ? joItem[0].quantity : 0;
-            
-            // Check total produced so far
-            const [produced] = await db.query(`
-                SELECT SUM(fgi.quantity_produced) as total_produced 
-                FROM production_fgrn_items fgi
-                JOIN production_fgrns fg ON fgi.fgrn_id = fg.id
-                WHERE fg.job_order_id = ? AND fgi.stock_item_id = ?
-            `, [job_order_id, item.stock_item_id]);
-
-            const totalProduced = parseFloat(produced[0].total_produced || 0);
-            if (totalProduced + parseFloat(item.quantity_produced) > limitQty) {
-                throw new Error(`Quantity Validation Failed: Total produced (${totalProduced + parseFloat(item.quantity_produced)}) exceeds Job Order quantity (${limitQty})`);
+            if (iidRows.length > 0) {
+                job_order_id = iidRows[0].iid_jo_id || iidRows[0].mr_jo_id || null;
             }
         }
 
@@ -91,10 +74,12 @@ exports.createFGRN = async (req, res) => {
 exports.getAllFGRNs = async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT fg.*, iid.iid_number, jo.jo_number 
+            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number 
             FROM production_fgrns fg
             LEFT JOIN production_internal_issues iid ON fg.iid_id = iid.id
+            LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
+            LEFT JOIN production_job_orders jo2 ON mr.job_order_id = jo2.id
             ORDER BY fg.created_at DESC
         `);
         res.status(200).json(rows);
@@ -108,10 +93,12 @@ exports.getFGRNById = async (req, res) => {
     try {
         const { id } = req.params;
         const [fgRows] = await db.query(`
-            SELECT fg.*, iid.iid_number, jo.jo_number 
+            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number 
             FROM production_fgrns fg
             LEFT JOIN production_internal_issues iid ON fg.iid_id = iid.id
+            LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
+            LEFT JOIN production_job_orders jo2 ON mr.job_order_id = jo2.id
             WHERE fg.id = ?
         `, [id]);
 

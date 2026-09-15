@@ -6,7 +6,7 @@ const db = require("../../../config/db");
 
 exports.createInternalIssue = async (req, res) => {
     try {
-        const { mr_id, job_order_id, warehouse_id, items, remarks } = req.body;
+        const { mr_id, job_order_id, warehouse_id, issued_date, issued_to, items, remarks } = req.body;
         const userId = req.user ? req.user.id : null;
 
         // Create Header
@@ -14,6 +14,8 @@ exports.createInternalIssue = async (req, res) => {
             mr_id,
             job_order_id,
             warehouse_id,
+            issued_date: issued_date || new Date().toISOString().split('T')[0],
+            issued_to: issued_to || null,
             status: 'Issued',
             remarks,
             created_by: userId
@@ -68,10 +70,11 @@ exports.createInternalIssue = async (req, res) => {
 exports.getAllInternalIssues = async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT iid.*, mr.mr_number, jo.jo_number 
+            SELECT iid.*, mr.mr_number, jo.jo_number, w.warehouse_name
             FROM production_internal_issues iid
             LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON iid.job_order_id = jo.id
+            LEFT JOIN warehouses w ON iid.warehouse_id = w.id
             ORDER BY iid.created_at DESC
         `);
         res.status(200).json(rows);
@@ -85,17 +88,18 @@ exports.getInternalIssueById = async (req, res) => {
     try {
         const { id } = req.params;
         const [iidRows] = await db.query(`
-            SELECT iid.*, mr.mr_number, jo.jo_number 
+            SELECT iid.*, mr.mr_number, jo.jo_number, w.warehouse_name
             FROM production_internal_issues iid
             LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON iid.job_order_id = jo.id
+            LEFT JOIN warehouses w ON iid.warehouse_id = w.id
             WHERE iid.id = ?
         `, [id]);
 
         if (iidRows.length === 0) return res.status(404).json({ error: "Internal Issue not found" });
 
         const [itemRows] = await db.query(`
-            SELECT iii.*, si.description as item_name 
+            SELECT iii.*, si.description as item_name, si.stock_number
             FROM production_internal_issue_items iii
             LEFT JOIN stock_items si ON iii.stock_item_id = si.id
             WHERE iii.iid_id = ?

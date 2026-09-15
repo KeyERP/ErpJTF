@@ -5,6 +5,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 
+import { generateProductionPDF } from '../../utils/generateProductionPDF';
+
 interface DocumentViewModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -17,6 +19,19 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
     const isDark = currentTheme === 'theme_dark_pro';
     const [data, setData] = useState<any>(null);
     const [loading, setLoading] = useState(false);
+
+    const handlePrint = async () => {
+        if (!data) return;
+        try {
+            const doc = await generateProductionPDF(documentType, data);
+            const pdfBlob = doc.output('blob');
+            const blobUrl = URL.createObjectURL(pdfBlob);
+            window.open(blobUrl, '_blank');
+        } catch (error) {
+            console.error('Print Error:', error);
+            toast.error('Failed to generate print document');
+        }
+    };
 
     useEffect(() => {
         const fetchDocument = async () => {
@@ -78,9 +93,9 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                 </div>
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => window.print()} 
+                        onClick={handlePrint} 
                         className={`p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${theme.textSecondary}`}
-                        title="Print Document"
+                        title="Print Document (A5 Landscape)"
                     >
                         <FiPrinter size={18} />
                     </button>
@@ -95,49 +110,85 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
         );
     };
 
+    const renderProcessFlowBanner = () => {
+        const steps = [
+            { id: 'job-orders', label: '1. Job Order', active: documentType === 'job-orders' },
+            { id: 'material-requests', label: '2. Material Request', active: documentType === 'material-requests' },
+            { id: 'internal-issues', label: '3. Internal Issue (IID)', active: documentType === 'internal-issues' },
+            { id: 'fgrns', label: '4. Finished Goods (FGRN)', active: documentType === 'fgrns' },
+        ];
+
+        return (
+            <div className="mb-6 p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Document Flow Process</div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {steps.map((step, idx) => (
+                        <React.Fragment key={step.id}>
+                            <span className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
+                                step.active 
+                                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20 ring-2 ring-blue-400' 
+                                    : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600'
+                            }`}>
+                                {step.label}
+                            </span>
+                            {idx < steps.length - 1 && <span className="text-slate-400 font-bold">→</span>}
+                        </React.Fragment>
+                    ))}
+                </div>
+            </div>
+        );
+    };
+
     const renderDetails = () => {
         if (!data) return null;
         
         return (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                {documentType === 'job-orders' && (
-                    <>
-                        <DetailItem label="Item" value={data.item_name} theme={theme} />
-                        <DetailItem label="Quantity" value={`${data.quantity} ${data.uom}`} theme={theme} />
-                        <DetailItem label="Weight" value={data.weight ? `${data.weight} kg` : '-'} theme={theme} />
-                        <DetailItem label="Status" value={data.status} theme={theme} isBadge />
-                        <DetailItem label="Demand Source" value={data.demand_source || '-'} theme={theme} />
-                        <DetailItem label="Start Date" value={data.start_date ? new Date(data.start_date).toLocaleDateString() : '-'} theme={theme} />
-                        <DetailItem label="End Date" value={data.end_date ? new Date(data.end_date).toLocaleDateString() : '-'} theme={theme} />
-                        <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
-                    </>
-                )}
-                {documentType === 'material-requests' && (
-                    <>
-                        <DetailItem label="Linked JO" value={data.jo_number || '-'} theme={theme} />
-                        <DetailItem label="Forecast Ref" value={data.remarks?.match(/(FCREQ-\d+)/i)?.[1] || '-'} theme={theme} />
-                        <DetailItem label="Status" value={data.status} theme={theme} isBadge />
-                        <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
-                        <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
-                    </>
-                )}
-                {documentType === 'internal-issues' && (
-                    <>
-                        <DetailItem label="Linked MR" value={data.mr_number || '-'} theme={theme} />
-                        <DetailItem label="Linked JO" value={data.jo_number || '-'} theme={theme} />
-                        <DetailItem label="Status" value={data.status} theme={theme} isBadge />
-                        <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
-                    </>
-                )}
-                {documentType === 'fgrns' && (
-                    <>
-                        <DetailItem label="Linked JO" value={data.jo_number || '-'} theme={theme} />
-                        <DetailItem label="Produced Qty" value={`${data.produced_quantity || 0}`} theme={theme} />
-                        <DetailItem label="Weight" value={data.weight ? `${data.weight} kg` : '-'} theme={theme} />
-                        <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
-                        <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
-                    </>
-                )}
+            <div>
+                {renderProcessFlowBanner()}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    {documentType === 'job-orders' && (
+                        <>
+                            <DetailItem label="Item" value={data.item_name} theme={theme} />
+                            <DetailItem label="Quantity" value={`${data.quantity} ${data.uom}`} theme={theme} />
+                            <DetailItem label="Weight" value={data.weight ? `${data.weight} kg` : '-'} theme={theme} />
+                            <DetailItem label="Status" value={data.status} theme={theme} isBadge />
+                            <DetailItem label="Demand Source" value={data.demand_source || '-'} theme={theme} />
+                            <DetailItem label="Start Date" value={data.start_date ? new Date(data.start_date).toLocaleDateString() : '-'} theme={theme} />
+                            <DetailItem label="End Date" value={data.end_date ? new Date(data.end_date).toLocaleDateString() : '-'} theme={theme} />
+                            <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
+                        </>
+                    )}
+                    {documentType === 'material-requests' && (
+                        <>
+                            <DetailItem label="Reference Job Order" value={data.jo_number || '-'} theme={theme} />
+                            <DetailItem label="Status" value={data.status} theme={theme} isBadge />
+                            <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
+                            <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
+                        </>
+                    )}
+                    {documentType === 'internal-issues' && (
+                        <>
+                            <DetailItem label="Reference Material Request" value={data.mr_number || '-'} theme={theme} />
+                            <DetailItem label="Job Order" value={data.jo_number || '-'} theme={theme} />
+                            <DetailItem label="Issued Date" value={data.issued_date ? new Date(data.issued_date).toLocaleDateString() : new Date(data.created_at).toLocaleDateString()} theme={theme} />
+                            <DetailItem label="Issued To" value={data.issued_to || '-'} theme={theme} />
+                            <DetailItem label="Issued From Warehouse" value={data.warehouse_name || '-'} theme={theme} />
+                            <DetailItem label="Status" value={data.status} theme={theme} isBadge />
+                            <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
+                            <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
+                        </>
+                    )}
+                    {documentType === 'fgrns' && (
+                        <>
+                            <DetailItem label="Reference Internal Issue" value={data.iid_number || '-'} theme={theme} />
+                            <DetailItem label="Job Order" value={data.jo_number || '-'} theme={theme} />
+                            <DetailItem label="Batch No" value={data.batch_no || '-'} theme={theme} />
+                            <DetailItem label="Status" value={data.status} theme={theme} isBadge />
+                            <DetailItem label="Remarks" value={data.remarks || '-'} theme={theme} />
+                            <DetailItem label="Created At" value={new Date(data.created_at).toLocaleDateString()} theme={theme} />
+                        </>
+                    )}
+                </div>
             </div>
         );
     };
@@ -152,6 +203,7 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead className={`bg-gray-50 dark:bg-gray-800/50 border-b ${theme.borderColor} ${theme.textSecondary}`}>
                             <tr>
+                                {data.items.some((i: any) => i.stock_number) && <th className="px-4 py-3 font-medium">Stock Number</th>}
                                 <th className="px-4 py-3 font-medium">Item</th>
                                 <th className="px-4 py-3 font-medium">UOM</th>
                                 <th className="px-4 py-3 font-medium text-right">Quantity</th>
@@ -163,6 +215,11 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {data.items.map((item: any) => (
                                 <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                                    {data.items.some((i: any) => i.stock_number) && (
+                                        <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme.textPrimary}`}>
+                                            {item.stock_number || '-'}
+                                        </td>
+                                    )}
                                     <td className={`px-4 py-3 ${theme.textPrimary}`}>{item.item_name || item.description}</td>
                                     <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.uom}</td>
                                     <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.quantity || item.quantity_issued || item.issued_quantity}</td>

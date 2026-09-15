@@ -20,15 +20,14 @@ const FGRNCreate: React.FC = () => {
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
     const [searchParams] = useSearchParams();
-    const preselectedJOId = searchParams.get('jo_id');
+    const preselectedIIDId = searchParams.get('iid_id');
 
     const [loading, setLoading] = useState(false);
-    const [jobOrders, setJobOrders] = useState<any[]>([]);
+    const [internalIssues, setInternalIssues] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
         iid_id: '' as string | number,
-        job_order_id: '' as string | number,
         warehouse_id: '' as string | number,
         batch_no: '',
         remarks: ''
@@ -39,19 +38,19 @@ const FGRNCreate: React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [joRes, whRes] = await Promise.all([
-                    authenticatedFetch('/api/production/job-orders'),
+                const [iidRes, whRes] = await Promise.all([
+                    authenticatedFetch('/api/production/internal-issues'),
                     authenticatedFetch('/api/master/warehouses')
                 ]);
-                if (joRes.ok) {
-                    const joData = await joRes.json();
-                    setJobOrders(joData);
+                if (iidRes.ok) {
+                    const iidData = await iidRes.json();
+                    setInternalIssues(iidData);
 
-                    // Handle pre-selection if jo_id is in URL
-                    if (preselectedJOId) {
-                        const jo = joData.find((j: any) => j.id == preselectedJOId);
-                        if (jo) {
-                            handleJOChange(preselectedJOId, joData);
+                    // Handle pre-selection if iid_id is in URL
+                    if (preselectedIIDId) {
+                        const iid = iidData.find((i: any) => i.id == preselectedIIDId);
+                        if (iid) {
+                            handleIIDChange(preselectedIIDId, iidData);
                         }
                     }
                 }
@@ -64,26 +63,51 @@ const FGRNCreate: React.FC = () => {
             }
         };
         fetchData();
-    }, [preselectedJOId]);
+    }, [preselectedIIDId]);
 
-    const handleJOChange = async (joId: string, joList = jobOrders) => {
-        const jo = joList.find(j => j.id == joId);
-        if (jo) {
+    const handleIIDChange = async (iidId: string, iidList = internalIssues) => {
+        const iid = iidList.find(i => i.id == iidId);
+        if (iid) {
             setFormData(prev => ({
                 ...prev,
-                job_order_id: jo.id,
-                iid_id: jo.iid_id || ''
+                iid_id: iid.id,
+                remarks: `Received against Internal Issue: ${iid.iid_number}`
             }));
 
-            setItems([{
-                stock_item_id: jo.stock_item_id,
-                description: jo.item_name,
-                uom: jo.uom,
-                quantity_produced: jo.quantity,
-                weight: jo.weight || '',
-                serial_no: '',
-                lot_no: ''
-            }]);
+            // Fetch IID details to get linked Job Order info if available
+            try {
+                if (iid.job_order_id) {
+                    const joRes = await authenticatedFetch(`/api/production/job-orders/${iid.job_order_id}`);
+                    if (joRes.ok) {
+                        const jo = await joRes.json();
+                        setItems([{
+                            stock_item_id: jo.stock_item_id,
+                            description: jo.item_name || 'Finished Good',
+                            uom: jo.uom || 'Pcs',
+                            quantity_produced: jo.quantity || 1,
+                            weight: jo.weight || '',
+                            serial_no: '',
+                            lot_no: ''
+                        }]);
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch JO details for IID:", err);
+            }
+
+            // Fallback items array from IID
+            if (iid.items && iid.items.length > 0) {
+                setItems(iid.items.map((item: any) => ({
+                    stock_item_id: item.stock_item_id,
+                    description: item.item_name || item.description,
+                    uom: item.uom || 'Pcs',
+                    quantity_produced: item.quantity_issued || 1,
+                    weight: item.weight || '',
+                    serial_no: item.serial_no || '',
+                    lot_no: item.lot_no || ''
+                })));
+            }
         }
     };
 
@@ -143,14 +167,18 @@ const FGRNCreate: React.FC = () => {
             <div className={`p-8 rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 border mb-8 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
                 <div className="space-y-4">
                     <div>
-                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Job Order (JO)</label>
+                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Internal Issue Document (IID)</label>
                         <select
-                            value={formData.job_order_id}
-                            onChange={e => handleJOChange(e.target.value)}
+                            value={formData.iid_id}
+                            onChange={e => handleIIDChange(e.target.value)}
                             className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-green-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
                         >
-                            <option value="">Select Job Order</option>
-                            {jobOrders.map(jo => <option key={jo.id} value={jo.id}>{jo.jo_number} (Item: {jo.item_name})</option>)}
+                            <option value="">Select Internal Issue</option>
+                            {internalIssues.map(iid => (
+                                <option key={iid.id} value={iid.id}>
+                                    {iid.iid_number} (MR: {iid.mr_number || 'N/A'})
+                                </option>
+                            ))}
                         </select>
                     </div>
                     <div>
@@ -203,7 +231,7 @@ const FGRNCreate: React.FC = () => {
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={4} className="px-6 py-10 text-center text-gray-500">Select a Job Order to fetch items.</td>
+                                    <td colSpan={5} className="px-6 py-10 text-center text-gray-500">Select an Internal Issue to fetch items.</td>
                                 </tr>
                             ) : (
                                 items.map((item, index) => (

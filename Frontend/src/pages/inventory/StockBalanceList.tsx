@@ -47,9 +47,9 @@ const StockBalanceList: React.FC = () => {
                 value: w.warehouse_name
             }))
         },
-        { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0, render: (row: any) => Number(row.qty_on_hand || 0).toFixed(2) },
-        { id: 'qty_reserved', label: 'Reserved', type: 'number' as const, min: 0, render: (row: any) => Number(row.qty_reserved || 0).toFixed(2) },
-        { id: 'qty_available', label: 'Available', type: 'number' as const, render: (row: any) => Number((row.qty_on_hand || 0) - (row.qty_reserved || 0)).toFixed(2) },
+        { id: 'qty_on_hand', label: 'Qty On Hand', type: 'number' as const, required: true, min: 0, render: (val: any) => Number(val || 0).toFixed(2) },
+        { id: 'qty_reserved', label: 'Reserved', type: 'number' as const, min: 0, render: (val: any) => Number(val || 0).toFixed(2) },
+        { id: 'qty_available', label: 'Available', type: 'number' as const, render: (val: any, row: any) => Number((row?.qty_on_hand || val || 0) - (row?.qty_reserved || 0)).toFixed(2) },
         { id: 'updated_at', label: 'Last Updated', type: 'date' as const },
     ];
 
@@ -60,11 +60,16 @@ const StockBalanceList: React.FC = () => {
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
             const rawData = payload.data || payload || [];
-            const mapped = rawData.map((row: any) => ({
-                ...row,
-                qty_reserved: Number(row.qty_reserved || 0),
-                qty_available: Number(row.qty_on_hand || 0) - Number(row.qty_reserved || 0)
-            }));
+            const mapped = rawData.map((row: any) => {
+                const qtyOnHand = Number(row.qty_on_hand || 0);
+                const qtyReserved = Number(row.qty_reserved || 0);
+                return {
+                    ...row,
+                    qty_on_hand: qtyOnHand,
+                    qty_reserved: qtyReserved,
+                    qty_available: qtyOnHand - qtyReserved
+                };
+            });
             setRows(mapped);
         } catch (err: any) {
             console.error('Failed to fetch stock balances:', err);

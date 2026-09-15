@@ -8,6 +8,7 @@ import { FiArrowLeft, FiCheck } from 'react-icons/fi';
 interface IIDItem {
     mr_item_id: number;
     stock_item_id: number;
+    stock_number?: string;
     description: string;
     uom: string;
     quantity_requested: number;
@@ -32,6 +33,8 @@ const InternalIssueCreate: React.FC = () => {
         mr_id: '' as string | number,
         job_order_id: '' as string | number,
         warehouse_id: '' as string | number,
+        issued_date: new Date().toISOString().split('T')[0],
+        issued_to: '',
         remarks: ''
     });
 
@@ -73,7 +76,8 @@ const InternalIssueCreate: React.FC = () => {
             setFormData(prev => ({
                 ...prev,
                 mr_id: mr.id,
-                job_order_id: mr.job_order_id
+                job_order_id: mr.job_order_id,
+                issued_to: prev.issued_to || (mr.jo_number ? `Job Order: ${mr.jo_number}` : 'Production Floor')
             }));
 
             // Fetch MR items
@@ -84,6 +88,7 @@ const InternalIssueCreate: React.FC = () => {
                     setItems(data.items.map((item: any) => ({
                         mr_item_id: item.id,
                         stock_item_id: item.stock_item_id,
+                        stock_number: item.stock_number || item.stock_no || 'N/A',
                         description: item.description,
                         uom: item.uom,
                         quantity_requested: item.quantity,
@@ -151,7 +156,7 @@ const InternalIssueCreate: React.FC = () => {
                 </button>
             </div>
 
-            <div className={`p-8 rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-3 gap-6 border mb-8 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
+            <div className={`p-8 rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6 border mb-8 ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-100'}`}>
                 <div>
                     <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Material Request</label>
                     <select
@@ -164,6 +169,15 @@ const InternalIssueCreate: React.FC = () => {
                     </select>
                 </div>
                 <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Issued Date</label>
+                    <input
+                        type="date"
+                        value={formData.issued_date}
+                        onChange={e => setFormData({ ...formData, issued_date: e.target.value })}
+                        className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-red-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
+                    />
+                </div>
+                <div>
                     <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Issue From Warehouse</label>
                     <select
                         value={formData.warehouse_id}
@@ -173,6 +187,16 @@ const InternalIssueCreate: React.FC = () => {
                         <option value="">Select Warehouse</option>
                         {warehouses.map(wh => <option key={wh.id} value={wh.id}>{wh.warehouse_name}</option>)}
                     </select>
+                </div>
+                <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Issued To (Factory / Dept / Location)</label>
+                    <input
+                        type="text"
+                        placeholder="e.g. Factory Floor 1 / Assembly Dept"
+                        value={formData.issued_to}
+                        onChange={e => setFormData({ ...formData, issued_to: e.target.value })}
+                        className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-red-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
+                    />
                 </div>
                 <div>
                     <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Remarks</label>
@@ -190,6 +214,7 @@ const InternalIssueCreate: React.FC = () => {
                     <table className="w-full text-left">
                         <thead className={`text-xs uppercase tracking-wider ${theme.textSecondary} border-b ${theme.borderColor}`}>
                             <tr>
+                                <th className="px-6 py-4 font-bold">Stock Number</th>
                                 <th className="px-6 py-4 font-bold">Item Description</th>
                                 <th className="px-6 py-4 font-bold">Requested Qty</th>
                                 <th className="px-6 py-4 font-bold">Issue Qty</th>
@@ -201,11 +226,16 @@ const InternalIssueCreate: React.FC = () => {
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-10 text-center text-gray-500">Select a Material Request, items will appear here.</td>
+                                    <td colSpan={7} className="px-6 py-10 text-center text-gray-500">Select a Material Request, items will appear here.</td>
                                 </tr>
                             ) : (
                                 items.map((item, index) => (
                                     <tr key={index} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors`}>
+                                        <td className="px-6 py-4">
+                                            <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                                                {item.stock_number || 'N/A'}
+                                            </span>
+                                        </td>
                                         <td className={`px-6 py-4 ${isDark ? 'text-white' : 'text-gray-900'}`}>{item.description}</td>
                                         <td className={`px-6 py-4 ${isDark ? 'text-slate-400' : 'text-gray-500'} font-medium`}>{item.quantity_requested}</td>
                                         <td className="px-6 py-4">

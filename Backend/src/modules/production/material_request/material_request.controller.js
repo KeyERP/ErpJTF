@@ -67,7 +67,7 @@ exports.getMaterialRequestById = async (req, res) => {
         if (mrRows.length === 0) return res.status(404).json({ error: "Material Request not found" });
 
         const [itemRows] = await db.query(`
-            SELECT mri.*, si.description as item_name 
+            SELECT mri.*, si.description as item_name, si.stock_number 
             FROM production_material_request_items mri
             LEFT JOIN stock_items si ON mri.stock_item_id = si.id
             WHERE mri.mr_id = ?

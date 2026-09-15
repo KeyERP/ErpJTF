@@ -618,14 +618,14 @@ const InvoiceController = {
             }
 
             // Fetch items if missing
-            let items = invoiceData.items;
-            if ((!items || items.length === 0) && invoiceData.id) {
+            let items = invoice.items;
+            if ((!items || items.length === 0) && invoice.id) {
                 const [dbItems] = await db.query(`
                     SELECT ii.*, s.stock_number 
                     FROM invoice_items ii 
                     LEFT JOIN stock_items s ON ii.item_id = s.id 
                     WHERE ii.invoice_id = ?
-                `, [invoiceData.id]);
+                `, [invoice.id]);
                 items = dbItems;
             }
 
@@ -774,26 +774,26 @@ const InvoiceController = {
                     </div>
                 `;
 
-                const emailSent = await MailService.sendEmail({
+                const result = await MailService.sendEmail({
                     to: toEmail,
                     subject: `${title} #${invoiceData.invoice_number || 'New'} From ${companyConfig.companyName}`,
                     html: htmlContent,
                     attachments: attachments
                 });
-                if (emailSent) {
+                if (result && result.success) {
                     console.log(`Invoice email sent to ${toEmail}`);
-                    return true;
+                    return { success: true };
                 } else {
-                    console.warn(`Failed to send invoice email to ${toEmail}`);
-                    return false;
+                    console.warn(`Failed to send invoice email to ${toEmail}:`, result?.error);
+                    throw new Error(result?.error || `Failed to send email to ${toEmail}`);
                 }
             } else {
-                console.log(`No email found (checked 'email' and 'customer_email') for customer ID ${customerId}, skipping email.`);
-                return false;
+                console.log(`No email found for customer ID ${customerId}`);
+                throw new Error(`Customer (ID ${customerId}) has no email address configured.`);
             }
         } catch (emailErr) {
             console.error("Email Helper Error:", emailErr);
-            return false;
+            throw emailErr;
         }
     }
 };

@@ -117,11 +117,11 @@ const JobOrders: React.FC = () => {
                                             <button 
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    navigate(`/production/fgrn/create?jo_id=${jo.id}`);
+                                                    navigate(`/production/material-requests/create?jo_id=${jo.id}`);
                                                 }}
                                                 className="text-blue-600 hover:text-blue-700 font-bold text-sm flex items-center gap-1 ml-auto"
                                             >
-                                                Receive Goods
+                                                Create MR
                                             </button>
                                         </td>
                                     </tr>

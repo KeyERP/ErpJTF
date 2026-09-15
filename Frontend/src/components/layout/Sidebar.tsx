@@ -712,9 +712,9 @@ const Sidebar: React.FC = () => {
 
                 {/* Production Group */}
                 {filterItems([
+                  { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                   { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
                   { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
-                  { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                   { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
                 ]).length > 0 && (
                     <li>
@@ -740,9 +740,9 @@ const Sidebar: React.FC = () => {
                             className="ml-6 mt-1 space-y-1 overflow-hidden"
                           >
                             {filterItems([
+                              { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                               { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
                               { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
-                              { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                               { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
                             ]).map((item) => (
                               <li key={item.to}>

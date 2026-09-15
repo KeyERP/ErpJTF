@@ -74,6 +74,7 @@ const FGRN: React.FC = () => {
                         <thead className={`text-xs uppercase tracking-wider ${theme.textSecondary} border-b ${theme.borderColor}`}>
                             <tr>
                                 <th className="px-6 py-4 font-semibold">FGRN Number</th>
+                                <th className="px-6 py-4 font-semibold">Internal Issue (IID)</th>
                                 <th className="px-6 py-4 font-semibold">Job Order</th>
                                 <th className="px-6 py-4 font-semibold">Batch No</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
@@ -83,7 +84,7 @@ const FGRN: React.FC = () => {
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-10 text-center">
+                                    <td colSpan={6} className="px-6 py-10 text-center">
                                         <div className="flex justify-center flex-col items-center gap-2">
                                             <div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
                                             <span className={theme.textSecondary}>Loading FGRNs...</span>
@@ -92,13 +93,14 @@ const FGRN: React.FC = () => {
                                 </tr>
                             ) : fgrns.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-10 text-center text-gray-500">No FGRNs found.</td>
+                                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500">No FGRNs found.</td>
                                 </tr>
                             ) : (
                                 fgrns.map((fgrn) => (
                                     <tr key={fgrn.id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors group cursor-pointer`}>
                                         <td className="px-6 py-4 font-bold text-green-600 dark:text-green-400 group-hover:underline" onClick={() => handleViewDocument(fgrn.id)}>{fgrn.fgrn_number}</td>
-                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.jo_number}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.iid_number || 'N/A'}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.jo_number || 'N/A'}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.batch_no}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-500`}>
