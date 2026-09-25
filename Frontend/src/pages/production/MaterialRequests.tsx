@@ -64,10 +64,10 @@ const MaterialRequests: React.FC = () => {
                     <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
                         Material <span className="text-orange-600 dark:text-orange-400">Requests</span>
                     </h1>
-                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Request raw materials for production jobs</p>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Request raw materials based on demand forecast requirements</p>
                 </div>
                 <button
-                    className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors shadow-lg shadow-orange-500/20"
+                    className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors shadow-lg shadow-orange-500/20 font-semibold"
                     onClick={() => navigate('/production/material-requests/create')}
                 >
                     <FiPlus /> New MR
@@ -80,7 +80,7 @@ const MaterialRequests: React.FC = () => {
                         <thead className={`text-xs uppercase tracking-wider ${theme.textSecondary} border-b ${theme.borderColor}`}>
                             <tr>
                                 <th className="px-6 py-4 font-semibold">MR Number</th>
-                                <th className="px-6 py-4 font-semibold">Job Order / Forecast Ref</th>
+                                <th className="px-6 py-4 font-semibold">Demand Forecast Ref</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
                                 <th className="px-6 py-4 font-semibold">Created At</th>
                                 <th className="px-6 py-4 font-semibold text-right">Actions</th>
@@ -129,21 +129,21 @@ const MaterialRequests: React.FC = () => {
                                                 </span>
                                             </td>
                                             <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(mr.created_at).toLocaleDateString()}</td>
-                                        <td className="px-6 py-4 text-right">
-                                            <button 
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    navigate(`/production/internal-issues/create?mr_id=${mr.id}`);
-                                                }}
-                                                className="text-orange-600 hover:text-orange-700 font-bold text-sm flex items-center gap-1 ml-auto"
-                                            >
-                                                Issue Materials
-                                            </button>
-                                        </td>
-                                    </tr>
-                                );
-                            })
-                        )}
+                                            <td className="px-6 py-4 text-right">
+                                                <button 
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        navigate(`/production/internal-issues/create?mr_id=${mr.id}`);
+                                                    }}
+                                                    className="px-3 py-1.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 font-bold text-xs rounded-lg transition-colors inline-flex items-center gap-1"
+                                                >
+                                                    Issue Materials ➔
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
                         </tbody>
                     </table>
                 </div>
@@ -162,4 +162,3 @@ const MaterialRequests: React.FC = () => {
 };
 
 export default MaterialRequests;
-

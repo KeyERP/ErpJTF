@@ -621,6 +621,16 @@ export const SYSTEM_MODULES: ModuleOption[] = [
         ]
       },
       {
+        id: 'stock-conversion',
+        label: 'Stock Conversion Form',
+        path: '/production/stock-conversion',
+        activities: [
+          { id: 'view', label: 'View Stock Conversions' },
+          { id: 'add', label: 'Create Stock Conversion' },
+          { id: 'export', label: 'Print Stock Conversion Form' },
+        ]
+      },
+      {
         id: 'internal-issues',
         label: 'Internal Issues GIS',
         path: '/production/internal-issues',

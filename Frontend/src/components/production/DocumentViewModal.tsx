@@ -193,6 +193,8 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
         );
     };
 
+    const [selectedSerialItem, setSelectedSerialItem] = useState<any | null>(null);
+
     const renderItemsTable = () => {
         if (!data || !data.items || data.items.length === 0) return null;
         
@@ -213,24 +215,73 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme.borderColor}`}>
-                            {data.items.map((item: any) => (
-                                <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                                    {data.items.some((i: any) => i.stock_number) && (
-                                        <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme.textPrimary}`}>
-                                            {item.stock_number || '-'}
-                                        </td>
-                                    )}
-                                    <td className={`px-4 py-3 ${theme.textPrimary}`}>{item.item_name || item.description}</td>
-                                    <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.uom}</td>
-                                    <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.quantity || item.quantity_issued || item.issued_quantity}</td>
-                                    {item.weight !== undefined && <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.weight ? `${item.weight} kg` : '-'}</td>}
-                                    {item.lot_no !== undefined && <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.lot_no || '-'}</td>}
-                                    {item.serial_no !== undefined && <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.serial_no || '-'}</td>}
-                                </tr>
-                            ))}
+                            {data.items.map((item: any) => {
+                                let serialsArr = item.serial_items;
+                                if (!serialsArr && typeof item.serial_no === 'string' && item.serial_no.trim().startsWith('[')) {
+                                    try { serialsArr = JSON.parse(item.serial_no); } catch(e){}
+                                }
+                                return (
+                                    <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                                        {data.items.some((i: any) => i.stock_number) && (
+                                            <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme.textPrimary}`}>
+                                                {item.stock_number || '-'}
+                                            </td>
+                                        )}
+                                        <td className={`px-4 py-3 ${theme.textPrimary}`}>{item.item_name || item.description}</td>
+                                        <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.uom}</td>
+                                        <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.quantity_produced ?? item.quantity ?? item.quantity_issued ?? item.issued_quantity ?? '-'}</td>
+                                        {item.weight !== undefined && <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.weight ? `${item.weight} kg` : '-'}</td>}
+                                        {item.lot_no !== undefined && <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.lot_no || '-'}</td>}
+                                        {item.serial_no !== undefined && (
+                                            <td className={`px-4 py-3 ${theme.textSecondary}`}>
+                                                {serialsArr && serialsArr.length > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedSerialItem({ ...item, serial_items: serialsArr })}
+                                                        className="px-2.5 py-1 bg-blue-500/10 hover:bg-blue-500/20 text-blue-500 font-semibold font-mono text-xs rounded-lg border border-blue-500/20 flex items-center gap-1.5 transition-colors"
+                                                    >
+                                                        <span>🔍 {serialsArr.length} Serials</span>
+                                                    </button>
+                                                ) : (
+                                                    item.serial_no || '-'
+                                                )}
+                                            </td>
+                                        )}
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
+
+                {/* Serial Numbers Detail Modal */}
+                {selectedSerialItem && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                        <div className={`w-full max-w-lg p-6 rounded-2xl shadow-2xl border ${isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-100 text-slate-900'}`}>
+                            <div className="flex justify-between items-center mb-4">
+                                <div>
+                                    <h4 className="font-bold text-lg">{selectedSerialItem.item_name || selectedSerialItem.description}</h4>
+                                    <p className="text-xs text-slate-400">Total Recorded Serials: {selectedSerialItem.serial_items?.length} units</p>
+                                </div>
+                                <button
+                                    onClick={() => setSelectedSerialItem(null)}
+                                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-400"
+                                >
+                                    <FiX size={20} />
+                                </button>
+                            </div>
+                            <div className="max-h-[350px] overflow-y-auto border rounded-xl divide-y border-slate-700 divide-slate-800 font-mono text-xs">
+                                {selectedSerialItem.serial_items?.map((unit: any, idx: number) => (
+                                    <div key={idx} className="p-2.5 flex justify-between items-center hover:bg-slate-800/40">
+                                        <span className="text-slate-500">#{idx + 1}</span>
+                                        <span className="text-slate-300">Lot: {unit.lot_no || selectedSerialItem.lot_no || 'N/A'}</span>
+                                        <span className="font-bold text-emerald-400">{unit.serial_no}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         );
     };

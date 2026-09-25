@@ -15,29 +15,44 @@ const DeliveryOrderController = {
             let query = "";
             let params = [];
 
+            let agentFilter = "";
+            const agentParams = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (d.created_by = ? OR i.created_by = ?)";
+                agentParams.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (d.created_by = ? OR i.created_by = ?)";
+                agentParams.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (d.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                agentParams.push(req.query.agent_id, req.query.agent_id);
+            }
+
             if (invoice_id) {
                 query = `
                     SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name,
                            (CASE WHEN d.invoice_id = i.id OR i.do_id = d.id THEN 1 ELSE 0 END) as is_direct_match
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
-                    LEFT JOIN invoice i ON i.id = ?
+                    LEFT JOIN invoice i ON (d.invoice_id = i.id OR i.id = ?)
                     LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
                     WHERE d.deleted_at IS NULL 
                       AND (d.invoice_id = i.id OR i.do_id = d.id OR (d.customer_id = i.customer_id AND i.customer_id IS NOT NULL))
+                      ${agentFilter}
                     ORDER BY is_direct_match DESC, d.id DESC
                 `;
-                params = [invoice_id];
+                params = [invoice_id, ...agentParams];
             } else if (customer_id) {
                 query = `
                     SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
+                    LEFT JOIN invoice i ON d.invoice_id = i.id
                     LEFT JOIN customers c ON d.customer_id = c.id
-                    WHERE d.deleted_at IS NULL AND d.customer_id = ?
+                    WHERE d.deleted_at IS NULL AND d.customer_id = ? ${agentFilter}
                     ORDER BY d.id DESC
                 `;
-                params = [customer_id];
+                params = [customer_id, ...agentParams];
             } else {
                 query = `
                     SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
@@ -45,15 +60,55 @@ const DeliveryOrderController = {
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
                     LEFT JOIN invoice i ON d.invoice_id = i.id
                     LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
-                    WHERE d.deleted_at IS NULL 
+                    WHERE d.deleted_at IS NULL ${agentFilter}
                     ORDER BY d.id DESC
                 `;
+                params = [...agentParams];
             }
 
             const [rows] = await db.query(query, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET DO LIST ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    getById: async (req, res) => {
+        try {
+            const { id } = req.params;
+            let agentFilter = "";
+            const params = [id];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (d.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            }
+
+            const [rows] = await db.query(`
+                SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name, i.invoice_number
+                FROM delivery_orders d
+                LEFT JOIN warehouses w ON d.warehouse_id = w.id
+                LEFT JOIN invoice i ON d.invoice_id = i.id
+                LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
+                WHERE d.id = ? AND d.deleted_at IS NULL ${agentFilter}
+            `, params);
+
+            if (!rows.length) {
+                return res.status(404).json({ ok: false, message: "Delivery Order not found" });
+            }
+            const doOrder = rows[0];
+
+            const [items] = await db.query(`
+                SELECT doi.*, s.stock_number, s.description as item_name
+                FROM delivery_order_items_detail doi
+                LEFT JOIN stock_items s ON doi.item_id = s.id
+                WHERE doi.delivery_order_id = ? AND doi.deleted_at IS NULL
+            `, [id]);
+            doOrder.items = items;
+
+            res.json({ ok: true, data: doOrder });
+        } catch (err) {
+            console.error("GET DO BY ID ERROR:", err);
             res.status(500).json({ ok: false, message: err.message });
         }
     },
@@ -71,6 +126,7 @@ const DeliveryOrderController = {
 
             // Prepare payload for DB insert (omit non-DB fields)
             const dbPayload = { ...doData };
+            dbPayload.created_by = req.user?.id || doData.created_by || null;
             delete dbPayload.balance_order_id;
             // demand_request_id IS in the schema, keep it!
 
@@ -257,16 +313,16 @@ const DeliveryOrderController = {
                 }
                 boNumber = `BO-${String(nextBoSeq).padStart(6, "0")}`;
 
-                const invIdForBo = doData.invoice_id || doId;
+                const invIdForBo = doData.invoice_id || null;
                 const [boResult] = await connection.query(
-                    "INSERT INTO balance_orders (invoice_id, bo_number, bo_date, status, created_by) VALUES (?, ?, ?, 'Pending', ?)",
-                    [invIdForBo, boNumber, new Date().toISOString().slice(0, 10), req.user?.id || null]
+                    "INSERT INTO balance_orders (invoice_id, delivery_order_id, bo_number, bo_date, status, created_by) VALUES (?, ?, ?, CURDATE(), 'Pending', ?)",
+                    [invIdForBo, doId, boNumber, req.user?.id || null]
                 );
                 boId = boResult.insertId;
 
                 for (const p of pendingItems) {
                     await connection.query(
-                        "INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom) VALUES (?, ?, ?, ?, ?)",
+                        "INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom, delivered_qty) VALUES (?, ?, ?, ?, ?, 0)",
                         [boId, p.item_id, p.item_name, p.pending_qty, p.uom]
                     );
                 }
@@ -299,9 +355,9 @@ const DeliveryOrderController = {
                 );
 
                 const boTotalPending = boRemaining[0].total_pending || 0;
-                let boNewStatus = 'Partial';
+                let boNewStatus = 'Partially Fulfilled';
                 if (boTotalPending <= 0) {
-                    boNewStatus = 'Fulfilled';
+                    boNewStatus = 'Closed';
                 }
 
                 await connection.query(
@@ -350,8 +406,10 @@ const DeliveryOrderController = {
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,
                        i.invoice_number as invoice_number, i.invoice_date as invoice_date,
-                       u.name as creator_name
+                       u.name as creator_name,
+                       w.warehouse_name, w.warehouse_code
                 FROM delivery_orders d
+                LEFT JOIN warehouses w ON d.warehouse_id = w.id
                 LEFT JOIN invoice i ON d.invoice_id = i.id
                 LEFT JOIN customers c ON COALESCE(d.customer_id, i.customer_id) = c.id
                 LEFT JOIN users u ON d.created_by = u.id
@@ -363,11 +421,14 @@ const DeliveryOrderController = {
             }
             const order = orders[0];
 
-            // Fetch items with names
+            // Fetch items with names and warehouse details
             const [items] = await db.query(`
-                SELECT d.*, d.ordered_quantity as ordered_qty, s.description as item_name, s.stock_number 
+                SELECT d.*, d.ordered_quantity as ordered_qty, s.description as item_name, s.stock_number,
+                       w.warehouse_name, w.warehouse_code
                 FROM delivery_order_items_detail d
                 LEFT JOIN stock_items s ON d.item_id = s.id
+                LEFT JOIN delivery_orders do_head ON d.delivery_order_id = do_head.id
+                LEFT JOIN warehouses w ON do_head.warehouse_id = w.id
                 WHERE d.delivery_order_id = ?
             `, [id]);
 
@@ -497,6 +558,221 @@ const DeliveryOrderController = {
                 ok: false,
                 message: err?.message || "Failed to send Delivery Order email",
             });
+        }
+    },
+
+    updateLogistics: async (req, res) => {
+        return DeliveryOrderController.update(req, res);
+    },
+
+    update: async (req, res) => {
+        const connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        try {
+            const { id } = req.params;
+            const { vehicle_number, receiver_name, nic_no, remarks, items } = req.body;
+
+            // 1. Fetch current DO
+            const [doRows] = await connection.query(
+                "SELECT * FROM delivery_orders WHERE id = ? AND deleted_at IS NULL FOR UPDATE",
+                [id]
+            );
+            if (doRows.length === 0) {
+                await connection.rollback();
+                return res.status(404).json({ ok: false, message: "Delivery Order not found" });
+            }
+            const doOrder = doRows[0];
+
+            // 2. Update Delivery Order Header
+            await connection.query(
+                `UPDATE delivery_orders 
+                 SET vehicle_number = ?, receiver_name = ?, nic_no = ?, remarks = ?, updated_by = ?, updated_at = NOW() 
+                 WHERE id = ?`,
+                [
+                    vehicle_number !== undefined ? (vehicle_number || null) : doOrder.vehicle_number,
+                    receiver_name !== undefined ? (receiver_name || null) : doOrder.receiver_name,
+                    nic_no !== undefined ? (nic_no || null) : doOrder.nic_no,
+                    remarks !== undefined ? (remarks || null) : doOrder.remarks,
+                    req.user?.id || null,
+                    id
+                ]
+            );
+
+            let pendingItemsForBO = [];
+            let boNumber = null;
+            let boId = null;
+
+            // 3. If items provided, handle items update and balance calculation
+            if (items && Array.isArray(items)) {
+                // Fetch existing DO items
+                const [existingItems] = await connection.query(
+                    "SELECT * FROM delivery_order_items_detail WHERE delivery_order_id = ? AND deleted_at IS NULL FOR UPDATE",
+                    [id]
+                );
+
+                const existingById = new Map();
+                const existingByItemId = new Map();
+
+                existingItems.forEach(item => {
+                    const origQty = parseFloat(item.ordered_quantity > 0 ? item.ordered_quantity : item.quantity) || 0;
+                    const enhanced = { ...item, origQty };
+                    existingById.set(Number(item.id), enhanced);
+                    existingByItemId.set(Number(item.item_id), enhanced);
+                });
+
+                const processedDetailIds = new Set();
+
+                for (const subItem of items) {
+                    let matched = null;
+                    if (subItem.id && existingById.has(Number(subItem.id))) {
+                        matched = existingById.get(Number(subItem.id));
+                    } else if (subItem.item_id && existingByItemId.has(Number(subItem.item_id))) {
+                        matched = existingByItemId.get(Number(subItem.item_id));
+                    }
+
+                    const newQty = Math.max(0, parseFloat(subItem.quantity || 0));
+
+                    if (matched) {
+                        processedDetailIds.add(matched.id);
+                        const origQty = matched.origQty;
+                        const finalItemName = matched.item_name;
+                        const finalItemId = matched.item_id;
+                        const finalUom = matched.uom;
+                        // Delivered quantity can never exceed invoiced quantity
+                        const newQty = Math.min(origQty, Math.max(0, parseFloat(subItem.quantity || 0)));
+
+                        if (newQty > 0) {
+                            await connection.query(
+                                `UPDATE delivery_order_items_detail 
+                                 SET quantity = ?, ordered_quantity = ?, updated_by = ?, updated_at = NOW() 
+                                 WHERE id = ?`,
+                                [newQty, origQty, req.user?.id || null, matched.id]
+                            );
+                        } else {
+                            // Quantity is 0: remove from active delivery order
+                            await connection.query(
+                                `UPDATE delivery_order_items_detail 
+                                 SET quantity = 0, ordered_quantity = ?, deleted_at = NOW(), updated_by = ?, updated_at = NOW() 
+                                 WHERE id = ?`,
+                                [origQty, req.user?.id || null, matched.id]
+                            );
+                        }
+
+                        // Check if delivered quantity is less than original quantity
+                        if (origQty > newQty) {
+                            const shortage = origQty - newQty;
+                            pendingItemsForBO.push({
+                                item_id: finalItemId,
+                                item_name: finalItemName,
+                                quantity: shortage,
+                                uom: finalUom
+                            });
+                        }
+                    }
+                }
+
+                // Check for existing items completely removed by the user
+                for (const existing of existingItems) {
+                    if (!processedDetailIds.has(existing.id)) {
+                        const origQty = parseFloat(existing.ordered_quantity > 0 ? existing.ordered_quantity : existing.quantity) || 0;
+                        if (origQty > 0) {
+                            pendingItemsForBO.push({
+                                item_id: existing.item_id,
+                                item_name: existing.item_name,
+                                quantity: origQty,
+                                uom: existing.uom
+                            });
+                        }
+
+                        await connection.query(
+                            `UPDATE delivery_order_items_detail 
+                             SET quantity = 0, ordered_quantity = ?, deleted_at = NOW(), updated_by = ?, updated_at = NOW() 
+                             WHERE id = ?`,
+                            [origQty, req.user?.id || null, existing.id]
+                        );
+                    }
+                }
+
+                // 4. Auto-generate Balance Order if shortage exists
+                if (pendingItemsForBO.length > 0) {
+                    // Generate next gapless BO- number with lock
+                    const [lastBO] = await connection.query(
+                        "SELECT bo_number FROM balance_orders WHERE bo_number LIKE 'BO-%' ORDER BY id DESC LIMIT 1 FOR UPDATE"
+                    );
+                    let nextBoSeq = 1;
+                    if (lastBO && lastBO.length > 0) {
+                        const match = String(lastBO[0].bo_number).match(/\d+$/);
+                        if (match) {
+                            nextBoSeq = parseInt(match[0], 10) + 1;
+                        }
+                    }
+                    boNumber = `BO-${String(nextBoSeq).padStart(6, "0")}`;
+
+                    const [boResult] = await connection.query(
+                        `INSERT INTO balance_orders (invoice_id, delivery_order_id, bo_number, bo_date, status, created_by) 
+                         VALUES (?, ?, ?, CURDATE(), 'Pending', ?)`,
+                        [doOrder.invoice_id || null, id, boNumber, req.user?.id || null]
+                    );
+                    boId = boResult.insertId;
+
+                    for (const p of pendingItemsForBO) {
+                        await connection.query(
+                            `INSERT INTO balance_order_items (balance_order_id, item_id, item_name, quantity, uom, delivered_qty) 
+                             VALUES (?, ?, ?, ?, ?, 0)`,
+                            [boId, p.item_id, p.item_name, p.quantity, p.uom]
+                        );
+                    }
+
+                    // Update DO header with the linked Balance Order number
+                    await connection.query(
+                        "UPDATE delivery_orders SET bo_number = ? WHERE id = ?",
+                        [boNumber, id]
+                    );
+                }
+
+                // 5. If linked to an invoice, sync delivered quantities on invoice_items
+                if (doOrder.invoice_id) {
+                    try {
+                        const [deliveredTotals] = await connection.query(
+                            `SELECT doi.item_id, SUM(doi.quantity) as total_delivered 
+                             FROM delivery_order_items_detail doi 
+                             JOIN delivery_orders d ON doi.delivery_order_id = d.id 
+                             WHERE d.invoice_id = ? AND doi.deleted_at IS NULL AND d.deleted_at IS NULL 
+                             GROUP BY doi.item_id`,
+                            [doOrder.invoice_id]
+                        );
+                        for (const dt of deliveredTotals) {
+                            await connection.query(
+                                "UPDATE invoice_items SET delivered_qty = ? WHERE invoice_id = ? AND item_id = ?",
+                                [dt.total_delivered, doOrder.invoice_id, dt.item_id]
+                            );
+                        }
+                    } catch (syncErr) {
+                        console.warn("[DO UPDATE] Invoice items fulfillment sync notice:", syncErr.message);
+                    }
+                }
+            }
+
+            await connection.commit();
+
+            const successMessage = boNumber
+                ? `Delivery Order updated successfully. Balance Order #${boNumber} auto-generated for remaining items.`
+                : "Delivery Order updated successfully.";
+
+            res.json({
+                ok: true,
+                message: successMessage,
+                bo_number: boNumber || doOrder.bo_number || null,
+                balance_order_id: boId || null
+            });
+
+        } catch (err) {
+            await connection.rollback();
+            console.error("UPDATE DELIVERY ORDER ERROR:", err);
+            res.status(500).json({ ok: false, message: err?.message || "Failed to update Delivery Order" });
+        } finally {
+            connection.release();
         }
     }
 };

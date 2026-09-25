@@ -1,6 +1,5 @@
 import jsPDF from "jspdf";
 import numberToWords from "./AmountInWords";
-import { formatMoney } from "../contexts/CurrencyContext";
 import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
 import type { InvoicePDFData } from "./generateInvoicePDF";
@@ -19,12 +18,39 @@ function fmtDate(value?: string): string {
     return formatDate(value) || 'N/A';
 }
 
+function fmtMoney(amount?: number | string): string {
+    const num = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
+    return (isNaN(num) ? 0 : num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+function cleanPreparedBy(preparedByStr: string, preparedAtStr: string): string {
+    if (!preparedByStr) preparedByStr = 'User';
+    if (preparedByStr.includes('||')) {
+        const parts = preparedByStr.split('||').map(p => p.trim());
+        const userPart = parts[0] || 'User';
+        const rest = parts.slice(1).join(' ');
+        const timeMatch = rest.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i);
+        if (timeMatch) {
+            return `${userPart} || ${timeMatch[1]}`;
+        }
+        return `${userPart} || ${rest.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, '').trim()}`;
+    }
+    const timeMatch = preparedAtStr ? preparedAtStr.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i) : null;
+    const timeVal = timeMatch ? timeMatch[1] : (preparedAtStr || '');
+    return timeVal ? `${preparedByStr} || ${timeVal}` : preparedByStr;
+}
+
 export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<jsPDF> {
     const doc = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "letter"
     });
+
+    const isTax = String(data.invoice_type || '').toLowerCase().includes('tax') && !String(data.invoice_type || '').toLowerCase().includes('non');
 
     doc.setFont("courier");
     doc.setTextColor(0, 0, 0);
@@ -45,129 +71,150 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     // Decorative dashed line below header
     doc.line(5.5, 30, 210.5, 30);
 
-    // 2. Invoice Type
+    // 2. Large Bold Invoice Type Heading
     doc.setFont("courier", "bold");
-    doc.setFontSize(12);
-    doc.text(data.invoice_type === 'Tax Invoice' ? 'TAX INVOICE' : 'INVOICE', 108, 35, { align: 'center' });
+    doc.setFontSize(15);
+    doc.text(isTax ? 'TAX INVOICE' : 'INVOICE', 108, 36, { align: 'center' });
 
-    // 3. Date & Invoice No labels + data
-    doc.setFont("courier", "normal");
-    doc.setFontSize(9);
-    doc.text("DATE:", 6, 42);
-    drawText(doc, fmtDate(data.invoice_date), 18, 42);
-
-    doc.text("INVOICE NO:", 142, 42);
-    drawText(doc, data.invoice_number, 170, 42);
+    // 3. Date & Invoice No labels + data (Larger & Bold)
+    doc.setFont("courier", "bold");
+    doc.setFontSize(11);
+    doc.text(`DATE: ${fmtDate(data.invoice_date)}`, 6, 43);
+    doc.text(`INVOICE NO: ${data.invoice_number || ''}`, 130, 43);
 
     // 4. Supplier & Purchaser Details Boxes
-    // Draw outer boxes
-    doc.rect(5.5, 46, 102.5, 35); // Supplier box
-    doc.rect(108, 46, 102.5, 35); // Purchaser box
+    doc.rect(5.5, 47, 102.5, 35); // Supplier box
+    doc.rect(108, 47, 102.5, 35); // Purchaser box
 
     doc.setFont("courier", "bold");
-    doc.text("Supplier Details:", 7, 50);
-    doc.text("Purchaser Details:", 110, 50);
+    doc.setFontSize(9);
+    doc.text("Supplier Details:", 7, 51);
+    doc.text("Purchaser Details:", 110, 51);
 
     doc.setFont("courier", "normal");
     // Supplier
-    doc.text("TIN    :", 7, 55);
-    drawText(doc, DEFAULT_COMPANY.tin, 26, 55);
-    doc.text("Name   :", 7, 60);
-    drawText(doc, DEFAULT_COMPANY.name, 26, 60);
-    doc.text("Address:", 7, 65);
-    
-    // Split address if too long
-    const supplierAddressLines = doc.splitTextToSize(DEFAULT_COMPANY.address, 75);
-    doc.text(supplierAddressLines, 26, 65);
+    doc.text("TIN    :", 7, 56);
+    drawText(doc, DEFAULT_COMPANY.tin, 26, 56);
+    doc.text("Name   :", 7, 61);
+    drawText(doc, DEFAULT_COMPANY.name, 26, 61);
+    doc.text("Address:", 7, 66);
 
-    doc.text("Email  :", 7, 73);
-    drawText(doc, DEFAULT_COMPANY.email, 26, 73);
-    doc.text("Tel No :", 7, 78);
-    drawText(doc, DEFAULT_COMPANY.tel, 26, 78);
+    const supplierAddressLines = doc.splitTextToSize(DEFAULT_COMPANY.address, 75);
+    doc.text(supplierAddressLines, 26, 66);
+
+    doc.text("Email  :", 7, 74);
+    drawText(doc, DEFAULT_COMPANY.email, 26, 74);
+    doc.text("Tel No :", 7, 79);
+    drawText(doc, DEFAULT_COMPANY.tel, 26, 79);
 
     // Purchaser
-    doc.text("TIN    :", 110, 55);
-    drawText(doc, data.customer.tin ?? "N/A", 129, 55);
-    doc.text("Name   :", 110, 60);
-    drawText(doc, data.customer.name, 129, 60);
-    doc.text("Address:", 110, 65);
+    doc.text("TIN    :", 110, 56);
+    drawText(doc, data.customer.tin ?? "N/A", 129, 56);
+    doc.text("Name   :", 110, 61);
+    drawText(doc, data.customer.name, 129, 61);
+    doc.text("Address:", 110, 66);
 
     const purchaserAddressLines = doc.splitTextToSize(data.customer.address ?? "N/A", 75);
-    doc.text(purchaserAddressLines, 129, 65);
+    doc.text(purchaserAddressLines, 129, 66);
 
-    doc.text("Email  :", 110, 73);
-    drawText(doc, data.customer.email ?? "N/A", 129, 73);
-    doc.text("Tel No :", 110, 78);
-    drawText(doc, data.customer.tel ?? "N/A", 129, 78);
+    doc.text("Email  :", 110, 74);
+    drawText(doc, data.customer.email ?? "N/A", 129, 74);
+    doc.text("Tel No :", 110, 79);
+    drawText(doc, data.customer.tel ?? "N/A", 129, 79);
 
     // 5. Delivery Details Row
-    doc.rect(5.5, 83, 205, 8);
-    doc.text("Delivery Date :", 7, 88);
-    drawText(doc, fmtDate(data.date_of_delivery), 38, 88);
+    doc.rect(5.5, 84, 205, 8);
+    doc.setFont("courier", "bold");
+    doc.text("Delivery Date :", 7, 89);
+    doc.setFont("courier", "normal");
+    drawText(doc, fmtDate(data.date_of_delivery), 38, 89);
 
-    doc.text("Place of Supply:", 110, 88);
-    drawText(doc, data.place_of_supply ?? "N/A", 148, 88);
+    doc.setFont("courier", "bold");
+    doc.text("Place of Supply:", 110, 89);
+    doc.setFont("courier", "normal");
+    drawText(doc, data.place_of_supply ?? "N/A", 148, 89);
+
+    // 6. Additional Information (if any) Box
+    doc.rect(5.5, 93, 205, 8);
+    doc.setFont("courier", "bold");
+    doc.text("Additional Information (if any) :", 7, 98);
+    doc.setFont("courier", "normal");
+    const extraInfoText = data.additionalInfo && data.additionalInfo.trim() ? data.additionalInfo.trim() : 'N/A';
+    drawText(doc, extraInfoText, 76, 98);
 
     // X coordinates configuration for table columns
     const tblCols = {
         ref: 7,
-        desc: 18,
-        uom: 98,
+        desc: 15,
+        uom: 96,
         qty: 122,
-        rate: 145,
+        rate: 146,
         itemAmt: 170,
-        discount: 186,
+        discount: 183,
         total: 209.5
     };
 
-    // 6. Table Headers
+    // 7. Table Headers (Two-line layout for Order Quantity and Amount Excluding VAT)
+    const startTableY = 103;
     doc.setFont("courier", "bold");
-    doc.line(5.5, 96, 210.5, 96);
-    doc.text("Ref", tblCols.ref, 100);
-    doc.text("Description of Goods", tblCols.desc, 100);
-    doc.text("U/M", tblCols.uom, 100);
-    doc.text("Order Qty", tblCols.qty, 100, { align: "right" });
-    doc.text("Unit Rate", tblCols.rate, 100, { align: "right" });
-    doc.text("Item Amount", tblCols.itemAmt, 100, { align: "right" });
-    doc.text("Dis.%", tblCols.discount, 100, { align: "right" });
-    doc.text("Net Amount", tblCols.total, 100, { align: "right" });
-    doc.line(5.5, 103, 210.5, 103);
+    doc.setFontSize(8.5);
+    doc.line(5.5, startTableY, 210.5, startTableY);
 
-    // 7. Table Data Items
+    // Header Line 1
+    doc.text("Ref", tblCols.ref, startTableY + 4);
+    doc.text("Description of Goods", tblCols.desc, startTableY + 4);
+    doc.text("U/M", tblCols.uom, startTableY + 4);
+    doc.text("Order", tblCols.qty, startTableY + 4, { align: "right" });
+    doc.text("Unit Rate", tblCols.rate, startTableY + 4, { align: "right" });
+    doc.text("Item Amount", tblCols.itemAmt, startTableY + 4, { align: "right" });
+    doc.text("Dis.%", tblCols.discount, startTableY + 4, { align: "right" });
+    doc.text("Amount", tblCols.total, startTableY + 4, { align: "right" });
+
+    // Header Line 2
+    doc.text("Quantity", tblCols.qty, startTableY + 8, { align: "right" });
+    if (isTax) {
+        doc.text("Excl. VAT", tblCols.total, startTableY + 8, { align: "right" });
+    }
+
+    doc.line(5.5, startTableY + 10, 210.5, startTableY + 10);
+
+    // 8. Table Data Items
     doc.setFont("courier", "normal");
-    let y = PREPRINTED_LAYOUT.table.startY;
+    doc.setFontSize(8.5);
+    let y = startTableY + 15;
 
     data.items.forEach((item, index) => {
-        const itemAmount = item.quantity * item.unit_price;
+        const qty = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unit_price) || 0;
+        const itemAmount = qty * unitPrice;
+        const discPct = Math.round(Number(item.discount_percentage) || 0);
+        const lineTotal = Number(item.total) || 0;
 
+        // Ref column is sequential number 1, 2, 3...
         drawText(doc, String(index + 1), tblCols.ref, y);
-        
-        // Truncate description if too long
-        const itemName = item.item_name;
-        const truncatedName = itemName.length > 40 ? itemName.substring(0, 37) + "..." : itemName;
+
+        const itemName = item.item_name || '-';
+        const truncatedName = itemName.length > 44 ? itemName.substring(0, 41) + "..." : itemName;
         drawText(doc, truncatedName, tblCols.desc, y);
 
-        const uomLabel = item.uom?.trim().toLowerCase() === 'each' ? 'EA' : item.uom ?? "";
+        const uomLabel = item.uom?.trim().toLowerCase() === 'each' ? 'EA' : item.uom ?? "-";
         drawText(doc, uomLabel, tblCols.uom, y);
 
-        drawText(doc, Math.round(item.quantity).toString(), tblCols.qty, y, { align: "right" });
-        drawText(doc, item.unit_price.toFixed(2), tblCols.rate, y, { align: "right" });
-        drawText(doc, itemAmount.toFixed(2), tblCols.itemAmt, y, { align: "right" });
-        drawText(doc, (item.discount_percentage ?? 0).toFixed(2), tblCols.discount, y, { align: "right" });
-        drawText(doc, item.total.toFixed(2), tblCols.total, y, { align: "right" });
+        drawText(doc, qty.toFixed(2), tblCols.qty, y, { align: "right" });
+        drawText(doc, fmtMoney(unitPrice), tblCols.rate, y, { align: "right" });
+        drawText(doc, fmtMoney(itemAmount), tblCols.itemAmt, y, { align: "right" });
+        drawText(doc, discPct.toString(), tblCols.discount, y, { align: "right" });
+        drawText(doc, fmtMoney(lineTotal), tblCols.total, y, { align: "right" });
 
-        y += PREPRINTED_LAYOUT.table.rowHeight;
+        y += 6;
     });
 
     // Separator line under table items
     doc.line(5.5, y - 2, 210.5, y - 2);
 
-    // 8. Footer Section (Borders and labels)
-    // Draw bottom rectangle (height increased to 35mm to accommodate the cheques notice cleanly)
+    // 9. Footer Section
     doc.rect(5.5, 237, 205, 35);
-    // Horizontal divider for the cheques notice
     doc.line(5.5, 242, 210.5, 242);
-    // Vertical divider inside bottom rectangle
     doc.line(140.5, 242, 140.5, 272);
 
     // Cheques notice text
@@ -175,66 +222,68 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     doc.setFontSize(7.5);
     doc.text("CHEQUES TO BE DRAWN IN FAVOUR OF \"VIS ERP SYSTEM\" AND CROSSED \"A/C PAYEE\" ONLY.", 7, 240.5);
 
-    // Left Footer Labels
+    // Left Footer Labels (Prepared By and Sales Code on the same line with zero overlap)
     doc.setFont("courier", "bold");
-    doc.setFontSize(9);
+    doc.setFontSize(8.5);
     doc.text("Amount in Words:", 7, 247);
     doc.text("Payment Mode   :", 7, 256);
     doc.text("Prepared By    :", 7, 265);
+    doc.text("Sales Code     :", 75, 265);
 
     // Right Footer Summary calculation and drawing
     const lx = PREPRINTED_LAYOUT.footer.totalsLabelX;
     const vx = PREPRINTED_LAYOUT.footer.totalsValueX;
-    const totalValueOfSupply = data.subTotal - (data.discountAmount || 0);
 
     doc.setFont("courier", "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(8.5);
 
-    // Row 1 – Total Value of Supply
-    drawText(doc, "Total Value of Supply", lx, 246);
-    drawText(doc, formatMoney(totalValueOfSupply), vx, 246, { align: "right" });
+    const subTotalLabel = isTax ? "Total Value of Supply" : "Subtotal";
+    drawText(doc, subTotalLabel, lx, 246);
+    drawText(doc, `Rs. ${fmtMoney(data.subTotal)}`, vx, 246, { align: "right" });
 
-    // Row 2 – VAT
     let nextTotalsY = 252;
     if (data.includeVat) {
         drawText(doc, "VAT Amount (18%)", lx, nextTotalsY);
-        drawText(doc, formatMoney(data.vatAmount), vx, nextTotalsY, { align: "right" });
+        drawText(doc, `Rs. ${fmtMoney(data.vatAmount)}`, vx, nextTotalsY, { align: "right" });
         nextTotalsY += 6;
     }
 
-    // Additional applied taxes
+    if (data.discountAmount && data.discountAmount > 0) {
+        drawText(doc, "Discount Amount", lx, nextTotalsY);
+        drawText(doc, `-Rs. ${fmtMoney(data.discountAmount)}`, vx, nextTotalsY, { align: "right" });
+        nextTotalsY += 6;
+    }
+
     (data.appliedTaxes || []).forEach((t) => {
         drawText(doc, `${t.tax_name} (${t.tax_rate}%)`, lx, nextTotalsY);
-        drawText(doc, formatMoney(t.tax_amount), vx, nextTotalsY, { align: "right" });
+        drawText(doc, `Rs. ${fmtMoney(t.tax_amount)}`, vx, nextTotalsY, { align: "right" });
         nextTotalsY += 6;
     });
 
     // Grand Total (bold)
     doc.setFont("courier", "bold");
     const grandTotalY = 264;
-    drawText(doc, "Total Amount", lx, grandTotalY);
-    drawText(doc, "(Incl. VAT)", lx, grandTotalY + 4);
-    drawText(doc, formatMoney(data.grandTotal), vx, grandTotalY + 2, { align: "right" });
+    const grandTotalLabel = isTax ? "Total Amount" : "Total Amount";
+    drawText(doc, grandTotalLabel, lx, grandTotalY);
+    if (isTax) {
+        drawText(doc, "(Incl. VAT)", lx, grandTotalY + 4);
+    }
+    drawText(doc, `Rs. ${fmtMoney(data.grandTotal)}`, vx, grandTotalY + 2, { align: "right" });
     doc.setFont("courier", "normal");
 
     // Dynamic Left Section Values
     const amountWordsFull = numberToWords(data.grandTotal);
     const maxAmountWordsWidth = 98;
     const amountWordLines = doc.splitTextToSize(amountWordsFull, maxAmountWordsWidth);
-    doc.text(amountWordLines.slice(0, 2), 44, 247, { lineHeightFactor: 1.4 });
+    doc.text(amountWordLines.slice(0, 2), 40, 247, { lineHeightFactor: 1.4 });
 
-    drawText(doc, data.paymentMode ?? "", 44, 256);
+    drawText(doc, data.paymentMode ?? "N/A", 40, 256);
 
-    const timeOnly = data.preparedAt.includes(',') 
-        ? data.preparedAt.split(',')[1].trim()
-        : data.preparedAt;
+    const formattedPreparedBy = cleanPreparedBy(data.preparedBy, data.preparedAt);
+    drawText(doc, formattedPreparedBy, 36, 265);
 
-    drawText(doc, `${data.preparedBy} || ${timeOnly}`, 44, 265);
-
-    doc.setFont("courier", "bold");
-    doc.text("Sales Code:", 80, 265);
-    doc.setFont("courier", "normal");
     drawText(doc, `${data.salesCode} / ${data.salesmanCode}`, 104, 265);
 
     return doc;
 }
+

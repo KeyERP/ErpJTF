@@ -2,13 +2,11 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import numberToWords from './AmountInWords';
 import { formatDate } from './dateUtils';
-import { formatMoney } from '../contexts/CurrencyContext';
 
 // ─────────────────────────────────────────────────────────────────────────
-// This is the ONE canonical invoice PDF layout, based on the "Invoice_40"
-// design. It is used both when creating a new invoice (InvoiceCreate.tsx)
-// and when viewing/downloading an existing one (DocumentViewerModal.tsx),
-// so the two flows never drift apart again.
+// Canonical invoice PDF layout with IRD compliance, updated headings,
+// decimal Order Quantity, integer Dis.%, comma-formatted currency,
+// non-overlapping Prepared By / Sales Code, and Additional Information box.
 // ─────────────────────────────────────────────────────────────────────────
 
 export interface InvoicePDFItem {
@@ -29,10 +27,11 @@ export interface AppliedTaxLine {
 
 export interface InvoicePDFData {
     invoice_number: string;
-    invoice_date: string;           // display-ready date string, e.g. "2026-07-01"
-    invoice_type: 'Tax Invoice' | 'Non-Tax Invoice';
+    invoice_date: string;
+    invoice_type: 'Tax Invoice' | 'Non-Tax Invoice' | 'Agent Invoice' | string;
     date_of_delivery?: string;
     place_of_supply?: string;
+    additionalInfo?: string;
 
     customer: {
         name: string;
@@ -42,8 +41,6 @@ export interface InvoicePDFData {
         tin?: string;
     };
 
-    // Optional overrides for the "Supplier's Details" box. Defaults to the
-    // standard company info if not provided.
     supplier?: {
         tin?: string;
         name?: string;
@@ -63,11 +60,10 @@ export interface InvoicePDFData {
 
     paymentMode?: string;
 
-    // Auto-generated / auto-detected — never manually typed by the user.
     salesCode: string;
     salesmanCode: string;
-    preparedBy: string;   // real admin name, from auth context
-    preparedAt: string;   // formatted date/time string, captured at print time
+    preparedBy: string;   // Admin / user name
+    preparedAt: string;   // Time or date-time string
 }
 
 const PRIMARY_BLUE: [number, number, number] = [29, 78, 216];
@@ -87,12 +83,47 @@ function fmtDate(value?: string): string {
     return formatDate(value) || 'N/A';
 }
 
+// Formats number into standard currency format: 100,000.00
+function fmtMoney(amount?: number | string): string {
+    const num = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
+    return (isNaN(num) ? 0 : num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+// Clean preparedBy string to show only "Username || Time" (removes date part if present)
+function cleanPreparedBy(preparedByStr: string, preparedAtStr: string): string {
+    if (!preparedByStr) preparedByStr = 'User';
+
+    // If preparedByStr already contains '||', strip out any date pattern like 09/15/2026 or 2026-09-15
+    if (preparedByStr.includes('||')) {
+        const parts = preparedByStr.split('||').map(p => p.trim());
+        const userPart = parts[0] || 'User';
+        const rest = parts.slice(1).join(' ');
+        // Extract time (e.g. 02:21 PM or 14:21)
+        const timeMatch = rest.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i);
+        if (timeMatch) {
+            return `${userPart} || ${timeMatch[1]}`;
+        }
+        return `${userPart} || ${rest.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, '').trim()}`;
+    }
+
+    // Extract time from preparedAtStr if available
+    const timeMatch = preparedAtStr ? preparedAtStr.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i) : null;
+    const timeVal = timeMatch ? timeMatch[1] : (preparedAtStr || '');
+
+    return timeVal ? `${preparedByStr} || ${timeVal}` : preparedByStr;
+}
+
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     const doc = new jsPDF('p', 'mm', 'a4');
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const startX = 14;
     let currentY = 15;
+
+    const isTax = String(data.invoice_type || '').toLowerCase().includes('tax') && !String(data.invoice_type || '').toLowerCase().includes('non');
 
     // ── HEADER: Logo + Company + ISO/VAT + Invoice-type heading ──────────
     try {
@@ -110,13 +141,13 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(22);
     doc.setTextColor(...PRIMARY_BLUE);
-    doc.text('VIS ERP SYSTEM', pageWidth / 2, 16, { align: 'center' });
+    doc.text('VIS ERP SYSTEM', pageWidth / 2, 14, { align: 'center' });
 
-    // Tax Invoice / Invoice heading — requested fix #5
-    doc.setFontSize(11);
+    // Large Bold Heading for TAX INVOICE or INVOICE
+    doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...INK);
-    doc.text(data.invoice_type === 'Tax Invoice' ? 'TAX INVOICE' : 'INVOICE', pageWidth / 2, 23, { align: 'center' });
+    doc.text(isTax ? 'TAX INVOICE' : 'INVOICE', pageWidth / 2, 23, { align: 'center' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
@@ -126,20 +157,20 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
 
     doc.setDrawColor(...PRIMARY_BLUE);
     doc.setLineWidth(0.4);
-    doc.line(startX, 32, pageWidth - 14, 32);
+    doc.line(startX, 30, pageWidth - 14, 30);
 
-    currentY = 37;
+    currentY = 34;
 
-    // ── DATE / INVOICE NO ROW ──────────────────────────────────────────────
+    // ── DATE / INVOICE NO ROW (Larger & Bold) ─────────────────────────────
     doc.setDrawColor(...PRIMARY_BLUE);
     doc.setLineWidth(0.3);
     doc.rect(startX, currentY, pageWidth - 28, 9);
     doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 9);
-    doc.setFontSize(9);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...INK);
-    doc.text(`DATE : ${fmtDate(data.invoice_date)}`, startX + 2, currentY + 6);
-    doc.text(`INVOICE NO : ${data.invoice_number}`, pageWidth / 2 + 2, currentY + 6);
+    doc.text(`DATE:  ${fmtDate(data.invoice_date)}`, startX + 3, currentY + 6.5);
+    doc.text(`INVOICE NO:  ${data.invoice_number || ''}`, pageWidth / 2 + 3, currentY + 6.5);
     currentY += 9;
 
     // ── SUPPLIER / PURCHASER DETAILS ───────────────────────────────────────
@@ -186,23 +217,42 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(...INK);
-    doc.text(`Date of Delivery : ${fmtDate(data.date_of_delivery)}`, startX + 2, currentY + 5.5);
+    doc.text(`Delivery Date : ${fmtDate(data.date_of_delivery)}`, startX + 2, currentY + 5.5);
     doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5.5);
+    currentY += 8;
+
+    // ── ADDITIONAL INFORMATION (IF ANY) BOX ───────────────────────────────
+    doc.rect(startX, currentY, pageWidth - 28, 8);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...PRIMARY_BLUE);
+    doc.text('Additional Information (if any) :', startX + 2, currentY + 5.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...INK);
+    const extraInfoText = data.additionalInfo && data.additionalInfo.trim() ? data.additionalInfo.trim() : 'N/A';
+    doc.text(extraInfoText, startX + 54, currentY + 5.5);
     currentY += 12;
 
     // ── ITEMS TABLE ─────────────────────────────────────────────────────────
-    const tableColumn = ['Ref.', 'Description of Goods', 'U/M', 'Order Qty', 'Unit Rate', 'Item Amount', 'Item Dis.%', 'Amount'];
+    const headerAmount = isTax ? "Amount\nExcl. VAT" : "Amount";
+    const tableColumn = ['Ref.', 'Description of Goods', 'U/M', 'Order\nQuantity', 'Unit Rate', 'Item Amount', 'Dis.%', headerAmount];
+    
     const tableRows = data.items.map((item) => {
-        const itemAmount = item.quantity * item.unit_price; // before discount
+        const qty = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unit_price) || 0;
+        const itemAmount = qty * unitPrice; // before discount
+        const discPct = Math.round(Number(item.discount_percentage) || 0);
+        const lineTotal = Number(item.total) || 0;
+
         return [
             item.stock_number || '-',
-            item.item_name,
+            item.item_name || '-',
             item.uom || '-',
-            Math.round(item.quantity).toString(),
-            item.unit_price.toFixed(2),
-            itemAmount.toFixed(2),
-            (item.discount_percentage || 0).toFixed(2),
-            item.total.toFixed(2), // after discount — the real line total
+            qty.toFixed(2),             // Decimal format e.g. 1.00
+            fmtMoney(unitPrice),        // Thousands separated e.g. 2,542.37
+            fmtMoney(itemAmount),       // Thousands separated e.g. 2,542.37
+            discPct.toString(),         // Integer without decimals e.g. 0
+            fmtMoney(lineTotal),        // Thousands separated e.g. 2,542.37
         ];
     });
 
@@ -218,6 +268,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
             lineColor: PRIMARY_BLUE,
             lineWidth: 0.1,
             halign: 'center',
+            valign: 'middle',
         },
         styles: {
             fontSize: 8,
@@ -227,30 +278,28 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
             lineWidth: 0.1,
         },
         columnStyles: {
-            0: { cellWidth: 14 },
-            1: { cellWidth: 'auto' },
-            2: { cellWidth: 14, halign: 'center' },
-            3: { cellWidth: 18, halign: 'right' },
-            4: { cellWidth: 22, halign: 'right' },
-            5: { cellWidth: 24, halign: 'right' },
-            6: { cellWidth: 18, halign: 'right' },
-            7: { cellWidth: 24, halign: 'right' },
+            0: { cellWidth: 10, halign: 'left' },     // Ref brought closer to Description
+            1: { cellWidth: 'auto', halign: 'left' },  // Description gets max width for long text
+            2: { cellWidth: 11, halign: 'center' },   // U/M compact
+            3: { cellWidth: 18, halign: 'right' },    // Order Quantity
+            4: { cellWidth: 22, halign: 'right' },    // Unit Rate
+            5: { cellWidth: 24, halign: 'right' },    // Item Amount
+            6: { cellWidth: 12, halign: 'right' },    // Dis.%
+            7: { cellWidth: 26, halign: 'right' },    // Amount / Amount Excluding VAT
         },
         margin: { left: startX, right: 14 },
     });
 
     currentY = (doc as any).lastAutoTable.finalY + 6;
 
-    // ── FOOTER: two adjacent boxes — cheque note (small) + VAT/Grand Total ──
-    // Fix requested: previously one full-width box; now split into a smaller
-    // left box and an adjacent right box holding the VAT/total breakdown.
+    // ── FOOTER: Cheque Notice + VAT / Grand Total Breakdown ─────────────────
     const footerBoxY = currentY;
     const footerBoxH = 30;
     const leftBoxW = (pageWidth - 28) * 0.55;
     const rightBoxW = (pageWidth - 28) * 0.45;
     const rightBoxX = startX + leftBoxW;
 
-    // Left box — cheque instructions + amount in words + payment mode
+    // Left box — Cheque instructions + Amount in Words + Payment Mode
     doc.setDrawColor(...PRIMARY_BLUE);
     doc.setLineWidth(0.3);
     doc.rect(startX, footerBoxY, leftBoxW, footerBoxH);
@@ -264,18 +313,26 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     );
     doc.text(chequeLines, startX + 2, footerBoxY + 5);
 
-    const afterChequeY = footerBoxY + 5 + chequeLines.length * 3.2 + 4;
+    const afterChequeY = footerBoxY + 5 + chequeLines.length * 3.2 + 3;
     doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...PRIMARY_BLUE);
+    doc.text('Amount in Words:', startX + 2, afterChequeY);
+    
     doc.setFont('helvetica', 'italic');
     doc.setTextColor(60, 60, 60);
-    const wordsLines = doc.splitTextToSize(`Amount in Words: ${numberToWords(data.grandTotal)}`, leftBoxW - 4);
-    doc.text(wordsLines, startX + 2, afterChequeY);
+    const wordsLines = doc.splitTextToSize(numberToWords(data.grandTotal), leftBoxW - 32);
+    doc.text(wordsLines, startX + 28, afterChequeY);
 
+    const afterWordsY = afterChequeY + Math.max(1, wordsLines.length) * 3.8 + 2;
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...PRIMARY_BLUE);
+    doc.text('Payment Mode :', startX + 2, afterWordsY);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...INK);
-    doc.text(`Mode of Payment: ${data.paymentMode || 'N/A'}`, startX + 2, afterChequeY + wordsLines.length * 3.6 + 4);
+    doc.text(data.paymentMode || 'N/A', startX + 28, afterWordsY);
 
-    // Right box — VAT / Grand Total breakdown, adjacent to the left box
+    // Right box — VAT / Grand Total breakdown
     doc.setDrawColor(...PRIMARY_BLUE);
     doc.rect(rightBoxX, footerBoxY, rightBoxW, footerBoxH);
 
@@ -296,68 +353,68 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
         rowY += rowH;
     };
 
-    drawTotalsRow('Subtotal (Excluding VAT)', formatMoney(data.subTotal));
+    const subTotalLabel = isTax ? 'Total Value of Supply' : 'Subtotal';
+    drawTotalsRow(subTotalLabel, `Rs. ${fmtMoney(data.subTotal)}`);
     if (data.includeVat) {
-        drawTotalsRow('VAT Amount (18%)', formatMoney(data.vatAmount));
+        drawTotalsRow('VAT Amount (18%)', `Rs. ${fmtMoney(data.vatAmount)}`);
     }
-    const netTotal = data.subTotal + (data.includeVat ? data.vatAmount : 0);
-    drawTotalsRow('Net Total', formatMoney(netTotal), true);
     if (data.discountAmount && data.discountAmount > 0) {
-        drawTotalsRow('Discount Amount', `-${formatMoney(data.discountAmount)}`);
+        drawTotalsRow('Discount Amount', `-Rs. ${fmtMoney(data.discountAmount)}`);
     }
     (data.appliedTaxes || []).forEach((t) => {
-        drawTotalsRow(`${t.tax_name} (${t.tax_rate}%)`, formatMoney(t.tax_amount));
+        drawTotalsRow(`${t.tax_name} (${t.tax_rate}%)`, `Rs. ${fmtMoney(t.tax_amount)}`);
     });
-    drawTotalsRow('Grand Total', formatMoney(data.grandTotal), true);
+
+    const grandTotalLabel = isTax ? 'Total Amount\n(Incl. VAT)' : 'Total Amount';
+    drawTotalsRow(grandTotalLabel, `Rs. ${fmtMoney(data.grandTotal)}`, true);
 
     currentY = footerBoxY + footerBoxH + 8;
 
-    // ── USER / SALES CODE / SALESMAN CODE / APPROVED BY ────────────────────
+    // ── PREPARED BY / SALES CODE / APPROVED BY (Non-overlapping layout) ─────
     doc.setDrawColor(160, 160, 160);
     doc.setLineWidth(0.3);
     doc.line(startX, currentY, pageWidth - 14, currentY);
 
-    const colW = (pageWidth - 28) / 4;
-    const col1X = startX;
-    const col2X = startX + colW;
-    const col3X = startX + colW * 2;
-    const col4X = startX + colW * 3;
-    const labelY = currentY + 6;
-    const valueY = currentY + 11;
+    const formattedPreparedBy = cleanPreparedBy(data.preparedBy, data.preparedAt);
 
-    const drawFooterCol = (x: number, label: string, value: string) => {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.5);
-        doc.setTextColor(40, 40, 40);
-        doc.text(label, x, labelY);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
-        doc.setTextColor(...INK);
-        doc.text(value, x, valueY);
-    };
+    // Column positioning to ensure ZERO overlap
+    const pCol1X = startX;
+    const pCol2X = startX + 75;
+    const pCol3X = startX + 145;
 
-    drawFooterCol(col1X, 'PREPARED BY :', data.preparedBy);
-    drawFooterCol(col2X, 'DATE & TIME :', data.preparedAt);
-    drawFooterCol(col3X, 'SALES CODE / SALESMAN CODE :', `${data.salesCode} / ${data.salesmanCode}`);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(40, 40, 40);
+    doc.text('Prepared By  :', pCol1X, currentY + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...INK);
+    doc.text(formattedPreparedBy, pCol1X + 22, currentY + 6);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(40, 40, 40);
+    doc.text('Sales Code :', pCol2X, currentY + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...INK);
+    doc.text(`${data.salesCode} / ${data.salesmanCode}`, pCol2X + 20, currentY + 6);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(120, 120, 120);
-    doc.text('................................', col4X, currentY + 9);
+    doc.text('................................', pCol3X, currentY + 5);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(40, 40, 40);
-    doc.text('Approved by', col4X, currentY + 14);
+    doc.text('Approved by', pCol3X + 5, currentY + 9);
 
     // Bottom contact bar
-    const bottomY = pageHeight - 10;
+    const bottomY = pageHeight - 8;
     doc.setDrawColor(...PRIMARY_BLUE);
     doc.setLineWidth(1.2);
-    doc.line(startX, bottomY - 5, pageWidth - 14, bottomY - 5);
+    doc.line(startX, bottomY - 4, pageWidth - 14, bottomY - 4);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...PRIMARY_BLUE);
-    doc.text('+94-773732310', 40, bottomY);
+    doc.text('+94-773732310', startX, bottomY);
     doc.text('sales@vis-erp.lk', pageWidth - 14, bottomY, { align: 'right' });
 
     return doc;

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiSend } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiSend, FiPlus, FiTrash2 } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface TransferItem {
     item_id: number | '';
@@ -211,15 +213,15 @@ const TransferCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="py-2">
-                                    <select
+                                <td className="py-2 min-w-[220px]">
+                                    <SearchableSelect
+                                        options={mapStockItemsToOptions(stockItems)}
                                         value={item.item_id}
-                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                    >
-                                        <option value="">Select Item</option>
-                                        {stockItems.map(s => <option key={s.id} value={s.id}>{s.description}</option>)}
-                                    </select>
+                                        onChange={(val) => handleItemChange(index, 'item_id', val)}
+                                        isDark={isDark}
+                                        small={true}
+                                        placeholder="Type or select Item..."
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input 

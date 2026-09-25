@@ -1,31 +1,45 @@
 import jsPDF from "jspdf";
 import numberToWords from "./AmountInWords";
-import { formatMoney } from "../contexts/CurrencyContext";
-
-import {
-    PREPRINTED_LAYOUT
-} from "./prePrintedInvoiceLayout";
-
+import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
 import { formatDate } from "./dateUtils";
+import type { InvoicePDFData } from "./generateInvoicePDF";
 
-import type {
-    InvoicePDFData
-} from "./generateInvoicePDF";
+function fmtMoney(amount?: number | string): string {
+    const num = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
+    return (isNaN(num) ? 0 : num).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
+function cleanPreparedBy(preparedByStr: string, preparedAtStr: string): string {
+    if (!preparedByStr) preparedByStr = 'User';
+    if (preparedByStr.includes('||')) {
+        const parts = preparedByStr.split('||').map(p => p.trim());
+        const userPart = parts[0] || 'User';
+        const rest = parts.slice(1).join(' ');
+        const timeMatch = rest.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i);
+        if (timeMatch) {
+            return `${userPart} || ${timeMatch[1]}`;
+        }
+        return `${userPart} || ${rest.replace(/\b\d{2}\/\d{2}\/\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/g, '').trim()}`;
+    }
+    const timeMatch = preparedAtStr ? preparedAtStr.match(/(\d{1,2}:\d{2}(?:\s*:\d{2})?(?:\s*[AP]M)?)/i) : null;
+    const timeVal = timeMatch ? timeMatch[1] : (preparedAtStr || '');
+    return timeVal ? `${preparedByStr} || ${timeVal}` : preparedByStr;
+}
 
 export async function generatePrePrintedInvoice(
     data: InvoicePDFData
 ): Promise<jsPDF> {
-
     const doc = new jsPDF({
-
         orientation: "portrait",
-
         unit: "mm",
-
         format: "letter"
-
     });
+
+    const isTax = String(data.invoice_type || '').toLowerCase().includes('tax') && !String(data.invoice_type || '').toLowerCase().includes('non');
 
     doc.setFont("courier");
     doc.setFontSize(10);
@@ -41,10 +55,10 @@ export async function generatePrePrintedInvoice(
 
     // Invoice type heading (TAX INVOICE / INVOICE)
     doc.setFont("courier", "bold");
-    doc.setFontSize(11);
+    doc.setFontSize(13);
     drawText(
         doc,
-        data.invoice_type === 'Tax Invoice' ? 'TAX INVOICE' : 'INVOICE',
+        isTax ? 'TAX INVOICE' : 'INVOICE',
         PREPRINTED_LAYOUT.invoiceType.x,
         PREPRINTED_LAYOUT.invoiceType.y,
         { align: 'center' }
@@ -113,12 +127,15 @@ export async function generatePrePrintedInvoice(
     let y = PREPRINTED_LAYOUT.table.startY;
 
     data.items.forEach((item, index) => {
+        const qty = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unit_price) || 0;
+        const itemAmount = qty * unitPrice;
+        const discPct = Math.round(Number(item.discount_percentage) || 0);
+        const lineTotal = Number(item.total) || 0;
 
-        const itemAmount = item.quantity * item.unit_price;
-
-        // Ref. column: sequential row number
+        // Ref. column: stock_number or row index
         drawText(doc,
-            String(index + 1),
+            item.stock_number || String(index + 1),
             PREPRINTED_LAYOUT.table.refX,
             y);
 
@@ -137,81 +154,76 @@ export async function generatePrePrintedInvoice(
             y);
 
         drawText(doc,
-            Math.round(item.quantity).toString(),
+            qty.toFixed(2),
             PREPRINTED_LAYOUT.table.qtyX,
             y,
             { align: "right" });
 
         drawText(doc,
-            item.unit_price.toFixed(2),
+            fmtMoney(unitPrice),
             PREPRINTED_LAYOUT.table.rateX,
             y,
             { align: "right" });
 
         drawText(doc,
-            itemAmount.toFixed(2),
+            fmtMoney(itemAmount),
             PREPRINTED_LAYOUT.table.itemAmountX,
             y,
             { align: "right" });
 
         drawText(doc,
-            (item.discount_percentage ?? 0).toFixed(2),
+            discPct.toString(),
             PREPRINTED_LAYOUT.table.discountX,
             y,
             { align: "right" });
 
         drawText(doc,
-            item.total.toFixed(2),
+            fmtMoney(lineTotal),
             PREPRINTED_LAYOUT.table.totalX,
             y,
             { align: "right" });
 
         y += PREPRINTED_LAYOUT.table.rowHeight;
-
     });
 
-    // ── RIGHT SECTION: Totals summary (x: 140.5 → 210.5, 7cm wide) ────────
+    // ── RIGHT SECTION: Totals summary ────────
     const lx  = PREPRINTED_LAYOUT.footer.totalsLabelX;
     const vx  = PREPRINTED_LAYOUT.footer.totalsValueX;
-    const totalValueOfSupply = data.subTotal - (data.discountAmount || 0);
 
     doc.setFont("courier", "normal");
     doc.setFontSize(9);
 
-    // Row 1 – Total Value of Supply
-    drawText(doc, "Total Value of Supply",        lx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y);
-    drawText(doc, formatMoney(totalValueOfSupply), vx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y, { align: "right" });
+    const subTotalLabel = isTax ? "Total Value of Supply" : "Subtotal";
+    drawText(doc, subTotalLabel, lx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y);
+    drawText(doc, `Rs. ${fmtMoney(data.subTotal)}`, vx, PREPRINTED_LAYOUT.footer.totalValueOfSupply.y, { align: "right" });
 
-    // Row 2 – VAT (only when applicable)
     let nextTotalsY = PREPRINTED_LAYOUT.footer.vatAmount.y;
     if (data.includeVat) {
-        drawText(doc, "VAT Amount (18%)",             lx, nextTotalsY);
-        drawText(doc, formatMoney(data.vatAmount), vx, nextTotalsY, { align: "right" });
+        drawText(doc, "VAT Amount (18%)", lx, nextTotalsY);
+        drawText(doc, `Rs. ${fmtMoney(data.vatAmount)}`, vx, nextTotalsY, { align: "right" });
         nextTotalsY += PREPRINTED_LAYOUT.footer.extraTaxRowSpacing;
     }
 
-    // Additional applied taxes (e.g. 5% new tax)
     (data.appliedTaxes || []).forEach((t) => {
-        drawText(doc, `${t.tax_name} (${t.tax_rate}%)`,   lx, nextTotalsY);
-        drawText(doc, formatMoney(t.tax_amount),    vx, nextTotalsY, { align: "right" });
+        drawText(doc, `${t.tax_name} (${t.tax_rate}%)`, lx, nextTotalsY);
+        drawText(doc, `Rs. ${fmtMoney(t.tax_amount)}`, vx, nextTotalsY, { align: "right" });
         nextTotalsY += PREPRINTED_LAYOUT.footer.extraTaxRowSpacing;
     });
 
-    // Last row – Grand Total (bold), label split across two lines to avoid overflow
     doc.setFont("courier", "bold");
     const grandTotalY = PREPRINTED_LAYOUT.footer.grandTotal.y;
-    drawText(doc, "Total Amount",  lx, grandTotalY);
-    drawText(doc, "(Incl. VAT)",   lx, grandTotalY + 4);
-    drawText(doc, formatMoney(data.grandTotal), vx, grandTotalY + 2, { align: "right" });
+    drawText(doc, "Total Amount", lx, grandTotalY);
+    if (isTax) {
+        drawText(doc, "(Incl. VAT)", lx, grandTotalY + 4);
+    }
+    drawText(doc, `Rs. ${fmtMoney(data.grandTotal)}`, vx, grandTotalY + 2, { align: "right" });
     doc.setFont("courier", "normal");
 
-    // ── LEFT SECTION: labels & values (x: 5.5 → 140.5, 13.5cm wide) ────────
+    // ── LEFT SECTION: labels & values ────────
     doc.setFontSize(9);
 
-    // Amount in words — wrapped to 2 lines so it stays within the 13.5cm left box
-    // Available width = 140.5mm - amountWords.x = ~88mm; use splitTextToSize to wrap.
     const amountWordsFull = numberToWords(data.grandTotal);
-    const maxAmountWordsWidth = 88;  // mm available before the divider
+    const maxAmountWordsWidth = 88;
     const amountWordLines = doc.splitTextToSize(amountWordsFull, maxAmountWordsWidth);
     const awX = PREPRINTED_LAYOUT.footer.amountWords.x;
     const awY = PREPRINTED_LAYOUT.footer.amountWords.y;
@@ -219,18 +231,16 @@ export async function generatePrePrintedInvoice(
 
     drawText(
         doc,
-        data.paymentMode ?? "",
+        data.paymentMode ?? "N/A",
         PREPRINTED_LAYOUT.footer.paymentMode.x,
         PREPRINTED_LAYOUT.footer.paymentMode.y
     );
 
-    const timeOnly = data.preparedAt.includes(',') 
-        ? data.preparedAt.split(',')[1].trim()   // "7/6/2026, 3:45:00 PM" → "3:45:00 PM"
-        : data.preparedAt;                        // already a time string
+    const formattedPreparedBy = cleanPreparedBy(data.preparedBy, data.preparedAt);
 
     drawText(
         doc,
-        `${data.preparedBy} || ${timeOnly}`,
+        formattedPreparedBy,
         PREPRINTED_LAYOUT.footer.preparedBy.x,
         PREPRINTED_LAYOUT.footer.preparedBy.y
     );
@@ -243,5 +253,5 @@ export async function generatePrePrintedInvoice(
     );
 
     return doc;
-
 }
+

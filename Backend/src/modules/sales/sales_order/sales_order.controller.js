@@ -10,15 +10,28 @@ const SalesOrderController = {
 
     list: async (req, res) => {
         try {
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (s.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (s.created_by = ? OR i.created_by = ?)";
+                params.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (s.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                params.push(req.query.agent_id, req.query.agent_id);
+            }
+
             const [rows] = await db.query(`
                 SELECT s.*, c.customer_name, i.invoice_number, u.name as creator_name
                 FROM sales_orders s
                 LEFT JOIN invoice i ON s.invoice_id = i.id
                 LEFT JOIN customers c ON s.customer_id = c.id
                 LEFT JOIN users u ON s.created_by = u.id
-                WHERE s.deleted_at IS NULL
+                WHERE s.deleted_at IS NULL ${agentFilter}
                 ORDER BY s.id DESC
-            `);
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET SALES ORDERS LIST ERROR:", err);
@@ -29,6 +42,12 @@ const SalesOrderController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
+            let agentFilter = "";
+            const params = [id];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (s.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            }
 
             const [orders] = await db.query(`
                 SELECT s.*, c.customer_name, c.tin_number as customer_tin,
@@ -41,8 +60,8 @@ const SalesOrderController = {
                 LEFT JOIN invoice i ON s.invoice_id = i.id
                 LEFT JOIN customers c ON s.customer_id = c.id
                 LEFT JOIN users u ON s.created_by = u.id
-                WHERE s.id = ? AND s.deleted_at IS NULL
-            `, [id]);
+                WHERE s.id = ? AND s.deleted_at IS NULL ${agentFilter}
+            `, params);
             
             if (orders.length === 0) {
                 return res.status(404).json({ message: "Sales Order not found" });
@@ -51,13 +70,26 @@ const SalesOrderController = {
 
             // Fetch items
             const [items] = await db.query(`
-                SELECT si.*, st.stock_number
+                SELECT si.*, st.stock_number, w.warehouse_name as wh_name, w.warehouse_code as wh_code
                 FROM sales_order_items si
                 LEFT JOIN stock_items st ON si.item_id = st.id
+                LEFT JOIN warehouses w ON si.warehouse_id = w.id
                 WHERE si.sales_order_id = ?
             `, [id]);
 
-            order.items = items;
+            order.items = items.map(item => ({
+                ...item,
+                warehouse_name: item.warehouse_name || item.wh_name || null,
+                warehouse_code: item.location_code || item.wh_code || null,
+                location_code: item.location_code || item.wh_code || null
+            }));
+
+            const firstWhItem = order.items.find(i => i.warehouse_name || i.warehouse_code);
+            if (firstWhItem) {
+                order.warehouse_name = firstWhItem.warehouse_name;
+                order.warehouse_code = firstWhItem.warehouse_code;
+            }
+
             res.json({ ok: true, data: order });
 
         } catch (err) {
@@ -258,6 +290,25 @@ const SalesOrderController = {
                 ok: false,
                 message: err?.message || "Failed to send sales order email",
             });
+        }
+    },
+
+    updateLogistics: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { receiver_name, delivery_place, delivery_address, delivery_date, remarks } = req.body;
+
+            await db.query(
+                `UPDATE sales_orders 
+                 SET receiver_name = ?, delivery_place = ?, delivery_address = ?, delivery_date = ?, remarks = ?, updated_by = ? 
+                 WHERE id = ? AND deleted_at IS NULL`,
+                [receiver_name || null, delivery_place || null, delivery_address || null, delivery_date || null, remarks || null, req.user?.id || null, id]
+            );
+
+            res.json({ ok: true, message: "Sales order logistics details updated successfully" });
+        } catch (err) {
+            console.error("UPDATE SALES ORDER LOGISTICS ERROR:", err);
+            res.status(500).json({ ok: false, message: err.message });
         }
     }
 };

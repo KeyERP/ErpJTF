@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
-import { FiSave, FiArrowLeft, FiLayers } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiPlus, FiTrash2, FiLayers } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapCustomersToOptions, mapInvoicesToOptions } from '../../utils/selectHelpers';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { formatDate } from '@/utils/dateUtils';
 
@@ -257,44 +259,34 @@ const CreditNoteCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-4 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
                     <label className="block text-sm font-medium mb-1">Customer</label>
-                    <select 
-                        value={String(selectedCustomerId)} 
-                        onChange={e => {
-                            setSelectedCustomerId(e.target.value);
+                    <SearchableSelect
+                        options={mapCustomersToOptions(customers)}
+                        value={String(selectedCustomerId)}
+                        onChange={(val) => {
+                            setSelectedCustomerId(val);
                             setSelectedInvoiceId('');
                             setSelectedRefDocId('');
                             setItems([]);
-                        }} 
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Customer</option>
-                        {customers.map(c => (
-                            <option key={c.id} value={c.id}>
-                                {c.customer_name} ({c.customer_code})
-                            </option>
-                        ))}
-                    </select>
+                        }}
+                        isDark={isDark}
+                        placeholder="Select Customer..."
+                    />
                 </div>
 
                 <div>
                     <label className="block text-sm font-medium mb-1">Originating Invoice</label>
-                    <select 
-                        value={String(selectedInvoiceId)} 
-                        onChange={e => {
-                            setSelectedInvoiceId(e.target.value);
+                    <SearchableSelect
+                        options={mapInvoicesToOptions(invoices)}
+                        value={String(selectedInvoiceId)}
+                        onChange={(val) => {
+                            setSelectedInvoiceId(val);
                             setSelectedRefDocId('');
                             setItems([]);
                         }}
                         disabled={!selectedCustomerId}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
-                    >
-                        <option value="">Select Invoice</option>
-                        {invoices.map(inv => (
-                            <option key={inv.id} value={inv.id}>
-                                {inv.invoice_number} ({formatDate(inv.invoice_date)})
-                            </option>
-                        ))}
-                    </select>
+                        isDark={isDark}
+                        placeholder="Select Invoice..."
+                    />
                 </div>
 
                 <div>

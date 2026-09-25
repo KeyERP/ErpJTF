@@ -10,6 +10,9 @@ import ResetPassword from './pages/auth/ResetPassword';
 
 import Dashboard from './pages/dashboard';
 import ClientDashboard from './pages/ClientDashboard';
+import AgentDashboard from './pages/agent/AgentDashboard';
+import AgentManagement from './pages/admin/AgentManagement';
+import AgentMonitoring from './pages/admin/AgentMonitoring';
 import BillTypes from './pages/sales/BillTypes';
 import CustomerPayments from './pages/sales/CustomerPayments';
 import CreditNotes from './pages/sales/CreditNotes';
@@ -41,6 +44,7 @@ import SupplierOffers from './pages/srm/SupplierOffers';
 import AdminSrm from './pages/srm/AdminSrm';
 import PurchaseOrderList from './pages/srm/PurchaseOrderList';
 import PurchaseOrderCreate from './pages/srm/PurchaseOrderCreate';
+import PurchaseOrderDetail from './pages/srm/PurchaseOrderDetail';
 
 
 import ForecastEntry from './pages/demand-forecasting/ForecastEntry';
@@ -60,6 +64,7 @@ import JobOrderCreate from './pages/production/JobOrderCreate';
 import MaterialRequestCreate from './pages/production/MaterialRequestCreate';
 import InternalIssueCreate from './pages/production/InternalIssueCreate';
 import FGRNCreate from './pages/production/FGRNCreate';
+import StockConversionForm from './pages/production/StockConversionForm';
 
 import StockBalanceList from './pages/inventory/StockBalanceList';
 import GRN from './pages/inventory/GRN';
@@ -149,6 +154,9 @@ const RequirePermission = ({ pageId, children }: { pageId: string; children: Rea
 
 const DashboardSelector = () => {
   const { user } = useAuth();
+  if (user?.role === 'agent') {
+    return <AgentDashboard />;
+  }
   if (user?.role === 'customer' || user?.role === 'supplier') {
     return <ClientDashboard />;
   }
@@ -186,6 +194,12 @@ const App: React.FC = () => {
           <Route element={<RequireAuth />}>
             <Route element={<Layout><Outlet /></Layout>}>
               <Route path="/dashboard" element={<DashboardSelector />} />
+              <Route path="/agent/dashboard" element={<AgentDashboard />} />
+              <Route path="/agents/dashboard" element={<AgentDashboard />} />
+              <Route path="/admin/agents" element={<RequireAdmin><AgentManagement /></RequireAdmin>} />
+              <Route path="/admin/agents/monitoring" element={<RequireAdmin><AgentMonitoring /></RequireAdmin>} />
+              <Route path="/agents" element={<RequireAdmin><AgentManagement /></RequireAdmin>} />
+              <Route path="/agents/monitoring" element={<RequireAdmin><AgentMonitoring /></RequireAdmin>} />
               <Route path="/demand-forecasting/entry" element={<ForecastEntry />} />
               <Route path="/demand-forecasting/entry/new" element={<ForecastCreate />} />
               <Route path="/demand-forecasting/review" element={<ForecastReview />} />
@@ -197,6 +211,7 @@ const App: React.FC = () => {
               <Route path="/production-planning" element={<ProductionPlanning />} />
               <Route path="/production/job-orders" element={<JobOrders />} />
               <Route path="/production/material-requests" element={<MaterialRequests />} />
+              <Route path="/production/stock-conversion" element={<StockConversionForm />} />
               <Route path="/production/internal-issues" element={<InternalIssues />} />
               <Route path="/production/fgrn" element={<FGRN />} />
               <Route path="/production/job-orders/create" element={<JobOrderCreate />} />
@@ -236,6 +251,7 @@ const App: React.FC = () => {
               <Route path="/srm/management" element={<RequireAdmin><AdminSrm /></RequireAdmin>} />
               <Route path="/srm/pos" element={<RequireAdmin><PurchaseOrderList /></RequireAdmin>} />
               <Route path="/srm/pos/create" element={<RequireAdmin><PurchaseOrderCreate /></RequireAdmin>} />
+              <Route path="/srm/pos/:id" element={<RequireAdmin><PurchaseOrderDetail /></RequireAdmin>} />
               
               <Route path="/inventory/balances" element={<RequirePermission pageId="stock-balances"><StockBalanceList /></RequirePermission>} />
               <Route path="/inventory/grn" element={<RequirePermission pageId="grn"><GRN /></RequirePermission>} />

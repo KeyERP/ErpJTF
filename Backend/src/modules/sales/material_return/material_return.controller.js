@@ -11,7 +11,27 @@ const MaterialReturnController = {
 
     list: async (req, res) => {
         try {
-            const [rows] = await db.query("SELECT * FROM material_returns WHERE deleted_at IS NULL ORDER BY id DESC");
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (r.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (r.created_by = ? OR i.created_by = ?)";
+                params.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (r.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                params.push(req.query.agent_id, req.query.agent_id);
+            }
+
+            const [rows] = await db.query(`
+                SELECT r.*, i.invoice_number, c.customer_name
+                FROM material_returns r
+                LEFT JOIN invoice i ON r.invoice_id = i.id
+                LEFT JOIN customers c ON (r.customer_id = c.id OR i.customer_id = c.id)
+                WHERE r.deleted_at IS NULL ${agentFilter}
+                ORDER BY r.id DESC
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET RETURNS LIST ERROR:", err);
@@ -25,6 +45,7 @@ const MaterialReturnController = {
 
         try {
             const { items, ...returnData } = req.body;
+            returnData.created_by = req.user?.id || null;
 
             // 0. Pre-validate Items
             if (!items || !Array.isArray(items) || items.length === 0) {
@@ -188,6 +209,13 @@ const MaterialReturnController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
+            let agentFilter = "";
+            const params = [id];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (r.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            }
+
             const [returns] = await db.query(`
                 SELECT r.*, c.customer_name, c.tin_number as customer_tin,
                        CONCAT(IFNULL(c.customer_address_line1,''), ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
@@ -207,9 +235,9 @@ const MaterialReturnController = {
                 LEFT JOIN customers c ON (r.customer_id = c.id OR i.customer_id = c.id OR d.customer_id = c.id)
                 LEFT JOIN warehouses rw ON r.warehouse_id = rw.id
                 LEFT JOIN warehouses iw ON d.warehouse_id = iw.id
-                WHERE r.id = ?
+                WHERE r.id = ? AND r.deleted_at IS NULL ${agentFilter}
                 LIMIT 1
-            `, [id]);
+            `, params);
             
             if (returns.length === 0) {
                 return res.status(404).json({ message: "Material Return not found" });

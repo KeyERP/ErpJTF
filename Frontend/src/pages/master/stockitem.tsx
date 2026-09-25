@@ -92,6 +92,7 @@ const StockItem: React.FC = () => {
     },
     { id: 'unit', label: 'Unit', type: 'enum' as const, allowCustom: true, enumValues: dynamicUnits, required: true },
     { id: 'cost_price', label: 'Cost Price', type: 'number' as const, required: true, min: 0 },
+    { id: 'low_selling_price', label: 'Low Selling Price', type: 'number' as const, min: 0 },
     { id: 'barcode', label: 'Barcode', type: 'string' as const },
     { id: 'keyword', label: 'Keyword', type: 'string' as const },
     { id: 'group', label: 'Group', type: 'string' as const },

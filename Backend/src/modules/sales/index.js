@@ -1,5 +1,9 @@
 const express = require("express");
 const router = express.Router();
+const verifyToken = require("../../middlewares/auth.middleware");
+
+// Protect all sales routes and populate req.user for scoped access control
+router.use(verifyToken);
 
 const billTypesRoutes = require("./bill_types/bill_types.routes");
 const customerPaymentsRoutes = require("./customer_payments/customer_payments.routes");

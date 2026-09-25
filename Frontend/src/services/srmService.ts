@@ -95,5 +95,18 @@ export const srmService = {
             throw new Error(err.error || 'Failed to update request status');
         }
         return response.json();
+    },
+
+    updatePurchaseOrderStatus: async (id: number, status: string) => {
+        const response = await authenticatedFetch(`${API_BASE_URL}/pos/${id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status }),
+        });
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.error || 'Failed to update purchase order status');
+        }
+        return response.json();
     }
 };

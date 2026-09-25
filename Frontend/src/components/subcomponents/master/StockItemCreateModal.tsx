@@ -89,6 +89,7 @@ export default function StockItemCreateModal({
     description: '',
     unit: 'Pcs',
     cost_price: 0,
+    low_selling_price: 0,
     barcode: '',
     keyword: '',
     group: '',
@@ -162,6 +163,7 @@ export default function StockItemCreateModal({
         ...initialData,
         stock_items_status: initialData.stock_items_status ?? 1,
         cost_price: Number(initialData.cost_price) || 0,
+        low_selling_price: Number(initialData.low_selling_price) || 0,
         stock_item_inspection_required: initialData.stock_item_inspection_required ? 1 : 0,
       });
 
@@ -211,6 +213,7 @@ export default function StockItemCreateModal({
         description: '',
         unit: 'Pcs',
         cost_price: 0,
+        low_selling_price: 0,
         barcode: '',
         keyword: '',
         group: defaultGroup,
@@ -404,6 +407,11 @@ export default function StockItemCreateModal({
       return;
     }
 
+    if (formData.low_selling_price !== undefined && formData.low_selling_price !== '' && Number(formData.low_selling_price) < 0) {
+      toast.error('Low Selling Price must be 0 or greater.');
+      return;
+    }
+
     // Min / Max Qty check
     const minQ = formData.minimum_qty !== '' && formData.minimum_qty !== null ? Number(formData.minimum_qty) : null;
     const maxQ = formData.maximum_qty !== '' && formData.maximum_qty !== null ? Number(formData.maximum_qty) : null;
@@ -442,6 +450,7 @@ export default function StockItemCreateModal({
         group: selectedGroupCode || formData.group,
         class: selectedClassCode || formData.class,
         cost_price: Number(formData.cost_price) || 0,
+        low_selling_price: Number(formData.low_selling_price) || 0,
         minimum_qty: Number(formData.minimum_qty) || 0,
         maximum_qty: Number(formData.maximum_qty) || 0,
         re_order_level: Number(formData.re_order_level) || 0,
@@ -851,7 +860,7 @@ export default function StockItemCreateModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-400 mb-1.5">Cost Price (LKR)*</label>
                   <input
@@ -862,6 +871,20 @@ export default function StockItemCreateModal({
                     placeholder="0.00"
                     value={formData.cost_price ?? ''}
                     onChange={(e) => handleFieldChange('cost_price', e.target.value)}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
+                      }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 mb-1.5">Low Selling Price (LKR)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="0.00"
+                    value={formData.low_selling_price ?? ''}
+                    onChange={(e) => handleFieldChange('low_selling_price', e.target.value)}
                     className={`w-full px-3 py-2.5 rounded-xl text-xs border outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
                       }`}
                   />

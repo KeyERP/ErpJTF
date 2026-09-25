@@ -64,12 +64,14 @@ app.get("/api/db-health", async (req, res) => {
     await db.query("SELECT 1");
     console.log("✅ MySQL connected");
 
-    // Run payment-table migrations safely
+    // Run payment-table & location-table migrations safely
     try {
       const { migratePaymentColumns } = require("../scripts/migrate_payment_columns");
       await migratePaymentColumns();
+      const { migrateLocationColumns } = require("../scripts/migrate_location_columns");
+      await migrateLocationColumns();
     } catch (migErr) {
-      console.warn("⚠️  Payment migration skipped:", migErr.message);
+      console.warn("⚠️  Migrations skipped:", migErr.message);
     }
   } catch (err) {
     console.log("⚠️ MySQL not connected. Using JSON fallback:", err.sqlMessage || err.message);
@@ -79,6 +81,7 @@ app.get("/api/db-health", async (req, res) => {
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/master", masterRoutes);
+app.use("/api/agents", require("./modules/master/agent/agent.routes"));
 app.use("/api/sales", salesRoutes);
 app.use("/api/inventory", require("./modules/inventory"));
 app.use("/api/wms", require("./modules/wms"));

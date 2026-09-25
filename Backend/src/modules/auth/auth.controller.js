@@ -29,9 +29,12 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        // 3. (NEW) Fetch Master ID if customer or supplier (Safe for offline mode)
+        // 3. (NEW) Fetch Master ID if customer, supplier, or agent (Safe for offline mode)
         let customerId = null;
         let supplierId = null;
+        let agentId = null;
+        let agentCode = null;
+        let assignedWarehouses = [];
         try {
             if (user.role === 'customer') {
                 const [cust] = await db.query("SELECT id FROM customers WHERE customer_email = ? AND deleted_at IS NULL", [user.email]);
@@ -39,6 +42,20 @@ exports.login = async (req, res) => {
             } else if (user.role === 'supplier') {
                 const [supp] = await db.query("SELECT id FROM suppliers WHERE supplier_email = ? AND deleted_at IS NULL", [user.email]);
                 if (supp && supp.length > 0) supplierId = supp[0].id;
+            } else if (user.role === 'agent') {
+                const [agt] = await db.query("SELECT id, agent_code, agent_name FROM agents WHERE user_id = ? AND deleted_at IS NULL", [user.id]);
+                if (agt && agt.length > 0) {
+                    agentId = agt[0].id;
+                    agentCode = agt[0].agent_code;
+                    const [whs] = await db.query(`
+                        SELECT w.id, w.warehouse_code, w.warehouse_name, aw.is_primary
+                        FROM agent_warehouses aw
+                        JOIN warehouses w ON aw.warehouse_id = w.id
+                        WHERE aw.agent_id = ? AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+                        ORDER BY aw.is_primary DESC, w.warehouse_name ASC
+                    `, [agentId]);
+                    assignedWarehouses = whs || [];
+                }
             }
         } catch (dbErr) {
             console.warn("[Auth] DB Fetch failed (Offline Mode?):", dbErr.message);
@@ -52,6 +69,9 @@ exports.login = async (req, res) => {
             role: user.role || 'user',
             customer_id: customerId,
             supplier_id: supplierId,
+            agent_id: agentId,
+            agent_code: agentCode,
+            assigned_warehouses: assignedWarehouses,
             must_change_password: user.must_change_password ? true : false
         };
 
@@ -62,6 +82,9 @@ exports.login = async (req, res) => {
         // 5. Return user info
         const safeUser = usersModel._omitFields(user);
         safeUser.must_change_password = user.must_change_password ? true : false;
+        safeUser.agent_id = agentId;
+        safeUser.agent_code = agentCode;
+        safeUser.assigned_warehouses = assignedWarehouses;
 
         return res.json({
             message: "Login successful",

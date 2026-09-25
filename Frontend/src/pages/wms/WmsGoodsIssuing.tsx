@@ -4,6 +4,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { FiPlus, FiTrash2, FiSave, FiHome, FiSearch, FiAlertCircle } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface IssueItem {
   item_id: string | number;
@@ -205,11 +207,14 @@ const WmsGoodsIssuing: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                   <div className="col-span-2">
                     <label className={labelClass}>Stock Item *</label>
-                    <select id={`iss-item-${idx}`} className={fieldClass} value={item.item_id}
-                      onChange={e => handleItemChange(idx, 'item_id', e.target.value)}>
-                      <option value="">Select Item</option>
-                      {stockItems.map(s => <option key={s.id} value={s.id}>{s.stock_number} — {s.description}</option>)}
-                    </select>
+                    <SearchableSelect
+                      options={mapStockItemsToOptions(stockItems)}
+                      value={item.item_id}
+                      onChange={(val) => handleItemChange(idx, 'item_id', val)}
+                      isDark={isDark}
+                      small={true}
+                      placeholder="Type or select Item..."
+                    />
                   </div>
                   <div>
                     <label className={labelClass}>UOM</label>

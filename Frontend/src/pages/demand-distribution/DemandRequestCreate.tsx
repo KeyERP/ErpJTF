@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface RequestItem {
   item_id: number | '';
@@ -233,20 +235,13 @@ const DemandRequestCreate: React.FC = () => {
                     <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ml-1 ${
                       isDark ? 'text-slate-400' : 'text-slate-500'
                     }`}>Stock Item</label>
-                    <select 
+                    <SearchableSelect
+                      options={mapStockItemsToOptions(stockItems)}
                       value={item.item_id}
-                      onChange={(e) => handleItemChange(index, e.target.value)}
-                      className={`w-full p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${
-                        isDark ? 'bg-slate-900 border-slate-850 text-white' : 'bg-white border-slate-200 text-slate-900'
-                      }`}
-                    >
-                      <option value="" className={isDark ? 'bg-slate-900 text-white' : ''}>Select an item...</option>
-                      {stockItems.map(s => (
-                        <option key={s.id} value={s.id} className={isDark ? 'bg-slate-900 text-white' : ''}>
-                          {s.description} ({s.stock_number}) - {s.unit}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => handleItemChange(index, val)}
+                      isDark={isDark}
+                      placeholder="Type or select Item..."
+                    />
                   </div>
                   <div className="w-full md:w-32">
                     <label className={`block text-xs font-semibold uppercase tracking-wider mb-1.5 ml-1 ${

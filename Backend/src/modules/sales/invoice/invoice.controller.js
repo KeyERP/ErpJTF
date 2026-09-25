@@ -3,6 +3,7 @@ const InvoiceModel = require("./invoice.model");
 const InvoiceItemsModel = require("./invoice_items.model");
 const InvoiceAppliedTaxesModel = require("./invoice_applied_taxes.model");
 const CustomerModel = require("../../master/customer/customer.model");
+const { getCustomerCreditSummary } = require("../../master/customer/customer.controller");
 const MailService = require("../../../utils/mail.service");
 const db = require("../../../config/db");
 const companyConfig = require("../../../config/company.config");
@@ -20,12 +21,62 @@ const InvoiceController = {
                 SELECT i.*, 
                        c.customer_name, 
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name,
-                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name,
+                       COALESCE(pl.total_paid, 0) AS total_paid,
+                       (COALESCE(i.grand_total, 0) - COALESCE(pl.total_paid, 0)) AS outstanding_amount,
+                       COALESCE(it.total_qty, 0) AS total_qty,
+                       COALESCE(it.delivered_qty, 0) AS delivered_qty,
+                       COALESCE(it.returned_qty, 0) AS returned_qty,
+                       COALESCE(bo.bo_count, 0) AS bo_count,
+                       COALESCE(cn.cn_count, 0) AS cn_count,
+                       COALESCE(sd.sd_count, 0) AS sd_count,
+                       COALESCE(mr.mr_count, 0) AS mr_count
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
                 LEFT JOIN users u ON i.created_by = u.id
+                LEFT JOIN (
+                    SELECT invoice_id, SUM(allocated_amount) AS total_paid
+                    FROM payment_lines
+                    WHERE deleted_at IS NULL
+                    GROUP BY invoice_id
+                ) pl ON pl.invoice_id = i.id
+                LEFT JOIN (
+                    SELECT invoice_id, 
+                           SUM(quantity) AS total_qty, 
+                           SUM(delivered_qty) AS delivered_qty,
+                           SUM(returned_qty) AS returned_qty
+                    FROM invoice_items
+                    WHERE deleted_at IS NULL
+                    GROUP BY invoice_id
+                ) it ON it.invoice_id = i.id
+                LEFT JOIN (
+                    SELECT invoice_id, COUNT(*) AS bo_count
+                    FROM balance_orders
+                    WHERE deleted_at IS NULL AND (status IS NULL OR status != 'Closed')
+                    GROUP BY invoice_id
+                ) bo ON bo.invoice_id = i.id
+                LEFT JOIN (
+                    SELECT linked_invoice_id, COUNT(*) AS cn_count
+                    FROM credit_notes
+                    WHERE deleted_at IS NULL
+                    GROUP BY linked_invoice_id
+                ) cn ON cn.linked_invoice_id = i.id
+                LEFT JOIN (
+                    SELECT invoice_id, COUNT(*) AS sd_count
+                    FROM special_discounts
+                    WHERE deleted_at IS NULL
+                    GROUP BY invoice_id
+                ) sd ON sd.invoice_id = i.id
+                LEFT JOIN (
+                    SELECT invoice_id, COUNT(*) AS mr_count
+                    FROM material_returns
+                    WHERE deleted_at IS NULL
+                    GROUP BY invoice_id
+                ) mr ON mr.invoice_id = i.id
+                WHERE i.deleted_at IS NULL
+                ${(req.user?.role === 'agent') ? 'AND i.created_by = ?' : (req.query.created_by ? 'AND i.created_by = ?' : (req.query.agent_id ? 'AND i.created_by = (SELECT user_id FROM agents WHERE id = ?)' : ''))}
                 ORDER BY i.id DESC
-            `);
+            `, req.user?.role === 'agent' ? [req.user.id] : (req.query.created_by ? [req.query.created_by] : (req.query.agent_id ? [req.query.agent_id] : [])));
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET INVOICES ERROR:", err);
@@ -42,27 +93,6 @@ const InvoiceController = {
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET MY INVOICES ERROR:", err);
-            res.status(500).json({ ok: false, message: err.message });
-        }
-    },
-
-    getById: async (req, res) => {
-        try {
-            const { id } = req.params;
-            const invoice = await InvoiceModel.findById(id);
-            if (!invoice) return res.status(404).json({ ok: false, message: "Invoice not found" });
-
-            const items = await InvoiceItemsModel.findWhere({ invoice_id: id });
-            invoice.items = items;
-
-            if (invoice.customer_id) {
-                const customer = await CustomerModel.findById(invoice.customer_id);
-                if (customer) invoice.customer_name = customer.customer_name;
-            }
-
-            res.json({ ok: true, data: invoice });
-        } catch (err) {
-            console.error("GET INVOICE BY ID ERROR:", err);
             res.status(500).json({ ok: false, message: err.message });
         }
     },
@@ -122,10 +152,21 @@ const InvoiceController = {
 
                 const customer = await CustomerModel.findById(invoiceData.customer_id);
                 if (!customer) throw new Error("Invalid Customer ID");
-                if (!customer.tin_number && !bodyData.purchaser_tin) {
-                    console.warn(`Customer '${customer.customer_name}' does not have a TIN Number. Proceeding to create Tax Invoice without it.`);
+
+                const custTin = (bodyData.purchaser_tin || customer.tin_number || customer.customer_vat_number || '').toString().trim();
+                const custMobile = (customer.customer_mobile_number || customer.customer_fixed_phone_number || '').toString().trim();
+
+                if (!custTin && !custMobile) {
+                    return res.status(400).json({ ok: false, message: `TIN number and Mobile number are mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing both.` });
                 }
-                invoiceData.purchaser_tin = bodyData.purchaser_tin || customer.tin_number || null;
+                if (!custTin) {
+                    return res.status(400).json({ ok: false, message: `TIN number is mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing TIN number.` });
+                }
+                if (!custMobile) {
+                    return res.status(400).json({ ok: false, message: `Mobile number is mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing Mobile number.` });
+                }
+
+                invoiceData.purchaser_tin = custTin;
             } else {
                 invoiceData.purchaser_tin = bodyData.purchaser_tin || null;
                 if (!invoiceData.purchaser_tin && invoiceData.customer_id) {
@@ -178,6 +219,20 @@ const InvoiceController = {
 
             const grandTotal = bodyData.grand_total !== undefined ? parseFloat(bodyData.grand_total) : (discountedNetTotal + totalTaxesAmount);
 
+            // --- CREDIT LIMIT VALIDATION ---
+            const isCreditPayment = String(invoiceData.payment_mode || '').toLowerCase().startsWith('credit');
+            if (isCreditPayment && invoiceData.customer_id) {
+                const creditSummary = await getCustomerCreditSummary(invoiceData.customer_id);
+                const grandTotalNum = parseFloat(grandTotal) || 0;
+                if (grandTotalNum > creditSummary.available_credit_limit) {
+                    const custName = creditSummary.customer_name || 'Customer';
+                    return res.status(400).json({
+                        ok: false,
+                        message: `Credit limit exceeded! Customer '${custName}' has an available credit limit of LKR ${creditSummary.available_credit_limit.toFixed(2)}, but invoice grand total is LKR ${grandTotalNum.toFixed(2)}.`
+                    });
+                }
+            }
+
             // Assign Calculated Values
             invoiceData.sub_total = totalValueSupply; // Excl VAT
             invoiceData.vat_amount = vatAmount;
@@ -193,23 +248,25 @@ const InvoiceController = {
 
             try {
                 // Sri Lankan Inland Revenue Department (IRD) Invoice Numbering:
-                // Format: YYMMM_QQQQ_XXXX (e.g. 26AUG_JSBZ_1)
-                // YY = Year (2 digits), MMM = Month (3 letters uppercase), QQQQ = Department / Org Code, XXXX = Sequential number
-                // All invoice types (Tax, Non-Tax, Agent) share ONE unified continuous sequence without type differentiator prefixes (TX_, NT_, AG_).
+                // Format: YYMMM_QQQQ_XXXX (e.g. 26SEP_JSTI_15 for Tax Invoice, 26SEP_JSIN_15 for other invoices)
+                // YY = Year (2 digits), MMM = Month (3 letters uppercase), QQQQ = JSTI (Tax Invoice) or JSIN (Other Invoices)
                 const dateObj = new Date(invoiceData.invoice_date);
                 const yearShort = dateObj.getFullYear().toString().slice(-2);
                 const monthStr = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase();
                 const prefixDate = `${yearShort}${monthStr}`;
-                const orgCode = companyConfig.organizationCode || "JSBZ";
+                
+                const isTaxInvoice = String(invoiceData.invoice_type || '').toLowerCase().includes('tax') && !String(invoiceData.invoice_type || '').toLowerCase().includes('non');
+                const orgCode = isTaxInvoice ? "JSTI" : "JSIN";
 
-                // Sequence Search: Query all invoices for this period and org code (including legacy prefixed ones) to determine the next sequential number
+                // Sequence Search: Query all invoices for this period and org codes (JSTI, JSIN, legacy JSBZ) to determine next sequential number
                 const [allInvoices] = await connection.query(
-                    "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? FOR UPDATE",
+                    "SELECT invoice_number FROM invoice WHERE invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? OR invoice_number LIKE ? FOR UPDATE",
                     [
-                        `${prefixDate}_${orgCode}_%`,
-                        `TX_${prefixDate}_${orgCode}_%`,
-                        `NT_${prefixDate}_${orgCode}_%`,
-                        `AG_${prefixDate}_${orgCode}_%`
+                        `${prefixDate}_JSTI_%`,
+                        `${prefixDate}_JSIN_%`,
+                        `${prefixDate}_JSBZ_%`,
+                        `TX_${prefixDate}_%`,
+                        `NT_${prefixDate}_%`
                     ]
                 );
 
@@ -241,7 +298,7 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, additional_info, remarks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         invoiceData.customer_id,
@@ -263,6 +320,8 @@ const InvoiceController = {
                         Math.max(0, parseFloat(bodyData.discount_percentage) || 0),
                         Math.max(0, parseFloat(bodyData.discount_amount) || 0),
                         Math.max(0, parseFloat(bodyData.discount) || 0),
+                        bodyData.additional_info || bodyData.additional_information || invoiceData.additional_info || null,
+                        bodyData.remarks || invoiceData.remarks || null,
                         req.user?.id || invoiceData.created_by || null,
                         new Date()
                     ]
@@ -274,9 +333,13 @@ const InvoiceController = {
                     for (const item of items) {
                         const itemDiscPct = Math.max(0, parseFloat(item.discount_percentage) || 0);
                         const itemDiscAmt = Math.max(0, parseFloat(item.discount_amount) || 0);
+                        const whId = item.warehouse_id || item.warehouseId || null;
+                        const whName = item.warehouse_name || item.warehouseName || null;
+                        const locCode = item.location_code || item.locationCode || null;
+
                         await connection.query(
-                            "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total]
+                            "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total, warehouse_id, warehouse_name, location_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            [invoiceId, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total, whId, whName, locCode]
                         );
 
                         // Update Invoiced Quantity in Source Docs
@@ -320,6 +383,109 @@ const InvoiceController = {
                             [invoiceId, tax.id, tax.tax_name, tax.tax_rate, tax.calculated_amount]
                         );
                     }
+                }
+
+                // 5. Auto-generate Referenced Sales Order
+                try {
+                    const SalesOrderModel = require("../sales_order/sales_order.model");
+                    const autoSoNumber = await SalesOrderModel._generateNextCode({ connection });
+
+                    const soInfo = req.body.so_delivery_info || req.body.sales_order_info || req.body.delivery_info || {};
+
+                    const [soRes] = await connection.query(
+                        `INSERT INTO sales_orders 
+                            (sales_order_number, invoice_id, customer_id, so_date, receiver_name, delivery_place, delivery_address, delivery_date, remarks, status, created_by, created_at) 
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, NOW())`,
+                        [
+                            autoSoNumber, 
+                            invoiceId, 
+                            invoiceData.customer_id, 
+                            soInfo.so_date || invoiceData.invoice_date,
+                            soInfo.receiver_name || req.body.receiver_name || null,
+                            soInfo.delivery_place || req.body.delivery_place || null,
+                            soInfo.delivery_address || req.body.delivery_address || null,
+                            soInfo.delivery_date || req.body.delivery_date || null,
+                            soInfo.remarks || req.body.remarks || null,
+                            req.user?.id || invoiceData.created_by || null
+                        ]
+                    );
+                    const autoSalesOrderId = soRes.insertId;
+
+                    if (items && Array.isArray(items)) {
+                        for (const item of items) {
+                            const whId = item.warehouse_id || item.warehouseId || null;
+                            const whName = item.warehouse_name || item.warehouseName || null;
+                            const locCode = item.location_code || item.locationCode || null;
+                            await connection.query(
+                                "INSERT INTO sales_order_items (sales_order_id, item_id, item_name, quantity, uom, warehouse_id, warehouse_name, location_code, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                [autoSalesOrderId, item.item_id, item.item_name, item.quantity, item.uom, whId, whName, locCode, req.user?.id || invoiceData.created_by || null]
+                            );
+                        }
+                    }
+                } catch (soErr) {
+                    console.error("AUTO SALES ORDER CREATION WARNING:", soErr.message);
+                }
+
+                // 6. Auto-generate Location-Wise Delivery Orders (DOs)
+                try {
+                    const DeliveryOrderModel = require("../delivery_order/delivery_order.model");
+                    const doLogisticsMap = req.body.do_logistics || req.body.delivery_order_logistics || {};
+
+                    const warehouseGroups = {};
+                    if (items && Array.isArray(items)) {
+                        for (const item of items) {
+                            const whIdKey = item.warehouse_id || item.warehouseId || 0;
+                            if (!warehouseGroups[whIdKey]) {
+                                warehouseGroups[whIdKey] = {
+                                    warehouse_id: whIdKey === 0 ? null : whIdKey,
+                                    warehouse_name: item.warehouse_name || item.warehouseName || 'Main Warehouse',
+                                    items: []
+                                };
+                            }
+                            warehouseGroups[whIdKey].items.push(item);
+                        }
+                    }
+
+                    for (const groupKey of Object.keys(warehouseGroups)) {
+                        const group = warehouseGroups[groupKey];
+                        const autoDoNumber = await DeliveryOrderModel._generateNextCode({ connection });
+
+                        // Find specific DO logistics info for this warehouse, fallback to default/body
+                        const whDoLogistics = doLogisticsMap[groupKey] || doLogisticsMap[group.warehouse_id] || req.body.do_logistics_default || {};
+                        const vehicleNo = whDoLogistics.vehicle_number || req.body.vehicle_number || null;
+                        const receiverName = whDoLogistics.receiver_name || req.body.receiver_name || null;
+                        const nicNo = whDoLogistics.nic_no || whDoLogistics.receiver_nic || req.body.nic_no || null;
+                        const doRemarks = whDoLogistics.remarks || `Auto-generated Delivery Order for ${group.warehouse_name}`;
+
+                        const [doRes] = await connection.query(
+                            `INSERT INTO delivery_orders 
+                                (do_number, customer_id, do_date, ref_number, invoice_id, warehouse_id, vehicle_number, receiver_name, nic_no, remarks, status, created_by, created_at) 
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
+                            [
+                                autoDoNumber,
+                                invoiceData.customer_id,
+                                invoiceData.invoice_date,
+                                newInvoiceNumber,
+                                invoiceId,
+                                group.warehouse_id,
+                                vehicleNo,
+                                receiverName,
+                                nicNo,
+                                doRemarks,
+                                req.user?.id || invoiceData.created_by || null
+                            ]
+                        );
+                        const createdDoId = doRes.insertId;
+
+                        for (const groupItem of group.items) {
+                            await connection.query(
+                                "INSERT INTO delivery_order_items_detail (delivery_order_id, item_id, item_name, quantity, ordered_quantity, uom, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                [createdDoId, groupItem.item_id, groupItem.item_name, groupItem.quantity, groupItem.quantity, groupItem.uom, req.user?.id || invoiceData.created_by || null]
+                            );
+                        }
+                    }
+                } catch (doErr) {
+                    console.error("AUTO DO CREATION WARNING:", doErr.message);
                 }
 
                 await connection.commit();
@@ -382,6 +548,29 @@ const InvoiceController = {
             }
         }
 
+        if (bodyData.invoice_type === 'Tax Invoice') {
+            if (!bodyData.customer_id) {
+                return res.status(400).json({ ok: false, message: "Customer is mandatory for Tax Invoice" });
+            }
+            const customer = await CustomerModel.findById(bodyData.customer_id);
+            if (!customer) {
+                return res.status(400).json({ ok: false, message: "Invalid Customer ID" });
+            }
+
+            const custTin = (bodyData.purchaser_tin || customer.tin_number || customer.customer_vat_number || '').toString().trim();
+            const custMobile = (customer.customer_mobile_number || customer.customer_fixed_phone_number || '').toString().trim();
+
+            if (!custTin && !custMobile) {
+                return res.status(400).json({ ok: false, message: `TIN number and Mobile number are mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing both.` });
+            }
+            if (!custTin) {
+                return res.status(400).json({ ok: false, message: `TIN number is mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing TIN number.` });
+            }
+            if (!custMobile) {
+                return res.status(400).json({ ok: false, message: `Mobile number is mandatory for customer to create Tax Invoice. Customer '${customer.customer_name}' is missing Mobile number.` });
+            }
+        }
+
         const connection = await db.getConnection();
         await connection.beginTransaction();
 
@@ -419,6 +608,28 @@ const InvoiceController = {
             });
 
             const grandTotal = bodyData.grand_total !== undefined ? parseFloat(bodyData.grand_total) : (discountedNetTotal + totalTaxesAmount);
+
+            // --- CREDIT LIMIT VALIDATION ---
+            const isCreditPayment = String(bodyData.payment_mode || '').toLowerCase().startsWith('credit');
+            if (isCreditPayment && bodyData.customer_id) {
+                const existingInvoice = await InvoiceModel.findById(id);
+                let prevCreditAmount = 0;
+                if (existingInvoice && String(existingInvoice.payment_mode || '').toLowerCase().startsWith('credit')) {
+                    prevCreditAmount = parseFloat(existingInvoice.grand_total) || 0;
+                }
+
+                const creditSummary = await getCustomerCreditSummary(bodyData.customer_id);
+                const effectiveAvailable = creditSummary.available_credit_limit + prevCreditAmount;
+                const grandTotalNum = parseFloat(grandTotal) || 0;
+
+                if (grandTotalNum > effectiveAvailable) {
+                    const custName = creditSummary.customer_name || 'Customer';
+                    return res.status(400).json({
+                        ok: false,
+                        message: `Credit limit exceeded! Customer '${custName}' has an available credit limit of LKR ${effectiveAvailable.toFixed(2)}, but invoice grand total is LKR ${grandTotalNum.toFixed(2)}.`
+                    });
+                }
+            }
 
             const invoiceData = {
                 ...bodyData,
@@ -459,9 +670,12 @@ const InvoiceController = {
                 for (const item of items) {
                     const itemDiscPct = Math.max(0, parseFloat(item.discount_percentage) || 0);
                     const itemDiscAmt = Math.max(0, parseFloat(item.discount_amount) || 0);
+                    const whId = item.warehouse_id || item.warehouseId || null;
+                    const whName = item.warehouse_name || item.warehouseName || null;
+                    const locCode = item.location_code || item.locationCode || null;
                     await connection.query(
-                        "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        [id, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total]
+                        "INSERT INTO invoice_items (invoice_id, item_id, item_name, quantity, uom, price, discount_percentage, discount_amount, total, warehouse_id, warehouse_name, location_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        [id, item.item_id, item.item_name, item.quantity, item.uom, item.price, itemDiscPct, itemDiscAmt, item.total, whId, whName, locCode]
                     );
                 }
             }
@@ -553,10 +767,80 @@ const InvoiceController = {
             // Fetch applied taxes
             const [applied_taxes] = await db.query("SELECT * FROM invoice_applied_taxes WHERE invoice_id = ?", [id]);
 
-            res.json({
+            // 1. Payment summary
+            const [payments] = await db.query(
+                `SELECT pl.id, pl.deposit_id, pl.allocated_amount, pl.created_at, pd.payment_mode, pd.deposit_code, pd.received_date
+                 FROM payment_lines pl
+                 LEFT JOIN payment_deposits pd ON pl.deposit_id = pd.id
+                 WHERE pl.invoice_id = ? AND pl.deleted_at IS NULL`,
+                [id]
+            );
+            const totalPaid = payments.reduce((sum, p) => sum + (parseFloat(p.allocated_amount) || 0), 0);
+            const grandTotal = parseFloat(invoice.grand_total) || 0;
+            const outstandingAmount = Math.max(0, grandTotal - totalPaid);
+
+            // 2. Linked Balance Orders
+            const [balanceOrders] = await db.query(
+                `SELECT id, bo_number, bo_date, status FROM balance_orders 
+                 WHERE (invoice_id = ? OR invoice_id = ?) AND deleted_at IS NULL ORDER BY id DESC`,
+                [id, invoice.invoice_number]
+            );
+
+            // 3. Linked Credit Notes (match linked_invoice_id OR invoice_no)
+            const [creditNotes] = await db.query(
+                `SELECT id, credit_note_no, credit_note_date, grand_total, credit_note_type, invoice_no, return_id 
+                 FROM credit_notes 
+                 WHERE (linked_invoice_id = ? OR invoice_no = ?) AND deleted_at IS NULL ORDER BY id DESC`,
+                [id, invoice.invoice_number]
+            );
+
+            // 4. Linked Special Discounts
+            const [specialDiscounts] = await db.query(
+                `SELECT id, discount_date, amount, reason FROM special_discounts 
+                 WHERE invoice_id = ? AND deleted_at IS NULL ORDER BY id DESC`,
+                [id]
+            );
+
+            // 5. Linked Material Returns (MRS)
+            const [materialReturns] = await db.query(
+                `SELECT id, return_number, return_date, remarks FROM material_returns 
+                 WHERE (invoice_id = ? OR invoice_id = ?) AND deleted_at IS NULL ORDER BY id DESC`,
+                [id, invoice.invoice_number]
+            );
+
+            // 6. Fulfillment summary from items
+            const totalQty = (items || []).reduce((sum, it) => sum + (parseFloat(it.quantity) || 0), 0);
+            const deliveredQty = (items || []).reduce((sum, it) => sum + (parseFloat(it.delivered_qty) || 0), 0);
+            const returnedQty = (items || []).reduce((sum, it) => sum + (parseFloat(it.returned_qty) || 0), 0);
+
+            const payload = {
                 ...invoice,
                 items,
-                applied_taxes
+                applied_taxes,
+                total_paid: totalPaid,
+                outstanding_amount: outstandingAmount,
+                payments,
+                total_qty: totalQty,
+                delivered_qty: deliveredQty,
+                returned_qty: returnedQty,
+                balance_orders: balanceOrders,
+                credit_notes: creditNotes,
+                special_discounts: specialDiscounts,
+                material_returns: materialReturns,
+                has_bo: balanceOrders.length > 0 && balanceOrders.some(b => b.status !== 'Closed'),
+                has_credit_note: creditNotes.length > 0,
+                has_special_discount: specialDiscounts.length > 0,
+                has_mrs: materialReturns.length > 0,
+                bo_count: balanceOrders.length,
+                cn_count: creditNotes.length,
+                sd_count: specialDiscounts.length,
+                mr_count: materialReturns.length
+            };
+
+            res.json({
+                ok: true,
+                data: payload,
+                ...payload
             });
 
         } catch (err) {

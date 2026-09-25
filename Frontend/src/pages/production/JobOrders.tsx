@@ -58,10 +58,10 @@ const JobOrders: React.FC = () => {
                     <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
                         Job <span className="text-blue-600 dark:text-blue-400">Orders</span>
                     </h1>
-                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Manage and track production demand</p>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Record stock items input to the production plant</p>
                 </div>
                 <button
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20"
+                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20 font-semibold"
                     onClick={() => navigate('/production/job-orders/create')}
                 >
                     <FiPlus /> Create New JO
@@ -74,7 +74,7 @@ const JobOrders: React.FC = () => {
                         <thead className={`text-xs uppercase tracking-wider ${theme.textSecondary} border-b ${theme.borderColor}`}>
                             <tr>
                                 <th className="px-6 py-4 font-semibold">JO Number</th>
-                                <th className="px-6 py-4 font-semibold">Stock Item</th>
+                                <th className="px-6 py-4 font-semibold">Finished Good Item</th>
                                 <th className="px-6 py-4 font-semibold">Quantity</th>
                                 <th className="px-6 py-4 font-semibold">Weight</th>
                                 <th className="px-6 py-4 font-semibold">Status</th>
@@ -85,7 +85,7 @@ const JobOrders: React.FC = () => {
                         <tbody className={`divide-y ${theme.borderColor}`}>
                             {loading ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-10 text-center">
+                                    <td colSpan={7} className="px-6 py-10 text-center">
                                         <div className="flex justify-center flex-col items-center gap-2">
                                             <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                                             <span className={theme.textSecondary}>Loading Job Orders...</span>
@@ -94,7 +94,7 @@ const JobOrders: React.FC = () => {
                                 </tr>
                             ) : jobOrders.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500">No Job Orders found.</td>
+                                    <td colSpan={7} className="px-6 py-10 text-center text-gray-500">No Job Orders found.</td>
                                 </tr>
                             ) : (
                                 jobOrders.map((jo) => (
@@ -117,11 +117,11 @@ const JobOrders: React.FC = () => {
                                             <button 
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    navigate(`/production/material-requests/create?jo_id=${jo.id}`);
+                                                    navigate(`/production/fgrn/create?jo_id=${jo.id}`);
                                                 }}
-                                                className="text-blue-600 hover:text-blue-700 font-bold text-sm flex items-center gap-1 ml-auto"
+                                                className="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs rounded-lg transition-colors inline-flex items-center gap-1"
                                             >
-                                                Create MR
+                                                Receive Goods (FGRN) ➔
                                             </button>
                                         </td>
                                     </tr>
@@ -145,4 +145,3 @@ const JobOrders: React.FC = () => {
 };
 
 export default JobOrders;
-

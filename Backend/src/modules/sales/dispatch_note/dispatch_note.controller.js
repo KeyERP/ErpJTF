@@ -15,6 +15,7 @@ const DispatchNoteController = {
 
         try {
             const { items, ...dnData } = req.body;
+            dnData.created_by = req.user?.id || null;
 
             // 1. Create DN Header
             const result = await DispatchNoteModel.create(dnData);
@@ -69,14 +70,27 @@ const DispatchNoteController = {
 
     list: async (req, res) => {
         try {
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND dn.created_by = ?";
+                params.push(req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND dn.created_by = ?";
+                params.push(req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND dn.created_by = (SELECT user_id FROM agents WHERE id = ?)";
+                params.push(req.query.agent_id);
+            }
+
             const [rows] = await db.query(`
                 SELECT dn.*, w.warehouse_name, e.employee_fullname as employee_name
                 FROM dispatch_notes dn
                 LEFT JOIN warehouses w ON dn.warehouse_id = w.id
                 LEFT JOIN employees e ON dn.employee_id = e.id
-                WHERE dn.deleted_at IS NULL
+                WHERE dn.deleted_at IS NULL ${agentFilter}
                 ORDER BY dn.id DESC
-            `);
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("LIST DISPATCH NOTES ERROR:", err);
@@ -87,14 +101,21 @@ const DispatchNoteController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
+            let agentFilter = "";
+            const params = [id];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND dn.created_by = ?";
+                params.push(req.user.id);
+            }
+
             const [notes] = await db.query(`
                 SELECT dn.*, w.warehouse_name, w.description as warehouse_location, w.warehouse_code,
                        e.employee_fullname as employee_name, e.employee_mobile_number as employee_phone
                 FROM dispatch_notes dn
                 LEFT JOIN warehouses w ON dn.warehouse_id = w.id
                 LEFT JOIN employees e ON dn.employee_id = e.id
-                WHERE dn.id = ?
-            `, [id]);
+                WHERE dn.id = ? ${agentFilter}
+            `, params);
             
             if (notes.length === 0) {
                 return res.status(404).json({ message: "Dispatch Note not found" });

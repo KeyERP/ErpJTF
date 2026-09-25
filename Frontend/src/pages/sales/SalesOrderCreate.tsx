@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiCheck } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapInvoicesToOptions } from '../../utils/selectHelpers';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -204,26 +206,21 @@ const SalesOrderCreate: React.FC = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Select Reference Invoice</label>
-                            <select
+                            <SearchableSelect
+                                options={mapInvoicesToOptions(invoices)}
                                 value={String(formData.invoice_id)}
-                                onChange={e => {
-                                    if (e.target.value) {
-                                        loadInvoiceData(e.target.value);
+                                onChange={(invId) => {
+                                    if (invId) {
+                                        loadInvoiceData(invId);
                                     } else {
                                         setFormData(prev => ({ ...prev, invoice_id: '', customer_id: '' }));
                                         setItems([]);
                                         setCustomerInfo({ name: '', address: '', email: '', phone: '', tin: '' });
                                     }
                                 }}
-                                className={`w-full p-2.5 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                            >
-                                <option value="">-- Choose Invoice --</option>
-                                {invoices.map(inv => (
-                                    <option key={inv.id} value={inv.id}>
-                                        {inv.invoice_number} - {inv.customer_name} ({fmtDate(inv.invoice_date)})
-                                    </option>
-                                ))}
-                            </select>
+                                isDark={isDark}
+                                placeholder="Type or select Reference Invoice..."
+                            />
                         </div>
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Sales Order Date</label>

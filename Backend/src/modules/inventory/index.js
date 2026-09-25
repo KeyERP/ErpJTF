@@ -50,10 +50,26 @@ router.get('/balances', verifyToken, async (req, res) => {
             JOIN stock_items si ON sb.item_id = si.id
             JOIN warehouses w ON sb.warehouse_id = w.id
         `;
+        const conditions = [];
         const params = [];
-        if (req.query.warehouse_id) {
-            query += " WHERE sb.warehouse_id = ?";
+        if (req.user?.role === 'agent') {
+            if (req.query.warehouse_id) {
+                conditions.push("sb.warehouse_id = ? AND sb.warehouse_id IN (SELECT aw.warehouse_id FROM agent_warehouses aw JOIN agents a ON aw.agent_id = a.id WHERE a.user_id = ?)");
+                params.push(req.query.warehouse_id, req.user.id);
+            } else {
+                conditions.push("sb.warehouse_id IN (SELECT aw.warehouse_id FROM agent_warehouses aw JOIN agents a ON aw.agent_id = a.id WHERE a.user_id = ?)");
+                params.push(req.user.id);
+            }
+        } else if (req.query.warehouse_id) {
+            conditions.push("sb.warehouse_id = ?");
             params.push(req.query.warehouse_id);
+        }
+        if (req.query.item_id) {
+            conditions.push("sb.item_id = ?");
+            params.push(req.query.item_id);
+        }
+        if (conditions.length > 0) {
+            query += " WHERE " + conditions.join(" AND ");
         }
         const [rows] = await db.query(query, params);
         res.json({ success: true, data: rows });

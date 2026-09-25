@@ -15,6 +15,8 @@ import {
   User
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface RequestItem {
   item_id: number | '';
@@ -217,16 +219,13 @@ const ForecastCreate: React.FC = () => {
                   <div key={index} className={`flex flex-col md:flex-row gap-4 p-4 rounded-xl border relative group animate-in fade-in slide-in-from-top-2 duration-300 ${isDark ? 'bg-gray-900 border-gray-700' : 'bg-slate-50 border-slate-100'}`}>
                     <div className="flex-1">
                       <label className="block text-xs font-semibold opacity-50 uppercase tracking-wider mb-1.5 ml-1">Stock Item</label>
-                      <select 
+                      <SearchableSelect
+                        options={mapStockItemsToOptions(stockItems)}
                         value={item.item_id}
-                        onChange={(e) => handleItemChange(index, e.target.value)}
-                        className={`w-full p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all border ${isDark ? 'bg-gray-800 border-gray-600' : 'bg-white border-slate-200'}`}
-                      >
-                        <option value="">Select an item...</option>
-                        {stockItems.map(s => (
-                          <option key={s.id} value={s.id}>{s.description} ({s.stock_number}) - {s.unit}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => handleItemChange(index, val)}
+                        isDark={isDark}
+                        placeholder="Select an item..."
+                      />
                     </div>
                     <div className="w-full md:w-32">
                       <label className="block text-xs font-semibold opacity-50 uppercase tracking-wider mb-1.5 ml-1">UOM</label>

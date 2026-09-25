@@ -280,25 +280,30 @@ const MaterialReturn: React.FC = () => {
                                     {it.max_quantity !== undefined ? it.max_quantity : '-'} {it.uom}
                                 </td>
                                 <td className="py-2.5 text-center">
-                                    <input 
-                                        type="number" 
-                                        min="0" 
-                                        max={it.max_quantity}
-                                        onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
-                                        value={it.quantity} 
-                                        onChange={e => {
-                                            const newItems = [...items];
-                                            const val = Math.max(0, Number(e.target.value) || 0);
-                                            const maxAllowed = it.max_quantity !== undefined ? it.max_quantity : val;
-                                            if (val > maxAllowed) {
-                                                toast.error(`Return quantity cannot exceed returnable quantity (${maxAllowed})`);
-                                                newItems[idx].quantity = maxAllowed;
-                                            } else {
-                                                newItems[idx].quantity = val;
-                                            }
-                                            setItems(newItems);
-                                        }} 
-                                        className={`w-24 p-1.5 border rounded text-center font-semibold ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
+                                     <input 
+                                         type="number" 
+                                         min="0" 
+                                         max={it.max_quantity}
+                                         onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
+                                         value={it.quantity} 
+                                         onFocus={(e) => e.target.select()}
+                                         onChange={e => {
+                                             const newItems = [...items];
+                                             if (e.target.value === '') {
+                                                 newItems[idx].quantity = '' as any;
+                                             } else {
+                                                 const val = Math.max(0, Number(e.target.value));
+                                                 const maxAllowed = it.max_quantity !== undefined ? it.max_quantity : val;
+                                                 if (val > maxAllowed) {
+                                                     toast.error(`Return quantity cannot exceed returnable quantity (${maxAllowed})`);
+                                                     newItems[idx].quantity = maxAllowed;
+                                                 } else {
+                                                     newItems[idx].quantity = val;
+                                                 }
+                                             }
+                                             setItems(newItems);
+                                         }} 
+                                         className={`w-24 p-1.5 border rounded text-center font-semibold ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`} 
                                     />
                                 </td>
                                 <td className="py-2.5">

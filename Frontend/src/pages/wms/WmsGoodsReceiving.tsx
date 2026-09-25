@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiPlus, FiTrash2, FiSave, FiHome, FiSearch } from 'react-icons/fi';
+import { FiPlus, FiTrash2, FiSearch, FiSave, FiCheckCircle, FiHome } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapSuppliersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
 import { Link } from 'react-router-dom';
 
 interface ReceiveItem {
@@ -135,23 +137,23 @@ const WmsGoodsReceiving: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <label className={labelClass}>Warehouse *</label>
-              <select id="grn-warehouse" className={fieldClass} value={formData.warehouse_id}
-                onChange={e => handleWarehouseChange(e.target.value)} required>
-                <option value="">Select Warehouse</option>
-                {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
-              </select>
+              <SearchableSelect
+                options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name, subLabel: w.warehouse_code }))}
+                value={formData.warehouse_id}
+                onChange={(val) => handleWarehouseChange(val)}
+                isDark={isDark}
+                placeholder="Select Warehouse..."
+              />
             </div>
             <div>
               <label className={labelClass}>Supplier *</label>
-              <select id="grn-supplier" className={fieldClass} value={formData.supplier_id}
-                onChange={e => setFormData(f => ({ ...f, supplier_id: e.target.value }))} required>
-                <option value="">Select Supplier</option>
-                {suppliers.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.supplier_name || s.name} {s.supplier_address_line1 ? `- ${s.supplier_address_line1}` : ''} ({s.supplier_code || ''})
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect
+                options={mapSuppliersToOptions(suppliers)}
+                value={formData.supplier_id}
+                onChange={(val) => setFormData(f => ({ ...f, supplier_id: val }))}
+                isDark={isDark}
+                placeholder="Select Supplier..."
+              />
             </div>
             <div>
               <label className={labelClass}>Receiving Date *</label>
@@ -199,11 +201,14 @@ const WmsGoodsReceiving: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                   <div className="col-span-2">
                     <label className={labelClass}>Stock Item *</label>
-                    <select id={`grn-item-${idx}`} className={fieldClass} value={item.item_id}
-                      onChange={e => handleItemChange(idx, 'item_id', e.target.value)}>
-                      <option value="">Select Item</option>
-                      {stockItems.map(s => <option key={s.id} value={s.id}>{s.stock_number} — {s.description}</option>)}
-                    </select>
+                    <SearchableSelect
+                      options={mapStockItemsToOptions(stockItems)}
+                      value={item.item_id}
+                      onChange={(val) => handleItemChange(idx, 'item_id', val)}
+                      isDark={isDark}
+                      small={true}
+                      placeholder="Type or select Item..."
+                    />
                   </div>
                   <div>
                     <label className={labelClass}>UOM</label>
@@ -229,13 +234,14 @@ const WmsGoodsReceiving: React.FC = () => {
                   {/* Location Code */}
                   <div className="col-span-2">
                     <label className={labelClass}>Location Code (10-digit) *</label>
-                    <select id={`grn-loc-${idx}`} className={fieldClass} value={item.location_code}
-                      onChange={e => handleItemChange(idx, 'location_code', e.target.value)}>
-                      <option value="">— Select Location —</option>
-                      {filteredLocations.map(l => (
-                        <option key={l.id} value={l.location_code}>{l.location_code} — {l.location_name}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect
+                      options={filteredLocations.map(l => ({ value: l.location_code, label: `${l.location_code} — ${l.location_name}`, subLabel: l.location_type }))}
+                      value={item.location_code}
+                      onChange={(val) => handleItemChange(idx, 'location_code', val)}
+                      isDark={isDark}
+                      placeholder="— Select Location —"
+                      small={true}
+                    />
                     {item.location_code && (
                       <p className="text-xs mt-1 text-indigo-500 font-mono font-bold">{item.location_code}</p>
                     )}

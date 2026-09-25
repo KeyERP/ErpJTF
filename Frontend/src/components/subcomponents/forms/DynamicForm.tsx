@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { FiX } from "react-icons/fi";
 import { useTheme } from "../../../contexts/ThemeContext";
+import SearchableSelect from "../../common/SearchableSelect";
 
 interface Column {
   id: string;
@@ -338,22 +339,35 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
                     <option value="0">No Active</option>
                   </select>
                 ) : col.options ? (
-                  /* Other Dropdowns */
-                  <select
-                    id={`${col.id}-${index}`}
-                    name={col.id}
-                    value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
-                    onChange={(e) => handleChange(col.id, col.type === 'number' && e.target.value !== "" ? Number(e.target.value) : (e.target.value === "" ? null : e.target.value))}
-                    className={getInputClasses(col.id)}
-                    aria-label={col.label}
-                  >
-                    <option value="" disabled={col.required}>Select {col.label}</option>
-                    {col.options.map((opt, idx) => (
-                      <option key={`${opt.value}-${idx}`} value={String(opt.value)}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  /* Other Dropdowns (Searchable when > 5 options or standard searchable select) */
+                  col.options.length > 5 ? (
+                    <SearchableSelect
+                      id={`${col.id}-${index}`}
+                      name={col.id}
+                      options={col.options.map(o => ({ label: o.label, value: o.value }))}
+                      value={formData[col.id] === undefined || formData[col.id] === null ? "" : formData[col.id]}
+                      onChange={(val) => handleChange(col.id, col.type === 'number' && val !== "" && val !== null ? Number(val) : (val === "" ? null : val))}
+                      isDark={isDark}
+                      required={col.required}
+                      placeholder={`Select ${col.label}`}
+                    />
+                  ) : (
+                    <select
+                      id={`${col.id}-${index}`}
+                      name={col.id}
+                      value={formData[col.id] === undefined || formData[col.id] === null ? "" : String(formData[col.id])}
+                      onChange={(e) => handleChange(col.id, col.type === 'number' && e.target.value !== "" ? Number(e.target.value) : (e.target.value === "" ? null : e.target.value))}
+                      className={getInputClasses(col.id)}
+                      aria-label={col.label}
+                    >
+                      <option value="" disabled={col.required}>Select {col.label}</option>
+                      {col.options.map((opt, idx) => (
+                        <option key={`${opt.value}-${idx}`} value={String(opt.value)}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  )
                 ) : (
                   <>
                     {/* Text / Number / Date / Email */}

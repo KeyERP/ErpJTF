@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCpu, FiAlertTriangle } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiPlus, FiTrash2, FiLayers, FiCpu, FiAlertTriangle } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapCustomersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface IssueItem {
     item_id: number | '';
@@ -251,18 +253,13 @@ const IssueCreate: React.FC = () => {
                 {formData.issue_type === 'SALES' && (
                     <div>
                         <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Customer <span className="text-red-500">*</span></label>
-                        <select
+                        <SearchableSelect
+                            options={mapCustomersToOptions(customers)}
                             value={formData.to_customer_id}
-                            onChange={e => setFormData({ ...formData, to_customer_id: e.target.value })}
-                            className={`w-full p-2 border rounded-lg outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Customer</option>
-                            {customers.map(c => (
-                                <option key={c.id} value={c.id}>
-                                    {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
-                                </option>
-                            ))}
-                        </select>
+                            onChange={(val) => setFormData({ ...formData, to_customer_id: val })}
+                            isDark={isDark}
+                            placeholder="Select Customer..."
+                        />
                     </div>
                 )}
                 <div>
@@ -305,15 +302,15 @@ const IssueCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className={`border-b group transition-colors ${isDark ? 'border-gray-800 hover:bg-gray-800/50' : 'border-gray-50 hover:bg-gray-50'}`}>
-                                <td className="py-4 pr-4">
-                                    <select
+                                <td className="py-4 pr-4 min-w-[220px]">
+                                    <SearchableSelect
+                                        options={mapStockItemsToOptions(stockItems)}
                                         value={item.item_id}
-                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded-lg focus:border-blue-500 outline-none ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                    >
-                                        <option value="">Select Item</option>
-                                        {stockItems.map(s => <option key={s.id} value={s.id}>{s.description}</option>)}
-                                    </select>
+                                        onChange={(val) => handleItemChange(index, 'item_id', val)}
+                                        isDark={isDark}
+                                        small={true}
+                                        placeholder="Type or select Item..."
+                                    />
                                 </td>
                                 <td className="py-2 px-2">
                                     <input 

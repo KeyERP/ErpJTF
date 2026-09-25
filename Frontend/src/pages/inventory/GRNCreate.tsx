@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiArrowLeft, FiCheck, FiSearch, FiList } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiPlus, FiTrash2, FiLayers, FiList } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapSuppliersToOptions, mapPurchaseOrdersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
 import { srmService } from '../../services/srmService';
 import BatchSerialModal from '../../components/inventory/BatchSerialModal';
 
@@ -55,6 +57,9 @@ const GRNCreate: React.FC = () => {
         { item_id: '', item_name: '', quantity: 1, uom: '', unit_price: 0, total_price: 0, lot_number: '', serial_number: '', expiry_date: '', batches: [] }
     ]);
 
+    const [searchParams] = useSearchParams();
+    const poIdParam = searchParams.get('po_id');
+
     useEffect(() => {
         const fetchMasters = async () => {
             try {
@@ -71,15 +76,20 @@ const GRNCreate: React.FC = () => {
                 // Fetch initial active POs
                 const pos = await srmService.getActivePOs();
                 setActivePOs(pos);
+
+                // If po_id was passed via query parameter, auto-load it
+                if (poIdParam) {
+                    await handlePoChange(poIdParam);
+                }
             } catch (err) {
                 toast.error("Failed to load master data");
             }
         };
         fetchMasters();
-    }, []);
+    }, [poIdParam]);
 
     const handleSupplierChange = async (supplierId: string | number) => {
-        setFormData({ ...formData, supplier_id: supplierId, po_number: '' });
+        setFormData(prev => ({ ...prev, supplier_id: supplierId, po_number: '' }));
         setSelectedPoId('');
         try {
             const pos = await srmService.getActivePOs(Number(supplierId) || undefined);
@@ -92,7 +102,7 @@ const GRNCreate: React.FC = () => {
     const handlePoChange = async (poId: string | number) => {
         if (!poId) {
             setSelectedPoId('');
-            setFormData({ ...formData, po_number: '' });
+            setFormData(prev => ({ ...prev, po_number: '' }));
             return;
         }
 
@@ -100,10 +110,23 @@ const GRNCreate: React.FC = () => {
         setLoading(true);
         try {
             const poDetails = await srmService.getPODetails(Number(poId));
-            setFormData({ 
-                ...formData, 
+            setFormData(prev => ({ 
+                ...prev, 
                 supplier_id: poDetails.supplier_id, 
                 po_number: poDetails.po_number 
+            }));
+
+            // Ensure activePOs list includes this PO for select display
+            setActivePOs(prev => {
+                if (!prev.some(p => p.id == poDetails.id)) {
+                    return [{
+                        id: poDetails.id,
+                        po_number: poDetails.po_number,
+                        supplier_id: poDetails.supplier_id,
+                        supplier_name: poDetails.supplier_name
+                    }, ...prev];
+                }
+                return prev;
             });
             
             // Limit to max 9 items per GRN
@@ -112,11 +135,11 @@ const GRNCreate: React.FC = () => {
             }
 
             // Map PO items to GRN items (max 9)
-            const newItems = poDetails.items.slice(0, 9).map((item: any) => ({
+            const newItems = (poDetails.items || []).slice(0, 9).map((item: any) => ({
                 item_id: item.item_id,
-                item_name: item.description,
+                item_name: item.description || item.stock_number || `Item #${item.item_id}`,
                 quantity: Number(item.quantity) || 0,
-                uom: item.unit || '',
+                uom: item.unit || 'pcs',
                 unit_price: Number(item.unit_price) || 0,
                 total_price: (Number(item.quantity) || 0) * (Number(item.unit_price) || 0),
                 lot_number: '',
@@ -124,7 +147,9 @@ const GRNCreate: React.FC = () => {
                 expiry_date: '',
                 batches: []
             }));
-            setItems(newItems);
+            if (newItems.length > 0) {
+                setItems(newItems);
+            }
             toast.success(`Loaded items from PO ${poDetails.po_number}`);
         } catch (err) {
             toast.error("Failed to load PO details");
@@ -257,29 +282,23 @@ const GRNCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-5 gap-6 border ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
                     <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Supplier <span className="text-red-500">*</span></label>
-                    <select
+                    <SearchableSelect
+                        options={mapSuppliersToOptions(suppliers)}
                         value={formData.supplier_id}
-                        onChange={e => handleSupplierChange(e.target.value)}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Supplier</option>
-                        {suppliers.map(s => (
-                            <option key={s.id} value={s.id}>
-                                {s.supplier_name} {s.supplier_address_line1 ? `- ${s.supplier_address_line1}` : ''} ({s.supplier_code})
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(val) => handleSupplierChange(val)}
+                        isDark={isDark}
+                        placeholder="Select Supplier..."
+                    />
                 </div>
                 <div>
                     <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Warehouse <span className="text-red-500">*</span></label>
-                    <select
+                    <SearchableSelect
+                        options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name, subLabel: w.warehouse_code }))}
                         value={formData.warehouse_id}
-                        onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50 transition-all ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Warehouse</option>
-                        {warehouses.map(w => <option key={w.id} value={w.id}>{w.warehouse_name}</option>)}
-                    </select>
+                        onChange={val => setFormData({ ...formData, warehouse_id: val })}
+                        isDark={isDark}
+                        placeholder="Select Warehouse..."
+                    />
                 </div>
                 <div>
                     <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>GRN Date <span className="text-red-500">*</span></label>
@@ -291,17 +310,14 @@ const GRNCreate: React.FC = () => {
                     />
                 </div>
                 <div>
-                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Purchase Order <span className="text-red-500">*</span></label>
-                    <select
+                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Purchase Order <span className="text-red-500">*</span></label>
+                    <SearchableSelect
+                        options={mapPurchaseOrdersToOptions(activePOs)}
                         value={selectedPoId}
-                        onChange={e => handlePoChange(e.target.value)}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Purchase Order</option>
-                        {activePOs.map(po => (
-                            <option key={po.id} value={po.id}>{po.po_number} ({po.supplier_name})</option>
-                        ))}
-                    </select>
+                        onChange={(val) => handlePoChange(val)}
+                        isDark={isDark}
+                        placeholder="Select Purchase Order..."
+                    />
                 </div>
                 <div>
                     <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Status <span className="text-red-500">*</span></label>
@@ -333,15 +349,15 @@ const GRNCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className="border-b border-gray-100 dark:border-gray-800">
-                                <td className="py-2">
-                                    <select
+                                <td className="py-2 min-w-[220px]">
+                                    <SearchableSelect
+                                        options={mapStockItemsToOptions(stockItems)}
                                         value={item.item_id}
-                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                    >
-                                        <option value="">Select Item</option>
-                                        {stockItems.map(s => <option key={s.id} value={s.id}>{s.description}</option>)}
-                                    </select>
+                                        onChange={(val) => handleItemChange(index, 'item_id', val)}
+                                        isDark={isDark}
+                                        small={true}
+                                        placeholder="Type or select Item..."
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input 

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiArrowLeft } from 'react-icons/fi';
+import { FiArrowLeft, FiSave, FiPlus, FiTrash2 } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 
 interface ReturnItem {
@@ -192,18 +193,17 @@ const ReturnNoteCreate: React.FC = () => {
             <div className={`p-6 rounded-xl shadow-md grid grid-cols-1 md:grid-cols-3 gap-6 border mb-6 ${isDark ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
                 <div>
                     <label className="block text-sm font-medium mb-1">Select Dispatch Note</label>
-                    <select
+                    <SearchableSelect
+                        options={dispatchNotes.map(dn => ({
+                            value: dn.id,
+                            label: dn.dn_number || `DN #${dn.id}`,
+                            subLabel: dn.employee_name || undefined
+                        }))}
                         value={String(formData.dispatch_note_id)}
-                        onChange={e => loadDNData(e.target.value)}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Dispatch Note</option>
-                        {dispatchNotes.map(dn => (
-                            <option key={dn.id} value={dn.id}>
-                                {dn.dn_number} ({dn.employee_name || 'No Employee'})
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(dnId) => loadDNData(dnId)}
+                        isDark={isDark}
+                        placeholder="Type or select Dispatch Note..."
+                    />
                 </div>
                 <div>
                     <label className="block text-sm font-medium mb-1">Sales Person / Employee (M/s)</label>

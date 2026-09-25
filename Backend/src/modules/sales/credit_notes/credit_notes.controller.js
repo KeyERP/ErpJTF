@@ -10,7 +10,26 @@ const CreditNotesController = {
 
     list: async (req, res) => {
         try {
-            const [rows] = await db.query("SELECT * FROM credit_notes WHERE deleted_at IS NULL ORDER BY id DESC");
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (cn.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (cn.created_by = ? OR i.created_by = ?)";
+                params.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (cn.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                params.push(req.query.agent_id, req.query.agent_id);
+            }
+
+            const [rows] = await db.query(`
+                SELECT cn.*, i.invoice_number 
+                FROM credit_notes cn
+                LEFT JOIN invoice i ON (cn.linked_invoice_id = i.id OR cn.invoice_no = i.invoice_number)
+                WHERE cn.deleted_at IS NULL ${agentFilter} 
+                ORDER BY cn.id DESC
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET CREDIT NOTES LIST ERROR:", err);
@@ -130,6 +149,10 @@ const CreditNotesController = {
                 if (inv.length > 0) {
                     data.invoice_no = inv[0].invoice_number;
                 }
+            }
+
+            if (!data.created_by) {
+                data.created_by = req.user?.id || null;
             }
 
             // Insert Credit Note
@@ -283,10 +306,148 @@ const CreditNotesController = {
                 };
             });
 
+            const sub_total = cn.items.reduce((acc, item) => acc + item.sales_value, 0);
+            const vat_amount = cn.items.reduce((acc, item) => acc + item.vat, 0);
+            cn.sub_total = sub_total;
+            cn.vat_amount = vat_amount;
+            if (!cn.grand_total || Number(cn.grand_total) === 0) {
+                cn.grand_total = sub_total + vat_amount;
+            }
+
             res.json(cn);
         } catch (err) {
             console.error("GET CREDIT NOTE BY ID ERROR:", err);
             res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    sendEmailTrigger: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { pdfBase64 } = req.body;
+
+            const [rows] = await db.query(`
+                SELECT cn.*, c.customer_name, 
+                       CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
+                       COALESCE(c.customer_email, c.email) as customer_email, 
+                       c.customer_mobile_number as customer_tel,
+                       i.invoice_number as linked_invoice_number
+                FROM credit_notes cn
+                LEFT JOIN invoice i ON cn.linked_invoice_id = i.id
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE cn.id = ?
+                LIMIT 1
+            `, [id]);
+
+            if (rows.length === 0) {
+                return res.status(404).json({ ok: false, message: "Credit Note not found" });
+            }
+            const cn = rows[0];
+
+            if (!cn.customer_email) {
+                return res.status(400).json({ ok: false, message: "No email address found for the customer" });
+            }
+
+            const [items] = await db.query(`
+                SELECT cni.item_id, cni.item_name, cni.quantity, cni.uom, cni.price
+                FROM credit_note_items cni
+                WHERE cni.credit_note_id = ?
+            `, [id]);
+
+            const attachments = [];
+            if (pdfBase64) {
+                const base64Data = pdfBase64.split(',').pop();
+                attachments.push({
+                    filename: `CreditNote_${cn.credit_note_no || id}.pdf`,
+                    content: Buffer.from(base64Data, 'base64'),
+                    contentType: 'application/pdf'
+                });
+            }
+
+            const calculatedTotal = Number(cn.grand_total || 0) > 0 
+                ? Number(cn.grand_total) 
+                : items.reduce((sum, it) => sum + ((Number(it.quantity) || 0) * (Number(it.price) || 0) * 1.18), 0);
+
+            const htmlContent = `
+                <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background-color: #ffffff;">
+                    <div style="text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px;">
+                        <h2 style="margin: 0; color: #1e293b; font-size: 22px;">VIS ERP SYSTEM</h2>
+                        <p style="margin: 4px 0 0 0; color: #2563eb; font-weight: bold; font-size: 14px;">CREDIT NOTE #${cn.credit_note_no || id}</p>
+                    </div>
+
+                    <div style="margin-bottom: 20px;">
+                        <p style="font-size: 14px; color: #334155; margin: 0;"><strong>Customer:</strong> ${cn.customer_name || 'Valued Customer'}</p>
+                        ${cn.customer_address ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">${cn.customer_address}</p>` : ''}
+                        ${cn.customer_tel ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">Tel: ${cn.customer_tel}</p>` : ''}
+                        ${cn.linked_invoice_number ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #2563eb;">Ref Invoice #: <strong>${cn.linked_invoice_number}</strong></p>` : ''}
+                        ${cn.reference_no ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;">Ref Document #: <strong>${cn.reference_no}</strong></p>` : ''}
+                    </div>
+
+                    <p style="font-size: 14px; color: #334155;">Dear ${cn.customer_name || 'Customer'},</p>
+                    <p style="font-size: 14px; color: #334155; line-height: 1.5;">Please find attached the official Credit Note document for your reference.</p>
+
+                    ${items && items.length > 0 ? `
+                    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                        <thead>
+                            <tr style="background-color: #1e293b; color: #ffffff; text-align: left; font-size: 12px;">
+                                <th style="padding: 10px;">Item</th>
+                                <th style="padding: 10px; text-align: right;">Qty</th>
+                                <th style="padding: 10px; text-align: right;">Unit Rate</th>
+                                <th style="padding: 10px; text-align: right;">Total (incl. VAT)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map(item => {
+                                const lineSalesVal = (Number(item.quantity) || 0) * (Number(item.price) || 0);
+                                const lineTotal = lineSalesVal * 1.18;
+                                return `
+                                <tr style="border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #334155;">
+                                    <td style="padding: 10px; font-weight: 500;">${item.item_name || item.item_id}</td>
+                                    <td style="padding: 10px; text-align: right; font-weight: bold; color: #2563eb;">${Math.round(Number(item.quantity || 0))} ${item.uom || ''}</td>
+                                    <td style="padding: 10px; text-align: right;">${Number(item.price || 0).toFixed(2)}</td>
+                                    <td style="padding: 10px; text-align: right; font-weight: bold;">LKR ${lineTotal.toFixed(2)}</td>
+                                </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                    ` : ''}
+
+                    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 16px; text-align: right;">
+                        <p style="margin: 0; font-size: 15px; font-weight: bold; color: #1e293b;">Total Credit: <span style="color: #2563eb;">LKR ${calculatedTotal.toFixed(2)}</span></p>
+                    </div>
+
+                    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <p style="margin: 0; font-size: 12px; color: #94a3b8;">Thank you for your business!</p>
+                        <p style="margin: 4px 0 0 0; font-size: 11px; color: #cbd5e1;">VIS ERP System &bull; Intelligent Enterprise Solutions</p>
+                    </div>
+                </div>
+            `;
+
+            const MailService = require("../../../utils/mail.service");
+            const emailResult = await MailService.sendEmail({
+                to: cn.customer_email,
+                subject: `Credit Note #${cn.credit_note_no || id} - VIS ERP SYSTEM`,
+                html: htmlContent,
+                attachments: attachments
+            });
+
+            const isSuccess = typeof emailResult === 'boolean' ? emailResult : (emailResult && emailResult.success);
+
+            if (isSuccess) {
+                res.json({ ok: true, success: true, message: `Credit Note email sent to ${cn.customer_email}` });
+            } else {
+                const errMsg = (typeof emailResult === 'object' && emailResult?.error) 
+                    ? emailResult.error 
+                    : `Failed to send email to ${cn.customer_email}`;
+                res.status(400).json({ ok: false, message: errMsg });
+            }
+        } catch (err) {
+            console.error("SEND CREDIT NOTE EMAIL ERROR:", err);
+            res.status(500).json({
+                ok: false,
+                message: err?.message || "Failed to send Credit Note email"
+            });
         }
     }
 

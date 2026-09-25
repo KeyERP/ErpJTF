@@ -24,6 +24,9 @@ exports.createInternalIssue = async (req, res) => {
         // Create Items & Update Stock & Update MR Issued Qty
         if (items && items.length > 0) {
             for (const item of items) {
+                const serialItemsArr = Array.isArray(item.serial_items) && item.serial_items.length > 0 ? item.serial_items : null;
+                const serialNoStore = serialItemsArr ? JSON.stringify(serialItemsArr) : (item.serial_no || null);
+
                 // 1. Create IID Item
                 await internalIssueItemsModel.create({
                     iid_id: iid.id,
@@ -32,22 +35,38 @@ exports.createInternalIssue = async (req, res) => {
                     uom: item.uom,
                     quantity_issued: item.quantity_issued,
                     weight: item.weight,
-                    serial_no: item.serial_no,
+                    serial_no: serialNoStore,
                     lot_no: item.lot_no
                 });
 
-                // 2. Reduce Stock
-                await stockTransactionService.createTransaction({
-                    txn_type: 'IID',
-                    item_id: item.stock_item_id,
-                    from_warehouse_id: warehouse_id,
-                    quantity: item.quantity_issued,
-                    lot_number: item.lot_no,
-                    serial_number: item.serial_no,
-                    reference_doc_type: 'IID',
-                    reference_doc_id: iid.id,
-                    created_by: userId
-                });
+                // 2. Reduce Stock - Record stock transactions
+                if (serialItemsArr && serialItemsArr.length > 0) {
+                    for (const unit of serialItemsArr) {
+                        await stockTransactionService.createTransaction({
+                            txn_type: 'IID',
+                            item_id: item.stock_item_id,
+                            from_warehouse_id: warehouse_id,
+                            quantity: 1,
+                            lot_number: unit.lot_no || item.lot_no,
+                            serial_number: unit.serial_no,
+                            reference_doc_type: 'IID',
+                            reference_doc_id: iid.id,
+                            created_by: userId
+                        });
+                    }
+                } else {
+                    await stockTransactionService.createTransaction({
+                        txn_type: 'IID',
+                        item_id: item.stock_item_id,
+                        from_warehouse_id: warehouse_id,
+                        quantity: item.quantity_issued,
+                        lot_number: item.lot_no,
+                        serial_number: item.serial_no,
+                        reference_doc_type: 'IID',
+                        reference_doc_id: iid.id,
+                        created_by: userId
+                    });
+                }
 
                 // 3. Update MR Item Issued Quantity
                 if (item.mr_item_id) {
@@ -105,7 +124,25 @@ exports.getInternalIssueById = async (req, res) => {
             WHERE iii.iid_id = ?
         `, [id]);
 
-        iidRows[0].items = itemRows;
+        const processedItems = itemRows.map(row => {
+            let serialItems = null;
+            let displaySerialNo = row.serial_no;
+            if (row.serial_no && row.serial_no.trim().startsWith('[')) {
+                try {
+                    serialItems = JSON.parse(row.serial_no);
+                    if (Array.isArray(serialItems) && serialItems.length > 0) {
+                        displaySerialNo = `${serialItems.length} Serials (${serialItems[0].serial_no} ... ${serialItems[serialItems.length - 1].serial_no})`;
+                    }
+                } catch (e) {}
+            }
+            return {
+                ...row,
+                serial_no: displaySerialNo,
+                serial_items: serialItems
+            };
+        });
+
+        iidRows[0].items = processedItems;
         res.status(200).json(iidRows[0]);
     } catch (error) {
         console.error("Error fetching Internal Issue:", error);

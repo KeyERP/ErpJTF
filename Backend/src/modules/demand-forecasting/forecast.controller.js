@@ -198,19 +198,8 @@ class ForecastController {
 
       let linkedId = null;
       if (type === 'Raw Material') {
-        const mrNumber = await NumberingService.generateNextNumber('material_request', 'MR', connection);
-        const [mrResult] = await connection.query(
-          "INSERT INTO production_material_requests (mr_number, status, remarks, created_by) VALUES (?, ?, ?, ?)",
-          [mrNumber, 'Draft', `Approved from Forecast Request ${forecastRequest.request_number}`, userId]
-        );
-        linkedId = mrResult.insertId;
-
-        for (const item of items) {
-          await connection.query(
-            "INSERT INTO production_material_request_items (mr_id, stock_item_id, description, uom, quantity) VALUES (?, ?, ?, ?, ?)",
-            [linkedId, item.item_id, item.description, item.unit || 'PCS', item.quantity]
-          );
-        }
+        // Do not automatically create material request items with finished goods.
+        // The user is redirected to the Material Request Creation page to select the necessary raw materials.
       } else {
         const srmNumber = await NumberingService.generateNextNumber('srm_request', 'SR', connection);
         const [srmResult] = await connection.query(
@@ -233,7 +222,7 @@ class ForecastController {
       );
 
       await connection.commit();
-      res.json({ success: true, message: `Forecast approved as ${type} request` });
+      res.json({ success: true, message: `Forecast approved as ${type} request`, linkedId, type });
     } catch (error) {
       await connection.rollback();
       console.error("Error approving forecast request:", error);

@@ -4,7 +4,10 @@ interface User {
     id: number;
     email: string;
     name?: string;
-    role: 'admin' | 'manager' | 'user' | 'customer' | 'supplier';
+    role: 'admin' | 'manager' | 'user' | 'customer' | 'supplier' | 'agent';
+    agent_id?: number;
+    agent_code?: string;
+    assigned_warehouses?: Array<{ id: number; warehouse_code: string; warehouse_name: string; is_primary: boolean }>;
     [key: string]: any;
 }
 
@@ -19,6 +22,7 @@ interface AuthContextType {
     isManager: boolean;
     isCustomer: boolean;
     isSupplier: boolean;
+    isAgent: boolean;
     isLoading: boolean;
     hasPermission: (pageId: string, activity?: string) => boolean;
 }
@@ -74,6 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const isManager = user?.role === 'manager' || user?.role === 'admin';
     const isCustomer = user?.role === 'customer';
     const isSupplier = user?.role === 'supplier';
+    const isAgent = user?.role === 'agent';
 
     const hasPermission = (pageId: string, activity: string = 'view'): boolean => {
         if (!user) return false;
@@ -111,6 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             isManager,
             isCustomer,
             isSupplier,
+            isAgent,
             isLoading,
             hasPermission,
         }}>

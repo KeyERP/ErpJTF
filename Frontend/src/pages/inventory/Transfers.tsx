@@ -29,8 +29,20 @@ const Transfers: React.FC = () => {
                 </button>
             )
         },
-        { id: 'from_warehouse_id', label: 'From Wh', type: 'number' as const },
-        { id: 'to_warehouse_id', label: 'To Wh', type: 'number' as const },
+        { 
+            id: 'from_warehouse_id', 
+            label: 'From WH', 
+            render: (_: any, row: any) => (
+                <span className="font-medium">{row.from_warehouse_name ? `${row.from_warehouse_name} (${row.from_warehouse_code || row.from_warehouse_id})` : `WH #${row.from_warehouse_id}`}</span>
+            )
+        },
+        { 
+            id: 'to_warehouse_id', 
+            label: 'To WH', 
+            render: (_: any, row: any) => (
+                <span className="font-medium">{row.to_warehouse_name ? `${row.to_warehouse_name} (${row.to_warehouse_code || row.to_warehouse_id})` : `WH #${row.to_warehouse_id}`}</span>
+            )
+        },
         { 
             id: 'status', 
             label: 'Status', 

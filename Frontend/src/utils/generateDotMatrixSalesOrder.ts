@@ -65,18 +65,21 @@ export async function generateDotMatrixSalesOrder(data: any): Promise<jsPDF> {
 
     doc.setFont("courier", "normal");
     // Delivery Info
-    doc.text("Ref Invoice:", 7, 55);
-    drawText(doc, data.invoice_number || "N/A", 32, 55);
+    doc.text("Ref Invoice:", 7, 54);
+    drawText(doc, data.invoice_number || "N/A", 32, 54);
     
-    doc.text("Receiver   :", 7, 60);
-    drawText(doc, data.receiver_name || "N/A", 32, 60);
+    doc.text("Warehouse  :", 7, 59);
+    drawText(doc, data.warehouse_name || data.warehouse_code || "N/A", 32, 59);
 
-    doc.text("Place      :", 7, 65);
-    drawText(doc, data.delivery_place || "N/A", 32, 65);
+    doc.text("Receiver   :", 7, 64);
+    drawText(doc, data.receiver_name || "N/A", 32, 64);
 
-    doc.text("Address    :", 7, 70);
+    doc.text("Place      :", 7, 69);
+    drawText(doc, data.delivery_place || "N/A", 32, 69);
+
+    doc.text("Address    :", 7, 74);
     const delivAddressLines = doc.splitTextToSize(data.delivery_address || "N/A", 70);
-    doc.text(delivAddressLines, 32, 70);
+    doc.text(delivAddressLines, 32, 74);
 
     doc.text("Date       :", 7, 85);
     drawText(doc, fmtDate(data.delivery_date), 32, 85);
@@ -106,9 +109,11 @@ export async function generateDotMatrixSalesOrder(data: any): Promise<jsPDF> {
     doc.line(5.5, 106, 210.5, 106);
     doc.setFont("courier", "bold");
     doc.text("No.", 7, 110);
-    doc.text("Item Description", 20, 110);
-    doc.text("UOM", 140, 110);
-    doc.text("Order Qty", 175, 110, { align: "right" });
+    doc.text("Stock Number", 18, 110);
+    doc.text("Item Description", 48, 110);
+    doc.text("UOM", 122, 110);
+    doc.text("Order Qty", 162, 110, { align: "right" });
+    doc.text("Location", 168, 110);
     doc.line(5.5, 112, 210.5, 112);
 
     // 6. Table Items
@@ -125,24 +130,45 @@ export async function generateDotMatrixSalesOrder(data: any): Promise<jsPDF> {
             doc.line(5.5, 15, 210.5, 15);
             doc.setFont("courier", "bold");
             doc.text("No.", 7, 19);
-            doc.text("Item Description", 20, 19);
-            doc.text("UOM", 140, 19);
-            doc.text("Order Qty", 175, 19, { align: "right" });
+            doc.text("Stock Number", 18, 19);
+            doc.text("Item Description", 48, 19);
+            doc.text("UOM", 122, 19);
+            doc.text("Order Qty", 162, 19, { align: "right" });
+            doc.text("Location", 168, 19);
             doc.line(5.5, 21, 210.5, 21);
             y = 26;
         }
 
+        doc.setFont("courier", "normal");
         drawText(doc, String(idx + 1), 7, y);
+
+        const stockNo = String(item.stock_number || item.stock_no || item.stock_code || item.item_code || "-");
+        const truncatedStock = stockNo.length > 15 ? stockNo.substring(0, 13) + ".." : stockNo;
+        drawText(doc, truncatedStock, 18, y);
         
         const desc = String(item.item_name || item.description || item.item_id || "");
-        const truncatedDesc = desc.length > 60 ? desc.substring(0, 57) + "..." : desc;
-        drawText(doc, truncatedDesc, 20, y);
+        const truncatedDesc = desc.length > 37 ? desc.substring(0, 34) + "..." : desc;
+        drawText(doc, truncatedDesc, 48, y);
 
-        let uom = String(item.uom || "").trim();
-        drawText(doc, uom || "Pcs", 140, y);
+        let uom = String(item.uom || item.unit || "").trim();
+        drawText(doc, uom || "Pcs", 122, y);
 
-        const qty = Number(item.quantity || 0);
-        drawText(doc, qty.toFixed(2), 175, y, { align: "right" });
+        const qty = Number(item.quantity ?? item.ordered_qty ?? 0);
+        drawText(doc, qty.toFixed(2), 162, y, { align: "right" });
+
+        const location = String(
+            item.warehouse_name || 
+            item.wh_name || 
+            item.location_name || 
+            item.location || 
+            item.warehouse_code || 
+            item.wh_code || 
+            data.warehouse_name || 
+            data.warehouse_code || 
+            "-"
+        );
+        const truncatedLoc = location.length > 22 ? location.substring(0, 20) + ".." : location;
+        drawText(doc, truncatedLoc, 168, y);
 
         y += 6;
     });

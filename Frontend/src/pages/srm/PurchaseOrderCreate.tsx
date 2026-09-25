@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { srmService } from '../../services/srmService';
+import { demandForecastService } from '../../services/demandForecastService';
 import { authenticatedFetch } from '../../utils/api';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapSuppliersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
 import { 
     FiArrowLeft, 
     FiSave, 
@@ -22,9 +25,14 @@ const PurchaseOrderCreate: React.FC = () => {
     const isDark = currentTheme === 'theme_dark_pro';
     const navigate = useNavigate();
 
+    const [searchParams] = useSearchParams();
+    const forecastId = searchParams.get('forecast_id');
+    const srmId = searchParams.get('srm_id');
+
     const [loading, setLoading] = useState(false);
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
+    const [forecastRef, setForecastRef] = useState<any>(null);
 
     const [formData, setFormData] = useState({
         supplier_id: '',
@@ -48,8 +56,82 @@ const PurchaseOrderCreate: React.FC = () => {
                 authenticatedFetch('/api/master/stock-items')
             ]);
             
-            if (suppRes.ok) setSuppliers(await suppRes.json().then(d => d.data || d));
-            if (stockRes.ok) setStockItems(await stockRes.json().then(d => d.data || d));
+            let loadedSuppliers: any[] = [];
+            let loadedStockItems: any[] = [];
+
+            if (suppRes.ok) {
+                loadedSuppliers = await suppRes.json().then(d => d.data || d);
+                setSuppliers(loadedSuppliers);
+            }
+            if (stockRes.ok) {
+                loadedStockItems = await stockRes.json().then(d => d.data || d);
+                setStockItems(loadedStockItems);
+            }
+
+            // If coming from Demand Forecast Approval, auto-load items & info
+            if (forecastId) {
+                try {
+                    const fRes = await demandForecastService.getRequestById(forecastId);
+                    if (fRes.success && fRes.data) {
+                        const fData = fRes.data;
+                        setForecastRef(fData);
+                        setFormData(prev => ({
+                            ...prev,
+                            notes: prev.notes || `Forecast Ref: ${fData.request_number}${fData.justification ? ' - ' + fData.justification : ''}`
+                        }));
+
+                        if (fData.items && fData.items.length > 0) {
+                            const prefilledItems = fData.items.map((it: any) => {
+                                const matched = loadedStockItems.find((s: any) => s.id == it.item_id || s.stock_number === it.stock_number);
+                                const unitPrice = Number(matched?.cost_price || 0);
+                                const qty = Number(it.quantity) || 1;
+                                return {
+                                    item_id: it.item_id || matched?.id || '',
+                                    stock_number: it.stock_number || matched?.stock_number || '',
+                                    description: it.description || matched?.description || it.stock_item_name || '',
+                                    quantity: qty,
+                                    unit_price: unitPrice,
+                                    total: qty * unitPrice
+                                };
+                            });
+                            setItems(prefilledItems);
+                            toast.success(`Loaded ${prefilledItems.length} item(s) from Forecast Request ${fData.request_number}`);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Failed to load forecast request", err);
+                }
+            } else if (srmId) {
+                try {
+                    const srmData = await srmService.getRequestDetails(Number(srmId));
+                    if (srmData) {
+                        setFormData(prev => ({
+                            ...prev,
+                            supplier_id: srmData.supplier_id || prev.supplier_id,
+                            notes: prev.notes || srmData.notes || `SRM Request Ref: ${srmData.request_number}`
+                        }));
+                        if (srmData.items && srmData.items.length > 0) {
+                            const prefilledItems = srmData.items.map((it: any) => {
+                                const matched = loadedStockItems.find((s: any) => s.id == it.item_id);
+                                const unitPrice = Number(it.unit_price || matched?.cost_price || 0);
+                                const qty = Number(it.quantity) || 1;
+                                return {
+                                    item_id: it.item_id,
+                                    stock_number: it.stock_number || matched?.stock_number || '',
+                                    description: it.description || matched?.description || '',
+                                    quantity: qty,
+                                    unit_price: unitPrice,
+                                    total: qty * unitPrice
+                                };
+                            });
+                            setItems(prefilledItems);
+                            toast.success(`Loaded items from SRM Request ${srmData.request_number}`);
+                        }
+                    }
+                } catch (err) {
+                    console.error("Failed to load SRM request", err);
+                }
+            }
         } catch (err) {
             toast.error("Failed to load master data");
         }
@@ -94,6 +176,8 @@ const PurchaseOrderCreate: React.FC = () => {
         try {
             await srmService.createPurchaseOrder({
                 ...formData,
+                forecast_id: forecastId || undefined,
+                srm_id: srmId || undefined,
                 items
             });
             toast.success("Purchase Order created successfully!");
@@ -133,27 +217,44 @@ const PurchaseOrderCreate: React.FC = () => {
                     </button>
                 </header>
 
+                {/* Forecast Link Banner */}
+                {forecastRef && (
+                    <div className={`p-5 rounded-2xl mb-8 border flex items-center justify-between shadow-sm ${isDark ? 'bg-indigo-950/40 border-indigo-800/80 text-indigo-300' : 'bg-indigo-50 border-indigo-200 text-indigo-900'}`}>
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/20">
+                                <FiInfo size={22} />
+                            </div>
+                            <div>
+                                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500 dark:text-indigo-400 block">
+                                    Pre-filled from Demand Forecast Approval
+                                </span>
+                                <h3 className="text-base font-black">
+                                    Forecast Ref: {forecastRef.request_number} &bull; {forecastRef.items?.length || 0} item(s) imported
+                                </h3>
+                                {forecastRef.justification && (
+                                    <p className="text-xs opacity-75 mt-0.5 font-medium">Justification: {forecastRef.justification}</p>
+                                )}
+                            </div>
+                        </div>
+                        <span className="px-3.5 py-1.5 rounded-full text-xs font-black bg-indigo-600 text-white uppercase tracking-wider">
+                            Forecast Linked
+                        </span>
+                    </div>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Header Info */}
                     <div className={`lg:col-span-2 p-8 rounded-[2.5rem] border ${isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div>
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 block">Supplier</label>
-                                <div className="relative">
-                                    <FiTruck className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                    <select 
-                                        value={formData.supplier_id}
-                                        onChange={(e) => setFormData({ ...formData, supplier_id: e.target.value })}
-                                        className={`w-full pl-12 pr-4 py-4 rounded-2xl outline-none border transition-all ${isDark ? 'bg-slate-950 border-slate-800 focus:border-indigo-500' : 'bg-slate-50 border-slate-100 focus:border-indigo-500'}`}
-                                    >
-                                        <option value="">Select Supplier</option>
-                                        {suppliers.map(s => (
-                                            <option key={s.id} value={s.id}>
-                                                {s.supplier_name} {s.supplier_address_line1 ? `- ${s.supplier_address_line1}` : ''} ({s.supplier_code})
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
+                                <SearchableSelect 
+                                    options={mapSuppliersToOptions(suppliers)}
+                                    value={formData.supplier_id}
+                                    onChange={(val) => setFormData({ ...formData, supplier_id: val })}
+                                    isDark={isDark}
+                                    placeholder="Select Supplier..."
+                                />
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -231,18 +332,15 @@ const PurchaseOrderCreate: React.FC = () => {
                             <tbody className="space-y-4">
                                 {items.map((item, idx) => (
                                     <tr key={idx} className="group">
-                                        <td className="py-2 pl-4">
-                                            <div className="relative">
-                                                <FiPackage className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                                <select 
-                                                    value={item.item_id}
-                                                    onChange={(e) => handleItemChange(idx, 'item_id', e.target.value)}
-                                                    className={`w-full pl-12 pr-4 py-4 rounded-2xl outline-none border transition-all ${isDark ? 'bg-slate-950 border-slate-800 focus:border-indigo-500' : 'bg-slate-50 border-slate-100 focus:border-indigo-500'}`}
-                                                >
-                                                    <option value="">Select Item</option>
-                                                    {stockItems.map(s => <option key={s.id} value={s.id}>{s.description}</option>)}
-                                                </select>
-                                            </div>
+                                        <td className="py-2 pl-4 min-w-[220px]">
+                                            <SearchableSelect 
+                                                options={mapStockItemsToOptions(stockItems)}
+                                                value={item.item_id}
+                                                onChange={(val) => handleItemChange(idx, 'item_id', val)}
+                                                isDark={isDark}
+                                                small={true}
+                                                placeholder="Type or select Item..."
+                                            />
                                         </td>
                                         <td className="py-2 px-2">
                                             <input 

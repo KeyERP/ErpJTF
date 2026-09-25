@@ -62,6 +62,8 @@ export function formatMoney(amount: number | string | null | undefined, override
   return `${config.symbol} ${formattedNumber}`;
 }
 
+export const formatCurrency = formatMoney;
+
 export function getActiveCurrency(): CurrencyConfig {
   return activeCurrencySingleton;
 }
@@ -71,6 +73,7 @@ interface CurrencyContextType {
   currencyCode: string;
   setCurrency: (code: string) => void;
   formatMoney: (amount: number | string | null | undefined) => string;
+  formatCurrency: (amount: number | string | null | undefined) => string;
   supportedCurrencies: typeof SUPPORTED_CURRENCIES;
 }
 
@@ -132,6 +135,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currencyCode,
         setCurrency,
         formatMoney: moneyFormatter,
+        formatCurrency: moneyFormatter,
         supportedCurrencies: SUPPORTED_CURRENCIES,
       }}
     >
@@ -154,6 +158,7 @@ export const useCurrency = (): CurrencyContextType => {
         }
       },
       formatMoney: (amount) => formatMoney(amount, activeCurrencySingleton),
+      formatCurrency: (amount) => formatMoney(amount, activeCurrencySingleton),
       supportedCurrencies: SUPPORTED_CURRENCIES,
     };
   }

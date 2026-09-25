@@ -12,6 +12,8 @@ import { generatePrePrintedDeliveryOrder } from '@/utils/generatePrePrintedDeliv
 import { generateDotMatrixDeliveryOrder } from '@/utils/generateDotMatrixDeliveryOrder';
 import { formatDate } from '@/utils/dateUtils';
 import { useAuth } from '@/contexts/AuthContext';
+import SearchableSelect from '@/components/common/SearchableSelect';
+import { mapCustomersToOptions, mapStockItemsToOptions, mapInvoicesToOptions } from '@/utils/selectHelpers';
 
 interface DOItem {
     id?: number;
@@ -452,7 +454,7 @@ const DeliveryOrder: React.FC = () => {
                         onChange={(e) => setPrintFormat(e.target.value as 'design' | 'preprinted' | 'dotmatrix')}
                         className={`p-2 border rounded-lg font-medium text-sm ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                     >
-                        <option value="design">Design DO (A4)</option>
+                        <option value="design">Design DO (A5 Landscape)</option>
                         <option value="preprinted">Pre-printed DO (Custom)</option>
                         <option value="dotmatrix">Dot-Matrix DO (Plain)</option>
                     </select>
@@ -470,66 +472,47 @@ const DeliveryOrder: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Source Document (Optional)</label>
                     <div className="flex flex-col gap-2">
                         {/* ── Demand Request (primary demand-distribution flow) ── */}
-                        <select
-                            value={String(formData.demand_request_id)}
-                            onChange={e => e.target.value
-                                ? loadDemandRequestData(e.target.value)
-                                : setFormData({ ...formData, demand_request_id: '', ref_number: '' })}
-                            className={`w-full p-2 border rounded-lg font-medium ${isDark ? 'bg-indigo-900/40 border-indigo-700 text-indigo-200' : 'bg-indigo-50 border-indigo-300 text-indigo-900'}`}
-                        >
-                            <option value="">⚡ Select Demand Request (DREQ)</option>
-                            {demandRequests.map(dr => (
-                                <option key={dr.id} value={dr.id}>{dr.request_number} — {dr.user_name}</option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            options={demandRequests.map(dr => ({ value: dr.id, label: dr.request_number, subLabel: dr.user_name }))}
+                            value={formData.demand_request_id}
+                            onChange={val => val ? loadDemandRequestData(val) : setFormData({ ...formData, demand_request_id: '', ref_number: '' })}
+                            placeholder="⚡ Select Demand Request (DREQ)"
+                            isDark={isDark}
+                        />
                         <div className={`text-xs text-center font-semibold ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>— or link another source document —</div>
-                        <select
-                            value={String(formData.invoice_id)}
-                            onChange={e => e.target.value ? loadInvoiceData(e.target.value) : setFormData({ ...formData, invoice_id: '' })}
-                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Invoice</option>
-                            {invoices.map(inv => (
-                                <option key={inv.id} value={inv.id}>{inv.invoice_number} (Inv)</option>
-                            ))}
-                        </select>
-                        <select
-                            value={String(formData.dispatch_note_id)}
-                            onChange={e => e.target.value ? loadDNData(e.target.value) : setFormData({ ...formData, dispatch_note_id: '' })}
-                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Dispatch Note</option>
-                            {dispatchNotes.map(dn => (
-                                <option key={dn.id} value={dn.id}>{dn.dn_number} (DN)</option>
-                            ))}
-                        </select>
-                        <select
-                            value={String(formData.balance_order_id)}
-                            onChange={e => e.target.value ? loadBOData(e.target.value) : setFormData({ ...formData, balance_order_id: '' })}
-                            className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                        >
-                            <option value="">Select Balance Order</option>
-                            {balanceOrders.map(bo => (
-                                <option key={bo.id} value={bo.id}>{bo.bo_number} (BO)</option>
-                            ))}
-                        </select>
+                        <SearchableSelect
+                            options={invoices.map(inv => ({ value: inv.id, label: inv.invoice_number, subLabel: inv.customer_name }))}
+                            value={formData.invoice_id}
+                            onChange={val => val ? loadInvoiceData(val) : setFormData({ ...formData, invoice_id: '' })}
+                            placeholder="Select Invoice"
+                            isDark={isDark}
+                        />
+                        <SearchableSelect
+                            options={dispatchNotes.map(dn => ({ value: dn.id, label: dn.dn_number, subLabel: dn.warehouse_name }))}
+                            value={formData.dispatch_note_id}
+                            onChange={val => val ? loadDNData(val) : setFormData({ ...formData, dispatch_note_id: '' })}
+                            placeholder="Select Dispatch Note"
+                            isDark={isDark}
+                        />
+                        <SearchableSelect
+                            options={balanceOrders.map(bo => ({ value: bo.id, label: bo.bo_number, subLabel: bo.customer_name }))}
+                            value={formData.balance_order_id}
+                            onChange={val => val ? loadBOData(val) : setFormData({ ...formData, balance_order_id: '' })}
+                            placeholder="Select Balance Order"
+                            isDark={isDark}
+                        />
                     </div>
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
-                    <select
-                        value={String(formData.customer_id)}
-                        onChange={e => setFormData({ ...formData, customer_id: e.target.value })}
+                    <SearchableSelect
+                        options={mapCustomersToOptions(customers)}
+                        value={formData.customer_id}
+                        onChange={val => setFormData({ ...formData, customer_id: val })}
                         disabled={!!formData.invoice_id || !!formData.balance_order_id}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id || formData.balance_order_id ? 'opacity-70' : ''}`}
-                    >
-                        <option value="">Select Customer</option>
-                        {customers.map(c => (
-                            <option key={c.id} value={c.id}>
-                                {c.customer_name} {c.customer_address_line1 ? `- ${c.customer_address_line1}` : ''} ({c.customer_code})
-                            </option>
-                        ))}
-                    </select>
+                        placeholder="Select Customer"
+                        isDark={isDark}
+                    />
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>DO Date</label>
@@ -542,16 +525,13 @@ const DeliveryOrder: React.FC = () => {
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Dispatch From Warehouse</label>
-                    <select
-                        value={String(formData.warehouse_id)}
-                        onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Warehouse</option>
-                        {warehouses.map(w => (
-                            <option key={w.id} value={w.id}>{w.warehouse_name}</option>
-                        ))}
-                    </select>
+                    <SearchableSelect
+                        options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name, subLabel: w.warehouse_code }))}
+                        value={formData.warehouse_id}
+                        onChange={val => setFormData({ ...formData, warehouse_id: val })}
+                        placeholder="Select Warehouse"
+                        isDark={isDark}
+                    />
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Vehicle Number</label>
@@ -611,18 +591,15 @@ const DeliveryOrder: React.FC = () => {
                         {items.map((item, index) => (
                             <tr key={index} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
                                 <td className="py-2">
-                                    <select
+                                    <SearchableSelect
+                                        options={mapStockItemsToOptions(stockItems)}
                                         value={item.item_id}
                                         disabled={!!formData.invoice_id || !!formData.balance_order_id || !!formData.demand_request_id}
-                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${formData.invoice_id || formData.balance_order_id ? 'opacity-70' : ''}`}
-                                    >
-
-                                        <option value="">Select Item</option>
-                                        {stockItems.map(s => (
-                                            <option key={s.id} value={s.id}>{s.description} ({s.stock_number})</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => handleItemChange(index, 'item_id', val)}
+                                        placeholder="Select Item"
+                                        isDark={isDark}
+                                        small={true}
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input

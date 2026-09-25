@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
-import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPlus, FiTrash2, FiHome, FiArrowRight } from 'react-icons/fi';
+import { FiPlus, FiTrash2, FiSearch, FiSave, FiHome, FiArrowRight } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 import { Link } from 'react-router-dom';
 
 type ControlType = 'location_change' | 'adjustment' | 'return_supplier' | 'loan_received' | 'loan_issued' | 'disposal';
@@ -198,11 +200,14 @@ const WmsInventoryControl: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-3">
                   <div className="col-span-2">
                     <label className={labelClass}>Stock Item *</label>
-                    <select id={`ctrl-item-${idx}`} className={fieldClass} value={item.item_id}
-                      onChange={e => handleItemChange(idx, 'item_id', e.target.value)}>
-                      <option value="">Select Item</option>
-                      {stockItems.map(s => <option key={s.id} value={s.id}>{s.stock_number} — {s.description}</option>)}
-                    </select>
+                    <SearchableSelect
+                      options={mapStockItemsToOptions(stockItems)}
+                      value={item.item_id}
+                      onChange={(val) => handleItemChange(idx, 'item_id', val)}
+                      isDark={isDark}
+                      small={true}
+                      placeholder="Type or select Item..."
+                    />
                   </div>
                   <div>
                     <label className={labelClass}>Quantity *</label>

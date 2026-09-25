@@ -4,6 +4,8 @@ import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
 import { FiSave, FiPlus, FiTrash2, FiArrowLeft } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 interface DispatchItem {
     item_id: number | '';
@@ -129,29 +131,23 @@ const DispatchNoteCreate: React.FC = () => {
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Warehouse</label>
-                    <select
+                    <SearchableSelect
+                        options={warehouses.map(w => ({ value: w.id, label: w.warehouse_name, subLabel: w.warehouse_code }))}
                         value={formData.warehouse_id}
-                        onChange={e => setFormData({ ...formData, warehouse_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Warehouse</option>
-                        {warehouses.map(w => (
-                            <option key={w.id} value={w.id}>{w.warehouse_name}</option>
-                        ))}
-                    </select>
+                        onChange={val => setFormData({ ...formData, warehouse_id: val })}
+                        placeholder="Select Warehouse"
+                        isDark={isDark}
+                    />
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Sales Person / Employee</label>
-                    <select
+                    <SearchableSelect
+                        options={employees.map(e => ({ value: e.id, label: e.employee_fullname || `${e.first_name || ''} ${e.last_name || ''}`.trim(), subLabel: e.employee_code }))}
                         value={formData.employee_id}
-                        onChange={e => setFormData({ ...formData, employee_id: e.target.value })}
-                        className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                    >
-                        <option value="">Select Employee</option>
-                        {employees.map(e => (
-                            <option key={e.id} value={e.id}>{e.employee_fullname}</option>
-                        ))}
-                    </select>
+                        onChange={val => setFormData({ ...formData, employee_id: val })}
+                        placeholder="Select Employee"
+                        isDark={isDark}
+                    />
                 </div>
                 <div className="md:col-span-3">
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Remarks</label>
@@ -178,17 +174,15 @@ const DispatchNoteCreate: React.FC = () => {
                     <tbody>
                         {items.map((item, index) => (
                             <tr key={index} className={`border-b ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-                                <td className="py-2">
-                                    <select
+                                <td className="py-2 min-w-[250px]">
+                                    <SearchableSelect
+                                        options={mapStockItemsToOptions(stockItems)}
                                         value={item.item_id}
-                                        onChange={(e) => handleItemChange(index, 'item_id', e.target.value)}
-                                        className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                    >
-                                        <option value="">Select Item</option>
-                                        {stockItems.map(s => (
-                                            <option key={s.id} value={s.id}>{s.description}</option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => handleItemChange(index, 'item_id', val)}
+                                        placeholder="Select Item"
+                                        isDark={isDark}
+                                        small={true}
+                                    />
                                 </td>
                                 <td className="py-2">
                                     <input
@@ -196,7 +190,8 @@ const DispatchNoteCreate: React.FC = () => {
                                         min="0.01"
                                         step="0.01"
                                         value={item.quantity}
-                                        onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value))}
+                                        onFocus={(e) => e.target.select()}
+                                        onChange={(e) => handleItemChange(index, 'quantity', e.target.value === '' ? '' : parseFloat(e.target.value))}
                                         className={`w-28 mx-auto p-2 border rounded text-center ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     />
                                 </td>

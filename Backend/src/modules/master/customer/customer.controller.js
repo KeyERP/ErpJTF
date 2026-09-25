@@ -123,5 +123,78 @@ module.exports = {
       console.error("Customer UPDATE ERROR:", err);
       return res.status(500).json({ ok: false, message: err?.message || "Internal server error" });
     }
-  }
+  },
+
+  async getCreditSummary(req, res) {
+    try {
+      const { id } = req.params;
+      const summary = await getCustomerCreditSummary(id);
+      res.json({ ok: true, data: summary });
+    } catch (err) {
+      console.error("GET CUSTOMER CREDIT SUMMARY ERROR:", err);
+      res.status(500).json({ ok: false, message: err.message });
+    }
+  },
+
+  getCustomerCreditSummary
 };
+
+async function getCustomerCreditSummary(customerId) {
+  const [rows] = await db.query(`
+    SELECT 
+      c.id,
+      c.customer_name,
+      c.customer_code,
+      COALESCE(c.customer_credit_limit, 0) AS credit_limit,
+      COALESCE(inv_totals.total_credit_invoiced, 0) AS total_credit_invoiced,
+      COALESCE(payment_totals.total_payments, 0) AS total_payments,
+      GREATEST(0, COALESCE(inv_totals.total_credit_invoiced, 0) - COALESCE(payment_totals.total_payments, 0)) AS used_credit,
+      (COALESCE(c.customer_credit_limit, 0) - GREATEST(0, COALESCE(inv_totals.total_credit_invoiced, 0) - COALESCE(payment_totals.total_payments, 0))) AS available_credit_limit
+    FROM customers c
+    LEFT JOIN (
+      SELECT 
+        customer_id, 
+        SUM(grand_total) AS total_credit_invoiced 
+      FROM invoice 
+      WHERE deleted_at IS NULL 
+        AND (payment_mode LIKE 'Credit%' OR payment_mode LIKE 'credit%')
+      GROUP BY customer_id
+    ) inv_totals ON inv_totals.customer_id = c.id
+    LEFT JOIN (
+      SELECT 
+        i.customer_id, 
+        SUM(pl.allocated_amount) AS total_payments
+      FROM payment_lines pl
+      INNER JOIN invoice i ON i.id = pl.invoice_id
+      WHERE i.deleted_at IS NULL
+        AND (i.payment_mode LIKE 'Credit%' OR i.payment_mode LIKE 'credit%')
+      GROUP BY i.customer_id
+    ) payment_totals ON payment_totals.customer_id = c.id
+    WHERE c.id = ?
+  `, [customerId]);
+
+  if (!rows || rows.length === 0) {
+    return {
+      customer_id: customerId,
+      customer_name: '',
+      customer_code: '',
+      credit_limit: 0,
+      total_credit_invoiced: 0,
+      total_payments: 0,
+      used_credit: 0,
+      available_credit_limit: 0
+    };
+  }
+
+  const r = rows[0];
+  return {
+    customer_id: r.id,
+    customer_name: r.customer_name,
+    customer_code: r.customer_code,
+    credit_limit: parseFloat(r.credit_limit) || 0,
+    total_credit_invoiced: parseFloat(r.total_credit_invoiced) || 0,
+    total_payments: parseFloat(r.total_payments) || 0,
+    used_credit: parseFloat(r.used_credit) || 0,
+    available_credit_limit: parseFloat(r.available_credit_limit) || 0
+  };
+}

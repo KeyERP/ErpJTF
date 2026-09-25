@@ -285,16 +285,30 @@ export async function generateProductionPDF(
             margin: { left: startX + 2, right: startX + 2 },
             tableWidth: cardWidth - 4,
             head: [['NO', 'STOCK NUMBER', 'MATERIAL DESCRIPTION', 'UOM', 'REQ QTY', 'ISSUE QTY', 'WEIGHT', 'LOT / SERIAL']],
-            body: items.map((item: any, idx: number) => [
-                idx + 1,
-                item.stock_number || item.stock_no || '-',
-                item.description || item.item_name || '-',
-                item.uom || 'Pcs',
-                item.quantity_requested || item.quantity || 0,
-                item.quantity_issued || 0,
-                item.weight ? `${item.weight} kg` : '-',
-                `${item.lot_no || '-'} / ${item.serial_no || '-'}`
-            ]),
+            body: items.map((item: any, idx: number) => {
+                let serialText = `${item.lot_no || '-'} / ${item.serial_no || '-'}`;
+                if (typeof item.serial_no === 'string' && item.serial_no.trim().startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(item.serial_no);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            serialText = `${item.lot_no || 'Lot'}\n${parsed.length} Serials (${parsed[0].serial_no}..${parsed[parsed.length - 1].serial_no})`;
+                        }
+                    } catch (e) {}
+                } else if (Array.isArray(item.serial_items) && item.serial_items.length > 0) {
+                    const parsed = item.serial_items;
+                    serialText = `${item.lot_no || 'Lot'}\n${parsed.length} Serials (${parsed[0].serial_no}..${parsed[parsed.length - 1].serial_no})`;
+                }
+                return [
+                    idx + 1,
+                    item.stock_number || item.stock_no || '-',
+                    item.description || item.item_name || '-',
+                    item.uom || 'Pcs',
+                    item.quantity_requested || item.quantity || 0,
+                    item.quantity_issued || 0,
+                    item.weight ? `${item.weight} kg` : '-',
+                    serialText
+                ];
+            }),
             styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
             headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
             columnStyles: {

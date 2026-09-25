@@ -15,6 +15,7 @@ const ReturnNoteController = {
 
         try {
             const { items, ...rnData } = req.body;
+            rnData.created_by = req.user?.id || null;
 
             // 1. Create Return Note Header
             const result = await ReturnNoteModel.create(rnData);
@@ -94,15 +95,28 @@ const ReturnNoteController = {
 
     list: async (req, res) => {
         try {
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (rn.created_by = ? OR dn.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (rn.created_by = ? OR dn.created_by = ?)";
+                params.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (rn.created_by = (SELECT user_id FROM agents WHERE id = ?) OR dn.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                params.push(req.query.agent_id, req.query.agent_id);
+            }
+
             const [rows] = await db.query(`
                 SELECT rn.*, e.employee_fullname as employee_name, dn.dn_number as dispatch_note_number, w.warehouse_name
                 FROM return_notes rn
                 LEFT JOIN employees e ON rn.employee_id = e.id
                 LEFT JOIN dispatch_notes dn ON rn.dispatch_note_id = dn.id
                 LEFT JOIN warehouses w ON rn.warehouse_id = w.id
-                WHERE rn.deleted_at IS NULL
+                WHERE rn.deleted_at IS NULL ${agentFilter}
                 ORDER BY rn.id DESC
-            `);
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("LIST RETURN NOTES ERROR:", err);
@@ -113,6 +127,13 @@ const ReturnNoteController = {
     getById: async (req, res) => {
         try {
             const { id } = req.params;
+            let agentFilter = "";
+            const params = [id];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (rn.created_by = ? OR dn.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            }
+
             const [notes] = await db.query(`
                 SELECT rn.*, e.employee_fullname as employee_name, e.employee_mobile_number as employee_phone,
                        e.employee_mobile_number as employee_tel,
@@ -122,8 +143,8 @@ const ReturnNoteController = {
                 LEFT JOIN employees e ON rn.employee_id = e.id
                 LEFT JOIN dispatch_notes dn ON rn.dispatch_note_id = dn.id
                 LEFT JOIN warehouses w ON rn.warehouse_id = w.id
-                WHERE rn.id = ? AND rn.deleted_at IS NULL
-            `, [id]);
+                WHERE rn.id = ? AND rn.deleted_at IS NULL ${agentFilter}
+            `, params);
             
             if (notes.length === 0) {
                 return res.status(404).json({ message: "Return Note not found" });

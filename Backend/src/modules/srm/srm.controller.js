@@ -245,7 +245,7 @@ exports.getPurchaseOrders = async (req, res) => {
 exports.getPurchaseOrderDetails = async (req, res) => {
     try {
         const [orders] = await db.query(`
-            SELECT po.*, s.supplier_name 
+            SELECT po.*, s.supplier_name, s.supplier_code, s.supplier_email
             FROM srm2_purchase_orders po
             JOIN suppliers s ON po.supplier_id = s.id
             WHERE po.id = ?
@@ -256,11 +256,15 @@ exports.getPurchaseOrderDetails = async (req, res) => {
         const [items] = await db.query(`
             SELECT poi.*, si.description, si.stock_number, si.unit
             FROM srm2_purchase_order_items poi
-            JOIN stock_items si ON poi.item_id = si.id
+            LEFT JOIN stock_items si ON poi.item_id = si.id
             WHERE poi.po_id = ?
         `, [req.params.id]);
 
-        res.json({ ...orders[0], items });
+        const total_qty = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+        const forecastMatch = (orders[0].notes || '').match(/(FCREQ-\d+)/i);
+        const forecast_reference = forecastMatch ? forecastMatch[1] : null;
+
+        res.json({ ...orders[0], items, total_qty, forecast_reference });
     } catch (error) {
         console.error("Error fetching PO details:", error);
         res.status(500).json({ error: "Failed to fetch PO details" });
@@ -271,7 +275,7 @@ exports.createPurchaseOrder = async (req, res) => {
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
-        const { supplier_id, order_date, expected_date, notes, items } = req.body;
+        const { supplier_id, order_date, expected_date, notes, items, forecast_id, srm_id } = req.body;
 
         if (!items || items.length === 0) {
             throw new Error("No items provided");
@@ -293,6 +297,22 @@ exports.createPurchaseOrder = async (req, res) => {
             );
         }
 
+        // Link with forecast request if provided
+        if (forecast_id) {
+            await connection.query(
+                "UPDATE forecast_requests SET linked_document_id = ?, linked_document_type = 'Purchase Order' WHERE id = ?",
+                [poId, forecast_id]
+            );
+        }
+
+        // Link with SRM request if provided
+        if (srm_id) {
+            await connection.query(
+                "UPDATE srm2_requests SET status = 'Converted' WHERE id = ?",
+                [srm_id]
+            );
+        }
+
         await connection.commit();
         res.status(201).json({ message: "Purchase Order created successfully", poId, poNumber });
     } catch (error) {
@@ -311,7 +331,7 @@ exports.getActivePOs = async (req, res) => {
             SELECT po.id, po.po_number, po.supplier_id, s.supplier_name 
             FROM srm2_purchase_orders po
             JOIN suppliers s ON po.supplier_id = s.id
-            WHERE po.status IN ('Sent', 'Approved') 
+            WHERE po.status IN ('Sent', 'Approved', 'Draft') 
             AND po.deleted_at IS NULL
         `;
         const params = [];
@@ -347,5 +367,27 @@ exports.updateRequestStatus = async (req, res) => {
     } catch (error) {
         console.error("Error updating request status:", error);
         res.status(500).json({ error: "Failed to update request status" });
+    }
+};
+
+exports.updatePurchaseOrderStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+        
+        const validStatuses = ['Draft', 'Sent', 'Approved', 'Received', 'Cancelled'];
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({ error: "Invalid status" });
+        }
+
+        await db.query(
+            "UPDATE srm2_purchase_orders SET status = ? WHERE id = ?",
+            [status, id]
+        );
+        
+        res.json({ message: `Purchase Order status updated to ${status} successfully` });
+    } catch (error) {
+        console.error("Error updating PO status:", error);
+        res.status(500).json({ error: "Failed to update PO status" });
     }
 };

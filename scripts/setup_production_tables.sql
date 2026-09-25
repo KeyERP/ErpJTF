@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS `production_internal_issue_items` (
 CREATE TABLE IF NOT EXISTS `production_fgrns` (
   `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   `fgrn_number` varchar(50) NOT NULL UNIQUE,
-  `iid_id` bigint(20) UNSIGNED NOT NULL,
+  `iid_id` bigint(20) UNSIGNED DEFAULT NULL,
   `job_order_id` bigint(20) UNSIGNED NOT NULL,
   `batch_no` varchar(100) DEFAULT NULL,
   `status` varchar(50) DEFAULT 'Received',

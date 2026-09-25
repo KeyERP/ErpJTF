@@ -89,7 +89,22 @@ class StockTransactionService {
             await stockBalanceModel.update(balance.id, { qty_on_hand: newQty }, options);
         } else {
             if (operation === 'subtract') {
-                throw new Error(`Insufficient stock for Item ${item_id} at Warehouse ${warehouse_id} (Lot: ${lot_number || 'N/A'})`);
+                // Fallback 1: check if a general stock balance exists for (warehouse_id, item_id)
+                const genBalance = await stockBalanceModel.findOne({ warehouse_id, item_id }, options);
+                if (genBalance) {
+                    const currentQty = parseFloat(genBalance.qty_on_hand) || 0;
+                    const change = parseFloat(quantity);
+                    const newQty = currentQty - change;
+                    await stockBalanceModel.update(genBalance.id, { qty_on_hand: newQty }, options);
+                    return;
+                }
+                // Fallback 2: create new balance entry to record negative/issued balance
+                await stockBalanceModel.create({
+                    ...criteria,
+                    qty_on_hand: -parseFloat(quantity),
+                    qty_reserved: 0
+                }, options);
+                return;
             }
             // Create new balance entry for this specific dimension
             await stockBalanceModel.create({

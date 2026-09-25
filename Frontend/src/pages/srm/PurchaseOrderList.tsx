@@ -11,11 +11,13 @@ import {
     FiTruck,
     FiCalendar,
     FiEye,
+    FiDownload,
     FiCheckCircle,
     FiClock,
     FiAlertCircle
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
+import { generatePurchaseOrderPDF } from '../../utils/generatePurchaseOrderPDF';
 
 const PurchaseOrderList: React.FC = () => {
     const { currentTheme } = useTheme();
@@ -109,7 +111,8 @@ const PurchaseOrderList: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.05 }}
                             key={order.id}
-                            className={`group p-8 rounded-[2.5rem] border transition-all duration-300 hover:shadow-2xl flex flex-col justify-between ${isDark ? 'bg-slate-900/50 border-slate-800 hover:border-indigo-500/50' : 'bg-white border-slate-100 hover:border-indigo-200 shadow-sm'}`}
+                            onClick={() => navigate(`/srm/pos/${order.id}`)}
+                            className={`group p-8 rounded-[2.5rem] border transition-all duration-300 hover:shadow-2xl flex flex-col justify-between cursor-pointer ${isDark ? 'bg-slate-900/50 border-slate-800 hover:border-indigo-500/50' : 'bg-white border-slate-100 hover:border-indigo-200 shadow-sm'}`}
                         >
                             <div>
                                 <div className="flex justify-between items-start mb-4">
@@ -149,7 +152,7 @@ const PurchaseOrderList: React.FC = () => {
                                     <p className="font-semibold truncate text-slate-700 dark:text-slate-200">
                                         {order.item_names && order.item_names.length > 0 
                                             ? order.item_names.join(', ')
-                                            : 'No items listed'}
+                                             : 'No items listed'}
                                     </p>
                                 </div>
                             </div>
@@ -159,9 +162,36 @@ const PurchaseOrderList: React.FC = () => {
                                     <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">Total Value</span>
                                     <span className="text-lg font-black text-indigo-500 dark:text-indigo-400">{formatMoney(order.total_amount)}</span>
                                 </div>
-                                <button className={`p-3 rounded-xl transition-all ${isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-50 text-slate-400 hover:bg-white hover:shadow-md'}`}>
-                                    <FiEye size={18} />
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={async (e) => {
+                                            e.stopPropagation();
+                                            try {
+                                                const fullOrder = await srmService.getPODetails(order.id);
+                                                await generatePurchaseOrderPDF(fullOrder);
+                                                toast.success(`Purchase Order ${order.po_number} downloaded!`);
+                                            } catch (err) {
+                                                toast.error('Failed to download PDF');
+                                            }
+                                        }}
+                                        title="Download Purchase Order PDF"
+                                        className={`p-3 rounded-xl transition-all ${isDark ? 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700' : 'bg-slate-50 text-slate-400 hover:bg-white hover:text-indigo-600 hover:shadow-md'}`}
+                                    >
+                                        <FiDownload size={18} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/srm/pos/${order.id}`);
+                                        }}
+                                        title="View Purchase Order Details"
+                                        className={`p-3 rounded-xl transition-all ${isDark ? 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700' : 'bg-slate-50 text-slate-400 hover:bg-white hover:text-indigo-600 hover:shadow-md'}`}
+                                    >
+                                        <FiEye size={18} />
+                                    </button>
+                                </div>
                             </div>
                         </motion.div>
                     ))}

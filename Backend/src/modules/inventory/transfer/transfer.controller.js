@@ -113,7 +113,46 @@ exports.receiveTransfer = async (req, res) => {
 
 exports.getAllTransfers = async (req, res) => {
     try {
-        const transfers = await transferModel.findAll();
+        let agentFilter = "";
+        const params = [];
+
+        if (req.user?.role === 'agent') {
+            const targetUserId = req.user.id;
+            const targetAgentId = req.user.agent_id || 0;
+            agentFilter = `
+                AND (
+                    t.created_by = ? 
+                    OR t.from_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ? OR agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                    OR t.to_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ? OR agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                )
+            `;
+            params.push(targetUserId, targetAgentId, targetUserId, targetAgentId, targetUserId);
+        } else if (req.query.agent_id) {
+            const targetAgentId = req.query.agent_id;
+            agentFilter = `
+                AND (
+                    t.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                    OR t.from_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ?)
+                    OR t.to_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ?)
+                )
+            `;
+            params.push(targetAgentId, targetAgentId, targetAgentId);
+        } else if (req.query.created_by) {
+            agentFilter = " AND t.created_by = ?";
+            params.push(req.query.created_by);
+        }
+
+        const [transfers] = await db.query(`
+            SELECT t.*, 
+                   fw.warehouse_name as from_warehouse_name, fw.warehouse_code as from_warehouse_code,
+                   tw.warehouse_name as to_warehouse_name, tw.warehouse_code as to_warehouse_code
+            FROM stock_transfers t
+            LEFT JOIN warehouses fw ON t.from_warehouse_id = fw.id
+            LEFT JOIN warehouses tw ON t.to_warehouse_id = tw.id
+            WHERE (t.deleted_at IS NULL OR t.deleted_at = '0000-00-00 00:00:00') ${agentFilter}
+            ORDER BY t.id DESC
+        `, params);
+
         res.status(200).json(transfers);
     } catch (error) {
         console.error("Error fetching transfers:", error);
@@ -124,15 +163,31 @@ exports.getAllTransfers = async (req, res) => {
 exports.getTransferById = async (req, res) => {
     try {
         const { id } = req.params;
+        let agentFilter = "";
+        const params = [id];
+
+        if (req.user?.role === 'agent') {
+            const targetUserId = req.user.id;
+            const targetAgentId = req.user.agent_id || 0;
+            agentFilter = `
+                AND (
+                    t.created_by = ? 
+                    OR t.from_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ? OR agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                    OR t.to_warehouse_id IN (SELECT warehouse_id FROM agent_warehouses WHERE agent_id = ? OR agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                )
+            `;
+            params.push(targetUserId, targetAgentId, targetUserId, targetAgentId, targetUserId);
+        }
+
         const [transfers] = await db.query(`
             SELECT t.*, 
-                   fw.warehouse_name as from_warehouse_name, fw.description as from_warehouse_location,
-                   tw.warehouse_name as to_warehouse_name, tw.description as to_warehouse_location
+                   fw.warehouse_name as from_warehouse_name, fw.description as from_warehouse_location, fw.warehouse_code as from_warehouse_code,
+                   tw.warehouse_name as to_warehouse_name, tw.description as to_warehouse_location, tw.warehouse_code as to_warehouse_code
             FROM stock_transfers t
             LEFT JOIN warehouses fw ON t.from_warehouse_id = fw.id
             LEFT JOIN warehouses tw ON t.to_warehouse_id = tw.id
-            WHERE t.id = ?
-        `, [id]);
+            WHERE t.id = ? AND (t.deleted_at IS NULL OR t.deleted_at = '0000-00-00 00:00:00') ${agentFilter}
+        `, params);
         
         if (transfers.length === 0) return res.status(404).json({ error: "Transfer not found" });
         const transfer = transfers[0];

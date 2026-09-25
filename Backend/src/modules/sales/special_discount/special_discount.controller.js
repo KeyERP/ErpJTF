@@ -9,6 +9,19 @@ const SpecialDiscountController = {
 
     list: async (req, res) => {
         try {
+            let agentFilter = "";
+            const params = [];
+            if (req.user?.role === 'agent') {
+                agentFilter = " AND (t.created_by = ? OR i.created_by = ?)";
+                params.push(req.user.id, req.user.id);
+            } else if (req.query.created_by) {
+                agentFilter = " AND (t.created_by = ? OR i.created_by = ?)";
+                params.push(req.query.created_by, req.query.created_by);
+            } else if (req.query.agent_id) {
+                agentFilter = " AND (t.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
+                params.push(req.query.agent_id, req.query.agent_id);
+            }
+
             const [rows] = await db.query(`
                 SELECT t.*, 
                        c.customer_name as customer_name,
@@ -16,9 +29,9 @@ const SpecialDiscountController = {
                 FROM special_discounts t
                 LEFT JOIN customers c ON t.customer_id = c.id
                 LEFT JOIN invoice i ON t.invoice_id = i.id
-                WHERE t.deleted_at IS NULL
+                WHERE t.deleted_at IS NULL ${agentFilter}
                 ORDER BY t.created_at DESC
-            `);
+            `, params);
             res.json(rows);
         } catch (err) {
             console.error("GET DISCOUNTS ERROR:", err);
@@ -46,6 +59,7 @@ const SpecialDiscountController = {
             }
 
             if (!data.discount_date) data.discount_date = new Date().toISOString().slice(0, 10);
+            data.created_by = req.user?.id || null;
 
             const result = await SpecialDiscountModel.create(data);
             res.status(201).json({

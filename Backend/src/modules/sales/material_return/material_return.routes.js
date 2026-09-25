@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
+const verifyToken = require("../../../middlewares/auth.middleware");
 const controller = require("./material_return.controller");
+
+router.use(verifyToken);
 
 router.get("/", controller.list);
 router.get("/:id", controller.getById);

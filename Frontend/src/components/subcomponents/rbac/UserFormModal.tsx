@@ -223,6 +223,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
                 }`}
               >
                 <option value="user">User (Basic Operational Access)</option>
+                <option value="agent">Agent (Field Operations & Dedicated Portal)</option>
                 <option value="supervisor">Supervisor (Operational Review & Supervisory)</option>
                 <option value="manager">Manager (Module Control & Approvals)</option>
                 <option value="admin">Admin (Full System Access)</option>

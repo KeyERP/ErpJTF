@@ -4,12 +4,12 @@ const db = require("../../../config/db");
 
 exports.createMaterialRequest = async (req, res) => {
     try {
-        const { job_order_id, items, remarks } = req.body;
+        const { job_order_id, forecast_request_id, items, remarks } = req.body;
         const userId = req.user ? req.user.id : null;
 
         // Create Header
         const mr = await materialRequestModel.create({
-            job_order_id,
+            job_order_id: job_order_id || null,
             status: 'Draft',
             remarks,
             created_by: userId
@@ -29,6 +29,14 @@ exports.createMaterialRequest = async (req, res) => {
                     lot_no: item.lot_no
                 });
             }
+        }
+
+        // Link with forecast request if creating from forecast demand
+        if (forecast_request_id) {
+            await db.query(
+                "UPDATE forecast_requests SET linked_document_id = ?, linked_document_type = 'Material Request' WHERE id = ?",
+                [mr.id, forecast_request_id]
+            );
         }
 
         res.status(201).json({ message: "Material Request created successfully", mrId: mr.id, mr_number: mr.mr_number });

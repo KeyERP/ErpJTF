@@ -35,6 +35,13 @@ function validateStockItemData(data) {
     }
   }
 
+  if (data?.low_selling_price !== undefined && data?.low_selling_price !== null && data?.low_selling_price !== "") {
+    const lowPrice = Number(data.low_selling_price);
+    if (isNaN(lowPrice) || lowPrice < 0) {
+      return "Low Selling Price must be a valid non-negative number.";
+    }
+  }
+
   return null;
 }
 

@@ -34,8 +34,10 @@ import {
   FiNavigation,
   FiArrowDownCircle,
   FiArrowUpCircle,
+  FiArrowRight,
   FiSliders,
-  FiActivity
+  FiActivity,
+  FiScissors
 } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
@@ -43,6 +45,7 @@ const Sidebar: React.FC = () => {
   const { user, logout: contextLogout, isAdmin, isManager, hasPermission } = useAuth();
   const navigate = useNavigate();
   const [isMasterOpen, setIsMasterOpen] = useState(false);
+  const [isAgentsOpen, setIsAgentsOpen] = useState(false);
   const [isSalesOpen, setIsSalesOpen] = useState(false);
   const [isSupplyOpen, setIsSupplyOpen] = useState(false);
   const [isSrmOpen, setIsSrmOpen] = useState(false);
@@ -172,8 +175,158 @@ const Sidebar: React.FC = () => {
             </div>
           )}
 
+          {/* Agent Portal Group - For Agents */}
+          {user?.role === 'agent' && (
+            <div className="animate-in fade-in slide-in-from-left-4 duration-500 space-y-6">
+              <div>
+                <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Agent Hub</p>
+                <ul className="space-y-1">
+                  <li>
+                    <NavLink to="/dashboard" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiGrid className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Agent Dashboard</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Sales Operations</p>
+                <ul className="space-y-1">
+                  <li>
+                    <NavLink to="/sales/invoices/create" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiFileText className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">New Invoice</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/invoices" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiLayers className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">My Invoices</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/sales-orders" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiShoppingCart className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Sales Orders</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/balance-orders" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiList className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Balance Orders</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Logistics & Delivery</p>
+                <ul className="space-y-1">
+                  <li>
+                    <NavLink to="/sales/delivery-orders/create" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiTruck className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Create DO</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/delivery-orders/list" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiList className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Delivery Orders</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/dispatch-notes" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiTruck className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Dispatch Notes</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/material-returns" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiRefreshCcw className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Material Returns</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Warehouse & Stock</p>
+                <ul className="space-y-1">
+                  <li>
+                    <NavLink to="/inventory/balances" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiBox className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Warehouse Stock</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/inventory/transfers" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiArrowRight className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Stock Transfers</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          )}
+
           {/* Operational Group */}
-          {user?.role !== 'customer' && user?.role !== 'supplier' && (
+          {user?.role !== 'customer' && user?.role !== 'supplier' && user?.role !== 'agent' && (
             <div>
               <p className={`px-4 mb-3 text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-600' : 'text-gray-500'}`}>Operational</p>
               <ul className="space-y-1">
@@ -231,6 +384,61 @@ const Sidebar: React.FC = () => {
                               { to: "/master/employee", label: "Employee", icon: FiUser, pageId: "employee" },
                               { to: "/master/users", label: "Users", icon: FiSettings, pageId: "users", adminOnly: true },
                               { to: "/master/tax-creation", label: "Tax Creation", icon: FiShield, pageId: "tax-creation" },
+                            ]).map((item) => (
+                              <li key={item.to}>
+                                <NavLink
+                                  to={item.to}
+                                  className={({ isActive }) => `
+                                  flex items-center gap-3 py-2 px-3 rounded-lg text-[13px] font-medium transition-all duration-200
+                                  ${isActive
+                                      ? isDark ? 'bg-blue-500/10 text-blue-400' : 'bg-blue-50 text-blue-600'
+                                      : isDark ? 'text-gray-500 hover:text-gray-200 hover:bg-gray-800/30' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
+                                    }
+                                `}
+                                >
+                                  <item.icon className="text-xs" />
+                                  {item.label}
+                                </NavLink>
+                              </li>
+                            ))}
+                          </motion.ul>
+                        )}
+                      </AnimatePresence>
+                    </li>
+                  )}
+
+                {/* Agents Group */}
+                {filterItems([
+                  { to: "/admin/agents", label: "Agent Directory", icon: FiUsers, pageId: "agents", adminOnly: true },
+                  { to: "/admin/agents/monitoring", label: "Activity Monitoring", icon: FiActivity, pageId: "agents", adminOnly: true },
+                  { to: "/agent/dashboard", label: "Agent Portal View", icon: FiTrendingUp, pageId: "agents" },
+                ]).length > 0 && (
+                    <li>
+                      <button
+                        onClick={() => setIsAgentsOpen(!isAgentsOpen)}
+                        className={`w-full flex items-center justify-between py-3 px-4 rounded-xl transition-all duration-300 group 
+                        bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 active:scale-95
+                      `}
+                      >
+                        <div className="flex items-center gap-3">
+                          <FiUsers className="text-lg group-hover:scale-110 transition-transform" />
+                          <span className="font-semibold text-sm">Agents</span>
+                        </div>
+                        <FiChevronRight className={`transition-transform duration-300 ${isAgentsOpen ? 'rotate-90' : ''}`} />
+                      </button>
+
+                      <AnimatePresence>
+                        {isAgentsOpen && (
+                          <motion.ul
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="ml-6 mt-1 space-y-1 overflow-hidden"
+                          >
+                            {filterItems([
+                              { to: "/admin/agents", label: "Agent Directory", icon: FiUsers, pageId: "agents", adminOnly: true },
+                              { to: "/admin/agents/monitoring", label: "Activity Monitoring", icon: FiActivity, pageId: "agents", adminOnly: true },
+                              { to: "/agent/dashboard", label: "Agent Portal View", icon: FiTrendingUp, pageId: "agents" },
                             ]).map((item) => (
                               <li key={item.to}>
                                 <NavLink
@@ -712,10 +920,11 @@ const Sidebar: React.FC = () => {
 
                 {/* Production Group */}
                 {filterItems([
-                  { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                   { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
-                  { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
-                  { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
+                  { to: "/production/stock-conversion", label: "Stock Conversion Form", icon: FiScissors, pageId: "stock-conversion" },
+                  { to: "/production/internal-issues", label: "Internal Issues (IID)", icon: FiLogOut, pageId: "internal-issues" },
+                  { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
+                  { to: "/production/fgrn", label: "Finished Goods Received (FGRN)", icon: FiPackage, pageId: "fgrn" },
                 ]).length > 0 && (
                     <li>
                       <button
@@ -740,10 +949,11 @@ const Sidebar: React.FC = () => {
                             className="ml-6 mt-1 space-y-1 overflow-hidden"
                           >
                             {filterItems([
-                              { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                               { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
-                              { to: "/production/internal-issues", label: "Internal Issues", icon: FiLogOut, pageId: "internal-issues" },
-                              { to: "/production/fgrn", label: "Finished Goods Received", icon: FiPackage, pageId: "fgrn" },
+                              { to: "/production/stock-conversion", label: "Stock Conversion Form", icon: FiScissors, pageId: "stock-conversion" },
+                              { to: "/production/internal-issues", label: "Internal Issues (IID)", icon: FiLogOut, pageId: "internal-issues" },
+                              { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
+                              { to: "/production/fgrn", label: "Finished Goods Received (FGRN)", icon: FiPackage, pageId: "fgrn" },
                             ]).map((item) => (
                               <li key={item.to}>
                                 <NavLink

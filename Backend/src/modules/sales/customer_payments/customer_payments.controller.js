@@ -60,11 +60,11 @@ base.createPayment = async (req, res) => {
     const [depResult] = await conn.query(
       `INSERT INTO payment_deposits
          (deposit_code, customer_id, received_date, payment_mode,
-          bank_name, branch_name, account_no, cheque_no, total_amount, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          bank_name, branch_name, account_no, cheque_no, total_amount, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [depositCode, customerId, receivedDate || new Date().toISOString().slice(0, 10),
        paymentMode, bankName || null, branchName || null, accountNo || null,
-       chequeNo || null, totalAmount, notes || null]
+       chequeNo || null, totalAmount, notes || null, req.user?.id || null]
     );
     const depositId = depResult.insertId;
 
@@ -137,6 +137,13 @@ base.createPayment = async (req, res) => {
 base.getInvoicesByCustomer = async (req, res) => {
   const { customerId } = req.params;
   try {
+    let agentFilter = "";
+    const params = [customerId];
+    if (req.user?.role === 'agent') {
+      agentFilter = " AND i.created_by = ?";
+      params.push(req.user.id);
+    }
+
     const [rows] = await db.query(
       `SELECT
          i.id,
@@ -150,11 +157,11 @@ base.getInvoicesByCustomer = async (req, res) => {
        LEFT JOIN payment_lines pl
               ON pl.invoice_id = i.id
        WHERE i.customer_id = ?
-         AND i.deleted_at IS NULL
+         AND i.deleted_at IS NULL ${agentFilter}
        GROUP BY i.id, i.invoice_number, i.invoice_date, i.grand_total
        HAVING outstanding > 0.001
        ORDER BY i.invoice_date ASC`,
-      [customerId]
+      params
     );
     res.json({ ok: true, data: rows });
   } catch (err) {
@@ -169,6 +176,13 @@ base.getInvoicesByCustomer = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 base.getOutstandingSummary = async (req, res) => {
   try {
+    let agentFilter = "";
+    const params = [];
+    if (req.user?.role === 'agent') {
+      agentFilter = " AND i.created_by = ?";
+      params.push(req.user.id);
+    }
+
     const [rows] = await db.query(
       `SELECT
          c.id                                                       AS customer_id,
@@ -184,7 +198,7 @@ base.getOutstandingSummary = async (req, res) => {
          MAX(pd.received_date)                                     AS last_payment_date
        FROM customers c
        INNER JOIN invoice i
-              ON i.customer_id = c.id AND i.deleted_at IS NULL
+              ON i.customer_id = c.id AND i.deleted_at IS NULL ${agentFilter}
        LEFT JOIN (
          SELECT pl.invoice_id, SUM(pl.allocated_amount) AS paid
          FROM payment_lines pl
@@ -194,7 +208,8 @@ base.getOutstandingSummary = async (req, res) => {
        WHERE c.deleted_at IS NULL
        GROUP BY c.id, c.customer_code, c.customer_name
        HAVING total_outstanding > 0.001
-       ORDER BY total_outstanding DESC`
+       ORDER BY total_outstanding DESC`,
+      params
     );
     res.json({ ok: true, data: rows });
   } catch (err) {
@@ -217,6 +232,13 @@ base.getOutstandingDetail = async (req, res) => {
     );
     const customer = custRows[0] || null;
 
+    let agentFilter = "";
+    const invParams = [customerId];
+    if (req.user?.role === 'agent') {
+      agentFilter = " AND i.created_by = ?";
+      invParams.push(req.user.id);
+    }
+
     // Invoice breakdown
     const [invoiceRows] = await db.query(
       `SELECT
@@ -234,10 +256,10 @@ base.getOutstandingDetail = async (req, res) => {
        LEFT JOIN payment_deposits pd
               ON pd.id = pl.deposit_id
        WHERE i.customer_id = ?
-         AND i.deleted_at IS NULL
+         AND i.deleted_at IS NULL ${agentFilter}
        GROUP BY i.id, i.invoice_number, i.invoice_date, i.grand_total
        ORDER BY i.invoice_date ASC`,
-      [customerId]
+      invParams
     );
 
     // Payment history

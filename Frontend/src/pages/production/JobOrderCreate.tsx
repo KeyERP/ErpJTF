@@ -4,20 +4,24 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiCheck } from 'react-icons/fi';
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { mapStockItemsToOptions } from '../../utils/selectHelpers';
 
 const JobOrderCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const preselectedIIDId = searchParams.get('iid_id');
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [loading, setLoading] = useState(false);
     const [stockItems, setStockItems] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
-        demand_source: 'Manual',
+        demand_source: preselectedIIDId ? 'Internal Issue' : 'Manual',
         reference_no: '',
         stock_item_id: '' as string | number,
-        quantity: 0,
+        quantity: 1,
         weight: '' as string | number,
         uom: '',
         start_date: new Date().toISOString().split('T')[0],
@@ -33,12 +37,25 @@ const JobOrderCreate: React.FC = () => {
                     const data = await itemRes.json();
                     setStockItems(Array.isArray(data) ? data : data.data || []);
                 }
+
+                if (preselectedIIDId) {
+                    const iidRes = await authenticatedFetch(`/api/production/internal-issues/${preselectedIIDId}`);
+                    if (iidRes.ok) {
+                        const iid = await iidRes.json();
+                        setFormData(prev => ({
+                            ...prev,
+                            demand_source: 'Internal Issue',
+                            reference_no: iid.iid_number || `IID #${preselectedIIDId}`,
+                            remarks: `Job Order created after Internal Issue: ${iid.iid_number}`
+                        }));
+                    }
+                }
             } catch (err) {
-                toast.error("Failed to load stock items");
+                toast.error("Failed to load data");
             }
         };
         fetchData();
-    }, []);
+    }, [preselectedIIDId]);
 
     const handleItemChange = (itemId: string) => {
         const item = stockItems.find(s => s.id == itemId);
@@ -103,6 +120,7 @@ const JobOrderCreate: React.FC = () => {
                             onChange={e => setFormData({ ...formData, demand_source: e.target.value })}
                             className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
                         >
+                            <option value="Internal Issue">Internal Issue</option>
                             <option value="Manual">Manual</option>
                             <option value="Sales Order">Sales Order</option>
                             <option value="Forecast">Forecast</option>
@@ -110,15 +128,14 @@ const JobOrderCreate: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Finished Good Item</label>
-                        <select
+                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Finished Good Item (e.g. Coil Pipes)</label>
+                        <SearchableSelect
+                            options={mapStockItemsToOptions(stockItems)}
                             value={formData.stock_item_id}
-                            onChange={e => handleItemChange(e.target.value)}
-                            className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
-                        >
-                            <option value="">Select Item</option>
-                            {stockItems.map(s => <option key={s.id} value={s.id}>{s.description} ({s.stock_number})</option>)}
-                        </select>
+                            onChange={(val) => handleItemChange(val)}
+                            isDark={isDark}
+                            placeholder="Type or select Finished Good Item..."
+                        />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -155,12 +172,12 @@ const JobOrderCreate: React.FC = () => {
 
                 <div className="space-y-4">
                     <div>
-                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Reference No</label>
+                        <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>Reference No / Document Ref</label>
                         <input
                             type="text"
                             value={formData.reference_no}
                             onChange={e => setFormData({ ...formData, reference_no: e.target.value })}
-                            placeholder="e.g. Sales Order #"
+                            placeholder="e.g. IID-2026-0001"
                             className={`w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
                         />
                     </div>
@@ -202,4 +219,3 @@ const JobOrderCreate: React.FC = () => {
 };
 
 export default JobOrderCreate;
-

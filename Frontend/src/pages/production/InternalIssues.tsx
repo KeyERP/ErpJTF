@@ -58,7 +58,7 @@ const InternalIssues: React.FC = () => {
                     <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
                         Internal <span className="text-red-600 dark:text-red-400">Issues (IID)</span>
                     </h1>
-                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Issue materials to production floor</p>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Issue raw materials from warehouse to factory floor</p>
                 </div>
                 <button
                     className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors shadow-lg shadow-red-500/20 font-semibold"
@@ -109,16 +109,15 @@ const InternalIssues: React.FC = () => {
                                                 {iid.status}
                                             </span>
                                         </td>
-                                        <td className={`px-6 py-4 text-xs ${theme.textSecondary}`}>{new Date(iid.created_at).toLocaleDateString()}</td>
                                         <td className="px-6 py-4 text-right">
                                             <button 
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    navigate(`/production/fgrn/create?iid_id=${iid.id}`);
+                                                    navigate(`/production/job-orders/create?iid_id=${iid.id}`);
                                                 }}
-                                                className="text-red-600 hover:text-red-700 font-bold text-sm flex items-center gap-1 ml-auto"
+                                                className="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold text-xs rounded-lg transition-colors inline-flex items-center gap-1"
                                             >
-                                                Receive Goods (FGRN)
+                                                Create Job Order ➔
                                             </button>
                                         </td>
                                     </tr>
@@ -142,4 +141,3 @@ const InternalIssues: React.FC = () => {
 };
 
 export default InternalIssues;
-

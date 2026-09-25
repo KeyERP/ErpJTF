@@ -58,7 +58,7 @@ const FGRN: React.FC = () => {
                     <h1 className={`text-3xl font-extrabold tracking-tight ${theme.headingText}`}>
                         Finished Goods <span className="text-green-600 dark:text-green-400">Received (FGRN)</span>
                     </h1>
-                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Received finished products from production</p>
+                    <p className={`text-sm ${theme.textSecondary} mt-1`}>Received finished goods (Coil pipes) back into warehouse stock</p>
                 </div>
                 <button
                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors shadow-lg shadow-green-500/20 font-semibold"
@@ -101,7 +101,7 @@ const FGRN: React.FC = () => {
                                         <td className="px-6 py-4 font-bold text-green-600 dark:text-green-400 group-hover:underline" onClick={() => handleViewDocument(fgrn.id)}>{fgrn.fgrn_number}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.iid_number || 'N/A'}</td>
                                         <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.jo_number || 'N/A'}</td>
-                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.batch_no}</td>
+                                        <td className={`px-6 py-4 ${theme.textPrimary}`}>{fgrn.batch_no || '-'}</td>
                                         <td className="px-6 py-4">
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium bg-green-500/10 text-green-500`}>
                                                 {fgrn.status}
@@ -129,4 +129,3 @@ const FGRN: React.FC = () => {
 };
 
 export default FGRN;
-
