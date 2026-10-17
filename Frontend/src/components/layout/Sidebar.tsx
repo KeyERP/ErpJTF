@@ -37,7 +37,8 @@ import {
   FiArrowRight,
   FiSliders,
   FiActivity,
-  FiScissors
+  FiScissors,
+  FiAlertTriangle
 } from 'react-icons/fi';
 
 const Sidebar: React.FC = () => {
@@ -159,12 +160,12 @@ const Sidebar: React.FC = () => {
                       </NavLink>
                     </li>
                     <li>
-                      <NavLink to="/demand-distribution/requests" className={({ isActive }) => navItemClasses(isActive)}>
+                      <NavLink to="/srm/pos" className={({ isActive }) => navItemClasses(isActive)}>
                         {({ isActive }) => (
                           <>
                             {activeIndicator(isActive)}
-                            <FiFileText className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
-                            <span className="font-semibold text-sm">Demand Requests</span>
+                            <FiShoppingCart className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                            <span className="font-semibold text-sm">Purchase Orders</span>
                           </>
                         )}
                       </NavLink>
@@ -238,6 +239,17 @@ const Sidebar: React.FC = () => {
                           {activeIndicator(isActive)}
                           <FiList className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
                           <span className="font-semibold text-sm">Balance Orders</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/sales/credit-notes" className={({ isActive }) => navItemClasses(isActive)}>
+                      {({ isActive }) => (
+                        <>
+                          {activeIndicator(isActive)}
+                          <FiCreditCard className={`text-lg ${isActive ? 'text-blue-500' : 'group-hover:scale-110 transition-transform'}`} />
+                          <span className="font-semibold text-sm">Credit Notes</span>
                         </>
                       )}
                     </NavLink>
@@ -922,6 +934,7 @@ const Sidebar: React.FC = () => {
                 {filterItems([
                   { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
                   { to: "/production/stock-conversion", label: "Stock Conversion Form", icon: FiScissors, pageId: "stock-conversion" },
+                  { to: "/production/scrap-damaged", label: "Scrap & Damaged Goods", icon: FiAlertTriangle, pageId: "scrap-damaged" },
                   { to: "/production/internal-issues", label: "Internal Issues (IID)", icon: FiLogOut, pageId: "internal-issues" },
                   { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                   { to: "/production/fgrn", label: "Finished Goods Received (FGRN)", icon: FiPackage, pageId: "fgrn" },
@@ -951,6 +964,7 @@ const Sidebar: React.FC = () => {
                             {filterItems([
                               { to: "/production/material-requests", label: "Material Requests", icon: FiArchive, pageId: "material-requests" },
                               { to: "/production/stock-conversion", label: "Stock Conversion Form", icon: FiScissors, pageId: "stock-conversion" },
+                              { to: "/production/scrap-damaged", label: "Scrap & Damaged Goods", icon: FiAlertTriangle, pageId: "scrap-damaged" },
                               { to: "/production/internal-issues", label: "Internal Issues (IID)", icon: FiLogOut, pageId: "internal-issues" },
                               { to: "/production/job-orders", label: "Job Orders", icon: FiList, pageId: "job-orders" },
                               { to: "/production/fgrn", label: "Finished Goods Received (FGRN)", icon: FiPackage, pageId: "fgrn" },

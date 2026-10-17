@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { FiSearch, FiChevronDown, FiX, FiCheck } from 'react-icons/fi';
+import { FiSearch, FiChevronDown, FiX, FiCheck, FiPlus } from 'react-icons/fi';
 
 export interface SelectOption {
     value: string | number;
@@ -25,6 +25,8 @@ export interface SearchableSelectProps {
     noOptionsText?: string;
     clearable?: boolean;
     small?: boolean;
+    allowCustom?: boolean;
+    customLabel?: string;
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
@@ -42,6 +44,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     noOptionsText = "No matching options found",
     clearable = true,
     small = false,
+    allowCustom = false,
+    customLabel,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -54,8 +58,17 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     // Find selected option
     const selectedOption = useMemo(() => {
         if (value === undefined || value === null || value === "") return null;
-        return options.find(opt => String(opt.value) === String(value)) || null;
-    }, [options, value]);
+        const found = options.find(opt => String(opt.value) === String(value));
+        if (found) return found;
+        if (allowCustom) {
+            return {
+                value,
+                label: customLabel || String(value),
+                subLabel: 'Custom'
+            };
+        }
+        return null;
+    }, [options, value, allowCustom, customLabel]);
 
     // Filter options based on search query
     const filteredOptions = useMemo(() => {
@@ -123,6 +136,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             e.preventDefault();
             if (visibleOptions[highlightedIndex] && !visibleOptions[highlightedIndex].disabled) {
                 handleSelect(visibleOptions[highlightedIndex]);
+            } else if (allowCustom && searchTerm.trim()) {
+                handleSelect({
+                    value: searchTerm.trim(),
+                    label: searchTerm.trim(),
+                    subLabel: 'Custom',
+                    data: { isCustom: true }
+                });
             }
         }
     };
@@ -167,6 +187,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             <div
                 tabIndex={disabled ? -1 : 0}
                 onClick={() => !disabled && setIsOpen(!isOpen)}
+                title={selectedOption ? (selectedOption.subLabel ? `${selectedOption.label} (${selectedOption.subLabel})` : selectedOption.label) : undefined}
                 className={`
                     w-full flex items-center justify-between cursor-pointer rounded-xl border transition-all duration-150 outline-none
                     ${small ? 'p-2 text-sm' : 'p-3 text-base'}
@@ -177,10 +198,18 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     ${isOpen ? 'ring-2 ring-blue-500/50 border-blue-500' : ''}
                 `}
             >
-                <div className="flex items-center gap-2 overflow-hidden truncate">
+                <div 
+                    className="flex items-center gap-2 overflow-hidden truncate"
+                    title={selectedOption ? (selectedOption.subLabel ? `${selectedOption.label} (${selectedOption.subLabel})` : selectedOption.label) : undefined}
+                >
                     {selectedOption ? (
                         <div className="truncate flex items-center gap-2">
-                            <span className="font-medium text-base truncate">{selectedOption.label}</span>
+                            <span 
+                                className="font-medium text-base truncate"
+                                title={selectedOption.label}
+                            >
+                                {selectedOption.label}
+                            </span>
                             {selectedOption.subLabel && (
                                 <span className={`text-xs px-2 py-0.5 rounded ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-gray-100 text-gray-600'} font-normal truncate`}>
                                     {selectedOption.subLabel}
@@ -250,10 +279,38 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                         ref={listRef}
                         className="max-h-72 overflow-y-auto divide-y divide-gray-100/10 custom-scrollbar"
                     >
-                        {visibleOptions.length === 0 ? (
-                            <div className={`p-4 text-center text-sm ${isDark ? 'text-slate-500' : 'text-gray-400'}`}>
-                                {noOptionsText}
+                        {/* Custom Option when typing */}
+                        {allowCustom && searchTerm.trim() && !options.some(opt => opt.label?.toLowerCase() === searchTerm.toLowerCase().trim()) && (
+                            <div
+                                onClick={() => handleSelect({
+                                    value: searchTerm.trim(),
+                                    label: searchTerm.trim(),
+                                    subLabel: 'Custom',
+                                    data: { isCustom: true }
+                                })}
+                                className={`
+                                    p-3 flex items-center justify-between cursor-pointer transition-colors text-base border-b
+                                    ${isDark 
+                                        ? 'bg-blue-950/40 border-slate-800 hover:bg-blue-900/50 text-blue-400 font-semibold' 
+                                        : 'bg-blue-50/80 border-blue-100 hover:bg-blue-100 text-blue-600 font-semibold'}
+                                `}
+                            >
+                                <div className="flex items-center gap-2 overflow-hidden truncate">
+                                    <FiPlus className="shrink-0 text-lg" />
+                                    <span className="truncate">Use custom: "{searchTerm.trim()}"</span>
+                                </div>
+                                <span className="text-xs px-2 py-0.5 rounded font-mono shrink-0 bg-blue-500/20 text-blue-600 dark:text-blue-300 font-normal">
+                                    Press Enter
+                                </span>
                             </div>
+                        )}
+
+                        {visibleOptions.length === 0 ? (
+                            (!allowCustom || !searchTerm.trim()) && (
+                                <div className={`p-4 text-center text-sm ${isDark ? 'text-slate-500' : 'text-gray-400'}`}>
+                                    {noOptionsText}
+                                </div>
+                            )
                         ) : (
                             visibleOptions.map((opt, idx) => {
                                 const isSelected = String(opt.value) === String(value);
@@ -264,6 +321,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                                         key={`${opt.value}-${idx}`}
                                         onClick={() => !opt.disabled && handleSelect(opt)}
                                         onMouseEnter={() => setHighlightedIndex(idx)}
+                                        title={opt.label + (opt.subLabel ? ` (${opt.subLabel})` : '') + (opt.details ? ` - ${opt.details}` : '')}
                                         className={`
                                             p-3 flex items-center justify-between cursor-pointer transition-colors text-base
                                             ${opt.disabled ? 'opacity-40 cursor-not-allowed' : ''}

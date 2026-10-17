@@ -71,6 +71,46 @@ export const AgentManagement: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<AgentData | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+
+  // Phone validation helper
+  const validatePhoneNumber = (phone: string): string | null => {
+    if (!phone || !phone.trim()) {
+      return 'Phone number is required';
+    }
+    const trimmed = phone.trim();
+
+    // Valid characters: digits, spaces, hyphens, parentheses, optional '+' prefix
+    const validCharsRegex = /^\+?[0-9\s\-()]+$/;
+    if (!validCharsRegex.test(trimmed)) {
+      return 'Phone number contains invalid characters. Only digits, spaces, hyphens, and leading + are allowed';
+    }
+
+    const digits = trimmed.replace(/\D/g, '');
+
+    // Sri Lankan local format starting with 0: exactly 10 digits (e.g. 0771234567)
+    if (trimmed.startsWith('0')) {
+      if (digits.length !== 10) {
+        return 'Local phone number starting with 0 must contain exactly 10 digits (e.g. 0771234567)';
+      }
+      return null;
+    }
+
+    // Sri Lankan international format starting with +94 or 94: exactly 11 digits (94 + 9 digits)
+    if (trimmed.startsWith('+94') || trimmed.startsWith('94')) {
+      if (digits.length !== 11) {
+        return 'Phone number with +94 country code must contain 9 digits following +94 (e.g. +94 77 123 4567)';
+      }
+      return null;
+    }
+
+    // General international / contact number: between 9 and 15 digits
+    if (digits.length < 9 || digits.length > 15) {
+      return 'Phone number must be a valid contact number between 9 and 15 digits';
+    }
+
+    return null;
+  };
 
   // Form State
   const [formData, setFormData] = useState({
@@ -127,6 +167,7 @@ export const AgentManagement: React.FC = () => {
 
   const openCreateModal = () => {
     setEditingAgent(null);
+    setPhoneError(null);
     setRegisterNewWarehouse(true);
     setNewWarehouseData({
       warehouse_name: '',
@@ -152,6 +193,7 @@ export const AgentManagement: React.FC = () => {
 
   const openEditModal = (agent: AgentData) => {
     setEditingAgent(agent);
+    setPhoneError(null);
     setRegisterNewWarehouse(false);
     setNewWarehouseData({
       warehouse_name: '',
@@ -215,6 +257,13 @@ export const AgentManagement: React.FC = () => {
       return;
     }
 
+    const phoneErr = validatePhoneNumber(formData.phone);
+    if (phoneErr) {
+      setPhoneError(phoneErr);
+      toast.error(phoneErr);
+      return;
+    }
+
     if (registerNewWarehouse && !newWarehouseData.warehouse_name.trim()) {
       toast.error('Please enter a name for the agent\'s dedicated warehouse');
       return;
@@ -227,6 +276,8 @@ export const AgentManagement: React.FC = () => {
 
       const payload: any = {
         ...formData,
+        phone: formData.phone.trim(),
+        is_active: formData.status === 'Active' ? 1 : 0
       };
 
       if (registerNewWarehouse && newWarehouseData.warehouse_name.trim()) {
@@ -512,7 +563,7 @@ export const AgentManagement: React.FC = () => {
               </div>
 
               {/* Modal Body */}
-              <form onSubmit={handleSave} className="p-6 space-y-5 overflow-y-auto flex-1">
+              <form onSubmit={handleSave} autoComplete="off" className="p-6 space-y-5 overflow-y-auto flex-1">
                 {/* Section 1: Credentials & Basic Details */}
                 <div>
                   <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${theme.textSecondary}`}>
@@ -527,6 +578,8 @@ export const AgentManagement: React.FC = () => {
                         <FiUser className="absolute left-3 top-3 text-gray-400" />
                         <input
                           type="text"
+                          name="agent_full_name"
+                          autoComplete="off"
                           required
                           placeholder="e.g. Johnathan Perera"
                           value={formData.name}
@@ -555,6 +608,8 @@ export const AgentManagement: React.FC = () => {
                         <FiMail className="absolute left-3 top-3 text-gray-400" />
                         <input
                           type="email"
+                          name="agent_login_email"
+                          autoComplete="off"
                           required
                           placeholder="agent@example.com"
                           value={formData.email}
@@ -574,6 +629,8 @@ export const AgentManagement: React.FC = () => {
                         <FiLock className="absolute left-3 top-3 text-gray-400" />
                         <input
                           type="password"
+                          name="agent_new_password"
+                          autoComplete="new-password"
                           required={!editingAgent}
                           placeholder={editingAgent ? "••••••••" : "Minimum 6 characters"}
                           value={formData.password}
@@ -586,25 +643,54 @@ export const AgentManagement: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold mb-1">Phone Number</label>
+                      <label className="block text-xs font-semibold mb-1">
+                        Phone Number <span className="text-red-500">*</span>
+                      </label>
                       <div className="relative">
                         <FiPhone className="absolute left-3 top-3 text-gray-400" />
                         <input
-                          type="text"
+                          type="tel"
+                          name="agent_phone"
+                          autoComplete="off"
+                          required
                           placeholder="+94 77 123 4567"
                           value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className={`w-full pl-9 pr-3 py-2 text-xs rounded-xl border focus:ring-2 focus:ring-blue-500 ${
-                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-gray-50 border-gray-200'
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setFormData({ ...formData, phone: val });
+                            if (phoneError) {
+                              setPhoneError(validatePhoneNumber(val));
+                            }
+                          }}
+                          onBlur={() => {
+                            if (formData.phone.trim()) {
+                              setPhoneError(validatePhoneNumber(formData.phone));
+                            }
+                          }}
+                          className={`w-full pl-9 pr-3 py-2 text-xs rounded-xl border focus:ring-2 focus:ring-blue-500 transition-colors ${
+                            phoneError
+                              ? 'border-red-500 focus:ring-red-500 bg-red-50/10'
+                              : isDark
+                              ? 'bg-slate-800 border-slate-700 text-white'
+                              : 'bg-gray-50 border-gray-200'
                           }`}
                         />
                       </div>
+                      {phoneError ? (
+                        <p className="text-[11px] text-red-500 mt-1 font-medium">{phoneError}</p>
+                      ) : (
+                        <p className="text-[10px] text-gray-400 mt-1">
+                          e.g. 0771234567 or +94 77 123 4567
+                        </p>
+                      )}
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold mb-1">NIC / National ID</label>
                       <input
                         type="text"
+                        name="agent_nic"
+                        autoComplete="off"
                         placeholder="e.g. 199012345678"
                         value={formData.nic}
                         onChange={(e) => setFormData({ ...formData, nic: e.target.value })}
@@ -620,6 +706,8 @@ export const AgentManagement: React.FC = () => {
                         <FiTruck className="absolute left-3 top-3 text-gray-400" />
                         <input
                           type="text"
+                          name="agent_vehicle_no"
+                          autoComplete="off"
                           placeholder="e.g. WP CAA-1234"
                           value={formData.vehicle_no}
                           onChange={(e) => setFormData({ ...formData, vehicle_no: e.target.value })}
@@ -636,6 +724,8 @@ export const AgentManagement: React.FC = () => {
                         <FiMapPin className="absolute left-3 top-3 text-gray-400" />
                         <input
                           type="text"
+                          name="agent_address"
+                          autoComplete="off"
                           placeholder="e.g. No. 45, Main Street, Jaffna"
                           value={formData.address}
                           onChange={(e) => {
@@ -704,6 +794,8 @@ export const AgentManagement: React.FC = () => {
                           </label>
                           <input
                             type="text"
+                            name="dedicated_warehouse_name"
+                            autoComplete="off"
                             required={registerNewWarehouse}
                             placeholder="e.g. Agent: Johnathan Perera Depot"
                             value={newWarehouseData.warehouse_name}
@@ -719,6 +811,8 @@ export const AgentManagement: React.FC = () => {
                           </label>
                           <input
                             type="text"
+                            name="dedicated_warehouse_code"
+                            autoComplete="off"
                             placeholder="e.g. AWH-001 (Auto-generated if blank)"
                             value={newWarehouseData.warehouse_code}
                             onChange={(e) => setNewWarehouseData({ ...newWarehouseData, warehouse_code: e.target.value })}
@@ -731,6 +825,8 @@ export const AgentManagement: React.FC = () => {
                           <label className="block text-[11px] font-semibold mb-1">Storage Location / Physical Address</label>
                           <input
                             type="text"
+                            name="dedicated_warehouse_location"
+                            autoComplete="off"
                             placeholder="Location where agent will store stock and fulfill deliveries"
                             value={newWarehouseData.location}
                             onChange={(e) => setNewWarehouseData({ ...newWarehouseData, location: e.target.value })}

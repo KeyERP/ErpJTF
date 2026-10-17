@@ -40,7 +40,14 @@ exports.createFGRN = async (req, res) => {
         if (items && items.length > 0) {
             for (const item of items) {
                 const serialItemsArr = Array.isArray(item.serial_items) && item.serial_items.length > 0 ? item.serial_items : null;
-                const serialNoStore = serialItemsArr ? JSON.stringify(serialItemsArr) : (item.serial_no || null);
+                let serialNoStore = item.serial_no || null;
+                if (serialItemsArr && serialItemsArr.length > 0) {
+                    if (serialItemsArr.length === 1) {
+                        serialNoStore = serialItemsArr[0].serial_no;
+                    } else {
+                        serialNoStore = `${serialItemsArr[0].serial_no} - ${serialItemsArr[serialItemsArr.length - 1].serial_no} (${serialItemsArr.length} pcs)`;
+                    }
+                }
 
                 await fgrnItemsModel.create({
                     fgrn_id: fgrn.id,
@@ -94,12 +101,14 @@ exports.createFGRN = async (req, res) => {
 exports.getAllFGRNs = async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number 
+            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number,
+                   COALESCE(w.warehouse_name, 'Finished Goods Warehouse') as warehouse_name
             FROM production_fgrns fg
             LEFT JOIN production_internal_issues iid ON fg.iid_id = iid.id
             LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
             LEFT JOIN production_job_orders jo2 ON mr.job_order_id = jo2.id
+            LEFT JOIN warehouses w ON fg.warehouse_id = w.id
             ORDER BY fg.created_at DESC
         `);
         res.status(200).json(rows);
@@ -113,37 +122,60 @@ exports.getFGRNById = async (req, res) => {
     try {
         const { id } = req.params;
         const [fgRows] = await db.query(`
-            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number 
+            SELECT fg.*, iid.iid_number, mr.mr_number, COALESCE(jo.jo_number, jo2.jo_number) as jo_number,
+                   COALESCE(w.warehouse_name, 'Finished Goods Warehouse') as warehouse_name
             FROM production_fgrns fg
             LEFT JOIN production_internal_issues iid ON fg.iid_id = iid.id
             LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
             LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
             LEFT JOIN production_job_orders jo2 ON mr.job_order_id = jo2.id
+            LEFT JOIN warehouses w ON fg.warehouse_id = w.id
             WHERE fg.id = ?
         `, [id]);
 
         if (fgRows.length === 0) return res.status(404).json({ error: "FGRN not found" });
 
         const [itemRows] = await db.query(`
-            SELECT fgi.*, si.description as item_name 
+            SELECT fgi.*, si.stock_number, si.description as item_name, COALESCE(NULLIF(fgi.uom, ''), si.unit, 'Each') as uom
             FROM production_fgrn_items fgi
             LEFT JOIN stock_items si ON fgi.stock_item_id = si.id
             WHERE fgi.fgrn_id = ?
         `, [id]);
 
+        // Fetch associated stock transactions to accurately get all serial numbers and lot numbers
+        const [txns] = await db.query(`
+            SELECT item_id, serial_number, lot_number
+            FROM stock_transactions
+            WHERE reference_doc_type = 'FGRN' AND reference_doc_id = ?
+            ORDER BY id ASC
+        `, [id]);
+
         const processedItems = itemRows.map(row => {
-            let serialItems = null;
+            const itemTxns = txns.filter(t => t.item_id === row.stock_item_id && t.serial_number);
             let displaySerialNo = row.serial_no;
-            if (row.serial_no && row.serial_no.trim().startsWith('[')) {
+            let serialItems = null;
+
+            if (itemTxns.length > 0) {
+                serialItems = itemTxns.map(t => ({ serial_no: t.serial_number, lot_no: t.lot_number }));
+                if (itemTxns.length === 1) {
+                    displaySerialNo = itemTxns[0].serial_number;
+                } else {
+                    displaySerialNo = `${itemTxns[0].serial_number} - ${itemTxns[itemTxns.length - 1].serial_number} (${itemTxns.length} pcs)`;
+                }
+            } else if (row.serial_no && row.serial_no.trim().startsWith('[')) {
                 try {
                     serialItems = JSON.parse(row.serial_no);
                     if (Array.isArray(serialItems) && serialItems.length > 0) {
-                        displaySerialNo = `${serialItems.length} Serials (${serialItems[0].serial_no} ... ${serialItems[serialItems.length - 1].serial_no})`;
+                        displaySerialNo = `${serialItems[0].serial_no} - ${serialItems[serialItems.length - 1].serial_no} (${serialItems.length} pcs)`;
                     }
-                } catch (e) {}
+                } catch (e) {
+                    displaySerialNo = '-';
+                }
             }
+
             return {
                 ...row,
+                stock_number: row.stock_number || '-',
                 serial_no: displaySerialNo,
                 serial_items: serialItems
             };

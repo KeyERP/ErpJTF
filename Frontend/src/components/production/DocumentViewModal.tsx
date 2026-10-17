@@ -198,6 +198,12 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
     const renderItemsTable = () => {
         if (!data || !data.items || data.items.length === 0) return null;
         
+        const hasStockNumber = data.items.some((i: any) => i.stock_number);
+        const hasWeight = documentType !== 'internal-issues' && data.items.some((i: any) => i.weight !== undefined && i.weight !== null && i.weight !== '');
+        const hasLotNo = data.items.some((i: any) => i.lot_no);
+        const hasSerialNo = documentType === 'internal-issues' || data.items.some((i: any) => i.serial_no);
+        const hasJstNo = documentType === 'internal-issues' || data.items.some((i: any) => i.jst_number);
+
         return (
             <div className="mt-4">
                 <h3 className={`text-sm font-bold uppercase tracking-wider mb-3 ${theme.textSecondary}`}>Document Items</h3>
@@ -205,13 +211,14 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead className={`bg-gray-50 dark:bg-gray-800/50 border-b ${theme.borderColor} ${theme.textSecondary}`}>
                             <tr>
-                                {data.items.some((i: any) => i.stock_number) && <th className="px-4 py-3 font-medium">Stock Number</th>}
+                                {hasStockNumber && <th className="px-4 py-3 font-medium">Stock Number</th>}
                                 <th className="px-4 py-3 font-medium">Item</th>
                                 <th className="px-4 py-3 font-medium">UOM</th>
                                 <th className="px-4 py-3 font-medium text-right">Quantity</th>
-                                {data.items.some((i: any) => i.weight !== undefined) && <th className="px-4 py-3 font-medium text-right">Weight</th>}
-                                {data.items.some((i: any) => i.lot_no) && <th className="px-4 py-3 font-medium">Lot No</th>}
-                                {data.items.some((i: any) => i.serial_no) && <th className="px-4 py-3 font-medium">Serial No</th>}
+                                {hasWeight && <th className="px-4 py-3 font-medium text-right">Weight</th>}
+                                {hasLotNo && <th className="px-4 py-3 font-medium">Lot No</th>}
+                                {hasSerialNo && <th className="px-4 py-3 font-medium">Serial No</th>}
+                                {hasJstNo && <th className="px-4 py-3 font-medium">JST Number</th>}
                             </tr>
                         </thead>
                         <tbody className={`divide-y ${theme.borderColor}`}>
@@ -222,7 +229,7 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                                 }
                                 return (
                                     <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                                        {data.items.some((i: any) => i.stock_number) && (
+                                        {hasStockNumber && (
                                             <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme.textPrimary}`}>
                                                 {item.stock_number || '-'}
                                             </td>
@@ -230,9 +237,9 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                                         <td className={`px-4 py-3 ${theme.textPrimary}`}>{item.item_name || item.description}</td>
                                         <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.uom}</td>
                                         <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.quantity_produced ?? item.quantity ?? item.quantity_issued ?? item.issued_quantity ?? '-'}</td>
-                                        {item.weight !== undefined && <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.weight ? `${item.weight} kg` : '-'}</td>}
-                                        {item.lot_no !== undefined && <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.lot_no || '-'}</td>}
-                                        {item.serial_no !== undefined && (
+                                        {hasWeight && <td className={`px-4 py-3 font-medium text-right ${theme.textPrimary}`}>{item.weight ? `${item.weight} kg` : '-'}</td>}
+                                        {hasLotNo && <td className={`px-4 py-3 ${theme.textSecondary}`}>{item.lot_no || '-'}</td>}
+                                        {hasSerialNo && (
                                             <td className={`px-4 py-3 ${theme.textSecondary}`}>
                                                 {serialsArr && serialsArr.length > 0 ? (
                                                     <button
@@ -245,6 +252,11 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                                                 ) : (
                                                     item.serial_no || '-'
                                                 )}
+                                            </td>
+                                        )}
+                                        {hasJstNo && (
+                                            <td className={`px-4 py-3 font-mono text-xs font-semibold ${item.jst_number ? 'text-blue-600 dark:text-blue-400' : theme.textSecondary}`}>
+                                                {item.jst_number || '-'}
                                             </td>
                                         )}
                                     </tr>
@@ -276,6 +288,7 @@ const DocumentViewModal: React.FC<DocumentViewModalProps> = ({ isOpen, onClose, 
                                         <span className="text-slate-500">#{idx + 1}</span>
                                         <span className="text-slate-300">Lot: {unit.lot_no || selectedSerialItem.lot_no || 'N/A'}</span>
                                         <span className="font-bold text-emerald-400">{unit.serial_no}</span>
+                                        {unit.jst_number && <span className="font-bold text-blue-400">JST: {unit.jst_number}</span>}
                                     </div>
                                 ))}
                             </div>

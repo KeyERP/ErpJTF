@@ -65,6 +65,7 @@ import MaterialRequestCreate from './pages/production/MaterialRequestCreate';
 import InternalIssueCreate from './pages/production/InternalIssueCreate';
 import FGRNCreate from './pages/production/FGRNCreate';
 import StockConversionForm from './pages/production/StockConversionForm';
+import ScrapAndDamagedGoods from './pages/production/ScrapAndDamagedGoods';
 
 import StockBalanceList from './pages/inventory/StockBalanceList';
 import GRN from './pages/inventory/GRN';
@@ -127,6 +128,11 @@ const RequireAuth = () => {
 const RequireAdmin = ({ children }: { children: React.ReactElement }) => {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
+};
+
+const RequireAdminOrSupplier = ({ children }: { children: React.ReactElement }) => {
+  const { user, isAdmin } = useAuth();
+  return (isAdmin || user?.role === 'supplier') ? children : <Navigate to="/dashboard" replace />;
 };
 
 const RequirePermission = ({ pageId, children }: { pageId: string; children: React.ReactElement }) => {
@@ -212,6 +218,9 @@ const App: React.FC = () => {
               <Route path="/production/job-orders" element={<JobOrders />} />
               <Route path="/production/material-requests" element={<MaterialRequests />} />
               <Route path="/production/stock-conversion" element={<StockConversionForm />} />
+              <Route path="/production/scrap-damaged" element={<ScrapAndDamagedGoods />} />
+              <Route path="/production/scraps" element={<Navigate to="/production/scrap-damaged?section=scraps" replace />} />
+              <Route path="/production/damaged-goods" element={<Navigate to="/production/scrap-damaged?section=damaged" replace />} />
               <Route path="/production/internal-issues" element={<InternalIssues />} />
               <Route path="/production/fgrn" element={<FGRN />} />
               <Route path="/production/job-orders/create" element={<JobOrderCreate />} />
@@ -240,8 +249,10 @@ const App: React.FC = () => {
               <Route path="/sales/special-discounts" element={<RequirePermission pageId="special-discounts"><SpecialDiscountList /></RequirePermission>} />
               <Route path="/sales/dispatch-notes" element={<RequirePermission pageId="dispatch-notes"><DispatchNoteList /></RequirePermission>} />
               <Route path="/sales/dispatch-notes/create" element={<RequirePermission pageId="dispatch-notes"><DispatchNoteCreate /></RequirePermission>} />
+              <Route path="/sales/dispatch%20notes" element={<Navigate to="/sales/dispatch-notes" replace />} />
               <Route path="/sales/return-notes" element={<RequirePermission pageId="return-notes"><ReturnNoteList /></RequirePermission>} />
               <Route path="/sales/return-notes/create" element={<RequirePermission pageId="return-notes"><ReturnNoteCreate /></RequirePermission>} />
+              <Route path="/sales/return%20notes" element={<Navigate to="/sales/return-notes" replace />} />
               
               <Route path="/crm/catalog" element={<RequirePermission pageId="crm-catalog"><Catalog /></RequirePermission>} />
               <Route path="/crm/requests" element={<RequirePermission pageId="crm-requests"><Requests /></RequirePermission>} />
@@ -249,9 +260,9 @@ const App: React.FC = () => {
               <Route path="/srm/catalog" element={<SupplierCatalog />} />
               <Route path="/srm/offers" element={<SupplierOffers />} />
               <Route path="/srm/management" element={<RequireAdmin><AdminSrm /></RequireAdmin>} />
-              <Route path="/srm/pos" element={<RequireAdmin><PurchaseOrderList /></RequireAdmin>} />
+              <Route path="/srm/pos" element={<RequireAdminOrSupplier><PurchaseOrderList /></RequireAdminOrSupplier>} />
               <Route path="/srm/pos/create" element={<RequireAdmin><PurchaseOrderCreate /></RequireAdmin>} />
-              <Route path="/srm/pos/:id" element={<RequireAdmin><PurchaseOrderDetail /></RequireAdmin>} />
+              <Route path="/srm/pos/:id" element={<RequireAdminOrSupplier><PurchaseOrderDetail /></RequireAdminOrSupplier>} />
               
               <Route path="/inventory/balances" element={<RequirePermission pageId="stock-balances"><StockBalanceList /></RequirePermission>} />
               <Route path="/inventory/grn" element={<RequirePermission pageId="grn"><GRN /></RequirePermission>} />

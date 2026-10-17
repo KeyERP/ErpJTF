@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    FiScissors, FiRepeat, FiCheckCircle, FiDownload, FiPrinter, 
-    FiArrowRight, FiPlus, FiTrash2, FiSearch, FiLayers, FiBox, 
-    FiInfo, FiFileText, FiClock, FiEye, FiExternalLink, FiChevronRight 
+import {
+    FiScissors, FiRepeat, FiCheckCircle, FiDownload, FiPrinter,
+    FiArrowRight, FiPlus, FiTrash2, FiSearch, FiLayers, FiBox,
+    FiInfo, FiFileText, FiClock, FiEye, FiExternalLink, FiChevronRight,
+    FiAlertCircle
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -34,6 +35,7 @@ interface ConvertedChildItem {
     uom: string;
     weight: number | string;
     serial_number: string;
+    jst_number: string;
     lot_number: string;
 }
 
@@ -71,14 +73,11 @@ export default function StockConversionForm() {
     const [historyLoading, setHistoryLoading] = useState(false);
 
     // Fetch available stocks
-    useEffect(() => {
-        fetchAvailableStocks();
-    }, []);
-
-    const fetchAvailableStocks = async () => {
+    const fetchAvailableStocks = async (search?: string) => {
         setLoading(true);
         try {
-            const res = await authenticatedFetch('/api/production/stock-conversions/available-stocks');
+            const queryParam = search && search.trim() ? `?search=${encodeURIComponent(search.trim())}` : '';
+            const res = await authenticatedFetch(`/api/production/stock-conversions/available-stocks${queryParam}`);
             if (res.ok) {
                 const data = await res.json();
                 setAvailableStocks(data);
@@ -113,29 +112,40 @@ export default function StockConversionForm() {
         }
     }, [activeTab]);
 
-    // Filter stocks by query
+    // Filter stocks by query - debounced server search and immediate client filtering
     useEffect(() => {
         if (!searchQuery.trim()) {
-            setFilteredStocks(availableStocks);
+            fetchAvailableStocks();
             return;
         }
+
+        // Fast local search on existing list
         const q = searchQuery.toLowerCase();
-        const matches = availableStocks.filter(s => 
+        const localMatches = availableStocks.filter(s =>
             (s.serial_number && s.serial_number.toLowerCase().includes(q)) ||
             (s.stock_number && s.stock_number.toLowerCase().includes(q)) ||
             (s.grn_number && s.grn_number.toLowerCase().includes(q)) ||
             (s.po_number && s.po_number.toLowerCase().includes(q)) ||
             (s.description && s.description.toLowerCase().includes(q))
         );
-        setFilteredStocks(matches);
-    }, [searchQuery, availableStocks]);
+        if (localMatches.length > 0) {
+            setFilteredStocks(localMatches);
+        }
+
+        // Debounced server search to query full database including all serials
+        const timer = setTimeout(() => {
+            fetchAvailableStocks(searchQuery);
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     // Handle selecting a stock
     const handleSelectStock = (stock: AvailableStock) => {
         setSelectedStock(stock);
 
         // Transform serial prefix to JST (e.g. SCF001 -> JST001)
-        const origSerial = stock.serial_number || 'SCF001';
+        const origSerial = stock.serial_number || stock.stock_number || 'STK001';
         let transformed = origSerial;
         if (origSerial.includes('-')) {
             const parts = origSerial.split('-');
@@ -162,8 +172,9 @@ export default function StockConversionForm() {
     ) => {
         if (!stock) return;
 
-        const totalWeight = Number(stock.weight || 100);
+        const totalWeight = Number(stock.weight || stock.qty_on_hand || 1);
         const weightPerPiece = (totalWeight / Math.max(1, count)).toFixed(2);
+        const origSerial = stock.serial_number || stock.stock_number || 'STK001';
         const newItems: ConvertedChildItem[] = [];
 
         for (let i = 1; i <= count; i++) {
@@ -178,8 +189,9 @@ export default function StockConversionForm() {
                 description: `Slitted Sheet #${i} of ${stock.stock_number} (${stock.description || ''})`.trim(),
                 uom: stock.uom || 'Kg',
                 weight: weightPerPiece,
-                serial_number: `${mSerial}${suffix}`,
-                lot_number: stock.lot_number || 'LOT-01'
+                serial_number: `${origSerial}${suffix}`,
+                jst_number: `${mSerial}${suffix}`,
+                lot_number: stock.lot_number || ''
             });
         }
 
@@ -233,6 +245,7 @@ export default function StockConversionForm() {
         if (!selectedStock) return;
         const nextIdx = childItems.length + 1;
         const suffix = `/${nextIdx}`;
+        const origSerial = selectedStock.serial_number || selectedStock.stock_number || 'STK001';
         setChildItems([
             ...childItems,
             {
@@ -241,7 +254,8 @@ export default function StockConversionForm() {
                 description: `Slitted Sheet #${nextIdx} of ${selectedStock.stock_number}`,
                 uom: selectedStock.uom || 'Kg',
                 weight: '0.00',
-                serial_number: `${transformedMotherSerial}${suffix}`,
+                serial_number: `${origSerial}${suffix}`,
+                jst_number: `${transformedMotherSerial}${suffix}`,
                 lot_number: selectedStock.lot_number || ''
             }
         ]);
@@ -262,10 +276,12 @@ export default function StockConversionForm() {
         setSplitCount(updated.length);
     };
 
-    // Calculate totals
+    // Calculate totals and tally reconciliation
     const motherWeight = Number(selectedStock?.weight || 0);
     const totalOutputWeight = childItems.reduce((sum, item) => sum + (Number(item.weight) || 0), 0);
-    const scrapWeight = Math.max(0, motherWeight - totalOutputWeight);
+    const scrapWeight = Math.max(0, parseFloat((motherWeight - totalOutputWeight).toFixed(2)));
+    const isOverweight = totalOutputWeight > motherWeight + 0.01;
+    const isTallied = !isOverweight && Math.abs(motherWeight - (totalOutputWeight + scrapWeight)) <= 0.02;
 
     // Save Conversion
     const handleSubmit = async () => {
@@ -279,10 +295,25 @@ export default function StockConversionForm() {
             return;
         }
 
+        if (isOverweight) {
+            toast.error(`Total output weight (${totalOutputWeight.toFixed(2)} ${selectedStock.uom}) exceeds Mother Coil weight (${motherWeight.toFixed(2)} ${selectedStock.uom})! Mother coil weight must strictly tally with slitted coils and scraps.`);
+            return;
+        }
+
+        if (totalOutputWeight <= 0) {
+            toast.error("Total slit weight must be greater than zero");
+            return;
+        }
+
+        if (!isTallied) {
+            toast.error(`Weight tally mismatch! Mother Coil weight (${motherWeight.toFixed(2)}) must tally with Slits (${totalOutputWeight.toFixed(2)}) + Scrap (${scrapWeight.toFixed(2)}).`);
+            return;
+        }
+
         // Validate items
-        const invalidItem = childItems.find(i => !i.stock_number.trim() || !i.serial_number.trim());
+        const invalidItem = childItems.find(i => !i.stock_number.trim() || !i.serial_number.trim() || !i.jst_number.trim());
         if (invalidItem) {
-            toast.error("Every converted item must have a valid Stock Number and Serial Number");
+            toast.error("Every converted item must have a valid Stock Number, Serial Number, and JST Number");
             return;
         }
 
@@ -411,21 +442,19 @@ export default function StockConversionForm() {
                 <div className="flex items-center gap-2 p-1 bg-slate-200/60 dark:bg-slate-800 rounded-xl">
                     <button
                         onClick={() => setActiveTab('form')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                            activeTab === 'form'
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'form'
                                 ? 'bg-blue-600 text-white shadow-md'
                                 : `${theme.textSecondary} hover:${theme.textPrimary}`
-                        }`}
+                            }`}
                     >
                         <FiRepeat size={14} /> New Conversion
                     </button>
                     <button
                         onClick={() => setActiveTab('history')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                            activeTab === 'history'
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${activeTab === 'history'
                                 ? 'bg-blue-600 text-white shadow-md'
                                 : `${theme.textSecondary} hover:${theme.textPrimary}`
-                        }`}
+                            }`}
                     >
                         <FiClock size={14} /> Conversion Logs
                     </button>
@@ -457,9 +486,8 @@ export default function StockConversionForm() {
                                     placeholder="Type Serial Number (e.g. SCF001), Stock No (e.g. CL07099), GRN Number, or PO..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${
-                                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                                    }`}
+                                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                                        }`}
                                 />
                             </div>
 
@@ -480,21 +508,26 @@ export default function StockConversionForm() {
                                             <div
                                                 key={sIdx}
                                                 onClick={() => handleSelectStock(stock)}
-                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                                                    isSelected
+                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all ${isSelected
                                                         ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20 dark:bg-blue-900/20 dark:border-blue-500'
                                                         : isDark
-                                                        ? 'bg-slate-800/60 border-slate-700 hover:border-slate-600 hover:bg-slate-800'
-                                                        : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                                }`}
+                                                            ? 'bg-slate-800/60 border-slate-700 hover:border-slate-600 hover:bg-slate-800'
+                                                            : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                                                    }`}
                                             >
                                                 <div className="flex justify-between items-start">
                                                     <div className="font-bold text-sm text-blue-600 dark:text-blue-400 font-mono">
                                                         {stock.stock_number}
                                                     </div>
-                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300">
-                                                        S/N: {stock.serial_number}
-                                                    </span>
+                                                    {stock.serial_number ? (
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-extrabold bg-purple-100 text-purple-950 border border-purple-300 shadow-sm dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800">
+                                                            S/N: {stock.serial_number}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                                            Stock: {Number(stock.qty_on_hand || 0).toFixed(0)} {stock.uom}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className={`text-xs mt-1 truncate ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                                                     {stock.description}
@@ -519,6 +552,11 @@ export default function StockConversionForm() {
                                         <FiCheckCircle className="text-emerald-500" size={18} />
                                         <span className="font-bold text-xs uppercase tracking-wider text-blue-900 dark:text-blue-300">Selected Mother Stock:</span>
                                         <span className="font-mono font-black text-sm text-blue-700 dark:text-blue-400">{selectedStock.stock_number}</span>
+                                        {selectedStock.serial_number && (
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-extrabold bg-purple-100 text-purple-950 border border-purple-300 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800">
+                                                S/N: {selectedStock.serial_number}
+                                            </span>
+                                        )}
                                         <span className="text-xs text-slate-600 dark:text-slate-400">({selectedStock.description})</span>
                                     </div>
                                     <div className="flex items-center gap-4 text-xs">
@@ -563,22 +601,20 @@ export default function StockConversionForm() {
                                                 const transformed = orig.replace(/^[A-Za-z]+/, p);
                                                 handleTransformedSerialChange(transformed);
                                             }}
-                                            className={`w-28 p-2.5 rounded-xl border text-sm font-mono font-bold uppercase outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                            }`}
+                                            className={`w-28 p-2.5 rounded-xl border text-sm font-mono font-bold uppercase outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                                }`}
                                         />
                                         <input
                                             type="text"
                                             value={transformedMotherSerial}
                                             onChange={(e) => handleTransformedSerialChange(e.target.value)}
                                             placeholder="Transformed Serial"
-                                            className={`flex-1 p-2.5 rounded-xl border text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                                isDark ? 'bg-slate-800 border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-600'
-                                            }`}
+                                            className={`flex-1 p-2.5 rounded-xl border text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-emerald-400' : 'bg-white border-slate-300 text-emerald-600'
+                                                }`}
                                         />
                                     </div>
-                                    <p className="text-[11px] text-slate-400 mt-1">
-                                        Original: <strong className="text-slate-600 dark:text-slate-300 font-mono">{selectedStock.serial_number}</strong> ➔ Pre-slit: <strong className="text-emerald-600 font-mono">{transformedMotherSerial}</strong>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
+                                        Original: <strong className="text-slate-700 dark:text-slate-200 font-mono font-bold">{selectedStock.serial_number}</strong> ➔ Pre-slit: <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">{transformedMotherSerial}</strong>
                                     </p>
                                 </div>
 
@@ -591,7 +627,7 @@ export default function StockConversionForm() {
                                         <button
                                             type="button"
                                             onClick={() => handleCountChange(splitCount - 1)}
-                                            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold"
+                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white font-black text-base border border-slate-300 dark:border-slate-700 transition-colors"
                                         >
                                             -
                                         </button>
@@ -601,21 +637,20 @@ export default function StockConversionForm() {
                                             max="20"
                                             value={splitCount}
                                             onChange={(e) => handleCountChange(parseInt(e.target.value) || 1)}
-                                            className={`w-20 text-center p-2.5 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                            }`}
+                                            className={`w-20 text-center p-2 rounded-xl border text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                                }`}
                                         />
                                         <button
                                             type="button"
                                             onClick={() => handleCountChange(splitCount + 1)}
-                                            className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold"
+                                            className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white font-black text-base border border-slate-300 dark:border-slate-700 transition-colors"
                                         >
                                             +
                                         </button>
-                                        <span className="text-xs text-slate-500 ml-2">pieces</span>
+                                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 ml-2">pieces</span>
                                     </div>
-                                    <p className="text-[11px] text-slate-400 mt-1">
-                                        1 Mother Coil ➔ {splitCount} Production Stocks
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
+                                        1 Mother Coil ➔ <strong className="text-slate-700 dark:text-slate-200">{splitCount}</strong> Production Stocks
                                     </p>
                                 </div>
 
@@ -627,17 +662,16 @@ export default function StockConversionForm() {
                                     <select
                                         value={extensionPattern}
                                         onChange={(e) => handlePatternChange(e.target.value as any)}
-                                        className={`w-full p-2.5 rounded-xl border text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                        }`}
+                                        className={`w-full p-2.5 rounded-xl border text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+                                            }`}
                                     >
                                         <option value="slash">Slash: /{'{n}'} (e.g. {selectedStock.stock_number}/1, /2)</option>
                                         <option value="hyphen">Hyphen: -{'{n}'} (e.g. {selectedStock.stock_number}-1, -2)</option>
                                         <option value="dot">Dot: .{'{n}'} (e.g. {selectedStock.stock_number}.1, .2)</option>
                                         <option value="alpha">Letter: /{'{A}'} (e.g. {selectedStock.stock_number}/A, /B)</option>
                                     </select>
-                                    <p className="text-[11px] text-slate-400 mt-1">
-                                        Matches both Stock No and JST Serial No
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
+                                        Automatically extends Stock No, Original Serial No, and JST Serial No
                                     </p>
                                 </div>
                             </div>
@@ -654,7 +688,7 @@ export default function StockConversionForm() {
                                     </span>
                                     <div>
                                         <h2 className={`text-base font-bold ${theme.headingText}`}>Converted Stocks Specification</h2>
-                                        <p className="text-xs text-slate-500">Edit individual dimensions, weights, and serial numbers before converting</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Edit individual dimensions, weights, serial numbers, and JST numbers before converting</p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -668,7 +702,7 @@ export default function StockConversionForm() {
                                     <button
                                         type="button"
                                         onClick={handleAddManualSlit}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-50 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-800 transition-colors"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
                                     >
                                         <FiPlus size={14} /> Add Slit
                                     </button>
@@ -678,21 +712,22 @@ export default function StockConversionForm() {
                             {/* Table */}
                             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-bold uppercase tracking-wider">
+                                    <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold uppercase tracking-wider">
                                         <tr>
-                                            <th className="py-3 px-3 text-center w-12">#</th>
-                                            <th className="py-3 px-3 w-48">Extended Stock No</th>
-                                            <th className="py-3 px-3">Description</th>
-                                            <th className="py-3 px-3 w-20 text-center">UOM</th>
-                                            <th className="py-3 px-3 w-32 text-right">Slit Weight</th>
-                                            <th className="py-3 px-3 w-48 font-mono">Converted Serial No (JST)</th>
-                                            <th className="py-3 px-3 w-12 text-center"></th>
+                                            <th className="py-3 px-3 text-center w-10">#</th>
+                                            <th className="py-3 px-3 w-40">Extended Stock No</th>
+                                            <th className="py-3 px-3 min-w-[180px]">Description</th>
+                                            <th className="py-3 px-3 w-16 text-center">UOM</th>
+                                            <th className="py-3 px-3 w-28 text-right">Slit Weight</th>
+                                            <th className="py-3 px-3 w-44 font-mono">Extended Serial No</th>
+                                            <th className="py-3 px-3 w-44 font-mono">Converted JST No</th>
+                                            <th className="py-3 px-3 w-10 text-center"></th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                                         {childItems.map((item, idx) => (
                                             <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50">
-                                                <td className="py-2.5 px-3 text-center font-bold text-slate-400">
+                                                <td className="py-2.5 px-3 text-center font-bold text-slate-500 dark:text-slate-400">
                                                     {idx + 1}
                                                 </td>
                                                 <td className="py-2.5 px-3">
@@ -700,9 +735,8 @@ export default function StockConversionForm() {
                                                         type="text"
                                                         value={item.stock_number}
                                                         onChange={(e) => handleChildItemChange(idx, 'stock_number', e.target.value)}
-                                                        className={`w-full p-2 rounded-lg border text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-blue-500 ${
-                                                            isDark ? 'bg-slate-800 border-slate-700 text-blue-400' : 'bg-white border-slate-200 text-blue-600'
-                                                        }`}
+                                                        className={`w-full p-2 rounded-lg border text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-blue-400' : 'bg-white border-slate-200 text-blue-600'
+                                                            }`}
                                                     />
                                                 </td>
                                                 <td className="py-2.5 px-3">
@@ -710,13 +744,12 @@ export default function StockConversionForm() {
                                                         type="text"
                                                         value={item.description}
                                                         onChange={(e) => handleChildItemChange(idx, 'description', e.target.value)}
-                                                        className={`w-full p-2 rounded-lg border text-xs outline-none focus:ring-1 focus:ring-blue-500 ${
-                                                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                                                        }`}
+                                                        className={`w-full p-2 rounded-lg border text-xs outline-none focus:ring-1 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
+                                                            }`}
                                                     />
                                                 </td>
                                                 <td className="py-2.5 px-3 text-center">
-                                                    <span className="font-bold text-slate-600 dark:text-slate-400">
+                                                    <span className="font-bold text-slate-700 dark:text-slate-200">
                                                         {item.uom}
                                                     </span>
                                                 </td>
@@ -726,19 +759,30 @@ export default function StockConversionForm() {
                                                         step="0.01"
                                                         value={item.weight}
                                                         onChange={(e) => handleChildItemChange(idx, 'weight', e.target.value)}
-                                                        className={`w-full p-2 text-right rounded-lg border text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500 ${
-                                                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                                                        }`}
+                                                        className={`w-full p-2 text-right rounded-lg border text-xs font-bold outline-none focus:ring-1 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                                                            }`}
                                                     />
                                                 </td>
+                                                {/* Extended Original Serial Number */}
                                                 <td className="py-2.5 px-3 font-mono">
                                                     <input
                                                         type="text"
                                                         value={item.serial_number}
                                                         onChange={(e) => handleChildItemChange(idx, 'serial_number', e.target.value)}
-                                                        className={`w-full p-2 rounded-lg border text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-blue-500 ${
-                                                            isDark ? 'bg-slate-800 border-slate-700 text-emerald-400' : 'bg-white border-slate-200 text-emerald-700'
-                                                        }`}
+                                                        placeholder="Extended Serial No"
+                                                        className={`w-full p-2 rounded-lg border text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-blue-300' : 'bg-white border-slate-200 text-blue-800'
+                                                            }`}
+                                                    />
+                                                </td>
+                                                {/* Converted JST Serial Number */}
+                                                <td className="py-2.5 px-3 font-mono">
+                                                    <input
+                                                        type="text"
+                                                        value={item.jst_number}
+                                                        onChange={(e) => handleChildItemChange(idx, 'jst_number', e.target.value)}
+                                                        placeholder="Converted JST No"
+                                                        className={`w-full p-2 rounded-lg border text-xs font-mono font-bold outline-none focus:ring-1 focus:ring-blue-500 ${isDark ? 'bg-slate-800 border-slate-700 text-emerald-400' : 'bg-white border-slate-200 text-emerald-700'
+                                                            }`}
                                                     />
                                                 </td>
                                                 <td className="py-2.5 px-3 text-center">
@@ -758,31 +802,47 @@ export default function StockConversionForm() {
                             </div>
 
                             {/* Weight Reconciliation Bar */}
-                            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-100/70 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                                <div className="flex items-center gap-6 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700">
+                                <div className="flex items-center gap-6 text-xs flex-wrap">
                                     <div>
-                                        <span className="text-slate-500 block">Mother Coil Weight:</span>
+                                        <span className="text-slate-600 dark:text-slate-300 font-semibold block text-[11px] uppercase tracking-wider mb-0.5">Mother Coil Weight:</span>
                                         <span className="font-black text-sm text-slate-900 dark:text-white">
                                             {motherWeight.toFixed(2)} {selectedStock.uom}
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-slate-500 block">Total Slit Output Weight:</span>
+                                        <span className="text-slate-600 dark:text-slate-300 font-semibold block text-[11px] uppercase tracking-wider mb-0.5">Total Slit Output Weight:</span>
                                         <span className="font-black text-sm text-blue-600 dark:text-blue-400">
                                             {totalOutputWeight.toFixed(2)} {selectedStock.uom}
                                         </span>
                                     </div>
                                     <div>
-                                        <span className="text-slate-500 block">Scrap / Edge Trim Loss:</span>
-                                        <span className={`font-black text-sm ${scrapWeight > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                        <span className="text-slate-600 dark:text-slate-300 font-semibold block text-[11px] uppercase tracking-wider mb-0.5">Scrap / Edge Trim Loss:</span>
+                                        <span className={`font-black text-sm ${scrapWeight > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                                             {scrapWeight.toFixed(2)} {selectedStock.uom}
                                         </span>
+                                    </div>
+                                    <div className="pl-4 border-l border-slate-300 dark:border-slate-700">
+                                        <span className="text-slate-600 dark:text-slate-300 font-semibold block text-[11px] uppercase tracking-wider mb-0.5">Reconciliation Tally:</span>
+                                        {isOverweight ? (
+                                            <span className="inline-flex items-center gap-1 font-black text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 rounded-md border border-rose-300 dark:border-rose-800">
+                                                <FiAlertCircle size={13} /> Overweight by +{(totalOutputWeight - motherWeight).toFixed(2)} {selectedStock.uom}
+                                            </span>
+                                        ) : isTallied ? (
+                                            <span className="inline-flex items-center gap-1 font-black text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/60 px-2.5 py-1 rounded-md border border-emerald-300 dark:border-emerald-700">
+                                                <FiCheckCircle size={13} /> Mother Coil Tallied ({motherWeight.toFixed(2)} = {(totalOutputWeight + scrapWeight).toFixed(2)})
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1 font-black text-xs text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/60 px-2.5 py-1 rounded-md border border-amber-300 dark:border-amber-700">
+                                                <FiAlertCircle size={13} /> Tally Discrepancy
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                                    <span className="text-xs text-slate-500">
-                                        Next Step: <strong className="text-slate-800 dark:text-slate-200">Issue to IID for Production</strong>
+                                    <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+                                        Next Step: <strong className="text-slate-900 dark:text-white font-bold">Issue to IID for Production</strong>
                                     </span>
                                 </div>
                             </div>
@@ -797,9 +857,8 @@ export default function StockConversionForm() {
                                     value={remarks}
                                     onChange={(e) => setRemarks(e.target.value)}
                                     placeholder="Enter operator notes, slit width details, or machine remarks..."
-                                    className={`w-full p-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                                    }`}
+                                    className={`w-full p-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500/50 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                                        }`}
                                 />
                             </div>
 
@@ -878,11 +937,10 @@ export default function StockConversionForm() {
                                             <td className="py-3 px-3 text-right font-medium">{Number(row.source_weight).toFixed(2)}</td>
                                             <td className="py-3 px-3 text-right font-bold text-blue-600">{Number(row.total_output_weight).toFixed(2)}</td>
                                             <td className="py-3 px-3 text-center">
-                                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                                    row.status === 'Issued to IID'
+                                                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${row.status === 'Issued to IID'
                                                         ? 'bg-purple-100 text-purple-700 border border-purple-200'
                                                         : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                                }`}>
+                                                    }`}>
                                                     {row.status}
                                                 </span>
                                             </td>
@@ -921,9 +979,8 @@ export default function StockConversionForm() {
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.9, opacity: 0 }}
-                            className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border ${
-                                isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                            }`}
+                            className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border ${isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                                }`}
                         >
                             {/* Modal Header */}
                             <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white text-center">
@@ -1006,3 +1063,14 @@ export default function StockConversionForm() {
         </div>
     );
 }
+
+/*
+En Moochava pechava 
+    Per Sollum Azhagava
+Enakulla Kalakura 
+    Oxygen Alavava
+
+Yar Ava Yar Ava 
+    Nooothuku Noorava
+Ava than En Avala...
+*/

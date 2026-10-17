@@ -84,6 +84,17 @@ class StockTransactionService {
         if (balance) {
             const currentQty = parseFloat(balance.qty_on_hand) || 0;
             const change = parseFloat(quantity);
+            if (operation === 'subtract' && currentQty < change) {
+                // Check if general warehouse balance covers the deduction
+                const [genRows] = await (options.connection || db).query(
+                    "SELECT SUM(qty_on_hand) as total_qty FROM stock_balances WHERE warehouse_id = ? AND item_id = ? AND (deleted_at IS NULL OR deleted_at = '0000-00-00 00:00:00')",
+                    [warehouse_id, item_id]
+                );
+                const totalWhQty = parseFloat(genRows[0]?.total_qty) || 0;
+                if (totalWhQty < change) {
+                    throw new Error(`Insufficient stock in warehouse #${warehouse_id} to deduct ${change}. Available: ${totalWhQty}.`);
+                }
+            }
             const newQty = operation === 'add' ? currentQty + change : currentQty - change;
 
             await stockBalanceModel.update(balance.id, { qty_on_hand: newQty }, options);
@@ -94,17 +105,14 @@ class StockTransactionService {
                 if (genBalance) {
                     const currentQty = parseFloat(genBalance.qty_on_hand) || 0;
                     const change = parseFloat(quantity);
+                    if (currentQty < change) {
+                        throw new Error(`Insufficient stock in warehouse #${warehouse_id} to deduct ${change}. Available: ${currentQty}.`);
+                    }
                     const newQty = currentQty - change;
                     await stockBalanceModel.update(genBalance.id, { qty_on_hand: newQty }, options);
                     return;
                 }
-                // Fallback 2: create new balance entry to record negative/issued balance
-                await stockBalanceModel.create({
-                    ...criteria,
-                    qty_on_hand: -parseFloat(quantity),
-                    qty_reserved: 0
-                }, options);
-                return;
+                throw new Error(`Cannot deduct stock: No stock balance entry exists in warehouse #${warehouse_id} for item #${item_id}.`);
             }
             // Create new balance entry for this specific dimension
             await stockBalanceModel.create({

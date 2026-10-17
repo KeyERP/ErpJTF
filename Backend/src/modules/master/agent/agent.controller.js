@@ -3,6 +3,41 @@ const bcrypt = require("bcryptjs");
 const AgentModel = require("./agent.model");
 const usersModel = require("../users/users.model");
 
+function validatePhoneNumber(phone) {
+  if (!phone || !String(phone).trim()) {
+    return "Phone number is required";
+  }
+  const trimmed = String(phone).trim();
+
+  // Valid characters: digits, spaces, hyphens, parentheses, optional '+' prefix
+  const validCharsRegex = /^\+?[0-9\s\-()]+$/;
+  if (!validCharsRegex.test(trimmed)) {
+    return "Phone number contains invalid characters. Only digits, spaces, hyphens, and leading + are allowed";
+  }
+
+  const digits = trimmed.replace(/\D/g, "");
+
+  if (trimmed.startsWith("0")) {
+    if (digits.length !== 10) {
+      return "Local phone number starting with 0 must contain exactly 10 digits (e.g. 0771234567)";
+    }
+    return null;
+  }
+
+  if (trimmed.startsWith("+94") || trimmed.startsWith("94")) {
+    if (digits.length !== 11) {
+      return "Phone number with +94 country code must contain 9 digits following +94 (e.g. +94 77 123 4567)";
+    }
+    return null;
+  }
+
+  if (digits.length < 9 || digits.length > 15) {
+    return "Phone number must be a valid contact number between 9 and 15 digits";
+  }
+
+  return null;
+}
+
 const AgentController = {
   // ─── ADMIN: List all agents ────────────────────────────────────────────────
   list: async (req, res) => {
@@ -122,6 +157,13 @@ const AgentController = {
         return res.status(400).json({ ok: false, message: "Name, email, and password are required" });
       }
 
+      const phoneError = validatePhoneNumber(phone);
+      if (phoneError) {
+        await connection.rollback();
+        connection.release();
+        return res.status(400).json({ ok: false, message: phoneError });
+      }
+
       // 1. Check if email already registered
       const [existingUsers] = await connection.query(
         "SELECT id FROM users WHERE email = ? AND deleted_at IS NULL LIMIT 1",
@@ -133,32 +175,49 @@ const AgentController = {
         return res.status(400).json({ ok: false, message: "A user with this email address already exists" });
       }
 
-      // 2. Hash password and insert User with role='agent'
+      // 2. Determine next sequential Salesman Code (skipping SM-022 reserved for Admin Suthan)
+      const [allSmRows] = await connection.query(
+        "SELECT salesman_code FROM users WHERE salesman_code LIKE 'SM-%'"
+      );
+      let maxSmNum = 0;
+      for (const r of allSmRows) {
+        if (r.salesman_code) {
+          const num = parseInt(r.salesman_code.replace('SM-', ''), 10);
+          if (!isNaN(num) && num > maxSmNum) maxSmNum = num;
+        }
+      }
+      let nextSmNum = maxSmNum + 1;
+      if (nextSmNum === 22) nextSmNum = 23;
+      const autoSalesmanCode = `SM-${String(nextSmNum).padStart(3, '0')}`;
+
+      // 3. Hash password and insert User with role='agent' and salesman_code
+      const agentIsActive = status && String(status).toLowerCase() === 'active' ? 1 : 0;
       const hashedPassword = await bcrypt.hash(password, 10);
       const [userResult] = await connection.query(
-        `INSERT INTO users (name, email, password, role, is_active, must_change_password, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, 'agent', 1, 0, ?, NOW(), NOW())`,
-        [name, email, hashedPassword, req.user?.id || null]
+        `INSERT INTO users (name, email, password, role, is_active, must_change_password, salesman_code, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, 'agent', ?, 0, ?, ?, NOW(), NOW())`,
+        [name, email, hashedPassword, agentIsActive, autoSalesmanCode, req.user?.id || null]
       );
       const userId = userResult.insertId;
 
-      // 3. Generate Agent Code
+      // 4. Generate Agent Code
       const agentCode = await AgentModel.generateAgentCode(connection);
 
-      // 4. Insert into agents table
+      // 5. Insert into agents table with salesman_number
       const [agentResult] = await connection.query(
-        `INSERT INTO agents (user_id, agent_code, agent_name, phone, nic, vehicle_no, commission_rate, address, status, created_by, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+        `INSERT INTO agents (user_id, agent_code, agent_name, phone, nic, vehicle_no, commission_rate, address, status, salesman_number, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
         [
           userId,
           agentCode,
           name,
-          phone || null,
+          String(phone).trim(),
           nic || null,
           vehicle_no || null,
           parseFloat(commission_rate) || 0.00,
           address || null,
           status || "Active",
+          autoSalesmanCode,
           req.user?.id || null
         ]
       );
@@ -248,6 +307,15 @@ const AgentController = {
         is_active
       } = req.body;
 
+      if (phone !== undefined) {
+        const phoneError = validatePhoneNumber(phone);
+        if (phoneError) {
+          await connection.rollback();
+          connection.release();
+          return res.status(400).json({ ok: false, message: phoneError });
+        }
+      }
+
       // Check agent exists
       const [agents] = await connection.query(
         "SELECT * FROM agents WHERE id = ? AND deleted_at IS NULL LIMIT 1",
@@ -287,9 +355,12 @@ const AgentController = {
         userUpdates.push("password = ?");
         userParams.push(hashedPassword);
       }
-      if (is_active !== undefined) {
+      const effectiveIsActive = is_active !== undefined 
+        ? (is_active ? 1 : 0) 
+        : (status !== undefined ? (String(status).toLowerCase() === 'active' ? 1 : 0) : undefined);
+      if (effectiveIsActive !== undefined) {
         userUpdates.push("is_active = ?");
-        userParams.push(is_active ? 1 : 0);
+        userParams.push(effectiveIsActive);
       }
 
       if (userUpdates.length > 0) {
@@ -317,7 +388,7 @@ const AgentController = {
          WHERE id = ?`,
         [
           name !== undefined ? name : null,
-          phone !== undefined ? phone : null,
+          phone !== undefined ? String(phone).trim() : null,
           nic !== undefined ? nic : null,
           vehicle_no !== undefined ? vehicle_no : null,
           commission_rate !== undefined ? parseFloat(commission_rate) || 0.00 : null,
@@ -506,6 +577,7 @@ const AgentController = {
 
       // 4. Warehouse Stock Balances in assigned warehouses
       let stockSummary = { total_stock_items: 0, total_qty_on_hand: 0, low_stock_count: 0 };
+      let stockBalances = [];
       if (warehouseIds.length > 0) {
         const [stockRows] = await db.query(`
           SELECT 
@@ -518,6 +590,28 @@ const AgentController = {
         if (stockRows && stockRows.length > 0) {
           stockSummary = stockRows[0];
         }
+
+        const [balances] = await db.query(`
+          SELECT 
+            sb.id,
+            sb.item_id,
+            sb.warehouse_id,
+            sb.qty_on_hand,
+            IFNULL(sb.qty_reserved, 0) as qty_reserved,
+            (sb.qty_on_hand - IFNULL(sb.qty_reserved, 0)) as qty_available,
+            sb.updated_at,
+            w.warehouse_name,
+            w.warehouse_code,
+            si.stock_number,
+            si.description as item_name,
+            si.unit as uom
+          FROM stock_balances sb
+          JOIN warehouses w ON sb.warehouse_id = w.id
+          JOIN stock_items si ON sb.item_id = si.id
+          WHERE sb.warehouse_id IN (?)
+          ORDER BY w.warehouse_name ASC, si.description ASC
+        `, [warehouseIds]);
+        stockBalances = balances || [];
       }
 
       // 5. Recent Invoices
@@ -560,6 +654,7 @@ const AgentController = {
           delivery_orders: doStats[0] || {},
           balance_orders: boStats[0] || {},
           stock: stockSummary,
+          stock_balances: stockBalances,
           recent_invoices: recentInvoices,
           recent_dos: recentDOs,
           recent_bos: recentBOs
@@ -743,6 +838,28 @@ const AgentController = {
         WHERE bo.deleted_at IS NULL AND a.deleted_at IS NULL ${agentFilterSql}
       `;
 
+      // 4. Credit Notes Feed
+      const creditNotesQuery = `
+        SELECT 
+          'credit_note' as activity_type,
+          cn.id as record_id,
+          cn.credit_note_no as reference_number,
+          cn.credit_note_date as activity_date,
+          cn.grand_total as amount,
+          cn.created_at,
+          COALESCE(c.customer_name, 'Direct Customer') as party_name,
+          a.id as agent_id,
+          a.agent_code,
+          a.agent_name,
+          'Credit Note Issued' as title,
+          CONCAT('Credit note issued against ', COALESCE(cn.invoice_no, 'invoice')) as description
+        FROM credit_notes cn
+        JOIN agents a ON (cn.created_by = a.user_id OR cn.created_by = a.id)
+        LEFT JOIN invoice i ON (cn.linked_invoice_id = i.id OR cn.invoice_no = i.invoice_number)
+        LEFT JOIN customers c ON (cn.customer_code = c.customer_code OR i.customer_id = c.id)
+        WHERE cn.deleted_at IS NULL AND a.deleted_at IS NULL ${agentFilterSql}
+      `;
+
       let unionQueries = [];
       let queryParams = [];
 
@@ -756,6 +873,10 @@ const AgentController = {
       }
       if (type === "all" || type === "balance_order") {
         unionQueries.push(bosQuery);
+        if (agent_id) queryParams.push(agent_id);
+      }
+      if (type === "all" || type === "credit_note") {
+        unionQueries.push(creditNotesQuery);
         if (agent_id) queryParams.push(agent_id);
       }
 
@@ -779,3 +900,6 @@ const AgentController = {
 };
 
 module.exports = AgentController;
+
+
+//Vizhi moodi yosithal angeyum vanthai Penne...

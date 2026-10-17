@@ -2,12 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
-import { FiHome } from 'react-icons/fi';
+import { FiHome, FiBox } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import DataTable from '@/components/subcomponents/tables/DataTable';
 
 const StockBalanceList: React.FC = () => {
     const { theme } = useTheme();
+    const { user } = useAuth();
+    const isAgent = user?.role === 'agent';
+
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
     const [warehouses, setWarehouses] = useState<any[]>([]);
@@ -56,10 +60,31 @@ const StockBalanceList: React.FC = () => {
     const fetchBalances = async () => {
         setLoading(true);
         try {
-            const res = await authenticatedFetch('/api/inventory/balances');
+            const url = isAgent ? `/api/inventory/balances?agent_id=${user?.agent_id || user?.id}` : '/api/inventory/balances';
+            const res = await authenticatedFetch(url);
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
-            const rawData = payload.data || payload || [];
+            let rawData = payload.data || payload || [];
+
+            // If agent, enforce client-side scoping to assigned warehouses only
+            if (isAgent) {
+                const assignedWhNames = (user?.assigned_warehouses || [])
+                    .map((w: any) => w.warehouse_name?.toLowerCase())
+                    .filter((name: string) => !name.includes('retail warehouse'));
+                const assignedWhIds = (user?.assigned_warehouses || [])
+                    .filter((w: any) => w.warehouse_code?.toLowerCase() !== 'rtwh')
+                    .map((w: any) => Number(w.id));
+
+                if (assignedWhIds.length > 0 || assignedWhNames.length > 0) {
+                    rawData = rawData.filter((r: any) => {
+                        const matchesId = r.warehouse_id && assignedWhIds.includes(Number(r.warehouse_id));
+                        const matchesName = r.warehouse_name && assignedWhNames.includes(r.warehouse_name.toLowerCase());
+                        const isRetail = r.warehouse_name?.toLowerCase().includes('retail warehouse');
+                        return (matchesId || matchesName) && !isRetail;
+                    });
+                }
+            }
+
             const mapped = rawData.map((row: any) => {
                 const qtyOnHand = Number(row.qty_on_hand || 0);
                 const qtyReserved = Number(row.qty_reserved || 0);
@@ -85,7 +110,16 @@ const StockBalanceList: React.FC = () => {
                 authenticatedFetch('/api/master/warehouses'),
                 authenticatedFetch('/api/master/stock-items'),
             ]);
-            if (whRes.ok) setWarehouses(await whRes.json().then(d => Array.isArray(d) ? d : d.data || []));
+            if (whRes.ok) {
+                let whData = await whRes.json().then(d => Array.isArray(d) ? d : d.data || []);
+                if (isAgent) {
+                    whData = whData.filter((w: any) => 
+                        w.warehouse_code?.toLowerCase() !== 'rtwh' && 
+                        !w.warehouse_name?.toLowerCase().includes('retail warehouse')
+                    );
+                }
+                setWarehouses(whData);
+            }
             if (stockRes.ok) setStockItems(await stockRes.json().then(d => Array.isArray(d) ? d : d.data || []));
         } catch (err) {
             console.error('Failed to fetch master data:', err);
@@ -95,7 +129,7 @@ const StockBalanceList: React.FC = () => {
     useEffect(() => {
         fetchBalances();
         fetchMasters();
-    }, []);
+    }, [user]);
 
     const handleSave = async (formData: any) => {
         setLoading(true);
@@ -122,12 +156,30 @@ const StockBalanceList: React.FC = () => {
     return (
         <div className={`${theme.mainBg} min-h-screen p-6`}>
             <div className="flex justify-between items-center mb-6">
-                <h2 className={`text-2xl font-bold ${theme.headingText}`}>Stock Balance</h2>
-                <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard"><FiHome className="w-6 h-6" /></Link>
+                <div>
+                    <div className="flex items-center gap-3">
+                        <h2 className={`text-2xl font-bold ${theme.headingText}`}>
+                            {isAgent ? `Warehouse Stock - ${user?.name || 'Agent Victor'}` : 'Stock Balance'}
+                        </h2>
+                        {isAgent && (
+                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                Dedicated Agent View
+                            </span>
+                        )}
+                    </div>
+                    {isAgent && (
+                        <p className={`text-xs ${theme.textSecondary} mt-1`}>
+                            Showing stock balances strictly assigned to {user?.name || 'Agent Victor'}'s warehouses.
+                        </p>
+                    )}
+                </div>
+                <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800`} title="Back to Dashboard">
+                    <FiHome className="w-6 h-6" />
+                </Link>
             </div>
 
             <DataTable
-                title="Stock Balances"
+                title={isAgent ? `Stock Balances (${user?.name || 'Agent Victor'})` : "Stock Balances"}
                 columns={columns}
                 rows={rows}
                 loading={loading}
@@ -136,7 +188,6 @@ const StockBalanceList: React.FC = () => {
             />
         </div>
     );
-
 };
 
 export default StockBalanceList;

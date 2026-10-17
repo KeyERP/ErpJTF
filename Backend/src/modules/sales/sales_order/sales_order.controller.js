@@ -10,17 +10,36 @@ const SalesOrderController = {
 
     list: async (req, res) => {
         try {
+            let agentId = req.user?.agent_id || req.query.agent_id;
+            let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+            if (!isAgent && req.user?.id) {
+                const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+                if (agtRows && agtRows.length > 0) {
+                    isAgent = true;
+                    agentId = agtRows[0].id;
+                }
+            }
+
             let agentFilter = "";
             const params = [];
-            if (req.user?.role === 'agent') {
-                agentFilter = " AND (s.created_by = ? OR i.created_by = ?)";
-                params.push(req.user.id, req.user.id);
+            if (isAgent) {
+                const targetUserId = req.user?.id || 0;
+                const targetAgentId = agentId || 0;
+                agentFilter = `
+                    AND (
+                        s.created_by = ? 
+                        OR i.created_by = ? 
+                        OR s.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR i.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR (i.salesman_code IS NOT NULL AND i.salesman_code COLLATE utf8mb4_unicode_ci = (SELECT agent_code COLLATE utf8mb4_unicode_ci FROM agents WHERE id = ? OR user_id = ? LIMIT 1))
+                        OR (i.salesman_code IS NOT NULL AND i.salesman_code COLLATE utf8mb4_unicode_ci = CONCAT('SM-', ?) COLLATE utf8mb4_unicode_ci)
+                    )
+                `;
+                params.push(targetUserId, targetUserId, targetAgentId, targetAgentId, targetAgentId, targetUserId, targetUserId);
             } else if (req.query.created_by) {
                 agentFilter = " AND (s.created_by = ? OR i.created_by = ?)";
                 params.push(req.query.created_by, req.query.created_by);
-            } else if (req.query.agent_id) {
-                agentFilter = " AND (s.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
-                params.push(req.query.agent_id, req.query.agent_id);
             }
 
             const [rows] = await db.query(`

@@ -557,9 +557,33 @@ exports.getTransactions = async (req, res) => {
 // 6. WMS stock balances grouped by item and detailed by location
 exports.getBalances = async (req, res) => {
     try {
-        const { item_id } = req.query;
+        const { item_id, location_id } = req.query;
 
-        const { location_id } = req.query;
+        let isAgent = req.user?.role?.toLowerCase() === 'agent';
+        let agentId = req.user?.agent_id;
+        if (!isAgent && req.user?.id) {
+            const [agt] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+            if (agt.length > 0) {
+                isAgent = true;
+                agentId = agt[0].id;
+            }
+        }
+
+        let agentFilter = "";
+        const agentParams = [];
+        if (isAgent) {
+            const targetUserId = req.user?.id || 0;
+            const targetAgentId = agentId || 0;
+            agentFilter = ` AND sb.warehouse_id IN (
+                SELECT aw.warehouse_id 
+                FROM agent_warehouses aw 
+                JOIN warehouses w ON aw.warehouse_id = w.id 
+                WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                  AND LOWER(w.warehouse_code) != 'rtwh' 
+                  AND LOWER(w.warehouse_name) != 'retail warehouse'
+            )`;
+            agentParams.push(targetAgentId, targetUserId);
+        }
 
         if (item_id) {
             // Detailed locations breakdown for a single item
@@ -569,14 +593,15 @@ exports.getBalances = async (req, res) => {
                        si.minimum_qty, si.maximum_qty,
                         COALESCE(l.location_code, 'MAIN-FLOOR') as location_code, 
                         COALESCE(l.location_name, 'Main Receiving & Floor Storage') as location_name, 
-                        COALESCE(w.warehouse_name, 'Retail Warehouse') as warehouse_name
+                        COALESCE(w.warehouse_name, 'Warehouse') as warehouse_name
                 FROM stock_balances sb
                 JOIN stock_items si ON sb.item_id = si.id
                 LEFT JOIN locations l ON sb.location_id = l.id
                 LEFT JOIN warehouses w ON sb.warehouse_id = w.id
                 WHERE sb.item_id = ? AND sb.qty_on_hand > 0 AND (sb.is_active = 1 OR sb.is_active IS NULL)
+                ${agentFilter}
             `;
-            const [rows] = await db.query(query, [item_id]);
+            const [rows] = await db.query(query, [item_id, ...agentParams]);
             return res.json({ success: true, data: rows });
         }
 
@@ -592,8 +617,9 @@ exports.getBalances = async (req, res) => {
                 LEFT JOIN locations l ON sb.location_id = l.id
                 LEFT JOIN warehouses w ON sb.warehouse_id = w.id
                 WHERE sb.location_id = ? AND sb.qty_on_hand > 0 AND sb.is_active = 1
+                ${agentFilter}
             `;
-            const [rows] = await db.query(query, [location_id]);
+            const [rows] = await db.query(query, [location_id, ...agentParams]);
             return res.json({ success: true, data: rows });
         }
 
@@ -604,9 +630,10 @@ exports.getBalances = async (req, res) => {
             FROM stock_balances sb
             JOIN stock_items si ON sb.item_id = si.id
             WHERE sb.qty_on_hand > 0 AND sb.is_active = 1
+            ${agentFilter}
             GROUP BY sb.item_id, si.stock_number, si.description, si.unit
         `;
-        const [rows] = await db.query(query);
+        const [rows] = await db.query(query, agentParams);
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error("Error getting balances:", error);

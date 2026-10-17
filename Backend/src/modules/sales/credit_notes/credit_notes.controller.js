@@ -12,15 +12,20 @@ const CreditNotesController = {
         try {
             let agentFilter = "";
             const params = [];
-            if (req.user?.role === 'agent') {
-                agentFilter = " AND (cn.created_by = ? OR i.created_by = ?)";
-                params.push(req.user.id, req.user.id);
+            if (req.user?.role === 'agent' || req.query.agent_id) {
+                const targetUserId = req.user?.role === 'agent' ? req.user.id : (req.query.user_id || req.query.agent_id);
+                const targetAgentId = req.user?.agent_id || req.query.agent_id;
+                agentFilter = ` AND (
+                    cn.created_by = ? 
+                    OR i.created_by = ? 
+                    OR cn.created_by = (SELECT user_id FROM agents WHERE id = ? OR user_id = ? LIMIT 1) 
+                    OR i.created_by = (SELECT user_id FROM agents WHERE id = ? OR user_id = ? LIMIT 1)
+                    OR (i.salesman_code IS NOT NULL AND i.salesman_code COLLATE utf8mb4_unicode_ci = (SELECT agent_code COLLATE utf8mb4_unicode_ci FROM agents WHERE id = ? OR user_id = ? LIMIT 1))
+                )`;
+                params.push(targetUserId, targetUserId, targetAgentId, targetUserId, targetAgentId, targetUserId, targetAgentId, targetUserId);
             } else if (req.query.created_by) {
                 agentFilter = " AND (cn.created_by = ? OR i.created_by = ?)";
                 params.push(req.query.created_by, req.query.created_by);
-            } else if (req.query.agent_id) {
-                agentFilter = " AND (cn.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
-                params.push(req.query.agent_id, req.query.agent_id);
             }
 
             const [rows] = await db.query(`

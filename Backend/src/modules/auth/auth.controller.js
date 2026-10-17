@@ -29,6 +29,11 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
+        // Check if user account is deactivated
+        if (user.is_active !== undefined && (user.is_active === 0 || user.is_active === false)) {
+            return res.status(403).json({ error: "Your account is deactivated. Please contact your administrator." });
+        }
+
         // 3. (NEW) Fetch Master ID if customer, supplier, or agent (Safe for offline mode)
         let customerId = null;
         let supplierId = null;
@@ -43,19 +48,29 @@ exports.login = async (req, res) => {
                 const [supp] = await db.query("SELECT id FROM suppliers WHERE supplier_email = ? AND deleted_at IS NULL", [user.email]);
                 if (supp && supp.length > 0) supplierId = supp[0].id;
             } else if (user.role === 'agent') {
-                const [agt] = await db.query("SELECT id, agent_code, agent_name FROM agents WHERE user_id = ? AND deleted_at IS NULL", [user.id]);
-                if (agt && agt.length > 0) {
-                    agentId = agt[0].id;
-                    agentCode = agt[0].agent_code;
-                    const [whs] = await db.query(`
-                        SELECT w.id, w.warehouse_code, w.warehouse_name, aw.is_primary
-                        FROM agent_warehouses aw
-                        JOIN warehouses w ON aw.warehouse_id = w.id
-                        WHERE aw.agent_id = ? AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
-                        ORDER BY aw.is_primary DESC, w.warehouse_name ASC
-                    `, [agentId]);
-                    assignedWarehouses = whs || [];
+                const [agt] = await db.query("SELECT id, agent_code, agent_name, status FROM agents WHERE user_id = ? AND deleted_at IS NULL", [user.id]);
+                if (!agt || agt.length === 0) {
+                    return res.status(403).json({ error: "Agent profile not found or has been deactivated. Please contact your administrator." });
                 }
+                const agentStatus = agt[0].status;
+                if (agentStatus && agentStatus.toLowerCase() !== 'active') {
+                    return res.status(403).json({ 
+                        error: `Your agent account is currently ${agentStatus.toLowerCase()}. Access to the portal is disabled.` 
+                    });
+                }
+                agentId = agt[0].id;
+                agentCode = agt[0].agent_code;
+                const [whs] = await db.query(`
+                    SELECT w.id, w.warehouse_code, w.warehouse_name, aw.is_primary
+                    FROM agent_warehouses aw
+                    JOIN warehouses w ON aw.warehouse_id = w.id
+                    WHERE aw.agent_id = ? 
+                      AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+                      AND LOWER(w.warehouse_code) != 'rtwh'
+                      AND LOWER(w.warehouse_name) != 'retail warehouse'
+                    ORDER BY aw.is_primary DESC, w.warehouse_name ASC
+                `, [agentId]);
+                assignedWarehouses = whs || [];
             }
         } catch (dbErr) {
             console.warn("[Auth] DB Fetch failed (Offline Mode?):", dbErr.message);

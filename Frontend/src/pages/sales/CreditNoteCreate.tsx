@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -33,6 +34,8 @@ interface ItemRow {
 
 const CreditNoteCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
+    const { user } = useAuth();
+    const isAgent = user?.role?.toLowerCase() === 'agent';
     const { formatMoney } = useCurrency();
     const navigate = useNavigate();
     const isDark = currentTheme === 'theme_dark_pro';
@@ -74,7 +77,8 @@ const CreditNoteCreate: React.FC = () => {
             setInvoices([]);
             return;
         }
-        authenticatedFetch('/api/sales/invoices')
+        const invUrl = isAgent ? `/api/sales/invoices?agent_id=${user?.agent_id || user?.id}` : '/api/sales/invoices';
+        authenticatedFetch(invUrl)
             .then(res => res.json())
             .then(data => {
                 const list = data.data || [];
@@ -82,7 +86,7 @@ const CreditNoteCreate: React.FC = () => {
                 const filtered = list.filter((inv: any) => String(inv.customer_id) === String(selectedCustomerId));
                 setInvoices(filtered);
             });
-    }, [selectedCustomerId]);
+    }, [selectedCustomerId, isAgent, user]);
 
     // Load available reference documents when invoice changes
     useEffect(() => {
@@ -107,7 +111,8 @@ const CreditNoteCreate: React.FC = () => {
             setOtherInvoices([]);
             return;
         }
-        authenticatedFetch('/api/sales/invoices')
+        const invUrl = isAgent ? `/api/sales/invoices?agent_id=${user?.agent_id || user?.id}` : '/api/sales/invoices';
+        authenticatedFetch(invUrl)
             .then(res => res.json())
             .then(data => {
                 const list = data.data || [];
@@ -118,7 +123,7 @@ const CreditNoteCreate: React.FC = () => {
                 );
                 setOtherInvoices(filtered);
             });
-    }, [selectedCustomerId, selectedInvoiceId, paymentMethod]);
+    }, [selectedCustomerId, selectedInvoiceId, paymentMethod, isAgent, user]);
 
     // Load items when reference document changes
     const handleRefDocChange = (docId: string | number) => {
@@ -248,7 +253,23 @@ const CreditNoteCreate: React.FC = () => {
                     <button onClick={() => navigate('/sales/credit-notes')} className={`p-2 rounded-full transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}>
                         <FiArrowLeft size={24} className={isDark ? 'text-white' : 'text-gray-900'} />
                     </button>
-                    <h1 className={`text-2xl font-bold ${theme.headingText}`}>New Credit Note</h1>
+                    <div>
+                        <div className="flex items-center gap-3">
+                            <h1 className={`text-2xl font-bold ${theme.headingText}`}>
+                                {isAgent ? `New Credit Note - ${user?.name || 'Agent'}` : 'New Credit Note'}
+                            </h1>
+                            {isAgent && (
+                                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                    Dedicated Agent View
+                                </span>
+                            )}
+                        </div>
+                        {isAgent && (
+                            <p className={`text-xs ${theme.textSecondary} mt-0.5`}>
+                                Create and link credit notes against your customer invoices and returned goods.
+                            </p>
+                        )}
+                    </div>
                 </div>
                 <button onClick={handleSave} disabled={loading} className="flex items-center gap-2 bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition-colors shadow shadow-indigo-500/50">
                     <FiSave /> {loading ? 'Saving...' : 'Save Credit Note'}

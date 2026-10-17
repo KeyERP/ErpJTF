@@ -54,6 +54,7 @@ const DeliveryOrder: React.FC = () => {
 
     const [formData, setFormData] = useState({
         customer_id: '' as string | number,
+        customer_name: '',
         warehouse_id: '' as string | number,
         invoice_id: '' as string | number,
         dispatch_note_id: '' as string | number,
@@ -135,15 +136,21 @@ const DeliveryOrder: React.FC = () => {
             const res = await authenticatedFetch(`/api/sales/invoices/pending/${invoiceId}`);
             if (res.ok) {
                 const data = await res.json();
+                const matchedCust = customers.find(c => String(c.id) === String(data.customer_id));
+                const resolvedCustomerName = data.customer_name || matchedCust?.customer_name || '';
+
                 setFormData(prev => ({
                     ...prev,
-                    customer_id: data.customer_id,
+                    customer_id: data.customer_id || '',
+                    customer_name: resolvedCustomerName,
                     invoice_id: data.id,
                     dispatch_note_id: '',
+                    balance_order_id: '',
+                    demand_request_id: '',
                     ref_number: `INV: ${data.invoice_number}`
                 }));
 
-                const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                const pendingItems: DOItem[] = (data.items || []).map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
                     quantity: Math.round(Number(it.pending_qty) || 0),
@@ -151,7 +158,7 @@ const DeliveryOrder: React.FC = () => {
                     invoice_item_id: it.id,
                     pending_qty: Math.round(Number(it.pending_qty) || 0)
                 }));
-                setItems(pendingItems);
+                setItems(pendingItems.length ? pendingItems : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
                 toast.success("Loaded pending items from Invoice");
             }
         } catch (err) {
@@ -195,16 +202,21 @@ const DeliveryOrder: React.FC = () => {
             const res = await authenticatedFetch(`/api/sales/balance-orders/pending/${boId}`);
             if (res.ok) {
                 const data = await res.json();
+                const matchedCust = customers.find(c => String(c.id) === String(data.customer_id));
+                const resolvedCustomerName = data.customer_name || matchedCust?.customer_name || '';
+
                 setFormData(prev => ({
                     ...prev,
                     customer_id: data.customer_id || '',
+                    customer_name: resolvedCustomerName,
                     invoice_id: data.invoice_id || '',
                     dispatch_note_id: '',
                     balance_order_id: data.id,
+                    demand_request_id: '',
                     ref_number: `BO: ${data.bo_number}`
                 }));
 
-                const pendingItems: DOItem[] = data.items.map((it: any) => ({
+                const pendingItems: DOItem[] = (data.items || []).map((it: any) => ({
                     item_id: it.item_id,
                     item_name: it.item_name,
                     quantity: Math.round(Number(it.pending_qty) || 0),
@@ -212,7 +224,7 @@ const DeliveryOrder: React.FC = () => {
                     balance_order_item_id: it.id,
                     pending_qty: Math.round(Number(it.pending_qty) || 0)
                 }));
-                setItems(pendingItems);
+                setItems(pendingItems.length ? pendingItems : [{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
                 toast.success("Loaded pending items from Balance Order");
             }
         } catch (err) {
@@ -290,7 +302,12 @@ const DeliveryOrder: React.FC = () => {
                 item.uom = stockItem.unit || '';
             }
         } else if (field === 'quantity') {
-            item.quantity = Math.max(0, Math.round(Number(value) || 0));
+            if (value === '') {
+                (item as any).quantity = '';
+            } else {
+                const parsed = parseInt(value, 10);
+                item.quantity = isNaN(parsed) ? 0 : Math.max(0, parsed);
+            }
         } else {
             (item as any)[field] = value;
         }
@@ -311,7 +328,7 @@ const DeliveryOrder: React.FC = () => {
     };
 
     const handleSave = async () => {
-        if (!formData.customer_id) {
+        if (!formData.customer_id && !formData.customer_name) {
             toast.error("Please select a customer");
             return;
         }
@@ -359,15 +376,17 @@ const DeliveryOrder: React.FC = () => {
 
     const handlePrint = async () => {
         const cust = customers.find(c => c.id == formData.customer_id);
+        const resolvedCustomerName = formData.customer_name || cust?.customer_name || "N/A";
         const warehouse = warehouses.find(w => w.id == formData.warehouse_id);
 
         if (printFormat === 'preprinted' || printFormat === 'dotmatrix') {
             const doData = {
-                customer_name: cust?.customer_name || "",
+                customer_name: resolvedCustomerName,
                 invoice_number: formData.ref_number?.startsWith("INV:") ? formData.ref_number.replace("INV:", "").trim() : "",
                 invoice_date: formData.do_date,
                 do_number: formData.do_number || "Provisional",
-                warehouse_code: warehouse?.warehouse_code || warehouse?.warehouse_name || formData.warehouse_id || "",
+                warehouse_code: warehouse?.warehouse_code || "",
+                warehouse_name: warehouse?.warehouse_name || "",
                 items: items.filter(i => i.item_id).map(item => {
                     const q = Math.round(Number(item.quantity) || 0);
                     return {
@@ -401,11 +420,11 @@ const DeliveryOrder: React.FC = () => {
             docType: 'Delivery Order',
             docNumber: formData.do_number || 'Provisional',
             date: formData.do_date,
-            customerName: cust?.customer_name
+            customerName: resolvedCustomerName
         });
 
         doc.setFontSize(10);
-        doc.text(`Customer: ${cust?.customer_name || 'N/A'}`, 14, startY);
+        doc.text(`Customer: ${resolvedCustomerName}`, 14, startY);
         doc.text(`Date: ${formatDate(formData.do_date)}`, 14, startY + 5);
         doc.text(`DO #: ${formData.do_number}`, 14, startY + 10);
         doc.text(`Ref #: ${formData.ref_number}`, 14, startY + 15);
@@ -483,7 +502,14 @@ const DeliveryOrder: React.FC = () => {
                         <SearchableSelect
                             options={invoices.map(inv => ({ value: inv.id, label: inv.invoice_number, subLabel: inv.customer_name }))}
                             value={formData.invoice_id}
-                            onChange={val => val ? loadInvoiceData(val) : setFormData({ ...formData, invoice_id: '' })}
+                            onChange={val => {
+                                if (val) {
+                                    loadInvoiceData(val);
+                                } else {
+                                    setFormData(prev => ({ ...prev, invoice_id: '', customer_id: '', customer_name: '', ref_number: '' }));
+                                    setItems([{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
+                                }
+                            }}
                             placeholder="Select Invoice"
                             isDark={isDark}
                         />
@@ -497,7 +523,14 @@ const DeliveryOrder: React.FC = () => {
                         <SearchableSelect
                             options={balanceOrders.map(bo => ({ value: bo.id, label: bo.bo_number, subLabel: bo.customer_name }))}
                             value={formData.balance_order_id}
-                            onChange={val => val ? loadBOData(val) : setFormData({ ...formData, balance_order_id: '' })}
+                            onChange={val => {
+                                if (val) {
+                                    loadBOData(val);
+                                } else {
+                                    setFormData(prev => ({ ...prev, balance_order_id: '', customer_id: '', customer_name: '', ref_number: '' }));
+                                    setItems([{ item_id: '', item_name: '', quantity: 1, uom: '' }]);
+                                }
+                            }}
                             placeholder="Select Balance Order"
                             isDark={isDark}
                         />
@@ -507,12 +540,31 @@ const DeliveryOrder: React.FC = () => {
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Customer</label>
                     <SearchableSelect
                         options={mapCustomersToOptions(customers)}
-                        value={formData.customer_id}
-                        onChange={val => setFormData({ ...formData, customer_id: val })}
+                        value={formData.customer_id || (formData.customer_name ? formData.customer_name : '')}
+                        customLabel={formData.customer_name}
+                        allowCustom={true}
+                        onChange={(val, opt) => {
+                            if (!val) {
+                                setFormData(prev => ({ ...prev, customer_id: '', customer_name: '' }));
+                                return;
+                            }
+                            const cust = customers.find(c => String(c.id) === String(val));
+                            if (cust) {
+                                setFormData(prev => ({ ...prev, customer_id: cust.id, customer_name: cust.customer_name }));
+                            } else {
+                                const customName = String(opt?.label || val).trim();
+                                setFormData(prev => ({ ...prev, customer_id: '', customer_name: customName }));
+                            }
+                        }}
                         disabled={!!formData.invoice_id || !!formData.balance_order_id}
                         placeholder="Select Customer"
                         isDark={isDark}
                     />
+                    {formData.customer_name && !formData.customer_id && (
+                        <div className="mt-1 flex items-center gap-1.5 text-xs text-blue-500 font-medium">
+                            <span>Unregistered Customer: <strong>{formData.customer_name}</strong></span>
+                        </div>
+                    )}
                 </div>
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>DO Date</label>
@@ -608,6 +660,8 @@ const DeliveryOrder: React.FC = () => {
                                         step="1"
                                         max={item.pending_qty}
                                         value={item.quantity}
+                                        onFocus={(e) => e.target.select()}
+                                        onClick={(e) => (e.target as HTMLInputElement).select()}
                                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                         className={`w-full p-2 border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     />

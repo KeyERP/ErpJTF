@@ -1,39 +1,57 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Auto-generates Sales Code (per-invoice) and Salesman Code (per-user).
+// Sales Code and Salesman Code Configuration
 //
-// IMPORTANT LIMITATION: getNextSalesCode() computes "max existing + 1" on
-// the client from whatever invoice list is already loaded. This is fine for
-// low-traffic/single-admin use, but if two people can create invoices at
-// the same time, two invoices could get the same code (a race condition).
-// For real safety, this increment should happen server-side (e.g. the
-// backend returns the next sales_code the same way it already generates
-// invoice_number). Swap getNextSalesCode's body for an API call once that
-// endpoint exists — the call sites don't need to change.
+// Rules:
+// 1. System generated / regular invoices: SC-003
+// 2. Agent related invoices: SC-004
+// 3. Admin Suthan (user_id = 1): SM-022
+// 4. Other users / agents: Assigned sequential salesman codes (SM-001 ... SM-028)
 // ─────────────────────────────────────────────────────────────────────────
 
-const SALES_CODE_PREFIX = 'SC-';
-const SALESMAN_CODE_PREFIX = 'SM-';
+export const SYSTEM_SALES_CODE = 'SC-003';
+export const AGENT_SALES_CODE = 'SC-004';
+export const ADMIN_SUTHAN_SALESMAN_CODE = 'SM-022';
 
 /**
- * Given a list of existing invoices (each optionally having a `sales_code`
- * field like "SC-004"), returns the next sequential code, e.g. "SC-005".
+ * Returns the proper Sales Code:
+ * - 'SC-004' for Agent invoices
+ * - 'SC-003' for System/Regular invoices
  */
-export function getNextSalesCode(existingInvoices: { sales_code?: string }[]): string {
-    let maxNum = 0;
-    for (const inv of existingInvoices) {
-        const match = inv.sales_code?.match(/(\d+)$/);
-        if (match) {
-            const n = parseInt(match[1], 10);
-            if (n > maxNum) maxNum = n;
-        }
-    }
-    return `${SALES_CODE_PREFIX}${String(maxNum + 1).padStart(3, '0')}`;
+export function getSalesCode(isAgent: boolean = false): string {
+    return isAgent ? AGENT_SALES_CODE : SYSTEM_SALES_CODE;
 }
 
 /**
- * Derives a stable code for the logged-in salesperson from their user id,
- * so it never needs to be typed manually. e.g. user.id = 7 -> "SM-007"
+ * Backward-compatible helper for invoice creation:
+ * Returns SC-004 for agent invoices, SC-003 for system invoices.
  */
-export function getSalesmanCode(userId: number | string): string {
-    return `${SALESMAN_CODE_PREFIX}${String(userId).padStart(3, '0')}`;
+export function getNextSalesCode(_existingInvoices?: any[], isAgent: boolean = false): string {
+    return isAgent ? AGENT_SALES_CODE : SYSTEM_SALES_CODE;
+}
+
+/**
+ * Derives the Salesman Code for a given user or agent.
+ * Admin Suthan (id = 1) is strictly SM-022.
+ * Other users use their stored salesman_code or mapped code.
+ */
+export function getSalesmanCode(userOrId: any): string {
+    if (!userOrId) return ADMIN_SUTHAN_SALESMAN_CODE;
+
+    if (typeof userOrId === 'object') {
+        if (userOrId.salesman_code) return userOrId.salesman_code;
+        if (userOrId.salesman_number) return userOrId.salesman_number;
+        const name = String(userOrId.name || '').toLowerCase();
+        if (userOrId.id === 1 || name.includes('suthan')) {
+            return ADMIN_SUTHAN_SALESMAN_CODE;
+        }
+        if (userOrId.agent_code === 'AGT-001') return 'SM-027';
+        if (userOrId.agent_code === 'AGT-002') return 'SM-028';
+        const idNum = Number(userOrId.id) || 1;
+        if (idNum === 1) return ADMIN_SUTHAN_SALESMAN_CODE;
+        return `SM-${String(idNum).padStart(3, '0')}`;
+    }
+
+    const idNum = Number(userOrId);
+    if (idNum === 1) return ADMIN_SUTHAN_SALESMAN_CODE;
+    return `SM-${String(idNum).padStart(3, '0')}`;
 }

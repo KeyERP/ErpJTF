@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome, FiTruck, FiRefreshCcw, FiFileText, FiFilter } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 import { calculateInvoiceStatus } from '../../utils/invoiceStatus';
 
@@ -64,6 +65,8 @@ const columns = [
 
 const InvoiceList: React.FC = () => {
     const { theme } = useTheme();
+    const { user } = useAuth();
+    const isAgent = user?.role?.toLowerCase() === 'agent';
     const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -72,7 +75,8 @@ const InvoiceList: React.FC = () => {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await authenticatedFetch('/api/sales/invoices');
+            const url = isAgent ? `/api/sales/invoices?agent_id=${user?.agent_id || user?.id}` : '/api/sales/invoices';
+            const res = await authenticatedFetch(url);
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
             setRows(payload.data || payload || []);
@@ -86,7 +90,7 @@ const InvoiceList: React.FC = () => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [user]);
 
     const handleCreate = () => {
         navigate('/sales/invoices/create');
@@ -182,8 +186,21 @@ const InvoiceList: React.FC = () => {
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
                 <div>
-                    <h2 className={`text-2xl font-bold ${theme.headingText}`}>Invoices</h2>
-                    <p className={`text-sm ${theme.textSecondary}`}>Manage and track invoice statuses, fulfillments, and payments</p>
+                    <div className="flex items-center gap-3">
+                        <h2 className={`text-2xl font-bold ${theme.headingText}`}>
+                            {isAgent ? `My Invoices - ${user?.name || 'Agent Victor'}` : 'Invoices'}
+                        </h2>
+                        {isAgent && (
+                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                Dedicated Agent View
+                            </span>
+                        )}
+                    </div>
+                    <p className={`text-sm ${theme.textSecondary}`}>
+                        {isAgent 
+                            ? `Showing invoices created by or directly assigned to ${user?.name || 'Agent Victor'}.` 
+                            : 'Manage and track invoice statuses, fulfillments, and payments'}
+                    </p>
                 </div>
                 <div className="flex gap-2">
                     <Link to="/dashboard" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Back to Dashboard">

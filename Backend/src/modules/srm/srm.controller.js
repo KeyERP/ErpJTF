@@ -331,7 +331,7 @@ exports.getActivePOs = async (req, res) => {
             SELECT po.id, po.po_number, po.supplier_id, s.supplier_name 
             FROM srm2_purchase_orders po
             JOIN suppliers s ON po.supplier_id = s.id
-            WHERE po.status IN ('Sent', 'Approved', 'Draft') 
+            WHERE po.status IN ('Approved', 'Confirmed', 'Received') 
             AND po.deleted_at IS NULL
         `;
         const params = [];
@@ -378,6 +378,14 @@ exports.updatePurchaseOrderStatus = async (req, res) => {
         const validStatuses = ['Draft', 'Sent', 'Approved', 'Received', 'Cancelled'];
         if (!validStatuses.includes(status)) {
             return res.status(400).json({ error: "Invalid status" });
+        }
+
+        // If supplier, ensure they own the PO
+        if (req.user && req.user.role === 'supplier' && req.user.supplier_id) {
+            const [check] = await db.query("SELECT supplier_id FROM srm2_purchase_orders WHERE id = ?", [id]);
+            if (check.length === 0 || check[0].supplier_id !== req.user.supplier_id) {
+                return res.status(403).json({ error: "Access denied to this purchase order" });
+            }
         }
 
         await db.query(

@@ -47,7 +47,10 @@ class AgentModel extends BaseModel {
         `SELECT aw.id as mapping_id, aw.is_primary, w.id, w.warehouse_code, w.warehouse_name, w.warehouse_status
          FROM agent_warehouses aw
          JOIN warehouses w ON aw.warehouse_id = w.id
-         WHERE aw.agent_id = ? AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+         WHERE aw.agent_id = ? 
+           AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+           AND LOWER(w.warehouse_code) != 'rtwh'
+           AND LOWER(w.warehouse_name) != 'retail warehouse'
          ORDER BY aw.is_primary DESC, w.warehouse_name ASC`,
         [agentId]
       );

@@ -36,19 +36,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         // Restore session from localStorage
-        const storedToken = localStorage.getItem('token');
-        const storedUser = localStorage.getItem('user');
-        if (storedToken && storedUser) {
-            setToken(storedToken);
-            try {
-                setUser(JSON.parse(storedUser));
-            } catch (e) {
-                console.error("Failed to parse user", e);
-                localStorage.removeItem('user');
+        const restoreSession = () => {
+            const storedToken = localStorage.getItem('token');
+            const storedUser = localStorage.getItem('user');
+            if (storedToken && storedUser) {
+                setToken(storedToken);
+                try {
+                    setUser(JSON.parse(storedUser));
+                } catch (e) {
+                    console.error("Failed to parse user", e);
+                    localStorage.removeItem('user');
+                }
+            } else {
+                setToken(null);
+                setUser(null);
             }
-        }
-        // Always mark loading as done after checking
+        };
+
+        restoreSession();
         setIsLoading(false);
+
+        // Synchronize auth state across multiple browser tabs
+        const handleStorageChange = (e: StorageEvent) => {
+            if (e.key === 'token' || e.key === 'user') {
+                restoreSession();
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => window.removeEventListener('storage', handleStorageChange);
     }, []);
 
     const login = (newToken: string, newUser: User) => {

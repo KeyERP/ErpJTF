@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome, FiPrinter } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 
@@ -19,6 +20,8 @@ const columns = [
 
 const SalesOrderList: React.FC = () => {
     const { theme } = useTheme();
+    const { user } = useAuth();
+    const isAgent = user?.role?.toLowerCase() === 'agent';
     const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -28,7 +31,8 @@ const SalesOrderList: React.FC = () => {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await authenticatedFetch('/api/sales/sales-orders');
+            const url = isAgent ? `/api/sales/sales-orders?agent_id=${user?.agent_id || user?.id}` : '/api/sales/sales-orders';
+            const res = await authenticatedFetch(url);
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
             setRows(payload.data || payload || []);
@@ -42,7 +46,7 @@ const SalesOrderList: React.FC = () => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [user]);
 
     const handleCreate = () => {
         navigate('/sales/sales-orders/create');
@@ -62,7 +66,23 @@ const SalesOrderList: React.FC = () => {
     return (
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
             <div className="flex justify-between items-center mb-6">
-                <h2 className={`text-2xl font-bold ${theme.headingText}`}>Sales Orders</h2>
+                <div>
+                    <div className="flex items-center gap-3">
+                        <h2 className={`text-2xl font-bold ${theme.headingText}`}>
+                            {isAgent ? `Sales Orders - ${user?.name || 'Agent Victor'}` : 'Sales Orders'}
+                        </h2>
+                        {isAgent && (
+                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                Dedicated Agent View
+                            </span>
+                        )}
+                    </div>
+                    {isAgent && (
+                        <p className={`text-xs ${theme.textSecondary} mt-1`}>
+                            Showing sales orders directly created by or assigned to {user?.name || 'Agent Victor'}.
+                        </p>
+                    )}
+                </div>
                 <div className="flex gap-2">
                     <Link to="/dashboard" className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Back to Dashboard">
                         <FiHome className={`w-6 h-6 ${theme.textSecondary}`} />

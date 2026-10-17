@@ -279,13 +279,39 @@ export async function generateProductionPDF(
 
         const table1Y = (doc as any).lastAutoTable.finalY + 2;
         const items = data.items || [];
+        const hasJst = items.some((i: any) => i.jst_number);
 
         autoTable(doc, {
             startY: table1Y,
             margin: { left: startX + 2, right: startX + 2 },
             tableWidth: cardWidth - 4,
-            head: [['NO', 'STOCK NUMBER', 'MATERIAL DESCRIPTION', 'UOM', 'REQ QTY', 'ISSUE QTY', 'WEIGHT', 'LOT / SERIAL']],
+            head: [hasJst 
+                ? ['NO', 'STOCK NUMBER', 'MATERIAL DESCRIPTION', 'UOM', 'REQ QTY', 'ISSUE QTY', 'LOT NO', 'SERIAL NO', 'JST NO']
+                : ['NO', 'STOCK NUMBER', 'MATERIAL DESCRIPTION', 'UOM', 'REQ QTY', 'ISSUE QTY', 'WEIGHT', 'LOT / SERIAL']
+            ],
             body: items.map((item: any, idx: number) => {
+                if (hasJst) {
+                    let serialText = item.serial_no || '-';
+                    if (typeof item.serial_no === 'string' && item.serial_no.trim().startsWith('[')) {
+                        try {
+                            const parsed = JSON.parse(item.serial_no);
+                            if (Array.isArray(parsed) && parsed.length > 0) {
+                                serialText = `${parsed.length} Serials (${parsed[0].serial_no}..${parsed[parsed.length - 1].serial_no})`;
+                            }
+                        } catch (e) {}
+                    }
+                    return [
+                        idx + 1,
+                        item.stock_number || item.stock_no || '-',
+                        item.description || item.item_name || '-',
+                        item.uom || 'Pcs',
+                        item.quantity_requested || item.quantity || 0,
+                        item.quantity_issued || 0,
+                        item.lot_no || '-',
+                        serialText,
+                        item.jst_number || '-'
+                    ];
+                }
                 let serialText = `${item.lot_no || '-'} / ${item.serial_no || '-'}`;
                 if (typeof item.serial_no === 'string' && item.serial_no.trim().startsWith('[')) {
                     try {
@@ -311,7 +337,17 @@ export async function generateProductionPDF(
             }),
             styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
             headStyles: { fillColor: [220, 38, 38], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
-            columnStyles: {
+            columnStyles: hasJst ? {
+                0: { cellWidth: 9, halign: 'center' },
+                1: { cellWidth: 26, fontStyle: 'bold' },
+                2: { cellWidth: 46 },
+                3: { cellWidth: 13, halign: 'center' },
+                4: { cellWidth: 16, halign: 'right' },
+                5: { cellWidth: 16, halign: 'right', fontStyle: 'bold' },
+                6: { cellWidth: 18, halign: 'center' },
+                7: { cellWidth: 25, halign: 'center' },
+                8: { cellWidth: 25, halign: 'center', fontStyle: 'bold' }
+            } : {
                 0: { cellWidth: 10, halign: 'center' },
                 1: { cellWidth: 30, fontStyle: 'bold' },
                 2: { cellWidth: 56 },
@@ -396,25 +432,37 @@ export async function generateProductionPDF(
             margin: { left: startX + 2, right: startX + 2 },
             tableWidth: cardWidth - 4,
             head: [['NO', 'STOCK NUMBER', 'FINISHED GOOD ITEM DESCRIPTION', 'UOM', 'PRODUCED QTY', 'WEIGHT', 'LOT / SERIAL']],
-            body: items.map((item: any, idx: number) => [
-                idx + 1,
-                item.stock_number || item.stock_no || '-',
-                item.description || item.item_name || '-',
-                item.uom || 'Pcs',
-                item.quantity_produced || item.quantity || 0,
-                item.weight ? `${item.weight} kg` : '-',
-                `${item.lot_no || '-'} / ${item.serial_no || '-'}`
-            ]),
+            body: items.map((item: any, idx: number) => {
+                let lotSerial = '-';
+                const lot = item.lot_no || '';
+                const sn = (item.serial_no && !item.serial_no.trim().startsWith('[')) ? item.serial_no : '';
+                if (lot && sn && sn !== '-') {
+                    lotSerial = `${lot} / ${sn}`;
+                } else if (sn && sn !== '-') {
+                    lotSerial = sn;
+                } else if (lot) {
+                    lotSerial = lot;
+                }
+                return [
+                    idx + 1,
+                    item.stock_number || item.stock_no || '-',
+                    item.description || item.item_name || '-',
+                    item.uom || 'Pcs',
+                    item.quantity_produced || item.quantity || 0,
+                    item.weight ? `${item.weight} kg` : '-',
+                    lotSerial
+                ];
+            }),
             styles: { fontSize: 8.5, cellPadding: 2.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
             headStyles: { fillColor: [22, 163, 74], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
             columnStyles: {
                 0: { cellWidth: 10, halign: 'center' },
-                1: { cellWidth: 30, fontStyle: 'bold' },
-                2: { cellWidth: 68 },
+                1: { cellWidth: 32, fontStyle: 'bold' },
+                2: { cellWidth: 52 },
                 3: { cellWidth: 16, halign: 'center' },
                 4: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
-                5: { cellWidth: 20, halign: 'right' },
-                6: { cellWidth: 26, halign: 'center' }
+                5: { cellWidth: 18, halign: 'right' },
+                6: { cellWidth: 42, halign: 'center' }
             }
         });
 

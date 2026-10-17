@@ -5,54 +5,94 @@ const stockTransactionService = require("../../inventory/stock_transaction/stock
 // Get available stocks with their Serial Numbers, GRN, and PO linkages
 exports.getAvailableStocks = async (req, res) => {
     try {
-        // Fetch from stock balances & grn serials with PO and GRN linkage
+        const search = (req.query.search || req.query.q || '').trim();
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || (search ? 100 : 300), 1), 1000);
+
+        let searchCondition = '';
+        const params = [];
+
+        if (search) {
+            const searchTerm = `%${search}%`;
+            searchCondition = `
+              AND (
+                sb.serial_number LIKE ? OR
+                gi_serial.serial_number LIKE ? OR
+                si.stock_number LIKE ? OR
+                si.description LIKE ? OR
+                sb.lot_number LIKE ? OR
+                st_grn.grn_number LIKE ? OR
+                gi_serial.grn_number LIKE ? OR
+                st_grn.po_number LIKE ? OR
+                gi_serial.po_number LIKE ?
+              )
+            `;
+            params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+        }
+
+        // Fetch strictly from stock balances where qty_on_hand > 0 with real GRN and PO linkage
         const [rows] = await db.query(`
             SELECT 
-                COALESCE(NULLIF(sb.serial_number, ''), NULLIF(gis.serial_number, ''), NULLIF(gi.serial_number, ''), NULLIF(si.serial_number, ''), CONCAT('SCF', LPAD(si.id, 3, '0'))) as serial_number,
+                sb.id as balance_id,
+                COALESCE(NULLIF(sb.serial_number, ''), NULLIF(gi_serial.serial_number, ''), '') as serial_number,
                 si.id as item_id,
                 si.stock_number,
                 si.description,
-                COALESCE(NULLIF(gi.uom, ''), NULLIF(si.unit, ''), 'Kg') as uom,
-                COALESCE(sb.qty_on_hand, gi.quantity, 1) as qty_on_hand,
-                COALESCE(NULLIF(si.stock_item_physical_weight, 0), NULLIF(gi.quantity, 0), 100) as weight,
-                COALESCE(NULLIF(sb.lot_number, ''), NULLIF(gib.batch_number, ''), NULLIF(gi.lot_number, ''), CONCAT('LOT-', LPAD(si.id, 3, '0'))) as lot_number,
-                COALESCE(NULLIF(gh.grn_number, ''), 'GRN-000036') as grn_number,
-                COALESCE(NULLIF(gh.po_number, ''), 'PO-2026-00006') as po_number,
-                COALESCE(sb.warehouse_id, gh.warehouse_id, 1) as warehouse_id,
-                COALESCE(w.warehouse_name, 'Jaffna Main Warehouse') as warehouse_name
-            FROM stock_items si
-            LEFT JOIN stock_balances sb ON si.id = sb.item_id AND sb.qty_on_hand > 0
-            LEFT JOIN grn_items gi ON si.id = gi.item_id
-            LEFT JOIN grn_header gh ON gi.grn_id = gh.id
-            LEFT JOIN grn_item_batches gib ON gi.id = gib.grn_item_id
-            LEFT JOIN grn_item_serials gis ON gib.id = gis.grn_batch_id
-            LEFT JOIN warehouses w ON COALESCE(sb.warehouse_id, gh.warehouse_id) = w.id
-            GROUP BY serial_number, si.id, gh.grn_number
-            ORDER BY si.id DESC
-            LIMIT 50
-        `);
-
-        // If no serialized stock in DB yet, supplement with stock_items list so user can test seamlessly
-        if (rows.length === 0) {
-            const [fallbackItems] = await db.query(`
-                SELECT 
-                    CONCAT('SCF-', LPAD(si.id, 4, '0')) as serial_number,
-                    si.id as item_id,
-                    si.stock_number,
-                    si.description,
-                    COALESCE(si.unit, 'Kg') as uom,
-                    1 as qty_on_hand,
-                    COALESCE(si.stock_item_physical_weight, 100) as weight,
-                    CONCAT('LOT-', LPAD(si.id, 3, '0')) as lot_number,
-                    'GRN-000036' as grn_number,
-                    'PO-2026-00006' as po_number,
-                    1 as warehouse_id,
-                    'Jaffna' as warehouse_name
-                FROM stock_items si
-                LIMIT 25
-            `);
-            return res.status(200).json(fallbackItems);
-        }
+                COALESCE(NULLIF(si.unit, ''), 'Kg') as uom,
+                sb.qty_on_hand,
+                COALESCE(
+                    NULLIF(si.stock_item_physical_weight, 0),
+                    CASE WHEN LOWER(COALESCE(si.unit, '')) IN ('kg', 'kgs', 'kilogram') THEN sb.qty_on_hand ELSE NULL END,
+                    sb.qty_on_hand
+                ) as weight,
+                COALESCE(NULLIF(sb.lot_number, ''), NULLIF(gi_batch.lot_number, ''), '') as lot_number,
+                COALESCE(st_grn.grn_number, gi_serial.grn_number, gi_batch.grn_number, gi_item.grn_number, '') as grn_number,
+                COALESCE(st_grn.po_number, gi_serial.po_number, gi_batch.po_number, gi_item.po_number, '') as po_number,
+                sb.warehouse_id,
+                COALESCE(w.warehouse_name, 'Main Warehouse') as warehouse_name
+            FROM stock_balances sb
+            JOIN stock_items si ON sb.item_id = si.id
+            LEFT JOIN warehouses w ON sb.warehouse_id = w.id
+            -- 1. Match by serial in stock_transactions (GRN type)
+            LEFT JOIN (
+                SELECT st.serial_number, gh.grn_number, gh.po_number
+                FROM stock_transactions st
+                JOIN grn_header gh ON st.reference_doc_id = gh.id AND st.reference_doc_type = 'GRN'
+                WHERE st.serial_number IS NOT NULL AND st.serial_number != ''
+                GROUP BY st.serial_number
+            ) st_grn ON sb.serial_number IS NOT NULL AND sb.serial_number != '' AND sb.serial_number = st_grn.serial_number
+            -- 2. Match by serial in grn_item_serials
+            LEFT JOIN (
+                SELECT gis.serial_number, gh.grn_number, gh.po_number
+                FROM grn_item_serials gis
+                JOIN grn_item_batches gib ON gis.grn_batch_id = gib.id
+                JOIN grn_items gi ON gib.grn_item_id = gi.id
+                JOIN grn_header gh ON gi.grn_id = gh.id
+                WHERE gis.serial_number IS NOT NULL AND gis.serial_number != ''
+                GROUP BY gis.serial_number
+            ) gi_serial ON sb.serial_number IS NOT NULL AND sb.serial_number != '' AND sb.serial_number = gi_serial.serial_number
+            -- 3. Match by lot_number in grn_items
+            LEFT JOIN (
+                SELECT gi.item_id, gi.lot_number, gh.grn_number, gh.po_number
+                FROM grn_items gi
+                JOIN grn_header gh ON gi.grn_id = gh.id
+                WHERE gi.lot_number IS NOT NULL AND gi.lot_number != ''
+                GROUP BY gi.item_id, gi.lot_number
+            ) gi_batch ON sb.lot_number IS NOT NULL AND sb.lot_number != '' AND sb.item_id = gi_batch.item_id AND sb.lot_number = gi_batch.lot_number
+            -- 4. Fallback to latest GRN for item
+            LEFT JOIN (
+                SELECT gi.item_id, gh.grn_number, gh.po_number
+                FROM grn_items gi
+                JOIN grn_header gh ON gi.grn_id = gh.id
+                WHERE gh.id IN (
+                    SELECT MAX(gi2.grn_id) FROM grn_items gi2 GROUP BY gi2.item_id
+                )
+                GROUP BY gi.item_id
+            ) gi_item ON sb.item_id = gi_item.item_id
+            WHERE sb.qty_on_hand > 0 AND (sb.is_active = 1 OR sb.is_active IS NULL)
+            ${searchCondition}
+            ORDER BY sb.id DESC
+            LIMIT ?
+        `, [...params, limit]);
 
         res.status(200).json(rows);
     } catch (error) {
@@ -144,6 +184,37 @@ exports.create = async (req, res) => {
             return res.status(400).json({ error: "Source stock and at least one converted output item are required." });
         }
 
+        // Validate weight tallying: Mother Coil Weight = Slits Total Weight + Scrap Weight
+        const motherWeightVal = parseFloat(source_weight || 0);
+        let calculatedOutputWeight = 0;
+        for (const itm of items) {
+            calculatedOutputWeight += parseFloat(itm.weight || 0);
+        }
+        calculatedOutputWeight = parseFloat(calculatedOutputWeight.toFixed(2));
+
+        let scrapWeightVal = parseFloat(scrap_weight || 0);
+        if (scrapWeightVal === 0 && motherWeightVal > calculatedOutputWeight) {
+            scrapWeightVal = parseFloat((motherWeightVal - calculatedOutputWeight).toFixed(2));
+        }
+
+        if (calculatedOutputWeight > motherWeightVal + 0.05) {
+            await connection.rollback();
+            connection.release();
+            return res.status(400).json({
+                error: `Total slitted output weight (${calculatedOutputWeight.toFixed(2)}) exceeds Mother Coil weight (${motherWeightVal.toFixed(2)}). Mother coil weight must tally with slitted coils and scraps.`
+            });
+        }
+
+        const totalTally = parseFloat((calculatedOutputWeight + scrapWeightVal).toFixed(2));
+        const diff = Math.abs(motherWeightVal - totalTally);
+        if (motherWeightVal > 0 && diff > 0.05) {
+            await connection.rollback();
+            connection.release();
+            return res.status(400).json({
+                error: `Weight tally mismatch: Mother coil weight (${motherWeightVal.toFixed(2)}) must tally with slitted coils (${calculatedOutputWeight.toFixed(2)}) + scrap (${scrapWeightVal.toFixed(2)}). Difference is ${diff.toFixed(2)}.`
+            });
+        }
+
         // 1. Create Conversion Header
         const conversion = await stockConversionModel.create({
             conversion_date: conversion_date || new Date().toISOString().slice(0, 10),
@@ -154,14 +225,14 @@ exports.create = async (req, res) => {
             source_stock_number,
             source_description: source_description || '',
             source_uom: source_uom || 'Kg',
-            source_weight: parseFloat(source_weight || 0),
+            source_weight: motherWeightVal,
             source_original_serial: source_original_serial || '',
             source_transformed_serial: source_transformed_serial || '',
             source_lot_number: source_lot_number || '',
             split_count: split_count || items.length,
             extension_pattern: extension_pattern || '/{n}',
-            total_output_weight: parseFloat(total_output_weight || 0),
-            scrap_weight: parseFloat(scrap_weight || 0),
+            total_output_weight: calculatedOutputWeight,
+            scrap_weight: scrapWeightVal,
             status: 'Converted',
             remarks: remarks || '',
             created_by: userId
@@ -199,8 +270,8 @@ exports.create = async (req, res) => {
             // Insert child conversion item
             await connection.query(`
                 INSERT INTO stock_conversion_items 
-                (conversion_id, item_index, stock_number, description, uom, weight, serial_number, lot_number, created_stock_item_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (conversion_id, item_index, stock_number, description, uom, weight, serial_number, jst_number, lot_number, created_stock_item_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `, [
                 conversionId,
                 i + 1,
@@ -208,13 +279,15 @@ exports.create = async (req, res) => {
                 item.description || `Slit #${i + 1} of ${source_stock_number}`,
                 item.uom || source_uom || 'Kg',
                 parseFloat(item.weight || 0),
-                item.serial_number,
+                item.serial_number || '',
+                item.jst_number || '',
                 item.lot_number || source_lot_number || '',
                 createdItemId
             ]);
 
-            // Add new converted serial into stock_balances
-            if (item.serial_number) {
+            // Add new converted serial into stock_balances (prioritizing JST or extended serial)
+            const registeredSerial = item.jst_number || item.serial_number;
+            if (registeredSerial) {
                 await connection.query(`
                     INSERT INTO stock_balances 
                     (item_id, warehouse_id, lot_number, serial_number, qty_on_hand, is_active)
@@ -224,7 +297,7 @@ exports.create = async (req, res) => {
                     createdItemId,
                     warehouse_id || 1,
                     item.lot_number || source_lot_number || '',
-                    item.serial_number
+                    registeredSerial
                 ]);
             }
         }

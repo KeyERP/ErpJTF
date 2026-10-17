@@ -29,7 +29,8 @@ export async function generatePrePrintedDeliveryOrder(data: any): Promise<jsPDF>
     drawText(doc, invDate, PREPRINTED_DO_LAYOUT.metadata.invoiceDateX, PREPRINTED_DO_LAYOUT.metadata.y);
     drawText(doc, data.invoice_number || "", PREPRINTED_DO_LAYOUT.metadata.invoiceNoX, PREPRINTED_DO_LAYOUT.metadata.y);
     drawText(doc, data.do_number || "", PREPRINTED_DO_LAYOUT.metadata.doNoX, PREPRINTED_DO_LAYOUT.metadata.y);
-    drawText(doc, String(data.warehouse_code || data.warehouse_id || ""), PREPRINTED_DO_LAYOUT.metadata.locationX, PREPRINTED_DO_LAYOUT.metadata.y);
+    const doLocName = data.warehouse_name || data.location_name || data.warehouse_code || data.warehouse_id || "";
+    drawText(doc, String(doLocName), PREPRINTED_DO_LAYOUT.metadata.locationX, PREPRINTED_DO_LAYOUT.metadata.y);
 
     // Table Items
     let y = PREPRINTED_DO_LAYOUT.table.startY;

@@ -25,6 +25,7 @@ interface ThemeContextType {
   currentTheme: string;
   switchTheme: (key: string) => void;
   toggleTheme: () => void;
+  isDark: boolean;
 }
 
 // 2️⃣ Properly typed themes
@@ -68,7 +69,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 // 4️⃣ Provider with correct types
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentTheme, setCurrentTheme] = useState<keyof typeof themes>("theme_light");
+  const [currentTheme, setCurrentTheme] = useState<keyof typeof themes>(() => {
+    const saved = localStorage.getItem("vis_theme");
+    return (saved && themes[saved]) ? (saved as keyof typeof themes) : "theme_dark_pro";
+  });
 
   const theme = themes[currentTheme];
   const isDark = currentTheme === "theme_dark_pro";
@@ -80,10 +84,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } else {
       root.classList.remove("dark");
     }
-  }, [isDark]);
+    localStorage.setItem("vis_theme", currentTheme);
+  }, [currentTheme, isDark]);
 
   const switchTheme = (themeKey: string) => {
-    if (themes[themeKey]) setCurrentTheme(themeKey);
+    if (themes[themeKey]) setCurrentTheme(themeKey as keyof typeof themes);
   };
 
   const toggleTheme = () => {
@@ -91,7 +96,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, currentTheme, switchTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, currentTheme, switchTheme, toggleTheme, isDark }}>
       {children}
     </ThemeContext.Provider>
   );

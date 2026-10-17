@@ -38,6 +38,7 @@ router.get('/suggest-picks', verifyToken, async (req, res) => {
 // Add balances endpoint
 router.get('/balances', verifyToken, async (req, res) => {
     try {
+        console.log('🔍 [/api/inventory/balances] req.user:', req.user);
         let query = `
             SELECT 
                 sb.*, 
@@ -52,13 +53,42 @@ router.get('/balances', verifyToken, async (req, res) => {
         `;
         const conditions = [];
         const params = [];
-        if (req.user?.role === 'agent') {
+
+        let agentId = req.user?.agent_id || req.query.agent_id;
+        let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+        if (!isAgent && req.user?.id) {
+            const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+            if (agtRows && agtRows.length > 0) {
+                isAgent = true;
+                agentId = agtRows[0].id;
+            }
+        }
+
+        if (isAgent) {
+            conditions.push("(LOWER(w.warehouse_code) != 'rtwh' AND LOWER(w.warehouse_name) != 'retail warehouse')");
+            const targetUserId = req.user?.id || 0;
+            const targetAgentId = agentId || 0;
             if (req.query.warehouse_id) {
-                conditions.push("sb.warehouse_id = ? AND sb.warehouse_id IN (SELECT aw.warehouse_id FROM agent_warehouses aw JOIN agents a ON aw.agent_id = a.id WHERE a.user_id = ?)");
-                params.push(req.query.warehouse_id, req.user.id);
+                conditions.push(`sb.warehouse_id = ? AND sb.warehouse_id IN (
+                    SELECT aw.warehouse_id 
+                    FROM agent_warehouses aw 
+                    JOIN warehouses w ON aw.warehouse_id = w.id
+                    WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                      AND LOWER(w.warehouse_code) != 'rtwh'
+                      AND LOWER(w.warehouse_name) != 'retail warehouse'
+                )`);
+                params.push(req.query.warehouse_id, targetAgentId, targetUserId);
             } else {
-                conditions.push("sb.warehouse_id IN (SELECT aw.warehouse_id FROM agent_warehouses aw JOIN agents a ON aw.agent_id = a.id WHERE a.user_id = ?)");
-                params.push(req.user.id);
+                conditions.push(`sb.warehouse_id IN (
+                    SELECT aw.warehouse_id 
+                    FROM agent_warehouses aw 
+                    JOIN warehouses w ON aw.warehouse_id = w.id
+                    WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                      AND LOWER(w.warehouse_code) != 'rtwh'
+                      AND LOWER(w.warehouse_name) != 'retail warehouse'
+                )`);
+                params.push(targetAgentId, targetUserId);
             }
         } else if (req.query.warehouse_id) {
             conditions.push("sb.warehouse_id = ?");

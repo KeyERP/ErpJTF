@@ -12,6 +12,7 @@ import {
     FiTruck,
     FiCalendar,
     FiCheckCircle,
+    FiCheck,
     FiClock,
     FiAlertCircle,
     FiXCircle,
@@ -50,7 +51,7 @@ const PurchaseOrderDetail: React.FC = () => {
     const navigate = useNavigate();
     const { currentTheme } = useTheme();
     const { formatMoney } = useCurrency();
-    const { isAdmin } = useAuth();
+    const { isAdmin, isSupplier } = useAuth();
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [order, setOrder] = useState<any>(null);
@@ -283,12 +284,37 @@ const PurchaseOrderDetail: React.FC = () => {
                             <FiPrinter size={16} /> Print PO
                         </button>
 
-                        <button
-                            onClick={() => navigate(`/inventory/grn/create?po_id=${order.id}`)}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-500/20 active:scale-95 transition-all"
-                        >
-                            <FiCornerDownRight size={16} /> Receive in GRN
-                        </button>
+                        {/* If PO is Draft, allow Admin to send to Supplier Portal */}
+                        {isAdmin && order.status === 'Draft' && (
+                            <button
+                                disabled={updatingStatus}
+                                onClick={() => handleStatusUpdate('Sent')}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-lg shadow-blue-500/20 active:scale-95 transition-all"
+                            >
+                                <FiTruck size={16} /> Send to Supplier Portal
+                            </button>
+                        )}
+
+                        {/* If user is Supplier and status is Sent, allow Supplier to Confirm & Accept */}
+                        {isSupplier && (order.status === 'Sent' || order.status === 'Draft') && (
+                            <button
+                                disabled={updatingStatus}
+                                onClick={() => handleStatusUpdate('Approved')}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all"
+                            >
+                                <FiCheckCircle size={16} /> Confirm & Accept Order
+                            </button>
+                        )}
+
+                        {/* Receive in GRN only available after supplier confirmed/approved */}
+                        {isAdmin && (order.status === 'Approved' || order.status === 'Received') && (
+                            <button
+                                onClick={() => navigate(`/inventory/grn/create?po_id=${order.id}`)}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-500/20 active:scale-95 transition-all"
+                            >
+                                <FiCornerDownRight size={16} /> Receive in GRN
+                            </button>
+                        )}
                     </div>
                 </div>
 

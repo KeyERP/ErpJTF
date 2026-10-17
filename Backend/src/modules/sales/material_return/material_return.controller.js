@@ -11,17 +11,52 @@ const MaterialReturnController = {
 
     list: async (req, res) => {
         try {
+            let agentId = req.user?.agent_id || req.query.agent_id;
+            let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+            if (!isAgent && req.user?.id) {
+                const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+                if (agtRows && agtRows.length > 0) {
+                    isAgent = true;
+                    agentId = agtRows[0].id;
+                }
+            }
+
             let agentFilter = "";
             const params = [];
-            if (req.user?.role === 'agent') {
-                agentFilter = " AND (r.created_by = ? OR i.created_by = ?)";
-                params.push(req.user.id, req.user.id);
+            if (isAgent) {
+                const targetUserId = req.user?.id || 0;
+                const targetAgentId = agentId || 0;
+                agentFilter = `
+                    AND (
+                        r.created_by = ? 
+                        OR i.created_by = ? 
+                        OR r.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR i.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR r.warehouse_id IN (
+                            SELECT aw.warehouse_id FROM agent_warehouses aw 
+                            JOIN warehouses w ON aw.warehouse_id = w.id
+                            WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                              AND LOWER(w.warehouse_code) != 'rtwh'
+                              AND LOWER(w.warehouse_name) != 'retail warehouse'
+                        )
+                        OR r.do_id IN (
+                            SELECT d.id FROM delivery_orders d 
+                            WHERE d.created_by = ? 
+                               OR d.warehouse_id IN (
+                                   SELECT aw.warehouse_id FROM agent_warehouses aw 
+                                   JOIN warehouses w ON aw.warehouse_id = w.id
+                                   WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                                     AND LOWER(w.warehouse_code) != 'rtwh'
+                                     AND LOWER(w.warehouse_name) != 'retail warehouse'
+                               )
+                        )
+                    )
+                `;
+                params.push(targetUserId, targetUserId, targetAgentId, targetAgentId, targetAgentId, targetUserId, targetUserId, targetAgentId, targetUserId);
             } else if (req.query.created_by) {
                 agentFilter = " AND (r.created_by = ? OR i.created_by = ?)";
                 params.push(req.query.created_by, req.query.created_by);
-            } else if (req.query.agent_id) {
-                agentFilter = " AND (r.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
-                params.push(req.query.agent_id, req.query.agent_id);
             }
 
             const [rows] = await db.query(`

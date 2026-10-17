@@ -15,22 +15,48 @@ const DeliveryOrderController = {
             let query = "";
             let params = [];
 
+            let agentId = req.user?.agent_id || req.query.agent_id;
+            let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+            if (!isAgent && req.user?.id) {
+                const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+                if (agtRows && agtRows.length > 0) {
+                    isAgent = true;
+                    agentId = agtRows[0].id;
+                }
+            }
+
             let agentFilter = "";
             const agentParams = [];
-            if (req.user?.role === 'agent') {
-                agentFilter = " AND (d.created_by = ? OR i.created_by = ?)";
-                agentParams.push(req.user.id, req.user.id);
+            if (isAgent) {
+                const targetUserId = req.user?.id || 0;
+                const targetAgentId = agentId || 0;
+                agentFilter = `
+                    AND (
+                        d.created_by = ? 
+                        OR i.created_by = ? 
+                        OR d.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR i.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR d.warehouse_id IN (
+                            SELECT aw.warehouse_id FROM agent_warehouses aw 
+                            JOIN warehouses w ON aw.warehouse_id = w.id
+                            WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                              AND LOWER(w.warehouse_code) != 'rtwh'
+                              AND LOWER(w.warehouse_name) != 'retail warehouse'
+                        )
+                    )
+                `;
+                agentParams.push(targetUserId, targetUserId, targetAgentId, targetAgentId, targetAgentId, targetUserId);
             } else if (req.query.created_by) {
                 agentFilter = " AND (d.created_by = ? OR i.created_by = ?)";
                 agentParams.push(req.query.created_by, req.query.created_by);
-            } else if (req.query.agent_id) {
-                agentFilter = " AND (d.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?))";
-                agentParams.push(req.query.agent_id, req.query.agent_id);
             }
 
             if (invoice_id) {
                 query = `
-                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name,
+                    SELECT d.*, 
+                           COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name,
+                           w.warehouse_code, w.warehouse_name,
                            (CASE WHEN d.invoice_id = i.id OR i.do_id = d.id THEN 1 ELSE 0 END) as is_direct_match
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
@@ -44,7 +70,9 @@ const DeliveryOrderController = {
                 params = [invoice_id, ...agentParams];
             } else if (customer_id) {
                 query = `
-                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
+                    SELECT d.*, 
+                           COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name,
+                           w.warehouse_code, w.warehouse_name 
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
                     LEFT JOIN invoice i ON d.invoice_id = i.id
@@ -55,7 +83,9 @@ const DeliveryOrderController = {
                 params = [customer_id, ...agentParams];
             } else {
                 query = `
-                    SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name 
+                    SELECT d.*, 
+                           COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name,
+                           w.warehouse_code, w.warehouse_name 
                     FROM delivery_orders d 
                     LEFT JOIN warehouses w ON d.warehouse_id = w.id 
                     LEFT JOIN invoice i ON d.invoice_id = i.id
@@ -85,7 +115,9 @@ const DeliveryOrderController = {
             }
 
             const [rows] = await db.query(`
-                SELECT d.*, c.customer_name, w.warehouse_code, w.warehouse_name, i.invoice_number
+                SELECT d.*, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name,
+                       w.warehouse_code, w.warehouse_name, i.invoice_number
                 FROM delivery_orders d
                 LEFT JOIN warehouses w ON d.warehouse_id = w.id
                 LEFT JOIN invoice i ON d.invoice_id = i.id
@@ -126,9 +158,57 @@ const DeliveryOrderController = {
 
             // Prepare payload for DB insert (omit non-DB fields)
             const dbPayload = { ...doData };
+            dbPayload.customer_id = parseInt(doData.customer_id) || null;
+            dbPayload.customer_name = doData.customer_name ? String(doData.customer_name).trim() : null;
             dbPayload.created_by = req.user?.id || doData.created_by || null;
             delete dbPayload.balance_order_id;
             // demand_request_id IS in the schema, keep it!
+
+            // If linked to an invoice and customer info is missing, fetch from invoice
+            if (dbPayload.invoice_id && (!dbPayload.customer_id || !dbPayload.customer_name)) {
+                const [invRows] = await connection.query(
+                    `SELECT i.customer_id, COALESCE(NULLIF(i.customer_name, ''), c.customer_name) as customer_name 
+                     FROM invoice i 
+                     LEFT JOIN customers c ON i.customer_id = c.id 
+                     WHERE i.id = ?`,
+                    [dbPayload.invoice_id]
+                );
+                if (invRows.length > 0) {
+                    if (!dbPayload.customer_id && invRows[0].customer_id) {
+                        dbPayload.customer_id = invRows[0].customer_id;
+                    }
+                    if (!dbPayload.customer_name && invRows[0].customer_name) {
+                        dbPayload.customer_name = invRows[0].customer_name;
+                    }
+                }
+            }
+
+            // Validate Agent Warehouse Isolation
+            const isAgent = req.user?.role?.toLowerCase() === 'agent';
+            if (isAgent) {
+                const [agentWhs] = await connection.query(
+                    `SELECT aw.warehouse_id, aw.is_primary 
+                     FROM agent_warehouses aw 
+                     JOIN agents a ON aw.agent_id = a.id 
+                     WHERE a.user_id = ?`,
+                    [req.user.id]
+                );
+                const allowedWhIds = agentWhs.map(w => w.warehouse_id);
+                if (allowedWhIds.length > 0) {
+                    if (!dbPayload.warehouse_id) {
+                        const primaryWh = agentWhs.find(w => w.is_primary) || agentWhs[0];
+                        dbPayload.warehouse_id = primaryWh.warehouse_id;
+                        doData.warehouse_id = primaryWh.warehouse_id;
+                    } else if (!allowedWhIds.includes(parseInt(dbPayload.warehouse_id))) {
+                        await connection.rollback();
+                        connection.release();
+                        return res.status(403).json({
+                            ok: false,
+                            message: "Access denied. Agents can only create delivery orders within their assigned warehouses."
+                        });
+                    }
+                }
+            }
 
             // Generate DO number depending on type:
             // Type 1: Usual Delivery Order (prefix "DO-")
@@ -401,7 +481,9 @@ const DeliveryOrderController = {
             const { id } = req.params;
 
             const [orders] = await db.query(`
-                SELECT d.*, c.customer_name, c.tin_number as customer_tin,
+                SELECT d.*, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name,
+                       c.tin_number as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,
@@ -450,7 +532,8 @@ const DeliveryOrderController = {
             const { pdfBase64 } = req.body;
 
             const [orders] = await db.query(`
-                SELECT d.*, c.customer_name, 
+                SELECT d.*, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name) as customer_name, 
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,

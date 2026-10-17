@@ -26,7 +26,7 @@ import numberToWords from '../utils/AmountInWords';
 interface DocumentViewerModalProps {
     isOpen: boolean;
     onClose: () => void;
-    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Return Note' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer' | 'Sales Order';
+    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Return Note' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer' | 'Sales Order' | 'Stock Location Change';
     docId: number | string;
 }
 
@@ -43,7 +43,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     useEffect(() => {
         if (isOpen && docId) {
             fetchDocument();
-            if (docType === 'Dispatch Note' || docType === 'Return Note' || docType === 'Sales Order') {
+            if (docType === 'Sales Order') {
                 setPrintFormat('dotmatrix');
             } else {
                 setPrintFormat('design');
@@ -65,7 +65,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 case 'Return Note': endpoint = `/api/sales/return-notes/${docId}`; break;
                 case 'GRN': endpoint = `/api/inventory/grn/${docId}`; break;
                 case 'Stock Adjustment': endpoint = `/api/inventory/adjustment/${docId}`; break;
-                case 'Stock Transfer': endpoint = `/api/inventory/transfer/${docId}`; break;
+                case 'Stock Transfer':
+                case 'Stock Location Change': endpoint = `/api/inventory/transfer/${docId}`; break;
                 case 'Sales Order': endpoint = `/api/sales/sales-orders/${docId}`; break;
             }
 
@@ -131,8 +132,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 if (shouldSave) doc.save(`DispatchNote_${docId}.pdf`);
                 return doc;
             } else {
-                const doc = new jsPDF('p', 'mm', 'a4');
-                await generateModernFormat(doc, data, false);
+                const doc = new jsPDF('l', 'mm', 'a5');
+                await generateDispatchNoteFormat(doc, data);
                 if (shouldSave) doc.save(`DispatchNote_${docId}.pdf`);
                 return doc;
             }
@@ -144,8 +145,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 if (shouldSave) doc.save(`ReturnNote_${docId}.pdf`);
                 return doc;
             } else {
-                const doc = new jsPDF('p', 'mm', 'a4');
-                await generateModernFormat(doc, data, false);
+                const doc = new jsPDF('l', 'mm', 'a5');
+                await generateReturnNoteFormat(doc, data);
                 if (shouldSave) doc.save(`ReturnNote_${docId}.pdf`);
                 return doc;
             }
@@ -220,6 +221,13 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             return doc;
         }
 
+        if (docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change') {
+            const doc = new jsPDF('l', 'mm', 'a5');
+            await generateStockTransferFormat(doc, data);
+            if (shouldSave) doc.save(`StockTransfer_${docId}.pdf`);
+            return doc;
+        }
+
         const doc = docType === 'Balance Order' ? new jsPDF('p', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4');
 
         // Use the modern "Janatha Style" format for all documents except Balance Orders
@@ -263,6 +271,782 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             return tens[Math.floor(n / 10)] + (n % 10 !== 0 ? "-" + single[n % 10] : "");
         }
         return String(n); // fallback
+    };
+
+    const generateDispatchNoteFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();   // 210mm
+        const pageHeight = doc.internal.pageSize.getHeight(); // 148mm
+        const startX = 6;
+        const startY = 6;
+        const cardWidth = pageWidth - (startX * 2);           // 198mm
+        const cardHeight = 126;                               // 126mm (bottom at 132mm)
+
+        const primaryBlue: [number, number, number] = [29, 78, 216];
+        const slateText: [number, number, number] = [30, 41, 59];
+        const mutedText: [number, number, number] = [100, 116, 139];
+
+        const drawDottedLine = (doc: jsPDF, x1: number, y1: number, x2: number) => {
+            doc.saveGraphicsState();
+            try {
+                doc.setLineDashPattern([1, 1], 0);
+                doc.setLineWidth(0.2);
+                doc.line(x1, y1, x2, y1);
+            } catch (e) {
+                doc.setLineWidth(0.1);
+                doc.line(x1, y1, x2, y1);
+            }
+            doc.restoreGraphicsState();
+        };
+
+        const items = data.items || [];
+        const itemsPerPage = 7;
+        const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+        const totalDispatchedQty = items.reduce((sum: number, it: any) => sum + (Number(it.quantity || 0) || 0), 0);
+
+        const getDispatchStatusInfo = (status: any) => {
+            const s = String(status ?? '').toLowerCase();
+            if (s === 'fulfilled' || s === 'delivered') return { text: 'FULFILLED', color: [16, 185, 129] };
+            if (s === 'partial') return { text: 'PARTIAL', color: [217, 119, 6] };
+            if (s === 'cancelled') return { text: 'CANCELLED', color: [220, 38, 38] };
+            return { text: 'OPEN / ACTIVE', color: [37, 99, 235] };
+        };
+
+        const statusInfo = getDispatchStatusInfo(data.status);
+        const dnNoStr = String(data.dn_number || (data.id ? `DN-${String(data.id).padStart(6, '0')}` : 'AUTO-GEN'));
+        const dnDateStr = formatDate(data.dn_date || data.created_at || new Date());
+        const whName = data.warehouse_name 
+            ? (data.warehouse_code ? `${data.warehouse_name} (${data.warehouse_code})` : data.warehouse_name)
+            : (data.warehouse_location || '-');
+
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+            if (pageIdx > 0) {
+                doc.addPage([210, 148], 'landscape');
+            }
+
+            const pageItems = items.slice(pageIdx * itemsPerPage, (pageIdx + 1) * itemsPerPage);
+
+            // 1. Draw outer boundary box
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.3);
+            doc.rect(startX, startY, cardWidth, cardHeight);
+
+            // ── TOP HEADER SECTION (Height = 22mm, Y = 6 to 28) ──────────────
+            const headerHeight = 22;
+            const headerDividerX = startX + 118; // 124mm
+            doc.line(headerDividerX, startY, headerDividerX, startY + headerHeight);
+            doc.line(startX, startY + headerHeight, startX + cardWidth, startY + headerHeight);
+
+            // Logo
+            try {
+                const logoUrl = '/IT_logo.png';
+                const img = new Image();
+                img.src = logoUrl;
+                await new Promise((resolve) => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+                if (img.complete && img.naturalWidth > 0) {
+                    doc.addImage(img, 'PNG', startX + 3, startY + 2.5, 12, 12);
+                }
+            } catch (e) { }
+
+            // Company Title & Info
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('VIS ERP SYSTEM', startX + 17, startY + 6.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(60, 60, 60);
+            doc.text('ENTERPRISE RESOURCE PLANNING SYSTEM', startX + 17, startY + 10.2);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('Pallegodawatta Industrial Village, Meegama Road, Mathugama, Sri Lanka', startX + 17, startY + 13.8);
+            doc.text('Tel: +94-773732310  •  E-mail: sales@vis-erp.lk  •  VAT NO: 174022291-7000', startX + 17, startY + 17.5);
+
+            // Header Right: Title Pill & Sub-info
+            const badgeW = 74;
+            const badgeH = 7.5;
+            const badgeX = headerDividerX + (cardWidth - 118 - badgeW) / 2;
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.roundedRect(badgeX, startY + 2.2, badgeW, badgeH, 1.2, 1.2, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(255, 255, 255);
+            doc.text('DISPATCH NOTE', badgeX + badgeW / 2, startY + 7.2, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('ISO 9001: 2015 CERTIFIED', startX + cardWidth - 4, startY + 13.5, { align: 'right' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('INTERNAL WAREHOUSE DISPATCH', startX + cardWidth - 4, startY + 18, { align: 'right' });
+
+            // ── METADATA SECTION (Height = 16mm, Y = 28 to 44) ───────────────
+            const metaSecY = startY + headerHeight; // 28mm
+            const metaSecH = 16;
+            const metaDividerX = startX + 99; // 105mm
+            doc.line(metaDividerX, metaSecY, metaDividerX, metaSecY + metaSecH);
+            doc.line(startX, metaSecY + metaSecH, startX + cardWidth, metaSecY + metaSecH);
+
+            // Left Box: Dispatched To / Employee
+            doc.setFillColor(248, 250, 252);
+            doc.rect(startX, metaSecY, 99, 4, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DISPATCHED TO / SALES PERSON / AGENT', startX + 3, metaSecY + 2.8);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Issued To  :', startX + 3, metaSecY + 7.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.employee_name || 'N/A'), startX + 21, metaSecY + 7.5, { maxWidth: 75 });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Contact    :', startX + 3, metaSecY + 11.2);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.employee_phone || data.customer_tel || '-'), startX + 21, metaSecY + 11.2, { maxWidth: 75 });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Remarks    :', startX + 3, metaSecY + 14.8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text(String(data.remarks || 'Warehouse internal stock dispatch'), startX + 21, metaSecY + 14.8, { maxWidth: 75 });
+
+            // Right Box: Dispatch Reference & Warehouse
+            doc.setFillColor(248, 250, 252);
+            doc.rect(metaDividerX, metaSecY, 99, 4, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DISPATCH REFERENCE & ORIGIN WAREHOUSE', metaDividerX + 3, metaSecY + 2.8);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DN No.     :', metaDividerX + 3, metaSecY + 7.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(dnNoStr, metaDividerX + 21, metaSecY + 7.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Date :', metaDividerX + 57, metaSecY + 7.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(dnDateStr, metaDividerX + 67, metaSecY + 7.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Warehouse  :', metaDividerX + 3, metaSecY + 11.2);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(whName, metaDividerX + 21, metaSecY + 11.2, { maxWidth: 75 });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Status     :', metaDividerX + 3, metaSecY + 14.8);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(statusInfo.color[0], statusInfo.color[1], statusInfo.color[2]);
+            doc.text(statusInfo.text, metaDividerX + 21, metaSecY + 14.8);
+
+            // ── TABLE HEADER (Height = 6.5mm, Y = 44 to 50.5) ─────────────────
+            const tblHeaderY = metaSecY + metaSecH; // 44mm
+            const tblHeaderH = 6.5;
+
+            // Column widths (Total = 198mm):
+            // No: 10, Stock No: 26, Description: 74, U/M: 14, Dispatched: 26, Delivered: 24, Balance: 24
+            const cNoW = 10, cStockW = 26, cDescW = 74, cUMW = 14, cDispW = 26, cDelivW = 24, cBalW = 24;
+            const cNoX    = startX;
+            const cStockX = cNoX + cNoW;
+            const cDescX  = cStockX + cStockW;
+            const cUMX    = cDescX + cDescW;
+            const cDispX  = cUMX + cUMW;
+            const cDelivX = cDispX + cDispW;
+            const cBalX   = cDelivX + cDelivW;
+
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.rect(startX, tblHeaderY, cardWidth, tblHeaderH, 'F');
+
+            // Dividers in header
+            doc.setDrawColor(255, 255, 255);
+            doc.setLineWidth(0.2);
+            [cStockX, cDescX, cUMX, cDispX, cDelivX, cBalX].forEach(x => {
+                doc.line(x, tblHeaderY, x, tblHeaderY + tblHeaderH);
+            });
+
+            // Header labels
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(255, 255, 255);
+            const hMid = tblHeaderY + 4.3;
+            doc.text('No.', cNoX + cNoW / 2, hMid, { align: 'center' });
+            doc.text('Stock No.', cStockX + cStockW / 2, hMid, { align: 'center' });
+            doc.text('Description of Goods', cDescX + 3, hMid);
+            doc.text('U/M', cUMX + cUMW / 2, hMid, { align: 'center' });
+            doc.text('Dispatched Qty', cDispX + cDispW - 2, hMid, { align: 'right' });
+            doc.text('Delivered Qty', cDelivX + cDelivW - 2, hMid, { align: 'right' });
+            doc.text('Balance Qty', cBalX + cBalW - 2, hMid, { align: 'right' });
+
+            // ── TABLE BODY (Height = 44mm, Y = 50.5 to 94.5, 7 rows) ───────────
+            const numRows = 7;
+            const rowH = 6.28;
+            const tblBodyY = tblHeaderY + tblHeaderH; // 50.5mm
+            const tblBodyH = numRows * rowH;          // ~44mm
+
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.15);
+            doc.rect(startX, tblBodyY, cardWidth, tblBodyH);
+
+            // Vertical divider lines
+            [cStockX, cDescX, cUMX, cDispX, cDelivX, cBalX].forEach(x => {
+                doc.line(x, tblBodyY, x, tblBodyY + tblBodyH);
+            });
+
+            // Watermark
+            doc.saveGraphicsState();
+            try {
+                doc.setGState(new (doc as any).GState({ opacity: 0.04 }));
+                doc.setFontSize(36);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.text('VIS ERP', startX + cardWidth / 2, tblBodyY + tblBodyH / 2 + 3, { align: 'center', angle: 12 });
+            } catch (_) {}
+            doc.restoreGraphicsState();
+
+            // Horizontal row lines
+            for (let i = 1; i <= numRows; i++) {
+                doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.setLineWidth(0.1);
+                doc.line(startX, tblBodyY + i * rowH, startX + cardWidth, tblBodyY + i * rowH);
+            }
+
+            // Fill rows
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+
+            for (let idx = 0; idx < numRows; idx++) {
+                const item = pageItems[idx];
+                const ry = tblBodyY + idx * rowH + rowH - 2.0;
+
+                if (item) {
+                    const dispQty = Number(item.quantity || 0);
+                    const delivQty = Number(item.delivered_qty || 0);
+                    const retQty = Number(item.returned_qty || 0);
+                    const balQty = item.pending_qty !== undefined ? Number(item.pending_qty) : Math.max(0, dispQty - delivQty - retQty);
+
+                    // Row number
+                    doc.text(String(pageIdx * itemsPerPage + idx + 1), cNoX + cNoW / 2, ry, { align: 'center' });
+                    // Stock number
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(String(item.stock_number || item.stock_no || item.item_code || '-'), cStockX + cStockW / 2, ry, { align: 'center' });
+                    // Item description
+                    doc.setFont('helvetica', 'normal');
+                    const descLines = doc.splitTextToSize(String(item.item_name || item.description || item.item_id || ''), cDescW - 6);
+                    doc.text(descLines[0] || '', cDescX + 3, ry);
+                    // U/M
+                    doc.text(String(item.uom || item.unit || '-'), cUMX + cUMW / 2, ry, { align: 'center' });
+                    // Dispatched Qty
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                    doc.text(String(Math.round(dispQty)), cDispX + cDispW - 2, ry, { align: 'right' });
+                    // Delivered Qty
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(String(Math.round(delivQty)), cDelivX + cDelivW - 2, ry, { align: 'right' });
+                    // Balance Qty
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(balQty > 0 ? primaryBlue[0] : slateText[0], balQty > 0 ? primaryBlue[1] : slateText[1], balQty > 0 ? primaryBlue[2] : slateText[2]);
+                    doc.text(String(Math.round(balQty)), cBalX + cBalW - 2, ry, { align: 'right' });
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                }
+            }
+
+            // ── SUMMARY METRICS BAR (Height = 7mm, Y = 94.5 to 101.5) ─────────
+            const summaryY = tblBodyY + tblBodyH; // ~94.5mm
+            const summaryH = 7;
+            doc.setFillColor(241, 245, 249);
+            doc.rect(startX, summaryY, cardWidth, summaryH, 'F');
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.2);
+            doc.rect(startX, summaryY, cardWidth, summaryH, 'S');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`Total Line Items : ${items.length}`, startX + 3, summaryY + 4.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text(`Total Dispatched Quantity : ${Math.round(totalDispatchedQty)} ${items[0]?.uom || 'Units'}`, startX + 70, summaryY + 4.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.2);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('Official Internal Warehouse Stock Dispatch Voucher', startX + cardWidth - 3, summaryY + 4.5, { align: 'right' });
+
+            // ── FOOTER & SIGNATURES SECTION (Height = 24.5mm, Y = 101.5 to 126) ─
+            const sigSecY = summaryY + summaryH; // ~101.5mm
+            const sigSecH = cardHeight - (sigSecY - startY); // 24.5mm
+            doc.rect(startX, sigSecY, cardWidth, sigSecH);
+
+            const sigW = cardWidth / 4; // 49.5mm each
+            for (let s = 1; s < 4; s++) {
+                doc.line(startX + s * sigW, sigSecY, startX + s * sigW, sigSecY + sigSecH);
+            }
+
+            const sigTitles = [
+                'PREPARED BY',
+                'CHECKED BY (STOREKEEPER)',
+                'ISSUED / DISPATCHED BY',
+                'RECEIVED BY (SALES / CARRIER)'
+            ];
+
+            const sigSubLabels = [
+                'Staff / System Sign & Date',
+                'Verification Sign & Date',
+                'Warehouse Officer Sign & Date',
+                'Recipient Name, Sign & Date'
+            ];
+
+            sigTitles.forEach((title, sIdx) => {
+                const sx = startX + sIdx * sigW;
+
+                // Box top title strip
+                doc.setFillColor(248, 250, 252);
+                doc.rect(sx, sigSecY, sigW, 4, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6.5);
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.text(title, sx + sigW / 2, sigSecY + 2.8, { align: 'center' });
+
+                if (sIdx === 0) {
+                    const prepUser = data.created_by_name || (data.created_by ? `User #${data.created_by}` : 'System');
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(6.2);
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(`By: ${prepUser}`, sx + 3, sigSecY + 8);
+                    doc.text(`Date: ${dnDateStr}`, sx + 3, sigSecY + 11.5);
+                }
+
+                // Dotted signature line
+                const lineY = sigSecY + 17;
+                drawDottedLine(doc, sx + 5, lineY, sx + sigW - 5);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(6);
+                doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                doc.text(sigSubLabels[sIdx], sx + sigW / 2, lineY + 4, { align: 'center' });
+            });
+
+            // ── AUDIT FOOTER (Below outer card, Y = 135mm) ────────────────────
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('VIS ERP SYSTEM • Quality Management ISO 9001: 2015 • Hotline: +94-773732310 • sales@vis-erp.lk', startX + 2, startY + cardHeight + 4.5);
+            doc.text(`Page ${pageIdx + 1} of ${totalPages} • Format: A5 Landscape`, startX + cardWidth - 2, startY + cardHeight + 4.5, { align: 'right' });
+        }
+    };
+
+    const generateReturnNoteFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();   // 210mm
+        const pageHeight = doc.internal.pageSize.getHeight(); // 148mm
+        const startX = 6;
+        const startY = 6;
+        const cardWidth = pageWidth - (startX * 2);           // 198mm
+        const cardHeight = 126;                               // 126mm (bottom at 132mm)
+
+        const primaryBlue: [number, number, number] = [29, 78, 216];
+        const slateText: [number, number, number] = [30, 41, 59];
+        const mutedText: [number, number, number] = [100, 116, 139];
+
+        const drawDottedLine = (doc: jsPDF, x1: number, y1: number, x2: number) => {
+            doc.saveGraphicsState();
+            try {
+                doc.setLineDashPattern([1, 1], 0);
+                doc.setLineWidth(0.2);
+                doc.line(x1, y1, x2, y1);
+            } catch (e) {
+                doc.setLineWidth(0.1);
+                doc.line(x1, y1, x2, y1);
+            }
+            doc.restoreGraphicsState();
+        };
+
+        const items = data.items || [];
+        const itemsPerPage = 7;
+        const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+        const totalReturnedQty = items.reduce((sum: number, it: any) => sum + (Number(it.quantity || 0) || 0), 0);
+
+        const rnNoStr = String(data.rn_number || (data.id ? `RN-${String(data.id).padStart(6, '0')}` : 'AUTO-GEN'));
+        const rnDateStr = formatDate(data.rn_date || data.created_at || new Date());
+        const dnRefStr = String(data.dispatch_note_number || (data.dispatch_note_id ? `DN-#${data.dispatch_note_id}` : '-'));
+        const dnDateStr = data.dispatch_note_date ? formatDate(data.dispatch_note_date) : '-';
+        const whName = data.warehouse_name 
+            ? (data.warehouse_code ? `${data.warehouse_name} (${data.warehouse_code})` : data.warehouse_name)
+            : (data.warehouse_location || '-');
+
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+            if (pageIdx > 0) {
+                doc.addPage([210, 148], 'landscape');
+            }
+
+            const pageItems = items.slice(pageIdx * itemsPerPage, (pageIdx + 1) * itemsPerPage);
+
+            // 1. Draw outer boundary box
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.3);
+            doc.rect(startX, startY, cardWidth, cardHeight);
+
+            // ── TOP HEADER SECTION (Height = 22mm, Y = 6 to 28) ──────────────
+            const headerHeight = 22;
+            const headerDividerX = startX + 118; // 124mm
+            doc.line(headerDividerX, startY, headerDividerX, startY + headerHeight);
+            doc.line(startX, startY + headerHeight, startX + cardWidth, startY + headerHeight);
+
+            // Logo
+            try {
+                const logoUrl = '/IT_logo.png';
+                const img = new Image();
+                img.src = logoUrl;
+                await new Promise((resolve) => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+                if (img.complete && img.naturalWidth > 0) {
+                    doc.addImage(img, 'PNG', startX + 3, startY + 2.5, 12, 12);
+                }
+            } catch (e) { }
+
+            // Company Title & Info
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('VIS ERP SYSTEM', startX + 17, startY + 6.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(60, 60, 60);
+            doc.text('ENTERPRISE RESOURCE PLANNING SYSTEM', startX + 17, startY + 10.2);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('Pallegodawatta Industrial Village, Meegama Road, Mathugama, Sri Lanka', startX + 17, startY + 13.8);
+            doc.text('Tel: +94-773732310  •  E-mail: sales@vis-erp.lk  •  VAT NO: 174022291-7000', startX + 17, startY + 17.5);
+
+            // Header Right: Title Pill & Sub-info
+            const badgeW = 74;
+            const badgeH = 7.5;
+            const badgeX = headerDividerX + (cardWidth - 118 - badgeW) / 2;
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.roundedRect(badgeX, startY + 2.2, badgeW, badgeH, 1.2, 1.2, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(255, 255, 255);
+            doc.text('RETURN NOTE', badgeX + badgeW / 2, startY + 7.2, { align: 'center' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('ISO 9001: 2015 CERTIFIED', startX + cardWidth - 4, startY + 13.5, { align: 'right' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('GOODS RETURN TO WAREHOUSE', startX + cardWidth - 4, startY + 18, { align: 'right' });
+
+            // ── METADATA SECTION (Height = 16mm, Y = 28 to 44) ───────────────
+            const metaSecY = startY + headerHeight; // 28mm
+            const metaSecH = 16;
+            const metaDividerX = startX + 99; // 105mm
+            doc.line(metaDividerX, metaSecY, metaDividerX, metaSecY + metaSecH);
+            doc.line(startX, metaSecY + metaSecH, startX + cardWidth, metaSecY + metaSecH);
+
+            // Left Box: Returned By & Reason
+            doc.setFillColor(248, 250, 252);
+            doc.rect(startX, metaSecY, 99, 4, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('RETURNED BY / IN-CHARGE PERSON', startX + 3, metaSecY + 2.8);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Returned By :', startX + 3, metaSecY + 7.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.employee_name || 'N/A'), startX + 22, metaSecY + 7.5, { maxWidth: 74 });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Contact Tel  :', startX + 3, metaSecY + 11.2);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.employee_tel || data.employee_phone || data.customer_tel || '-'), startX + 22, metaSecY + 11.2, { maxWidth: 74 });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Reason/Note  :', startX + 3, metaSecY + 14.8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text(String(data.remarks || 'Undelivered goods returned to warehouse'), startX + 22, metaSecY + 14.8, { maxWidth: 74 });
+
+            // Right Box: Return Document Reference & Warehouse
+            doc.setFillColor(248, 250, 252);
+            doc.rect(metaDividerX, metaSecY, 99, 4, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.8);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('RETURN DOCUMENT & REFERENCE DETAILS', metaDividerX + 3, metaSecY + 2.8);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('RN Number   :', metaDividerX + 3, metaSecY + 7.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(rnNoStr, metaDividerX + 22, metaSecY + 7.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Date :', metaDividerX + 57, metaSecY + 7.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(rnDateStr, metaDividerX + 67, metaSecY + 7.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Ref. DN No. :', metaDividerX + 3, metaSecY + 11.2);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text(dnRefStr, metaDividerX + 22, metaSecY + 11.2);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DN Date :', metaDividerX + 57, metaSecY + 11.2);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(dnDateStr, metaDividerX + 71, metaSecY + 11.2);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('Returned To :', metaDividerX + 3, metaSecY + 14.8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(whName, metaDividerX + 22, metaSecY + 14.8, { maxWidth: 74 });
+
+            // ── TABLE HEADER (Height = 6.5mm, Y = 44 to 50.5) ─────────────────
+            const tblHeaderY = metaSecY + metaSecH; // 44mm
+            const tblHeaderH = 6.5;
+
+            // Column widths (Total = 198mm):
+            // No: 10, Stock No: 26, Description: 78, U/M: 14, Dispatched: 25, Returned: 25, Condition: 20
+            const cNoW = 10, cStockW = 26, cDescW = 78, cUMW = 14, cOrigW = 25, cRetW = 25, cCondW = 20;
+            const cNoX    = startX;
+            const cStockX = cNoX + cNoW;
+            const cDescX  = cStockX + cStockW;
+            const cUMX    = cDescX + cDescW;
+            const cOrigX  = cUMX + cUMW;
+            const cRetX   = cOrigX + cOrigW;
+            const cCondX  = cRetX + cRetW;
+
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.rect(startX, tblHeaderY, cardWidth, tblHeaderH, 'F');
+
+            // Dividers in header
+            doc.setDrawColor(255, 255, 255);
+            doc.setLineWidth(0.2);
+            [cStockX, cDescX, cUMX, cOrigX, cRetX, cCondX].forEach(x => {
+                doc.line(x, tblHeaderY, x, tblHeaderY + tblHeaderH);
+            });
+
+            // Header labels
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(255, 255, 255);
+            const hMid = tblHeaderY + 4.3;
+            doc.text('No.', cNoX + cNoW / 2, hMid, { align: 'center' });
+            doc.text('Stock No.', cStockX + cStockW / 2, hMid, { align: 'center' });
+            doc.text('Description of Returned Goods', cDescX + 3, hMid);
+            doc.text('U/M', cUMX + cUMW / 2, hMid, { align: 'center' });
+            doc.text('Dispatched Qty', cOrigX + cOrigW - 2, hMid, { align: 'right' });
+            doc.text('Returned Qty', cRetX + cRetW - 2, hMid, { align: 'right' });
+            doc.text('Condition', cCondX + cCondW / 2, hMid, { align: 'center' });
+
+            // ── TABLE BODY (Height = 44mm, Y = 50.5 to 94.5, 7 rows) ───────────
+            const numRows = 7;
+            const rowH = 6.28;
+            const tblBodyY = tblHeaderY + tblHeaderH; // 50.5mm
+            const tblBodyH = numRows * rowH;          // ~44mm
+
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.15);
+            doc.rect(startX, tblBodyY, cardWidth, tblBodyH);
+
+            // Vertical divider lines
+            [cStockX, cDescX, cUMX, cOrigX, cRetX, cCondX].forEach(x => {
+                doc.line(x, tblBodyY, x, tblBodyY + tblBodyH);
+            });
+
+            // Watermark
+            doc.saveGraphicsState();
+            try {
+                doc.setGState(new (doc as any).GState({ opacity: 0.04 }));
+                doc.setFontSize(36);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.text('RETURN', startX + cardWidth / 2, tblBodyY + tblBodyH / 2 + 3, { align: 'center', angle: 12 });
+            } catch (_) {}
+            doc.restoreGraphicsState();
+
+            // Horizontal row lines
+            for (let i = 1; i <= numRows; i++) {
+                doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.setLineWidth(0.1);
+                doc.line(startX, tblBodyY + i * rowH, startX + cardWidth, tblBodyY + i * rowH);
+            }
+
+            // Fill rows
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+
+            for (let idx = 0; idx < numRows; idx++) {
+                const item = pageItems[idx];
+                const ry = tblBodyY + idx * rowH + rowH - 2.0;
+
+                if (item) {
+                    const dispQty = Number(item.dispatched_qty || 0);
+                    const retQty = Number(item.quantity || 0);
+                    const condition = item.remarks || item.condition || 'Good / Intact';
+
+                    // Row number
+                    doc.text(String(pageIdx * itemsPerPage + idx + 1), cNoX + cNoW / 2, ry, { align: 'center' });
+                    // Stock number
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(String(item.stock_number || item.stock_no || item.item_code || '-'), cStockX + cStockW / 2, ry, { align: 'center' });
+                    // Item description
+                    doc.setFont('helvetica', 'normal');
+                    const descLines = doc.splitTextToSize(String(item.item_name || item.description || item.item_id || ''), cDescW - 6);
+                    doc.text(descLines[0] || '', cDescX + 3, ry);
+                    // U/M
+                    doc.text(String(item.uom || item.unit || '-'), cUMX + cUMW / 2, ry, { align: 'center' });
+                    // Dispatched Qty
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                    doc.text(dispQty > 0 ? String(Math.round(dispQty)) : '-', cOrigX + cOrigW - 2, ry, { align: 'right' });
+                    // Returned Qty
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                    doc.text(String(Math.round(retQty)), cRetX + cRetW - 2, ry, { align: 'right' });
+                    // Condition
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(condition, cCondX + cCondW / 2, ry, { align: 'center' });
+                }
+            }
+
+            // ── SUMMARY METRICS BAR (Height = 7mm, Y = 94.5 to 101.5) ─────────
+            const summaryY = tblBodyY + tblBodyH; // ~94.5mm
+            const summaryH = 7;
+            doc.setFillColor(241, 245, 249);
+            doc.rect(startX, summaryY, cardWidth, summaryH, 'F');
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.2);
+            doc.rect(startX, summaryY, cardWidth, summaryH, 'S');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`Total Line Items : ${items.length}`, startX + 3, summaryY + 4.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text(`Total Returned Quantity : ${Math.round(totalReturnedQty)} ${items[0]?.uom || 'Units'}`, startX + 70, summaryY + 4.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.2);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('Inventory Restock & Return Authorization Voucher', startX + cardWidth - 3, summaryY + 4.5, { align: 'right' });
+
+            // ── FOOTER & SIGNATURES SECTION (Height = 24.5mm, Y = 101.5 to 126) ─
+            const sigSecY = summaryY + summaryH; // ~101.5mm
+            const sigSecH = cardHeight - (sigSecY - startY); // 24.5mm
+            doc.rect(startX, sigSecY, cardWidth, sigSecH);
+
+            const sigW = cardWidth / 4; // 49.5mm each
+            for (let s = 1; s < 4; s++) {
+                doc.line(startX + s * sigW, sigSecY, startX + s * sigW, sigSecY + sigSecH);
+            }
+
+            const sigTitles = [
+                'RETURNED BY (SALES / CARRIER)',
+                'INSPECTED & QC VERIFIED BY',
+                'STORE RECEIVED BY',
+                'AUTHORIZED BY (WH MANAGER)'
+            ];
+
+            const sigSubLabels = [
+                'Person Returning Sign & Date',
+                'Condition Verified Sign & Date',
+                'Storekeeper Receipt Sign & Date',
+                'Warehouse Manager Sign & Date'
+            ];
+
+            sigTitles.forEach((title, sIdx) => {
+                const sx = startX + sIdx * sigW;
+
+                // Box top title strip
+                doc.setFillColor(248, 250, 252);
+                doc.rect(sx, sigSecY, sigW, 4, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6.5);
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.text(title, sx + sigW / 2, sigSecY + 2.8, { align: 'center' });
+
+                if (sIdx === 0) {
+                    const retUser = data.employee_name || 'In-Charge';
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(6.2);
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(`By: ${retUser}`, sx + 3, sigSecY + 8);
+                    doc.text(`Date: ${rnDateStr}`, sx + 3, sigSecY + 11.5);
+                }
+
+                // Dotted signature line
+                const lineY = sigSecY + 17;
+                drawDottedLine(doc, sx + 5, lineY, sx + sigW - 5);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(6);
+                doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                doc.text(sigSubLabels[sIdx], sx + sigW / 2, lineY + 4, { align: 'center' });
+            });
+
+            // ── AUDIT FOOTER (Below outer card, Y = 135mm) ────────────────────
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('VIS ERP SYSTEM • Quality Management ISO 9001: 2015 • Hotline: +94-773732310 • sales@vis-erp.lk', startX + 2, startY + cardHeight + 4.5);
+            doc.text(`Page ${pageIdx + 1} of ${totalPages} • Format: A5 Landscape`, startX + cardWidth - 2, startY + cardHeight + 4.5, { align: 'right' });
+        }
     };
 
     const generateBalanceOrderFormat = async (doc: jsPDF, data: any) => {
@@ -320,7 +1104,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("VIS ERP SYSTEM", startX + 16, startY + 8.5);
 
         // Location Box on the right
-        const locW = 26;
+        const locW = 35;
         const locH = 10.5;
         const locX = startX + cardWidth - locW;
         const locY = startY;
@@ -331,19 +1115,20 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text("Location", locX + locW / 2, locY + 3.2, { align: 'center' });
         doc.line(locX, locY + 4.8, locX + locW, locY + 4.8);
         doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.5);
+        doc.setFontSize(7.5);
         doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-        doc.text(String(data.warehouse_code || '14'), locX + locW / 2, locY + 8.8, { align: 'center' });
+        const locDisplay = String(data.warehouse_name || data.location_name || data.location || data.warehouse_code || '-');
+        doc.text(locDisplay, locX + locW / 2, locY + 8.8, { align: 'center', maxWidth: locW - 2 });
 
         // Date in the middle right (shifted left so it doesn't overlap the Location box)
         const dateStr = formatDate(data.bo_date || new Date());
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8);
         doc.setTextColor(30, 41, 59);
-        doc.text("Date:", locX - 35, startY + 8.8);
+        doc.text("Date:", locX - 34, startY + 8.8);
         doc.setFont("helvetica", "normal");
-        doc.text(dateStr, locX - 26, startY + 8.8);
-        drawDottedLine(doc, locX - 27, startY + 9.5, locX - 4);
+        doc.text(dateStr, locX - 25, startY + 8.8);
+        drawDottedLine(doc, locX - 26, startY + 9.5, locX - 4);
 
         // Horizontal line under header
         doc.line(startX, startY + 12.5, startX + cardWidth, startY + 12.5);
@@ -454,8 +1239,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             doc.setFont("helvetica", "normal");
             doc.text(descTitle, col2X + 2.5, y1, { maxWidth: colDescWidth - 4 });
 
-            // Row 2: Qty display details e.g. 03 x 38000
-            const formattedQty = String(Math.round(item.quantity)).padStart(2, '0');
+            // Row 2: Qty display details e.g. 3 x 38000
+            const formattedQty = String(Math.round(item.quantity));
             const formattedPrice = Number(item.price || 0).toFixed(2);
             doc.setFont("helvetica", "normal");
             doc.setFontSize(8);
@@ -1262,7 +2047,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         }
 
         // Apply page numbers to all generated pages
-        const totalPages = doc.internal.getNumberOfPages();
+        const totalPages = doc.getNumberOfPages();
         for (let p = 1; p <= totalPages; p++) {
             doc.setPage(p);
             doc.setFont("helvetica", "normal");
@@ -1709,7 +2494,10 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text('Location :', col2dX + 2, row2Y + 4.5);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(30, 41, 59);
-        doc.text(String(data.warehouse_code || data.warehouse_id || data.location || '-'), col2dX + 17, row2Y + 4.5, { maxWidth: 27 });
+        const doLocation = data.warehouse_name 
+            ? (data.warehouse_code ? `${data.warehouse_name} (${data.warehouse_code})` : data.warehouse_name)
+            : (data.location_name || data.location || data.warehouse_code || '-');
+        doc.text(String(doLocation), col2dX + 17, row2Y + 4.5, { maxWidth: 28 });
 
         // ── TABLE HEADER ROW ──────────────────────────────────────────────────
         const tblHeaderY = row2Y + row2H;
@@ -2257,6 +3045,507 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         doc.text('+94-773732310   |   sales@vis-erp.lk   |   vis-erp.lk', cardX + cardW / 2, bottomBarY + 3.5, { align: 'center' });
     };
 
+    const generateStockTransferFormat = async (doc: jsPDF, data: any) => {
+        const pageWidth = doc.internal.pageSize.getWidth();   // 210mm
+        const pageHeight = doc.internal.pageSize.getHeight(); // 148mm
+        const startX = 6;
+        const startY = 6;
+        const cardWidth = pageWidth - (startX * 2);           // 198mm
+        const cardHeight = pageHeight - (startY * 2);          // 136mm
+
+        const primaryBlue: [number, number, number] = [29, 78, 216]; // VIS ERP theme blue
+        const headerLightBlue: [number, number, number] = [240, 245, 255];
+        const slateText: [number, number, number] = [30, 41, 59];
+        const mutedText: [number, number, number] = [100, 116, 139];
+
+        const drawDottedLine = (doc: jsPDF, x1: number, y1: number, x2: number) => {
+            doc.saveGraphicsState();
+            try {
+                doc.setLineDashPattern([1, 1], 0);
+                doc.setLineWidth(0.2);
+                doc.line(x1, y1, x2, y1);
+            } catch (e) {
+                doc.setLineWidth(0.1);
+                doc.line(x1, y1, x2, y1);
+            }
+            doc.restoreGraphicsState();
+        };
+
+        const items = data.items || [];
+        const itemsPerPage = 8;
+        const totalPages = Math.max(1, Math.ceil(items.length / itemsPerPage));
+
+        // Format status
+        const getStatusInfo = (status: any) => {
+            const s = String(status ?? '').toLowerCase();
+            if (s === '1' || s === 'draft') return { text: 'DRAFT / PENDING DISPATCH', color: [217, 119, 6] }; // Amber
+            if (s === '2' || s === 'in transit' || s === 'posted') return { text: 'IN TRANSIT', color: [37, 99, 235] }; // Blue
+            if (s === '3' || s === 'received' || s === 'completed') return { text: 'RECEIVED & VERIFIED', color: [16, 185, 129] }; // Emerald
+            return { text: (String(status || 'PROCESSED')).toUpperCase(), color: [71, 85, 105] };
+        };
+
+        const statusInfo = getStatusInfo(data.status);
+        const docNoStr = String(data.transfer_number || (data.id ? `TRN-${String(data.id).padStart(6, '0')}` : 'N/A'));
+        const dateStr = formatDate(data.transfer_date || data.date || data.created_at || new Date());
+
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+            if (pageIdx > 0) {
+                doc.addPage([210, 148], 'landscape');
+            }
+
+            const pageItems = items.slice(pageIdx * itemsPerPage, (pageIdx + 1) * itemsPerPage);
+
+            // 1. Draw outer boundary box
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.3);
+            doc.rect(startX, startY, cardWidth, cardHeight);
+
+            // ── TOP HEADER SECTION (Height = 24mm) ───────────────────────────
+            const headerHeight = 24;
+            const headerDividerX = startX + 118; // 124mm
+            doc.line(headerDividerX, startY, headerDividerX, startY + headerHeight);
+            doc.line(startX, startY + headerHeight, startX + cardWidth, startY + headerHeight);
+
+            // Top Left: Logo & Company Information
+            try {
+                const logoUrl = '/IT_logo.png';
+                const img = new Image();
+                img.src = logoUrl;
+                await new Promise((resolve) => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+                if (img.complete && img.naturalWidth > 0) {
+                    doc.addImage(img, 'PNG', startX + 3, startY + 2.5, 12, 12);
+                }
+            } catch (e) { }
+
+            // Company Title & Info
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('VIS ERP SYSTEM', startX + 18, startY + 6.8);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('Pallegodawatta Industrial Village, Meegama Road, Mathugama.', startX + 18, startY + 10.5);
+            doc.text('Tel: +94 34 2293569 / +94 77 3732310 | Email: info@vis-erp.lk', startX + 18, startY + 14);
+
+            // Left Banner: Document Title Pill
+            const titleBadgeY = startY + 17.5;
+            const titleBadgeH = 6.5;
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.rect(startX, titleBadgeY, headerDividerX - startX, titleBadgeH, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(255, 255, 255);
+            doc.text('STOCK LOCATION CHANGE / TRANSFER NOTE', startX + (headerDividerX - startX) / 2, titleBadgeY + 4.5, { align: 'center' });
+
+            // Top Right: Document Metadata & Status
+            // TRANSFER NO Box
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('TRANSFER NO :', headerDividerX + 3, startY + 6.8);
+
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.2);
+            doc.rect(headerDividerX + 27, startY + 2.5, 49, 6);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(docNoStr, headerDividerX + 51.5, startY + 6.8, { align: 'center' });
+
+            // DATE & BATCH
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DATE :', headerDividerX + 3, startY + 13.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(dateStr, headerDividerX + 14, startY + 13.5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('BATCH :', headerDividerX + 41, startY + 13.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(109, 40, 217); // Purple
+            doc.text(String(data.batch_number || 'N/A'), headerDividerX + 54, startY + 13.5, { maxWidth: 22 });
+
+            // STATUS Pill Box
+            const statusBoxY = startY + 17.5;
+            const statusBoxH = 5.2;
+            doc.setFillColor(241, 245, 249);
+            doc.rect(headerDividerX + 3, statusBoxY, 73, statusBoxH, 'F');
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(headerDividerX + 3, statusBoxY, 73, statusBoxH, 'S');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('STATUS :', headerDividerX + 5, statusBoxY + 3.7);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(statusInfo.color[0], statusInfo.color[1], statusInfo.color[2]);
+            doc.text(statusInfo.text, headerDividerX + 22, statusBoxY + 3.7);
+
+            // ── SOURCE & DESTINATION SECTION (Height = 18mm) ────────────────
+            const locSecY = startY + headerHeight; // Y = 30mm
+            const locSecH = 18;
+            const locDividerX = startX + 99; // 105mm (half of 198mm)
+            doc.line(locDividerX, locSecY, locDividerX, locSecY + locSecH);
+            doc.line(startX, locSecY + locSecH, startX + cardWidth, locSecY + locSecH);
+
+            // Left: SOURCE WAREHOUSE / LOCATION
+            doc.setFillColor(248, 250, 252);
+            doc.rect(startX, locSecY, 99, 4.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('SOURCE WAREHOUSE / DISPATCH LOCATION', startX + 3, locSecY + 3.2);
+
+            const fromWhName = String(data.from_warehouse_name || (data.from_warehouse_id ? `Warehouse #${data.from_warehouse_id}` : 'Main Warehouse'));
+            const fromWhCode = data.from_warehouse_code ? ` [${data.from_warehouse_code}]` : '';
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`${fromWhName}${fromWhCode}`, startX + 3, locSecY + 8.5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.5);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            const fromLocDesc = String(data.from_warehouse_location || data.supplier_address || 'Internal Warehouse Storage');
+            doc.text(`Location: ${fromLocDesc}`, startX + 3, locSecY + 12.2, { maxWidth: 93 });
+
+            const createdByStr = String(data.created_by_name || data.prepared_by || (data.created_by ? `User #${data.created_by}` : 'Warehouse Staff'));
+            doc.text(`Dispatched By: ${createdByStr}`, startX + 3, locSecY + 15.8, { maxWidth: 93 });
+
+            // Right: DESTINATION WAREHOUSE / LOCATION
+            doc.setFillColor(248, 250, 252);
+            doc.rect(locDividerX, locSecY, 99, 4.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DESTINATION WAREHOUSE / RECEIVING LOCATION', locDividerX + 3, locSecY + 3.2);
+
+            const toWhName = String(data.to_warehouse_name || (data.to_warehouse_id ? `Warehouse #${data.to_warehouse_id}` : 'Destination Warehouse'));
+            const toWhCode = data.to_warehouse_code ? ` [${data.to_warehouse_code}]` : '';
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`${toWhName}${toWhCode}`, locDividerX + 3, locSecY + 8.5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.5);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            const toLocDesc = String(data.to_warehouse_location || data.customer_address || 'Target Storage Area');
+            doc.text(`Location: ${toLocDesc}`, locDividerX + 3, locSecY + 12.2, { maxWidth: 93 });
+
+            const receivedByStr = String(data.received_by_name || data.receiver_name || 'Pending Destination Sign-off');
+            doc.text(`Receiving Staff: ${receivedByStr}`, locDividerX + 3, locSecY + 15.8, { maxWidth: 93 });
+
+            // ── LOGISTICS & VEHICLE METADATA STRIP (Height = 6.5mm) ─────────
+            const logSecY = locSecY + locSecH; // Y = 48mm
+            const logSecH = 6.5;
+            doc.setFillColor(headerLightBlue[0], headerLightBlue[1], headerLightBlue[2]);
+            doc.rect(startX, logSecY, cardWidth, logSecH, 'F');
+            doc.line(startX, logSecY + logSecH, startX + cardWidth, logSecY + logSecH);
+
+            doc.setFontSize(6.8);
+            // Lorry No
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('LORRY NO:', startX + 3, logSecY + 4.3);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.lorry_number || data.vehicle_number || '-'), startX + 18, logSecY + 4.3);
+
+            // Lorry Size
+            if (data.lorry_size) {
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                doc.text(`(${data.lorry_size})`, startX + 38, logSecY + 4.3);
+            }
+
+            // Driver
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DRIVER:', startX + 58, logSecY + 4.3);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.driver_name || '-'), startX + 70, logSecY + 4.3, { maxWidth: 35 });
+
+            // Transfer Purpose / Remarks
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('REMARKS / REASON:', startX + 110, logSecY + 4.3);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(String(data.remarks || 'Stock relocation / replenishment'), startX + 138, logSecY + 4.3, { maxWidth: 56 });
+
+            // ── TABLE GRID SECTION (Height = 51.5mm) ─────────────────────────
+            // Table Header: 6.5mm, 8 Rows: 45mm (5.625mm each)
+            const tableTopY = logSecY + logSecH; // Y = 54.5mm
+            const tableHeaderH = 6.5;
+            const numGridRows = 8;
+            const gridRowH = 5.625;
+            const tableBodyH = numGridRows * gridRowH; // 45mm
+            const tableBottomY = tableTopY + tableHeaderH + tableBodyH; // Y = 106mm
+
+            // Column Widths (Sum = 198mm)
+            const cNoW = 8;
+            const cStockW = 24;
+            const cDescW = 60;
+            const cFromLocW = 26;
+            const cToLocW = 26;
+            const cUomW = 12;
+            const cQtyW = 20;
+            const cRemarksW = 22;
+
+            const cNoX = startX;
+            const cStockX = cNoX + cNoW;
+            const cDescX = cStockX + cStockW;
+            const cFromLocX = cDescX + cDescW;
+            const cToLocX = cFromLocX + cFromLocW;
+            const cUomX = cToLocX + cToLocW;
+            const cQtyX = cUomX + cUomW;
+            const cRemarksX = cQtyX + cQtyW;
+
+            // Header Background & Line
+            doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.rect(startX, tableTopY, cardWidth, tableHeaderH, 'F');
+            doc.line(startX, tableTopY + tableHeaderH, startX + cardWidth, tableTopY + tableHeaderH);
+
+            // Table Header Text
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(255, 255, 255);
+            const hMidY = tableTopY + 4.5;
+
+            doc.text('NO', cNoX + cNoW / 2, hMidY, { align: 'center' });
+            doc.text('STOCK NO', cStockX + cStockW / 2, hMidY, { align: 'center' });
+            doc.text('DESCRIPTION OF GOODS', cDescX + 3, hMidY);
+            doc.text('FROM LOCATION', cFromLocX + cFromLocW / 2, hMidY, { align: 'center' });
+            doc.text('TO LOCATION', cToLocX + cToLocW / 2, hMidY, { align: 'center' });
+            doc.text('U/M', cUomX + cUomW / 2, hMidY, { align: 'center' });
+            doc.text('TRANSFER QTY', cQtyX + cQtyW - 2, hMidY, { align: 'right' });
+            doc.text('REMARKS', cRemarksX + cRemarksW / 2, hMidY, { align: 'center' });
+
+            // Vertical divider lines through header & body
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.2);
+            [cStockX, cDescX, cFromLocX, cToLocX, cUomX, cQtyX, cRemarksX].forEach((x) => {
+                doc.line(x, tableTopY, x, tableBottomY);
+            });
+
+            // Table Body Background Watermark
+            doc.saveGraphicsState();
+            try {
+                (doc as any).setGState(new (doc as any).GState({ opacity: 0.035 }));
+                doc.setFontSize(36);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                doc.text('VIS ERP - STOCK TRANSFER', startX + cardWidth / 2, tableTopY + tableHeaderH + tableBodyH / 2, { align: 'center', angle: 12 });
+            } catch (_) { }
+            doc.restoreGraphicsState();
+
+            // Horizontal grid lines
+            for (let i = 1; i <= numGridRows; i++) {
+                const lineY = tableTopY + tableHeaderH + i * gridRowH;
+                doc.setDrawColor(226, 232, 240);
+                doc.setLineWidth(0.15);
+                doc.line(startX, lineY, startX + cardWidth, lineY);
+            }
+
+            // Populate page items
+            for (let i = 0; i < numGridRows; i++) {
+                const item = pageItems[i];
+                const rowTopY = tableTopY + tableHeaderH + i * gridRowH;
+                const ry = rowTopY + 3.8;
+                const itemGlobalIdx = pageIdx * itemsPerPage + i + 1;
+
+                if (item) {
+                    const tracking = extractItemTracking(item);
+
+                    // Row #
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7.2);
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(String(itemGlobalIdx), cNoX + cNoW / 2, ry, { align: 'center' });
+
+                    // Stock No
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7.2);
+                    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                    doc.text(String(item.stock_number || item.stock_no || item.item_code || '-'), cStockX + cStockW / 2, ry, { align: 'center', maxWidth: cStockW - 2 });
+
+                    // Description of Goods (with lot/batch subtext if tracked)
+                    const descStr = String(item.item_name || item.description || item.item_id || 'Item');
+                    if (tracking.primaryLot || item.batch_number || item.lot_number) {
+                        const batchNum = tracking.primaryLot || item.batch_number || item.lot_number;
+                        const truncDesc = descStr.length > 34 ? descStr.substring(0, 32) + '..' : descStr;
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(6.8);
+                        doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                        doc.text(truncDesc, cDescX + 2, rowTopY + 2.5);
+
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(5.2);
+                        doc.setTextColor(109, 40, 217);
+                        doc.text(`Batch/Lot: ${batchNum}`, cDescX + 2, rowTopY + 4.8);
+                    } else {
+                        const truncDesc = descStr.length > 38 ? descStr.substring(0, 36) + '..' : descStr;
+                        doc.setFont('helvetica', 'normal');
+                        doc.setFontSize(7.2);
+                        doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                        doc.text(truncDesc, cDescX + 2, ry);
+                    }
+
+                    // From Location / Bin
+                    const fromLoc = String(item.from_location_code || item.from_location_name || data.from_warehouse_code || data.from_warehouse_name || '-');
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(6.8);
+                    doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+                    doc.text(fromLoc, cFromLocX + cFromLocW / 2, ry, { align: 'center', maxWidth: cFromLocW - 2 });
+
+                    // To Location / Bin
+                    const toLoc = String(item.to_location_code || item.to_location_name || data.to_warehouse_code || data.to_warehouse_name || '-');
+                    doc.text(toLoc, cToLocX + cToLocW / 2, ry, { align: 'center', maxWidth: cToLocW - 2 });
+
+                    // U/M
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(7.2);
+                    doc.text(String(item.uom || item.unit || 'Kg'), cUomX + cUomW / 2, ry, { align: 'center' });
+
+                    // Transfer Qty
+                    const qtyVal = Number(item.quantity ?? item.ordered_qty ?? 0);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7.8);
+                    doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+                    doc.text(qtyVal.toLocaleString(), cQtyX + cQtyW - 2, ry, { align: 'right' });
+
+                    // Remarks / Condition
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(6.2);
+                    doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                    const itemRemarks = String(item.remarks || item.serial_number || 'Good Condition');
+                    doc.text(itemRemarks, cRemarksX + cRemarksW / 2, ry, { align: 'center', maxWidth: cRemarksW - 2 });
+                }
+            }
+
+            // ── SUMMARY ROW (Height = 6mm) ───────────────────────────────────
+            const summaryY = tableBottomY; // Y = 106mm
+            const summaryH = 6;
+            doc.setFillColor(248, 250, 252);
+            doc.rect(startX, summaryY, cardWidth, summaryH, 'F');
+            doc.setDrawColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.setLineWidth(0.3);
+            doc.line(startX, summaryY, startX + cardWidth, summaryY);
+            doc.line(startX, summaryY + summaryH, startX + cardWidth, summaryY + summaryH);
+
+            // Total calculations
+            const totalQtyAll = items.reduce((sum: number, it: any) => sum + (Number(it.quantity ?? it.ordered_qty ?? 0) || 0), 0);
+            const totalPageQty = pageItems.reduce((sum: number, it: any) => sum + (Number(it.quantity ?? it.ordered_qty ?? 0) || 0), 0);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text(`TOTAL ITEMS: ${items.length}`, startX + 3, summaryY + 4.2);
+
+            if (totalPages > 1) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7);
+                doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+                doc.text(`(Page Qty: ${totalPageQty.toLocaleString()})`, startX + 45, summaryY + 4.2);
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('TOTAL TRANSFER QUANTITY:', cQtyX - 4, summaryY + 4.2, { align: 'right' });
+
+            doc.setFontSize(8.5);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`${totalQtyAll.toLocaleString()} ${items[0]?.uom || ''}`, cQtyX + cQtyW - 2, summaryY + 4.2, { align: 'right' });
+
+            // ── FOOTER SIGNATURES SECTION (Height = 24mm) ───────────────────
+            const footerY = summaryY + summaryH; // Y = 112mm
+            const footerH = cardHeight - (footerY - startY); // 136 - 106 = 24mm (ends at Y = 142mm)
+            const sigColW = cardWidth / 4; // 198 / 4 = 49.5mm each
+
+            // Vertical dividers for the 4 signature columns
+            [1, 2, 3].forEach((colIdx) => {
+                doc.line(startX + colIdx * sigColW, footerY, startX + colIdx * sigColW, footerY + footerH);
+            });
+
+            // Column 1: DISPATCHED BY (Source Storekeeper)
+            const col1X = startX;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('DISPATCHED BY (SOURCE)', col1X + 3, footerY + 4.2);
+            drawDottedLine(doc, col1X + 3, footerY + 12.5, col1X + sigColW - 3);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`Name: ${createdByStr}`, col1X + 3, footerY + 16.5, { maxWidth: sigColW - 6 });
+            doc.text(`Date: ${dateStr}`, col1X + 3, footerY + 20.2);
+
+            // Column 2: TRANSPORTED BY (Driver / Carrier)
+            const col2X = startX + sigColW;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('TRANSPORTED BY (DRIVER)', col2X + 3, footerY + 4.2);
+            drawDottedLine(doc, col2X + 3, footerY + 12.5, col2X + sigColW - 3);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`Driver: ${data.driver_name || '-'}`, col2X + 3, footerY + 16.5, { maxWidth: sigColW - 6 });
+            doc.text(`Vehicle: ${data.lorry_number || data.vehicle_number || '-'}`, col2X + 3, footerY + 20.2, { maxWidth: sigColW - 6 });
+
+            // Column 3: RECEIVED BY (Destination Storekeeper)
+            const col3X = startX + sigColW * 2;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('RECEIVED BY (DESTINATION)', col3X + 3, footerY + 4.2);
+            drawDottedLine(doc, col3X + 3, footerY + 12.5, col3X + sigColW - 3);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text(`Name: ${receivedByStr}`, col3X + 3, footerY + 16.5, { maxWidth: sigColW - 6 });
+            doc.text('Date: ____________________', col3X + 3, footerY + 20.2);
+
+            // Column 4: AUTHORIZED BY (Warehouse Manager)
+            const col4X = startX + sigColW * 3;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+            doc.text('AUTHORIZED IN-CHARGE', col4X + 3, footerY + 4.2);
+            drawDottedLine(doc, col4X + 3, footerY + 12.5, col4X + sigColW - 3);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.2);
+            doc.setTextColor(slateText[0], slateText[1], slateText[2]);
+            doc.text('Approval Signature & Seal', col4X + 3, footerY + 16.5);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(statusInfo.color[0], statusInfo.color[1], statusInfo.color[2]);
+            doc.text(`[ ${statusInfo.text} ]`, col4X + 3, footerY + 20.2, { maxWidth: sigColW - 6 });
+
+            // ── OUTSIDE CARD FOOTER ──────────────────────────────────────────
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(5.8);
+            doc.setTextColor(mutedText[0], mutedText[1], mutedText[2]);
+            doc.text('VIS ERP SYSTEM • Quality Management ISO 9001: 2015 • Hotline: +94-773732310 • sales@vis-erp.lk', startX + 2, startY + cardHeight + 3.8);
+            doc.text(`Page ${pageIdx + 1} of ${totalPages}`, startX + cardWidth - 2, startY + cardHeight + 3.8, { align: 'right' });
+        }
+    };
+
     const generateModernFormat = async (doc: jsPDF, data: any, isDark: boolean = false) => {
 
         const pageWidth = doc.internal.pageSize.getWidth();
@@ -2350,6 +3639,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             'Dispatch Note': 'DN NO',
             'Stock Adjustment': 'ADJUSTMENT NO',
             'Stock Transfer': 'TRANSFER NO',
+            'Stock Location Change': 'TRANSFER NO',
             'Sales Order': 'SO NO'
         }[docType] || 'DOCUMENT NO';
 
@@ -2450,13 +3740,20 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
         currentY += detailsHeight;
 
-        // Delivery Info Row
+        // Delivery / Transport Info Row
         doc.rect(startX, currentY, pageWidth - 28, 8);
         doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
         doc.setFont("helvetica", "bold");
-        const deliveryDateStr = formatDate(data.date_of_delivery || data.delivery_date || data.grn_date || data.invoice_date);
-        doc.text(`Date of Delivery : ${deliveryDateStr}`, startX + 2, currentY + 5);
-        doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5);
+        if (docType === 'Stock Transfer') {
+            const lorryStr = [data.lorry_number && `Lorry: ${data.lorry_number}`, data.lorry_size && `(${data.lorry_size})`].filter(Boolean).join(' ') || 'Lorry: -';
+            const driverBatchStr = [data.driver_name && `Driver: ${data.driver_name}`, data.batch_number && `Batch: ${data.batch_number}`].filter(Boolean).join('  |  ') || 'Transport: Standard';
+            doc.text(lorryStr, startX + 2, currentY + 5);
+            doc.text(driverBatchStr, pageWidth / 2 + 2, currentY + 5);
+        } else {
+            const deliveryDateStr = formatDate(data.date_of_delivery || data.delivery_date || data.grn_date || data.invoice_date);
+            doc.text(`Date of Delivery : ${deliveryDateStr}`, startX + 2, currentY + 5);
+            doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5);
+        }
 
         currentY += 8;
 
@@ -2742,7 +4039,9 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 );
                             })()}
                         </div>
-                        <p className={`text-sm ${theme.textSecondary}`}>View, Download, or Email this document.</p>
+                        <p className={`text-sm ${theme.textSecondary}`}>
+                            {docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change' ? 'View, Print, or Download this document.' : 'View, Download, or Email this document.'}
+                        </p>
                     </div>
                     <button onClick={onClose} className={`p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors`}>
                         <FiX size={24} className={theme.textPrimary} />
@@ -3116,12 +4415,48 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 {/* Main Details */}
                                 <div className="grid grid-cols-2 gap-8">
                                     <div>
-                                        <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Customer / Partner Details</p>
-                                        <p className="text-lg font-bold text-blue-500">{data.customer_name || (data.customer_id ? `Customer #${data.customer_id}` : 'System Document')}</p>
-                                        {data.customer_address && <p className="text-sm">Address: {data.customer_address}</p>}
-                                        {data.customer_email && <p className="text-sm">Email: {data.customer_email}</p>}
-                                        {data.customer_tel && <p className="text-sm">Tel: {data.customer_tel}</p>}
-                                        {data.remarks && <p className="text-sm">Remarks: {data.remarks}</p>}
+                                        <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">
+                                            {docType === 'Stock Transfer' ? 'Source Warehouse' : docType === 'Dispatch Note' ? 'Dispatched To / Sales Person' : docType === 'Return Note' ? 'Returned By / Sales Person' : 'Customer / Partner Details'}
+                                        </p>
+                                        <p className="text-lg font-bold text-blue-500">
+                                            {docType === 'Stock Transfer'
+                                                ? (data.from_warehouse_name || (data.from_warehouse_id ? `Warehouse #${data.from_warehouse_id}` : 'Source Warehouse'))
+                                                : (docType === 'Dispatch Note' || docType === 'Return Note')
+                                                ? (data.employee_name || 'N/A')
+                                                : (data.customer_name || (data.customer_id ? `Customer #${data.customer_id}` : 'System Document'))}
+                                        </p>
+                                        {(docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change') ? (
+                                            <>
+                                                {data.to_warehouse_name && (
+                                                    <p className="text-sm font-semibold mt-1 text-slate-800 dark:text-slate-200">
+                                                        Destination: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{data.to_warehouse_name} {data.to_warehouse_code ? `(${data.to_warehouse_code})` : ''}</strong>
+                                                    </p>
+                                                )}
+                                                {data.to_warehouse_location && <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Destination Address: {data.to_warehouse_location}</p>}
+                                                {data.from_warehouse_location && <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Source Address: {data.from_warehouse_location}</p>}
+                                                {data.remarks && <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Remarks: {data.remarks}</p>}
+                                            </>
+                                        ) : docType === 'Dispatch Note' ? (
+                                            <>
+                                                {data.employee_phone && <p className="text-sm font-medium">Contact: {data.employee_phone}</p>}
+                                                {data.warehouse_name && <p className="text-sm font-medium">Origin Warehouse: <strong>{data.warehouse_name} {data.warehouse_code ? `(${data.warehouse_code})` : ''}</strong></p>}
+                                                {data.remarks && <p className="text-sm font-medium">Remarks: {data.remarks}</p>}
+                                            </>
+                                        ) : docType === 'Return Note' ? (
+                                            <>
+                                                {(data.employee_tel || data.employee_phone) && <p className="text-sm font-medium">Contact: {data.employee_tel || data.employee_phone}</p>}
+                                                {data.dispatch_note_number && <p className="text-sm font-medium">Ref Dispatch Note: <strong className="text-blue-600 dark:text-blue-400">{data.dispatch_note_number}</strong></p>}
+                                                {data.warehouse_name && <p className="text-sm font-medium">Returned To Warehouse: <strong>{data.warehouse_name} {data.warehouse_code ? `(${data.warehouse_code})` : ''}</strong></p>}
+                                                {data.remarks && <p className="text-sm font-medium">Reason: {data.remarks}</p>}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {data.customer_address && <p className="text-sm">Address: {data.customer_address}</p>}
+                                                {data.customer_email && <p className="text-sm">Email: {data.customer_email}</p>}
+                                                {data.customer_tel && <p className="text-sm">Tel: {data.customer_tel}</p>}
+                                                {data.remarks && <p className="text-sm">Remarks: {data.remarks}</p>}
+                                            </>
+                                        )}
                                     </div>
                                     <div className="text-right">
                                         <p className="text-[10px] uppercase font-bold text-gray-400 mb-1">Status / Delivery Details</p>
@@ -3168,7 +4503,14 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                             <p className="text-sm mt-2 font-medium">Warehouse: <strong>{data.warehouse_name ? `${data.warehouse_name}${data.warehouse_code ? ` (${data.warehouse_code})` : ''}` : data.warehouse_code}</strong></p>
                                         )}
                                         {data.invoice_number && docType === 'Sales Order' && <p className="text-sm mt-1 font-medium">Ref Invoice: <strong>{data.invoice_number}</strong></p>}
-                                        {data.vehicle_number && <p className="text-sm font-bold text-blue-600">Vehicle No: <strong>{data.vehicle_number}</strong></p>}
+                                        {(data.lorry_number || data.vehicle_number) && (
+                                            <p className="text-sm font-bold text-blue-600">
+                                                {docType === 'Stock Transfer' ? 'Lorry No:' : 'Vehicle No:'} <strong>{data.lorry_number || data.vehicle_number}</strong>
+                                            </p>
+                                        )}
+                                        {data.lorry_size && <p className="text-sm">Lorry Size: <strong>{data.lorry_size}</strong></p>}
+                                        {data.driver_name && <p className="text-sm">Driver: <strong>{data.driver_name}</strong></p>}
+                                        {data.batch_number && <p className="text-sm">Batch No: <strong className="font-mono text-purple-600 dark:text-purple-400">{data.batch_number}</strong></p>}
                                         {(data.nic_no || data.receiver_nic) && <p className="text-sm">Driver/Receiver NIC: <strong>{data.nic_no || data.receiver_nic}</strong></p>}
                                         {data.receiver_name && <p className="text-sm">Receiver: {data.receiver_name}</p>}
                                         {data.delivery_place && <p className="text-sm">Place of Delivery: {data.delivery_place}</p>}
@@ -3178,34 +4520,85 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                 </div>
 
                                 {/* Items Table */}
-                                <div className="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
+                                <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
                                     <table className="w-full text-left">
-                                        <thead className={isDark ? 'bg-gray-800' : 'bg-gray-50'}>
+                                        <thead className={isDark ? 'bg-gray-800 text-slate-200 border-b border-gray-700' : 'bg-slate-100 text-slate-800 border-b border-slate-200'}>
                                             <tr>
-                                                <th className="px-4 py-3 text-xs font-bold uppercase">Item Name</th>
-                                                <th className="px-4 py-3 text-xs font-bold uppercase">Stock No</th>
-                                                <th className="px-4 py-3 text-xs font-bold uppercase">Location / Warehouse</th>
-                                                <th className="px-4 py-3 text-xs font-bold uppercase text-right">
-                                                    {String(docType) === 'Sales Order' ? 'Order Qty' : String(docType) === 'Delivery Order' ? 'Delivered Qty' : String(docType) === 'GRN' ? 'Rcv Qty' : 'Qty'}
+                                                <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider">Item Name</th>
+                                                <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider">Stock No</th>
+                                                <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider">
+                                                    {(docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change') ? 'From -> To Location' : 'Location / Warehouse'}
                                                 </th>
-                                                <th className="px-4 py-3 text-xs font-bold uppercase text-right">Unit</th>
-                                                {data.items?.[0]?.price !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Price</th>}
-                                                {data.items?.[0]?.total !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase text-right">Total</th>}
+                                                <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-right">
+                                                    {String(docType) === 'Sales Order' ? 'Order Qty' : String(docType) === 'Delivery Order' ? 'Delivered Qty' : String(docType) === 'GRN' ? 'Rcv Qty' : (docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change') ? 'Transfer Qty' : docType === 'Dispatch Note' ? 'Dispatched Qty' : docType === 'Return Note' ? 'Returned Qty' : 'Qty'}
+                                                </th>
+                                                <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-right">Unit</th>
+                                                {docType !== 'Stock Transfer' && (docType as any) !== 'Stock Location Change' && docType !== 'Dispatch Note' && docType !== 'Return Note' && data.items?.[0]?.price !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-right">Price</th>}
+                                                {docType !== 'Stock Transfer' && (docType as any) !== 'Stock Location Change' && docType !== 'Dispatch Note' && docType !== 'Return Note' && data.items?.[0]?.total !== undefined && <th className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-right">Total</th>}
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y dark:divide-gray-800">
+                                        <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                             {data.items?.map((item: any, idx: number) => {
-                                                const whDetail = item.warehouse_name || item.warehouse_code || item.location_name || item.location_code || data.warehouse_name || data.warehouse_code || data.location || '-';
+                                                const isTransferDoc = docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change';
+                                                const whDetail = isTransferDoc
+                                                    ? `${item.from_location_code || item.from_location_name || data.from_warehouse_name || 'From WH'} -> ${item.to_location_code || item.to_location_name || data.to_warehouse_name || 'To WH'}`
+                                                    : (item.warehouse_name || item.warehouse_code || item.location_name || item.location_code || data.warehouse_name || data.warehouse_code || data.location || '-');
                                                 const qtyVal = item.quantity ?? item.ordered_qty ?? item.ordered_quantity;
                                                 return (
-                                                    <tr key={idx}>
-                                                        <td className="px-4 py-3 text-sm font-medium">{item.item_name || item.item_id}</td>
-                                                        <td className="px-4 py-3 text-sm text-gray-500">{item.stock_number || item.stock_no || '-'}</td>
-                                                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 font-semibold">{whDetail}</td>
-                                                        <td className="px-4 py-3 text-sm text-right font-bold text-blue-600">{Number.isFinite(Number(qtyVal)) ? Math.round(Number(qtyVal)) : (qtyVal ?? '-')}</td>
-                                                        <td className="px-4 py-3 text-sm text-right">{item.uom || item.unit || '-'}</td>
-                                                        {item.price !== undefined && <td className="px-4 py-3 text-sm text-right">{Number(item.price).toFixed(2)}</td>}
-                                                        {item.total !== undefined && <td className="px-4 py-3 text-sm text-right font-bold">{Number(item.total).toFixed(2)}</td>}
+                                                    <tr key={idx} className={isDark ? 'hover:bg-gray-800/40' : 'hover:bg-slate-50/80'}>
+                                                        <td className="px-4 py-3 text-sm">
+                                                            <div className={`font-bold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{item.item_name || item.description || item.item_id}</div>
+                                                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                                                {(item.batch_number || item.lot_number) && (
+                                                                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">
+                                                                        Batch: {item.batch_number || item.lot_number}
+                                                                    </span>
+                                                                )}
+                                                                {item.serial_number && (
+                                                                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                                                                        S/N: {item.serial_number}
+                                                                    </span>
+                                                                )}
+                                                                {item.part_number && (
+                                                                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 dark:bg-slate-800 dark:text-slate-200">
+                                                                        Part: {item.part_number}
+                                                                    </span>
+                                                                )}
+                                                                {item.model && (
+                                                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-300">
+                                                                        Model: {item.model}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td className="px-4 py-3 text-sm">
+                                                            <span className="inline-block font-mono font-bold text-xs px-2.5 py-1 rounded bg-blue-100 text-blue-900 border border-blue-300 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-700 shadow-xs">
+                                                                {item.stock_number || item.stock_no || item.item_code || '-'}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-4 py-3 text-sm">
+                                                            {isTransferDoc ? (
+                                                                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                                                                    <span className={`font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 ${isDark ? 'text-slate-200' : 'text-slate-900'} border border-slate-200 dark:border-slate-700`}>
+                                                                        {item.from_location_code || item.from_location_name || data.from_warehouse_name || 'Source'}
+                                                                    </span>
+                                                                    <span className="text-blue-600 dark:text-blue-400 font-black">➔</span>
+                                                                    <span className="font-bold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                        {item.to_location_code || item.to_location_name || data.to_warehouse_name || 'Destination'}
+                                                                    </span>
+                                                                </div>
+                                                            ) : (
+                                                                <span className={`font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{whDetail}</span>
+                                                            )}
+                                                        </td>
+                                                        <td className="px-4 py-3 text-sm text-right font-black text-blue-700 dark:text-blue-400">
+                                                            {Number.isFinite(Number(qtyVal)) ? Math.round(Number(qtyVal)).toLocaleString() : (qtyVal ?? '-')}
+                                                        </td>
+                                                        <td className={`px-4 py-3 text-sm text-right font-bold ${isDark ? 'text-slate-300' : 'text-slate-800'}`}>
+                                                            {item.uom || item.unit || '-'}
+                                                        </td>
+                                                        {!isTransferDoc && docType !== 'Dispatch Note' && docType !== 'Return Note' && item.price !== undefined && <td className="px-4 py-3 text-sm text-right">{Number(item.price).toFixed(2)}</td>}
+                                                        {!isTransferDoc && docType !== 'Dispatch Note' && docType !== 'Return Note' && item.total !== undefined && <td className="px-4 py-3 text-sm text-right font-bold">{Number(item.total).toFixed(2)}</td>}
                                                     </tr>
                                                 );
                                             })}
@@ -3213,8 +4606,43 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                     </table>
                                 </div>
 
-                                {/* Totals */}
-                                {(() => {
+                                {/* Totals / Stock Movement Summary */}
+                                {(docType === 'Stock Transfer' || (docType as any) === 'Stock Location Change' || docType === 'Dispatch Note' || docType === 'Return Note') ? (
+                                    <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${isDark ? 'bg-gray-800/80 border-gray-700 text-gray-200' : 'bg-slate-50 border-slate-300 text-slate-900 shadow-xs'}`}>
+                                        <div className="flex items-center gap-8 flex-wrap">
+                                            <div>
+                                                <span className={`text-xs uppercase font-bold block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total Line Items</span>
+                                                <span className={`text-xl font-black block mt-0.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>{data.items?.length || 0} Items</span>
+                                            </div>
+                                            <div>
+                                                <span className={`text-xs uppercase font-bold block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                                                    {docType === 'Dispatch Note' ? 'Total Dispatched Qty' : docType === 'Return Note' ? 'Total Returned Qty' : 'Total Quantity Moved'}
+                                                </span>
+                                                <span className="text-xl font-black text-blue-700 dark:text-blue-400 block mt-0.5">
+                                                    {(data.items || []).reduce((sum: number, it: any) => sum + (Number(it.quantity ?? it.ordered_qty ?? 0) || 0), 0).toLocaleString()} {data.items?.[0]?.uom || 'Units'}
+                                                </span>
+                                            </div>
+                                            {docType === 'Return Note' && data.dispatch_note_number && (
+                                                 <div>
+                                                     <span className={`text-xs uppercase font-bold block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Ref Dispatch Note</span>
+                                                     <span className="text-base font-mono font-black text-blue-600 dark:text-blue-400 block mt-0.5">{data.dispatch_note_number}</span>
+                                                 </div>
+                                            )}
+                                            {data.batch_number && (
+                                                 <div>
+                                                     <span className={`text-xs uppercase font-bold block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Batch Ref</span>
+                                                     <span className="text-base font-mono font-black text-purple-800 dark:text-purple-400 block mt-0.5">{data.batch_number}</span>
+                                                 </div>
+                                            )}
+                                        </div>
+                                        <div className="text-right text-xs space-y-1">
+                                            <span className="inline-block px-2.5 py-1 rounded bg-blue-100 text-blue-900 font-bold text-xs border border-blue-300">Format: A5 Landscape</span>
+                                            <p className={`font-bold ${isDark ? 'text-slate-400' : 'text-slate-700'}`}>
+                                                {docType === 'Dispatch Note' ? 'Includes warehouse dispatch, verification & recipient sign-off' : docType === 'Return Note' ? 'Includes return verification, QC check & store restock sign-off' : 'Includes dispatch, carrier & destination sign-off blocks'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ) : (() => {
                                     const calcSubTotal = data.sub_total !== undefined && data.sub_total !== null
                                         ? Number(data.sub_total)
                                         : (data.items || []).reduce((s: number, i: any) => s + (Number(i.sales_value) || (Number(i.quantity || 0) * Number(i.price || 0))), 0);
@@ -3287,13 +4715,13 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                         >
                             {docType === 'Dispatch Note' ? (
                                 <>
+                                    <option value="design">Design Dispatch Note (A5 Landscape)</option>
                                     <option value="dotmatrix">Dot-Matrix Dispatch Note (Plain Portrait)</option>
-                                    <option value="design">Design Dispatch Note (A4)</option>
                                 </>
                             ) : docType === 'Return Note' ? (
                                 <>
+                                    <option value="design">Design Return Note (A5 Landscape)</option>
                                     <option value="dotmatrix">Dot-Matrix Return Note (Plain Portrait)</option>
-                                    <option value="design">Design Return Note (A4)</option>
                                 </>
                             ) : docType !== 'Sales Order' ? (
                                 <>
@@ -3332,13 +4760,15 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                     >
                         <FiDownload /> Download PDF
                     </button>
-                    <button
-                        onClick={handleEmail}
-                        disabled={sendingEmail}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50"
-                    >
-                        <FiMail /> {sendingEmail ? 'Sending...' : (docType === 'GRN' ? 'Email to Supplier' : 'Email to Customer')}
-                    </button>
+                    {docType !== 'Stock Transfer' && (docType as any) !== 'Stock Location Change' && (
+                        <button
+                            onClick={handleEmail}
+                            disabled={sendingEmail}
+                            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50"
+                        >
+                            <FiMail /> {sendingEmail ? 'Sending...' : (docType === 'GRN' ? 'Email to Supplier' : 'Email to Customer')}
+                        </button>
+                    )}
                 </div>
             </div>
 

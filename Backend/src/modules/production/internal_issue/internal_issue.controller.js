@@ -9,15 +9,19 @@ exports.createInternalIssue = async (req, res) => {
         const { mr_id, job_order_id, warehouse_id, issued_date, issued_to, items, remarks } = req.body;
         const userId = req.user ? req.user.id : null;
 
+        const cleanMrId = mr_id && String(mr_id).trim() !== '' ? Number(mr_id) : null;
+        const cleanJobOrderId = job_order_id && String(job_order_id).trim() !== '' ? Number(job_order_id) : null;
+        const cleanWarehouseId = warehouse_id && String(warehouse_id).trim() !== '' ? Number(warehouse_id) : null;
+
         // Create Header
         const iid = await internalIssueModel.create({
-            mr_id,
-            job_order_id,
-            warehouse_id,
+            mr_id: cleanMrId,
+            job_order_id: cleanJobOrderId,
+            warehouse_id: cleanWarehouseId,
             issued_date: issued_date || new Date().toISOString().split('T')[0],
             issued_to: issued_to || null,
             status: 'Issued',
-            remarks,
+            remarks: remarks || null,
             created_by: userId
         });
 
@@ -34,8 +38,9 @@ exports.createInternalIssue = async (req, res) => {
                     description: item.description,
                     uom: item.uom,
                     quantity_issued: item.quantity_issued,
-                    weight: item.weight,
+                    weight: item.weight || null,
                     serial_no: serialNoStore,
+                    jst_number: item.jst_number || null,
                     lot_no: item.lot_no
                 });
 
@@ -61,7 +66,7 @@ exports.createInternalIssue = async (req, res) => {
                         from_warehouse_id: warehouse_id,
                         quantity: item.quantity_issued,
                         lot_number: item.lot_no,
-                        serial_number: item.serial_no,
+                        serial_number: item.jst_number || item.serial_no,
                         reference_doc_type: 'IID',
                         reference_doc_id: iid.id,
                         created_by: userId
@@ -118,18 +123,31 @@ exports.getInternalIssueById = async (req, res) => {
         if (iidRows.length === 0) return res.status(404).json({ error: "Internal Issue not found" });
 
         const [itemRows] = await db.query(`
-            SELECT iii.*, si.description as item_name, si.stock_number
+            SELECT 
+                iii.*, 
+                si.description as item_name, 
+                si.stock_number,
+                COALESCE(iii.jst_number, sci.jst_number) as jst_number,
+                CASE 
+                    WHEN sci.serial_number IS NOT NULL AND (iii.jst_number IS NOT NULL OR sci.jst_number = iii.serial_no) 
+                        THEN sci.serial_number
+                    ELSE iii.serial_no
+                END as resolved_serial_no
             FROM production_internal_issue_items iii
             LEFT JOIN stock_items si ON iii.stock_item_id = si.id
+            LEFT JOIN production_internal_issues iid ON iii.iid_id = iid.id
+            LEFT JOIN stock_conversions sc ON (sc.iid_number = iid.iid_number OR iid.remarks LIKE CONCAT('%#', sc.conversion_number, '%'))
+            LEFT JOIN stock_conversion_items sci ON (sci.conversion_id = sc.id AND (sci.created_stock_item_id = iii.stock_item_id OR sci.stock_number = si.stock_number))
             WHERE iii.iid_id = ?
         `, [id]);
 
         const processedItems = itemRows.map(row => {
             let serialItems = null;
-            let displaySerialNo = row.serial_no;
-            if (row.serial_no && row.serial_no.trim().startsWith('[')) {
+            const actualSerialNo = row.resolved_serial_no || row.serial_no;
+            let displaySerialNo = actualSerialNo;
+            if (actualSerialNo && actualSerialNo.trim().startsWith('[')) {
                 try {
-                    serialItems = JSON.parse(row.serial_no);
+                    serialItems = JSON.parse(actualSerialNo);
                     if (Array.isArray(serialItems) && serialItems.length > 0) {
                         displaySerialNo = `${serialItems.length} Serials (${serialItems[0].serial_no} ... ${serialItems[serialItems.length - 1].serial_no})`;
                     }
@@ -138,6 +156,7 @@ exports.getInternalIssueById = async (req, res) => {
             return {
                 ...row,
                 serial_no: displaySerialNo,
+                jst_number: row.jst_number || null,
                 serial_items: serialItems
             };
         });

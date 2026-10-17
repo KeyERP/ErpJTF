@@ -631,6 +631,18 @@ export const SYSTEM_MODULES: ModuleOption[] = [
         ]
       },
       {
+        id: 'scrap-damaged',
+        label: 'Scrap & Damaged Goods',
+        path: '/production/scrap-damaged',
+        activities: [
+          { id: 'view', label: 'View Scrap & Damaged Records' },
+          { id: 'add', label: 'Record Scrap / Damaged Goods' },
+          { id: 'edit', label: 'Edit Record' },
+          { id: 'delete', label: 'Delete Record' },
+          { id: 'export', label: 'Export Report' },
+        ]
+      },
+      {
         id: 'internal-issues',
         label: 'Internal Issues GIS',
         path: '/production/internal-issues',

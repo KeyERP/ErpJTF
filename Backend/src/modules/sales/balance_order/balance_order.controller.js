@@ -10,21 +10,48 @@ const BalanceOrderController = {
 
     list: async (req, res) => {
         try {
+            let agentId = req.user?.agent_id || req.query.agent_id;
+            let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+            if (!isAgent && req.user?.id) {
+                const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+                if (agtRows && agtRows.length > 0) {
+                    isAgent = true;
+                    agentId = agtRows[0].id;
+                }
+            }
+
             const params = [];
             let agentFilter = "";
-            if (req.user?.role === 'agent') {
-                agentFilter = " AND (b.created_by = ? OR i.created_by = ? OR d.created_by = ?)";
-                params.push(req.user.id, req.user.id, req.user.id);
+            if (isAgent) {
+                const targetUserId = req.user?.id || 0;
+                const targetAgentId = agentId || 0;
+                agentFilter = `
+                    AND (
+                        b.created_by = ? 
+                        OR i.created_by = ? 
+                        OR d.created_by = ?
+                        OR b.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR i.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR d.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR d.warehouse_id IN (
+                            SELECT aw.warehouse_id FROM agent_warehouses aw 
+                            JOIN warehouses w ON aw.warehouse_id = w.id
+                            WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                              AND LOWER(w.warehouse_code) != 'rtwh'
+                              AND LOWER(w.warehouse_name) != 'retail warehouse'
+                        )
+                    )
+                `;
+                params.push(targetUserId, targetUserId, targetUserId, targetAgentId, targetAgentId, targetAgentId, targetAgentId, targetUserId);
             } else if (req.query.created_by) {
                 agentFilter = " AND (b.created_by = ? OR i.created_by = ? OR d.created_by = ?)";
                 params.push(req.query.created_by, req.query.created_by, req.query.created_by);
-            } else if (req.query.agent_id) {
-                agentFilter = " AND (b.created_by = (SELECT user_id FROM agents WHERE id = ?) OR i.created_by = (SELECT user_id FROM agents WHERE id = ?) OR d.created_by = (SELECT user_id FROM agents WHERE id = ?))";
-                params.push(req.query.agent_id, req.query.agent_id, req.query.agent_id);
             }
 
             const [rows] = await db.query(`
-                SELECT b.*, COALESCE(i.invoice_number, '') as invoice_number, COALESCE(d.do_number, '') as do_number, COALESCE(c.customer_name, cust_d.customer_name, '') as customer_name 
+                SELECT b.*, COALESCE(i.invoice_number, '') as invoice_number, COALESCE(d.do_number, '') as do_number, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name, cust_d.customer_name, '') as customer_name 
                 FROM balance_orders b
                 LEFT JOIN invoice i ON b.invoice_id = i.id
                 LEFT JOIN delivery_orders d ON (b.delivery_order_id = d.id OR (b.delivery_order_id IS NULL AND (d.bo_number = b.bo_number OR (b.invoice_id IS NOT NULL AND i.id = d.invoice_id))))
@@ -95,12 +122,13 @@ const BalanceOrderController = {
 
             const [orders] = await db.query(`
                 SELECT b.*, i.invoice_number, COALESCE(d.do_number, '') as do_number, COALESCE(d.remarks, '') as remarks, 
-                       COALESCE(c.customer_name, cust_d.customer_name, '') as customer_name, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(i.customer_name, ''), c.customer_name, cust_d.customer_name, '') as customer_name, 
                        COALESCE(c.tin_number, cust_d.tin_number, '') as customer_tin,
                        CONCAT(COALESCE(c.customer_address_line1, cust_d.customer_address_line1, ''), ', ', IFNULL(COALESCE(c.customer_address_line2, cust_d.customer_address_line2), '')) as customer_address, 
                        COALESCE(c.customer_email, c.email, cust_d.customer_email, cust_d.email) as customer_email, 
                        COALESCE(c.customer_mobile_number, cust_d.customer_mobile_number) as customer_tel,
                        w.warehouse_code as warehouse_code,
+                       w.warehouse_name as warehouse_name,
                        cn.credit_note_no as credit_note_no
                 FROM balance_orders b
                 LEFT JOIN invoice i ON b.invoice_id = i.id
@@ -136,9 +164,13 @@ const BalanceOrderController = {
         try {
             const { id } = req.params;
             const [orders] = await db.query(`
-                SELECT bo.*, inv.customer_id 
+                SELECT bo.*, inv.customer_id, 
+                       COALESCE(NULLIF(d.customer_name, ''), NULLIF(inv.customer_name, ''), c.customer_name, cust_d.customer_name, '') as customer_name
                 FROM balance_orders bo
                 LEFT JOIN invoice inv ON bo.invoice_id = inv.id
+                LEFT JOIN delivery_orders d ON bo.delivery_order_id = d.id
+                LEFT JOIN customers c ON inv.customer_id = c.id
+                LEFT JOIN customers cust_d ON d.customer_id = cust_d.id
                 WHERE bo.id = ?
                 LIMIT 1
             `, [id]);

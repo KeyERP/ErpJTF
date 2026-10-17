@@ -29,6 +29,7 @@ export interface StockConversionPDFData {
         uom: string;
         weight: number | string;
         serial_number: string;
+        jst_number?: string;
         lot_number?: string;
     }>;
 }
@@ -197,35 +198,37 @@ export const generateStockConversionPDF = async (data: StockConversionPDFData, s
         item.description,
         item.uom || data.source_uom || 'Kg',
         Number(item.weight || 0).toFixed(2),
-        item.serial_number,
+        item.serial_number || '-',
+        item.jst_number || item.serial_number || '-',
         "Ready for IID"
     ]);
 
     autoTable(doc, {
         startY: curY,
         margin: { left: margin, right: margin },
-        head: [['#', 'Extended Stock No', 'Description', 'UOM', 'Weight', 'Converted Serial No (JST)', 'Status']],
+        head: [['#', 'Extended Stock No', 'Description', 'UOM', 'Weight', 'Extended S/N', 'Converted JST No', 'Status']],
         body: tableBody,
         theme: 'grid',
         headStyles: {
             fillColor: [29, 78, 216],
             textColor: [255, 255, 255],
             fontStyle: 'bold',
-            fontSize: 7.5,
+            fontSize: 7,
             halign: 'center'
         },
         bodyStyles: {
-            fontSize: 7.5,
+            fontSize: 6.8,
             textColor: [30, 41, 59]
         },
         columnStyles: {
-            0: { halign: 'center', cellWidth: 10 },
-            1: { fontStyle: 'bold', cellWidth: 35 },
-            2: { cellWidth: 50 },
-            3: { halign: 'center', cellWidth: 14 },
-            4: { halign: 'right', fontStyle: 'bold', cellWidth: 22 },
-            5: { font: 'courier', fontStyle: 'bold', cellWidth: 35 },
-            6: { halign: 'center', cellWidth: 20 }
+            0: { halign: 'center', cellWidth: 8 },
+            1: { fontStyle: 'bold', cellWidth: 28 },
+            2: { cellWidth: 44 },
+            3: { halign: 'center', cellWidth: 12 },
+            4: { halign: 'right', fontStyle: 'bold', cellWidth: 18 },
+            5: { font: 'courier', cellWidth: 28 },
+            6: { font: 'courier', fontStyle: 'bold', cellWidth: 30 },
+            7: { halign: 'center', cellWidth: 18 }
         }
     });
 

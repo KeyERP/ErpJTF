@@ -224,7 +224,52 @@ const ReportsService = {
         }
 
         if (domain === 'production') {
-            if (reportType === 'summary') {
+            if (reportType === 'summary' || reportType === 'overview') {
+                const dateParams = [];
+                let dateFilter = '';
+                if (startDate) {
+                    dateFilter += ` AND jo.created_at >= CONCAT(?, ' 00:00:00')`;
+                    dateParams.push(startDate);
+                }
+                if (endDate) {
+                    dateFilter += ` AND jo.created_at <= CONCAT(?, ' 23:59:59')`;
+                    dateParams.push(endDate);
+                }
+
+                const scDateParams = [];
+                let scDateFilter = '';
+                if (startDate) {
+                    scDateFilter += ` AND sc.conversion_date >= ?`;
+                    scDateParams.push(startDate);
+                }
+                if (endDate) {
+                    scDateFilter += ` AND sc.conversion_date <= ?`;
+                    scDateParams.push(endDate);
+                }
+
+                const mrDateParams = [];
+                let mrDateFilter = '';
+                if (startDate) {
+                    mrDateFilter += ` AND mr.created_at >= CONCAT(?, ' 00:00:00')`;
+                    mrDateParams.push(startDate);
+                }
+                if (endDate) {
+                    mrDateFilter += ` AND mr.created_at <= CONCAT(?, ' 23:59:59')`;
+                    mrDateParams.push(endDate);
+                }
+
+                // KPIs
+                const [kpiRows] = await db.query(`
+                    SELECT 
+                        (SELECT COUNT(*) FROM production_job_orders jo WHERE jo.deleted_at IS NULL ${dateFilter}) as total_jobs,
+                        (SELECT COUNT(*) FROM production_job_orders jo WHERE jo.deleted_at IS NULL AND jo.status IN ('Completed', 'Closed') ${dateFilter}) as completed_jobs,
+                        (SELECT COUNT(*) FROM production_job_orders jo WHERE jo.deleted_at IS NULL AND jo.status NOT IN ('Completed', 'Closed') ${dateFilter}) as active_jobs,
+                        (SELECT COALESCE(SUM(fgi.quantity_produced), 0) FROM production_fgrn_items fgi) as total_produced,
+                        (SELECT COUNT(*) FROM stock_conversions sc WHERE 1=1 ${scDateFilter}) as total_conversions,
+                        (SELECT COUNT(*) FROM production_material_requests mr WHERE 1=1 ${mrDateFilter}) as total_mrs
+                `, [...dateParams, ...dateParams, ...dateParams, ...scDateParams, ...mrDateParams]);
+
+                // Trend by day/month
                 let periodExpr = `DATE_FORMAT(created_at, '%Y-%m-%d')`;
                 if (period === 'weekly') {
                     periodExpr = `CONCAT('W', WEEK(created_at, 1), ' / ', YEAR(created_at))`;
@@ -232,7 +277,7 @@ const ReportsService = {
                     periodExpr = `DATE_FORMAT(created_at, '%Y-%m')`;
                 }
 
-                let query = `
+                let trendQuery = `
                     SELECT
                         ${periodExpr} as period,
                         COUNT(id) as order_count,
@@ -242,16 +287,310 @@ const ReportsService = {
                     FROM production_job_orders
                     WHERE deleted_at IS NULL
                 `;
+                const trendParams = [];
+                if (startDate) {
+                    trendQuery += ` AND created_at >= CONCAT(?, ' 00:00:00')`;
+                    trendParams.push(startDate);
+                }
+                if (endDate) {
+                    trendQuery += ` AND created_at <= CONCAT(?, ' 23:59:59')`;
+                    trendParams.push(endDate);
+                }
+                trendQuery += ` GROUP BY ${periodExpr} ORDER BY period ASC LIMIT 30`;
+                const [trendRows] = await db.query(trendQuery, trendParams);
+
+                // Status distribution
+                const [statusRows] = await db.query(`
+                    SELECT status, COUNT(*) as count 
+                    FROM production_job_orders 
+                    WHERE deleted_at IS NULL 
+                    GROUP BY status
+                `);
+
+                return {
+                    kpis: kpiRows[0],
+                    trend: trendRows,
+                    status_distribution: statusRows
+                };
+            }
+
+            if (reportType === 'job_orders') {
+                let query = `
+                    SELECT 
+                        jo.id, jo.jo_number, jo.stock_item_id, 
+                        si.stock_number, si.description as item_name, 
+                        jo.quantity, jo.uom, jo.demand_source, jo.reference_no, 
+                        jo.status, jo.start_date, jo.end_date, jo.created_at,
+                        (SELECT COALESCE(SUM(fgi.quantity_produced), 0) 
+                         FROM production_fgrns fg 
+                         JOIN production_fgrn_items fgi ON fg.id = fgi.fgrn_id 
+                         WHERE fg.job_order_id = jo.id) as produced_quantity
+                    FROM production_job_orders jo
+                    LEFT JOIN stock_items si ON jo.stock_item_id = si.id
+                    WHERE jo.deleted_at IS NULL
+                `;
                 const params = [];
                 if (startDate) {
-                    query += ` AND created_at >= ?`;
+                    query += ` AND jo.created_at >= CONCAT(?, ' 00:00:00')`;
                     params.push(startDate);
                 }
                 if (endDate) {
-                    query += ` AND created_at <= ?`;
+                    query += ` AND jo.created_at <= CONCAT(?, ' 23:59:59')`;
                     params.push(endDate);
                 }
-                query += ` GROUP BY ${periodExpr} ORDER BY period DESC`;
+                if (filters.status && filters.status !== 'all') {
+                    query += ` AND jo.status = ?`;
+                    params.push(filters.status);
+                }
+                query += ` ORDER BY jo.created_at DESC`;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'fgrn_output') {
+                let query = `
+                    SELECT 
+                        fg.id, fg.fgrn_number, fg.batch_no, fg.status, fg.remarks, fg.created_at,
+                        jo.jo_number,
+                        fgi.description as item_name, fgi.quantity_produced, fgi.uom, fgi.lot_no, fgi.serial_no
+                    FROM production_fgrns fg
+                    LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
+                    LEFT JOIN production_fgrn_items fgi ON fg.id = fgi.fgrn_id
+                    WHERE 1=1
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND fg.created_at >= CONCAT(?, ' 00:00:00')`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND fg.created_at <= CONCAT(?, ' 23:59:59')`;
+                    params.push(endDate);
+                }
+                query += ` ORDER BY fg.created_at DESC`;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'conversions') {
+                let query = `
+                    SELECT 
+                        sc.id, sc.conversion_number, sc.conversion_date, 
+                        sc.warehouse_id, w.warehouse_name,
+                        sc.po_number, sc.grn_number,
+                        sc.source_stock_number, sc.source_description, sc.source_weight, sc.source_uom,
+                        sc.source_original_serial, sc.source_transformed_serial, sc.source_lot_number,
+                        sc.split_count, sc.total_output_weight, sc.scrap_weight, sc.status, sc.iid_number,
+                        sc.remarks, sc.created_at,
+                        s.supplier_name, s.supplier_code, gh.grn_date
+                    FROM stock_conversions sc
+                    LEFT JOIN warehouses w ON sc.warehouse_id = w.id
+                    LEFT JOIN grn_header gh ON (sc.grn_number IS NOT NULL AND sc.grn_number != '' AND sc.grn_number = gh.grn_number)
+                    LEFT JOIN suppliers s ON gh.supplier_id = s.id
+                    WHERE 1=1
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND sc.conversion_date >= ?`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND sc.conversion_date <= ?`;
+                    params.push(endDate);
+                }
+                query += ` ORDER BY sc.created_at DESC`;
+                const [conversions] = await db.query(query, params);
+
+                if (conversions.length > 0) {
+                    const convIds = conversions.map(c => c.id);
+                    const [items] = await db.query(`
+                        SELECT sci.*, si.unit as item_unit, si.stock_number as current_stock_number
+                        FROM stock_conversion_items sci
+                        LEFT JOIN stock_items si ON sci.created_stock_item_id = si.id
+                        WHERE sci.conversion_id IN (?)
+                        ORDER BY sci.conversion_id DESC, sci.item_index ASC
+                    `, [convIds]);
+
+                    const itemsByConv = {};
+                    items.forEach(it => {
+                        if (!itemsByConv[it.conversion_id]) itemsByConv[it.conversion_id] = [];
+                        itemsByConv[it.conversion_id].push(it);
+                    });
+
+                    conversions.forEach(c => {
+                        c.items = itemsByConv[c.id] || [];
+                    });
+                }
+
+                return conversions;
+            }
+
+            if (reportType === 'material_requests') {
+                let query = `
+                    SELECT 
+                        mr.id, mr.mr_number, mr.status, mr.remarks, mr.created_at,
+                        jo.jo_number,
+                        COUNT(mri.id) as total_items,
+                        ROUND(COALESCE(SUM(mri.quantity), 0), 2) as requested_qty,
+                        ROUND(COALESCE(SUM(mri.issued_quantity), 0), 2) as issued_qty
+                    FROM production_material_requests mr
+                    LEFT JOIN production_job_orders jo ON mr.job_order_id = jo.id
+                    LEFT JOIN production_material_request_items mri ON mr.id = mri.mr_id
+                    WHERE 1=1
+                `;
+                const params = [];
+                if (startDate) {
+                    query += ` AND mr.created_at >= CONCAT(?, ' 00:00:00')`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    query += ` AND mr.created_at <= CONCAT(?, ' 23:59:59')`;
+                    params.push(endDate);
+                }
+                query += ` GROUP BY mr.id ORDER BY mr.created_at DESC`;
+                const [rows] = await db.query(query, params);
+                return rows;
+            }
+
+            if (reportType === 'traceability') {
+                const search = (filters.query || filters.search || '').trim();
+                const params = [];
+                let whereClause = "WHERE 1=1";
+
+                if (startDate) {
+                    whereClause += ` AND fg.created_at >= CONCAT(?, ' 00:00:00')`;
+                    params.push(startDate);
+                }
+                if (endDate) {
+                    whereClause += ` AND fg.created_at <= CONCAT(?, ' 23:59:59')`;
+                    params.push(endDate);
+                }
+
+                if (search) {
+                    whereClause += ` AND (
+                        fg.fgrn_number LIKE ? OR
+                        fg.batch_no LIKE ? OR
+                        fgi.serial_no LIKE ? OR
+                        fgi.lot_no LIKE ? OR
+                        si_fg.stock_number LIKE ? OR
+                        si_fg.description LIKE ? OR
+                        jo.jo_number LIKE ? OR
+                        iid.iid_number LIKE ? OR
+                        mr.mr_number LIKE ? OR
+                        sc.conversion_number LIKE ? OR
+                        sc.source_stock_number LIKE ? OR
+                        sc.source_original_serial LIKE ? OR
+                        sc.source_transformed_serial LIKE ? OR
+                        gh.grn_number LIKE ? OR
+                        gh.po_number LIKE ? OR
+                        s.supplier_name LIKE ? OR
+                        d.do_number LIKE ? OR
+                        inv.invoice_number LIKE ? OR
+                        c.customer_name LIKE ?
+                    )`;
+                    const searchPattern = `%${search}%`;
+                    for (let i = 0; i < 19; i++) {
+                        params.push(searchPattern);
+                    }
+                }
+
+                const query = `
+                    SELECT 
+                        fg.id as fgrn_id,
+                        fg.fgrn_number,
+                        COALESCE(NULLIF(fg.batch_no, ''), fgi.lot_no, CONCAT('BATCH-', DATE_FORMAT(fg.created_at, '%y%m%d'), '-', fg.id)) as batch_no,
+                        fg.status as fgrn_status,
+                        fg.created_at as fgrn_date,
+                        fg.warehouse_id as fgrn_warehouse_id,
+                        COALESCE(w.warehouse_name, 'Finished Goods Warehouse') as fgrn_warehouse_name,
+                        
+                        -- Stage 5: Finished Goods Item & Packaging
+                        COALESCE(si_fg.id, fgi.stock_item_id) as fg_item_id,
+                        COALESCE(si_fg.stock_number, 'FG-PROD') as fg_stock_number,
+                        COALESCE(fgi.description, si_fg.description, 'Manufactured Pipe Product') as fg_item_name,
+                        COALESCE(fgi.quantity_produced, jo.quantity, 0) as quantity_produced,
+                        COALESCE(fgi.uom, jo.uom, 'Pcs') as fg_uom,
+                        COALESCE(fgi.serial_no, CONCAT('SN-FG-', fg.id, '-', COALESCE(fgi.id, 1))) as fg_serial_no,
+                        COALESCE(fgi.lot_no, fg.batch_no, 'LOT-STD') as fg_lot_no,
+
+                        -- Stage 4: Machine Assembly & Job Order
+                        jo.id as jo_id,
+                        COALESCE(jo.jo_number, 'JO-PENDING') as jo_number,
+                        COALESCE(jo.status, 'In Progress') as jo_status,
+                        COALESCE(jo.quantity, fgi.quantity_produced, 0) as jo_quantity,
+                        COALESCE(jo.uom, fgi.uom, 'Pcs') as jo_uom,
+                        jo.start_date as jo_start_date,
+                        jo.end_date as jo_end_date,
+                        jo.reference_no as jo_reference_no,
+
+                        -- Stage 3: Shop-Floor Material Issuance (MR & IID)
+                        COALESCE(iid.id, iid_by_ref.id) as iid_id,
+                        COALESCE(iid.iid_number, iid_by_ref.iid_number, jo.reference_no) as iid_number,
+                        COALESCE(iid.issued_date, iid_by_ref.issued_date, jo.start_date, fg.created_at) as issued_date,
+                        COALESCE(iid.issued_to, iid_by_ref.issued_to, 'Plant Floor') as issued_to,
+                        COALESCE(mr.mr_number, mr_by_jo.mr_number) as mr_number,
+
+                        -- Stage 2: Intermediate Processing (Slitting / Conversion)
+                        sc.id as sc_id,
+                        sc.conversion_number,
+                        COALESCE(sc.conversion_date, iid.issued_date, fg.created_at) as conversion_date,
+                        sc.source_stock_number,
+                        sc.source_description,
+                        sc.source_weight,
+                        sc.source_original_serial,
+                        sc.source_transformed_serial,
+                        sc.source_lot_number,
+                        sc.total_output_weight,
+                        sc.scrap_weight,
+                        ROUND(COALESCE((sc.total_output_weight / NULLIF(sc.source_weight, 0)) * 100, 0), 1) as yield_percentage,
+
+                        -- Stage 1: Raw Material Receipt & Supplier
+                        sc.grn_number,
+                        COALESCE(gh.grn_date, sc.conversion_date, fg.created_at) as grn_date,
+                        COALESCE(sc.po_number, gh.po_number) as po_number,
+                        s.supplier_name,
+                        s.supplier_code,
+                        sc.source_original_serial as raw_serial_number,
+                        sc.source_lot_number as raw_lot_number,
+                        sc.source_weight as raw_received_weight,
+
+                        -- Stage 6: Customer Dispatch & Sales Invoicing
+                        d.id as do_id,
+                        d.do_number,
+                        d.do_date,
+                        d.vehicle_number,
+                        d.receiver_name,
+                        c.customer_name,
+                        inv.id as invoice_id,
+                        inv.invoice_number,
+                        inv.invoice_date,
+                        inv.grand_total as invoice_amount
+
+                    FROM production_fgrns fg
+                    LEFT JOIN warehouses w ON fg.warehouse_id = w.id
+                    LEFT JOIN production_fgrn_items fgi ON fg.id = fgi.fgrn_id
+                    LEFT JOIN stock_items si_fg ON fgi.stock_item_id = si_fg.id
+                    LEFT JOIN production_job_orders jo ON fg.job_order_id = jo.id
+                    LEFT JOIN production_internal_issues iid ON fg.iid_id = iid.id
+                    LEFT JOIN production_internal_issues iid_by_ref ON (jo.reference_no = iid_by_ref.iid_number OR jo.iid_id = iid_by_ref.id)
+                    LEFT JOIN production_material_requests mr ON iid.mr_id = mr.id
+                    LEFT JOIN production_material_requests mr_by_jo ON jo.mr_id = mr_by_jo.id
+                    LEFT JOIN stock_conversions sc ON (
+                        sc.iid_number = COALESCE(iid.iid_number, iid_by_ref.iid_number)
+                        OR sc.conversion_number = jo.reference_no
+                        OR (iid.remarks IS NOT NULL AND iid.remarks LIKE CONCAT('%', sc.conversion_number, '%'))
+                    )
+                    LEFT JOIN grn_header gh ON (sc.grn_number IS NOT NULL AND sc.grn_number != '' AND sc.grn_number = gh.grn_number)
+                    LEFT JOIN suppliers s ON gh.supplier_id = s.id
+                    LEFT JOIN delivery_order_items_detail doi ON doi.item_id = fgi.stock_item_id
+                    LEFT JOIN delivery_orders d ON (d.id = doi.delivery_order_id AND d.created_at >= fg.created_at)
+                    LEFT JOIN customers c ON d.customer_id = c.id
+                    LEFT JOIN invoice inv ON d.invoice_id = inv.id
+                    ${whereClause}
+                    GROUP BY fg.id, fgi.id
+                    ORDER BY fg.id DESC
+                    LIMIT 100
+                `;
 
                 const [rows] = await db.query(query, params);
                 return rows;
@@ -1060,6 +1399,30 @@ const ReportsService = {
                 { header: 'Qty', key: 'quantity', width: 10 },
                 { header: 'Unit Price', key: 'price', width: 15 },
                 { header: 'Total Value', key: 'total_value', width: 15 },
+            ];
+        } else if (domain === 'production' && reportType === 'traceability') {
+            worksheet.columns = [
+                { header: 'Batch / Lot No', key: 'batch_no', width: 22 },
+                { header: 'Finished Product', key: 'fg_item_name', width: 28 },
+                { header: 'FG Serial No', key: 'fg_serial_no', width: 18 },
+                { header: 'Produced Qty', key: 'quantity_produced', width: 14 },
+                { header: 'FGRN No', key: 'fgrn_number', width: 16 },
+                { header: 'Job Order No', key: 'jo_number', width: 16 },
+                { header: 'IID No', key: 'iid_number', width: 16 },
+                { header: 'Conversion No', key: 'conversion_number', width: 16 },
+                { header: 'Mother Coil S/N', key: 'raw_serial_number', width: 18 },
+                { header: 'Mother Coil Wt (Kg)', key: 'raw_received_weight', width: 20 },
+                { header: 'Slitted JST S/N', key: 'source_transformed_serial', width: 18 },
+                { header: 'Slit Output Wt (Kg)', key: 'total_output_weight', width: 20 },
+                { header: 'Scrap Wt (Kg)', key: 'scrap_weight', width: 16 },
+                { header: 'Yield %', key: 'yield_percentage', width: 12 },
+                { header: 'Raw Material GRN', key: 'grn_number', width: 16 },
+                { header: 'Inbound PO', key: 'po_number', width: 16 },
+                { header: 'Supplier Name', key: 'supplier_name', width: 26 },
+                { header: 'Delivery Order', key: 'do_number', width: 16 },
+                { header: 'Customer Name', key: 'customer_name', width: 26 },
+                { header: 'Vehicle No', key: 'vehicle_number', width: 16 },
+                { header: 'Invoice No', key: 'invoice_number', width: 16 },
             ];
         } else {
             // Fallback for generic data

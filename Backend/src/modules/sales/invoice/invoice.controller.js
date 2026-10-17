@@ -17,9 +17,53 @@ const InvoiceController = {
     // Override create to handle master-detail insertion and IRD Compliance
     list: async (req, res) => {
         try {
+            let agentId = req.user?.agent_id || req.query.agent_id;
+            let isAgent = req.user?.role?.toLowerCase() === 'agent' || Boolean(agentId);
+
+            if (!isAgent && req.user?.id) {
+                const [agtRows] = await db.query("SELECT id FROM agents WHERE user_id = ? AND deleted_at IS NULL LIMIT 1", [req.user.id]);
+                if (agtRows && agtRows.length > 0) {
+                    isAgent = true;
+                    agentId = agtRows[0].id;
+                }
+            }
+
+            let agentFilter = "";
+            const params = [];
+            if (isAgent) {
+                const targetUserId = req.user?.id || 0;
+                const targetAgentId = agentId || 0;
+                agentFilter = `
+                    AND (
+                        i.created_by = ? 
+                        OR i.created_by = (SELECT user_id FROM agents WHERE id = ?)
+                        OR (i.salesman_code IS NOT NULL AND i.salesman_code COLLATE utf8mb4_unicode_ci = (SELECT agent_code COLLATE utf8mb4_unicode_ci FROM agents WHERE id = ? OR user_id = ? LIMIT 1))
+                        OR (i.salesman_code IS NOT NULL AND i.salesman_code COLLATE utf8mb4_unicode_ci = CONCAT('SM-', ?) COLLATE utf8mb4_unicode_ci)
+                        OR i.id IN (
+                            SELECT d.invoice_id FROM delivery_orders d 
+                            WHERE d.invoice_id IS NOT NULL 
+                              AND (
+                                d.created_by = ? 
+                                OR d.warehouse_id IN (
+                                   SELECT aw.warehouse_id FROM agent_warehouses aw 
+                                   JOIN warehouses w ON aw.warehouse_id = w.id
+                                   WHERE (aw.agent_id = ? OR aw.agent_id = (SELECT id FROM agents WHERE user_id = ?))
+                                     AND LOWER(w.warehouse_code) != 'rtwh'
+                                     AND LOWER(w.warehouse_name) != 'retail warehouse'
+                                )
+                              )
+                        )
+                    )
+                `;
+                params.push(targetUserId, targetAgentId, targetAgentId, targetUserId, targetUserId, targetUserId, targetAgentId, targetUserId);
+            } else if (req.query.created_by) {
+                agentFilter = " AND i.created_by = ?";
+                params.push(req.query.created_by);
+            }
+
             const [rows] = await db.query(`
                 SELECT i.*, 
-                       c.customer_name, 
+                       COALESCE(NULLIF(i.customer_name, ''), c.customer_name) as customer_name, 
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name,
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name,
                        COALESCE(pl.total_paid, 0) AS total_paid,
@@ -74,9 +118,9 @@ const InvoiceController = {
                     GROUP BY invoice_id
                 ) mr ON mr.invoice_id = i.id
                 WHERE i.deleted_at IS NULL
-                ${(req.user?.role === 'agent') ? 'AND i.created_by = ?' : (req.query.created_by ? 'AND i.created_by = ?' : (req.query.agent_id ? 'AND i.created_by = (SELECT user_id FROM agents WHERE id = ?)' : ''))}
+                ${agentFilter}
                 ORDER BY i.id DESC
-            `, req.user?.role === 'agent' ? [req.user.id] : (req.query.created_by ? [req.query.created_by] : (req.query.agent_id ? [req.query.agent_id] : [])));
+            `, params);
             res.json({ ok: true, data: rows });
         } catch (err) {
             console.error("GET INVOICES ERROR:", err);
@@ -131,7 +175,8 @@ const InvoiceController = {
                 payment_mode: bodyData.payment_mode,
                 place_of_supply: bodyData.place_of_supply,
                 date_of_delivery: bodyData.date_of_delivery,
-                customer_id: bodyData.customer_id,
+                customer_id: parseInt(bodyData.customer_id) || null,
+                customer_name: bodyData.customer_name ? String(bodyData.customer_name).trim() : null,
                 amount_in_words: bodyData.amount_in_words,
                 status: 1 // Always create as Draft first
             };
@@ -286,10 +331,76 @@ const InvoiceController = {
                     nextSeq = maxSeq + 1;
                 }
 
-                const newInvoiceNumber = `${prefixDate}_${orgCode}_${nextSeq}`;
-                invoiceData.invoice_number = newInvoiceNumber;
+                // Strict uniqueness guarantee (BUG-004)
+                let finalInvoiceNumber = bodyData.invoice_number ? String(bodyData.invoice_number).trim() : '';
+                if (!finalInvoiceNumber) {
+                    let candidateSeq = nextSeq;
+                    while (true) {
+                        const candidateNumber = `${prefixDate}_${orgCode}_${candidateSeq}`;
+                        const [existing] = await connection.query(
+                            "SELECT id FROM invoice WHERE invoice_number = ? LIMIT 1",
+                            [candidateNumber]
+                        );
+                        if (existing.length === 0) {
+                            finalInvoiceNumber = candidateNumber;
+                            break;
+                        }
+                        candidateSeq++;
+                    }
+                } else {
+                    const [existing] = await connection.query(
+                        "SELECT id FROM invoice WHERE invoice_number = ? LIMIT 1",
+                        [finalInvoiceNumber]
+                    );
+                    if (existing.length > 0) {
+                        await connection.rollback();
+                        connection.release();
+                        return res.status(400).json({
+                            ok: false,
+                            message: `Invoice number '${finalInvoiceNumber}' already exists. Duplicate invoice numbers are not allowed.`
+                        });
+                    }
+                }
 
-                console.log("GENERATED INVOICE NUMBER (IRD Compliant):", newInvoiceNumber);
+                invoiceData.invoice_number = finalInvoiceNumber;
+                console.log("GENERATED INVOICE NUMBER (Strictly Unique IRD Compliant):", finalInvoiceNumber);
+
+                // Determine Sales Code and Salesman Code (BUG-006 & BUG-007)
+                const isAgentInvoice = (
+                    String(invoiceData.invoice_type || '').toLowerCase().includes('agent') ||
+                    req.user?.role?.toLowerCase() === 'agent' ||
+                    Boolean(bodyData.agent_id) ||
+                    Boolean(req.user?.agent_id)
+                );
+                // System generated = SC-003, Agent related = SC-004
+                const salesCode = isAgentInvoice ? 'SC-004' : 'SC-003';
+                invoiceData.sales_code = salesCode;
+
+                // Salesman Code: Suthan (id = 1) is strictly SM-022; other users/agents get their assigned SM-XXX
+                let salesmanCode = bodyData.salesman_code ? String(bodyData.salesman_code).trim() : null;
+                if (!salesmanCode && req.user?.id) {
+                    if (req.user.id === 1 || String(req.user.name || '').toLowerCase().includes('suthan')) {
+                        salesmanCode = 'SM-022';
+                    } else {
+                        const [userRows] = await connection.query(
+                            "SELECT salesman_code FROM users WHERE id = ?",
+                            [req.user.id]
+                        );
+                        if (userRows.length > 0 && userRows[0].salesman_code) {
+                            salesmanCode = userRows[0].salesman_code;
+                        }
+                    }
+                }
+                if (!salesmanCode && req.user?.id) {
+                    const [agentRows] = await connection.query(
+                        "SELECT salesman_number FROM agents WHERE user_id = ? OR id = ?",
+                        [req.user.id, req.user.agent_id || req.user.id]
+                    );
+                    if (agentRows.length > 0 && agentRows[0].salesman_number) {
+                        salesmanCode = agentRows[0].salesman_number;
+                    }
+                }
+                invoiceData.salesman_code = salesmanCode || (req.user?.id === 1 ? 'SM-022' : 'SM-001');
 
                 // Remove temporary fields
                 delete invoiceData.bill_type_id;
@@ -298,10 +409,11 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, additional_info, remarks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, customer_name, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, additional_info, remarks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
-                        invoiceData.customer_id,
+                        parseInt(invoiceData.customer_id) || null,
+                        invoiceData.customer_name || bodyData.customer_name || null,
                         invoiceData.invoice_date,
                         invoiceData.do_id || null,
                         invoiceData.dispatch_note_id || null,
@@ -315,8 +427,8 @@ const InvoiceController = {
                         invoiceData.payment_mode || null,
                         invoiceData.place_of_supply || null,
                         invoiceData.date_of_delivery || null,
-                        invoiceData.sales_code || bodyData.sales_code || null,
-                        invoiceData.salesman_code || null,
+                        invoiceData.sales_code,
+                        invoiceData.salesman_code,
                         Math.max(0, parseFloat(bodyData.discount_percentage) || 0),
                         Math.max(0, parseFloat(bodyData.discount_amount) || 0),
                         Math.max(0, parseFloat(bodyData.discount) || 0),
@@ -431,14 +543,43 @@ const InvoiceController = {
                     const DeliveryOrderModel = require("../delivery_order/delivery_order.model");
                     const doLogisticsMap = req.body.do_logistics || req.body.delivery_order_logistics || {};
 
+                    // For agents, enforce that delivery orders and warehouse movements only happen within the agent's assigned warehouses
+                    let agentWhIds = [];
+                    let defaultAgentWh = null;
+                    if (isAgentInvoice && req.user?.id) {
+                        const [agentWhs] = await connection.query(
+                            `SELECT aw.warehouse_id, aw.is_primary, w.warehouse_name 
+                             FROM agent_warehouses aw 
+                             JOIN agents a ON aw.agent_id = a.id 
+                             JOIN warehouses w ON aw.warehouse_id = w.id
+                             WHERE a.user_id = ?`,
+                            [req.user.id]
+                        );
+                        if (agentWhs && agentWhs.length > 0) {
+                            agentWhIds = agentWhs.map(w => w.warehouse_id);
+                            defaultAgentWh = agentWhs.find(w => w.is_primary) || agentWhs[0];
+                        }
+                    }
+
                     const warehouseGroups = {};
                     if (items && Array.isArray(items)) {
                         for (const item of items) {
-                            const whIdKey = item.warehouse_id || item.warehouseId || 0;
+                            let whIdKey = item.warehouse_id || item.warehouseId || 0;
+                            let whNameKey = item.warehouse_name || item.warehouseName || 'Main Warehouse';
+
+                            if (isAgentInvoice && agentWhIds.length > 0) {
+                                if (!whIdKey || !agentWhIds.includes(parseInt(whIdKey))) {
+                                    whIdKey = defaultAgentWh.warehouse_id;
+                                    whNameKey = defaultAgentWh.warehouse_name;
+                                    item.warehouse_id = whIdKey;
+                                    item.warehouse_name = whNameKey;
+                                }
+                            }
+
                             if (!warehouseGroups[whIdKey]) {
                                 warehouseGroups[whIdKey] = {
                                     warehouse_id: whIdKey === 0 ? null : whIdKey,
-                                    warehouse_name: item.warehouse_name || item.warehouseName || 'Main Warehouse',
+                                    warehouse_name: whNameKey,
                                     items: []
                                 };
                             }
@@ -459,11 +600,12 @@ const InvoiceController = {
 
                         const [doRes] = await connection.query(
                             `INSERT INTO delivery_orders 
-                                (do_number, customer_id, do_date, ref_number, invoice_id, warehouse_id, vehicle_number, receiver_name, nic_no, remarks, status, created_by, created_at) 
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
+                                (do_number, customer_id, customer_name, do_date, ref_number, invoice_id, warehouse_id, vehicle_number, receiver_name, nic_no, remarks, status, created_by, created_at) 
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
                             [
                                 autoDoNumber,
-                                invoiceData.customer_id,
+                                parseInt(invoiceData.customer_id) || null,
+                                invoiceData.customer_name || bodyData.customer_name || null,
                                 invoiceData.invoice_date,
                                 newInvoiceNumber,
                                 invoiceId,
@@ -508,6 +650,13 @@ const InvoiceController = {
 
             } catch (err) {
                 await connection.rollback();
+                if (err.code === 'ER_DUP_ENTRY' || err.message?.includes('Duplicate entry')) {
+                    return res.status(400).json({
+                        ok: false,
+                        message: "Invoice number already exists. Duplicate invoice numbers are not allowed.",
+                        code: 'ER_DUP_ENTRY'
+                    });
+                }
                 throw err;
             } finally {
                 connection.release();
@@ -649,7 +798,8 @@ const InvoiceController = {
             delete cleanedInvoiceData.id;
             delete cleanedInvoiceData.created_by_name;
             delete cleanedInvoiceData.creator_name;
-            delete cleanedInvoiceData.customer_name;
+            cleanedInvoiceData.customer_name = bodyData.customer_name !== undefined ? (bodyData.customer_name ? String(bodyData.customer_name).trim() : null) : (cleanedInvoiceData.customer_name || null);
+            cleanedInvoiceData.customer_id = bodyData.customer_id ? (parseInt(bodyData.customer_id) || null) : null;
             delete cleanedInvoiceData.customer_tin;
             delete cleanedInvoiceData.customer_address;
             delete cleanedInvoiceData.customer_email;
@@ -739,7 +889,7 @@ const InvoiceController = {
             const { id } = req.params;
 
              const [invoices] = await db.query(`
-                SELECT i.*, c.customer_name, COALESCE(i.purchaser_tin, c.tin_number) as customer_tin,
+                SELECT i.*, COALESCE(NULLIF(i.customer_name, ''), c.customer_name) as customer_name, COALESCE(i.purchaser_tin, c.tin_number) as customer_tin,
                        CONCAT(c.customer_address_line1, ', ', IFNULL(c.customer_address_line2, '')) as customer_address, 
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,
@@ -858,7 +1008,12 @@ const InvoiceController = {
             const { id } = req.params;
 
             // 1. Get Invoice Header
-            const [invoices] = await db.query("SELECT * FROM invoice WHERE id = ?", [id]);
+            const [invoices] = await db.query(`
+                SELECT i.*, COALESCE(NULLIF(i.customer_name, ''), c.customer_name) as customer_name
+                FROM invoice i
+                LEFT JOIN customers c ON i.customer_id = c.id
+                WHERE i.id = ?
+            `, [id]);
             if (invoices.length === 0) {
                 return res.status(404).json({ message: "Invoice not found" });
             }

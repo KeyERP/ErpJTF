@@ -51,6 +51,50 @@ function validateWarehouseData(data) {
 module.exports = {
   ...baseController,
 
+  async list(req, res) {
+    try {
+      const isAgent = req.user?.role === 'agent';
+      const requestedAgentId = req.query.agent_id;
+
+      if (isAgent) {
+        const [rows] = await db.query(
+          `SELECT w.*, aw.is_primary
+           FROM warehouses w
+           JOIN agent_warehouses aw ON w.id = aw.warehouse_id
+           JOIN agents a ON aw.agent_id = a.id
+           WHERE a.user_id = ?
+             AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+             AND LOWER(w.warehouse_code) != 'rtwh'
+             AND LOWER(w.warehouse_name) != 'retail warehouse'
+           ORDER BY aw.is_primary DESC, w.warehouse_name ASC`,
+          [req.user.id]
+        );
+        return res.json({ ok: true, data: rows || [] });
+      }
+
+      if (requestedAgentId && (req.user?.role === 'admin' || req.user?.role === 'manager')) {
+        const [rows] = await db.query(
+          `SELECT w.*, aw.is_primary
+           FROM warehouses w
+           JOIN agent_warehouses aw ON w.id = aw.warehouse_id
+           WHERE aw.agent_id = ?
+             AND (w.deleted_at IS NULL OR w.deleted_at = '0000-00-00 00:00:00')
+             AND LOWER(w.warehouse_code) != 'rtwh'
+             AND LOWER(w.warehouse_name) != 'retail warehouse'
+           ORDER BY aw.is_primary DESC, w.warehouse_name ASC`,
+          [requestedAgentId]
+        );
+        return res.json({ ok: true, data: rows || [] });
+      }
+
+      const rows = await model.findAll();
+      res.json({ ok: true, data: rows || [] });
+    } catch (err) {
+      console.error("LIST WAREHOUSES ERROR:", err);
+      res.status(500).json({ ok: false, message: err?.message || "Internal server error" });
+    }
+  },
+
   async create(req, res) {
     try {
       const { warehouse_code } = req.body || {};

@@ -390,18 +390,43 @@ const SupplierDashboard = () => {
     const { theme } = useTheme();
     const { formatMoney } = useCurrency();
     const navigate = useNavigate();
+    const [pos, setPos] = React.useState<any[]>([]);
+    const [loading, setLoading] = React.useState(true);
+
+    const fetchPOs = async () => {
+        try {
+            const res = await authenticatedFetch('/api/srm/pos');
+            if (res.ok) {
+                const data = await res.json();
+                setPos(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error("Failed to fetch purchase orders", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    React.useEffect(() => {
+        fetchPOs();
+    }, []);
+
+    const pendingConfirmationCount = pos.filter(p => p.status === 'Sent' || p.status === 'Draft').length;
+    const confirmedCount = pos.filter(p => p.status === 'Approved' || p.status === 'Confirmed').length;
+    const totalPOValue = pos.reduce((sum, p) => sum + Number(p.total_amount || 0), 0);
+
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-gradient-to-r from-rose-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg">
-                    <p className="text-rose-100 text-sm">Active Supplies</p>
-                    <h3 className="text-3xl font-bold mt-1">8</h3>
-                    <div className="mt-4 flex items-center text-sm text-rose-100"><FiTruck className="mr-2" /> 3 Deliveries today</div>
+                    <p className="text-rose-100 text-sm">Purchase Orders</p>
+                    <h3 className="text-3xl font-bold mt-1">{pos.length}</h3>
+                    <div className="mt-4 flex items-center text-sm text-rose-100"><FiShoppingCart className="mr-2" /> {pendingConfirmationCount} awaiting review</div>
                 </div>
                 <div className="bg-gradient-to-r from-blue-500 to-cyan-600 rounded-2xl p-6 text-white shadow-lg">
-                    <p className="text-blue-100 text-sm">Pending Invoices</p>
-                    <h3 className="text-3xl font-bold mt-1">{formatMoney(1840.50)}</h3>
-                    <div className="mt-4 flex items-center text-sm text-blue-100"><FiDollarSign className="mr-2" /> Waiting for approval</div>
+                    <p className="text-blue-100 text-sm">Total Orders Value</p>
+                    <h3 className="text-3xl font-bold mt-1">{formatMoney(totalPOValue)}</h3>
+                    <div className="mt-4 flex items-center text-sm text-blue-100"><FiDollarSign className="mr-2" /> {confirmedCount} confirmed orders</div>
                 </div>
                 <div className="bg-gradient-to-r from-violet-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
                     <p className="text-violet-100 text-sm">Performance Score</p>
@@ -410,23 +435,46 @@ const SupplierDashboard = () => {
                 </div>
             </div>
 
-            <DashboardCard title="Supply Requests" icon={FiShoppingBag}>
-                <div className="space-y-4">
-                    {[
-                        { id: '#REQ-101', item: 'Office Chairs x20', date: 'Oct 15, 2023', priority: 'High' },
-                        { id: '#REQ-102', item: 'Whiteboards x5', date: 'Oct 16, 2023', priority: 'Normal' },
-                        { id: '#REQ-103', item: 'Desk Lamps x15', date: 'Oct 17, 2023', priority: 'Normal' },
-                    ].map((req, i) => (
-                        <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor}`}>
-                            <div>
-                                <p className={`font-bold ${theme.textPrimary}`}>{req.id}</p>
-                                <p className={`text-xs ${theme.textSecondary}`}>{req.item} • {req.date}</p>
-                            </div>
-                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${req.priority === 'High' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>
-                                {req.priority} Priority
-                            </span>
+            <DashboardCard title="My Purchase Orders" icon={FiShoppingBag}>
+                <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                    {loading ? (
+                        <div className="flex flex-col items-center justify-center py-16 opacity-40">
+                            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent animate-spin rounded-full mb-3" />
+                            <p className="text-sm">Loading purchase orders...</p>
                         </div>
-                    ))}
+                    ) : pos.length === 0 ? (
+                        <div className="text-center py-16 opacity-40 italic">
+                            <FiAlertCircle size={40} className="mx-auto mb-3" />
+                            <p className="text-sm">No purchase orders found.</p>
+                        </div>
+                    ) : (
+                        pos.map((po, i) => (
+                            <div key={i} className={`flex justify-between items-center p-4 rounded-xl border ${theme.borderColor} hover:border-blue-500/40 transition-all`}>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <p className={`font-bold ${theme.textPrimary}`}>{po.po_number}</p>
+                                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                            po.status === 'Approved' || po.status === 'Confirmed' ? 'bg-green-100 text-green-700' :
+                                            po.status === 'Received' ? 'bg-blue-100 text-blue-700' :
+                                            'bg-amber-100 text-amber-700'
+                                        }`}>
+                                            {po.status === 'Approved' || po.status === 'Confirmed' ? 'Confirmed' : po.status}
+                                        </span>
+                                    </div>
+                                    <p className={`text-xs ${theme.textSecondary} mt-0.5`}>
+                                        {po.created_at ? formatDate(po.created_at) : 'N/A'} • {po.items?.length || 0} items • {formatMoney(Number(po.total_amount || 0))}
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => navigate(`/srm/pos/${po.id}`)}
+                                    className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-600 font-semibold rounded-lg text-xs transition-colors flex items-center gap-1.5"
+                                >
+                                    <FiEye size={14} />
+                                    <span>View PO</span>
+                                </button>
+                            </div>
+                        ))
+                    )}
                 </div>
             </DashboardCard>
 
@@ -446,12 +494,19 @@ const SupplierDashboard = () => {
                     </p>
                 </div>
 
-                <div className="relative z-10">
+                <div className="relative z-10 flex gap-4">
                     <button
                         onClick={() => navigate('/srm/catalog')}
                         className="px-8 py-4 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-orange-500/25 active:scale-95 flex items-center gap-3"
                     >
                         Enter Procurement Catalog
+                        <FiArrowRight />
+                    </button>
+                    <button
+                        onClick={() => navigate('/srm/pos')}
+                        className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-500/25 active:scale-95 flex items-center gap-3"
+                    >
+                        All Purchase Orders
                         <FiArrowRight />
                     </button>
                 </div>

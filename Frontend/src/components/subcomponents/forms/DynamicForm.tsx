@@ -115,12 +115,13 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
         }
       }
 
+      // Clean field ID and label for accurate whole-word matching
+      const cleanId = col.id.toLowerCase().replace(/[^a-z0-9]/g, " ");
+      const cleanLabel = col.label.toLowerCase().replace(/[^a-z0-9]/g, " ");
+
       // Telephone number (10 digits numeric only check)
-      const isPhoneField = col.id.toLowerCase().includes("phone") ||
-                           col.id.toLowerCase().includes("mobile") ||
-                           col.id.toLowerCase().includes("telephone") ||
-                           col.label.toLowerCase().includes("phone") ||
-                           col.label.toLowerCase().includes("mobile");
+      const isPhoneField = /\b(phone|mobile|telephone)\b/i.test(cleanId) ||
+                           /\b(phone|mobile|telephone)\b/i.test(cleanLabel);
 
       if (isPhoneField && value !== undefined && value !== "" && !isStringBlank) {
         const strVal = String(value).trim();
@@ -129,8 +130,8 @@ export default function DynamicForm({ columns, onClose, onSubmit, initialData, c
         }
       }
 
-      // NIC number validation (9 digits + V/X or 12 digits)
-      const isNicField = col.id.toLowerCase().includes("nic") || col.label.toLowerCase().includes("nic");
+      // NIC number validation (9 digits + V/X or 12 digits) - ensure whole word 'nic' to avoid matching 'technical', 'electronic', etc.
+      const isNicField = /\bnic\b/i.test(cleanId) || /\bnic\b/i.test(cleanLabel);
       if (isNicField && value !== undefined && value !== "" && !isStringBlank) {
         const strVal = String(value).trim();
         const nicRegex = /^([0-9]{9}[vVxX]|[0-9]{12})$/;

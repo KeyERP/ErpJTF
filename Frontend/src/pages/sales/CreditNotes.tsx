@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useAuth } from '@/contexts/AuthContext';
 import SalesDataTable from '@/components/subcomponents/sales/SalesDataTable';
 
 const columns = [
@@ -24,6 +25,8 @@ const columns = [
 
 const CreditNotes: React.FC = () => {
     const { theme } = useTheme();
+    const { user } = useAuth();
+    const isAgent = user?.role?.toLowerCase() === 'agent';
     const navigate = useNavigate();
     const [rows, setRows] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -31,7 +34,8 @@ const CreditNotes: React.FC = () => {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await authenticatedFetch('/api/sales/credit-notes');
+            const url = isAgent ? `/api/sales/credit-notes?agent_id=${user?.agent_id || user?.id}` : '/api/sales/credit-notes';
+            const res = await authenticatedFetch(url);
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             const payload = await res.json();
             setRows(payload.data || payload || []);
@@ -45,7 +49,7 @@ const CreditNotes: React.FC = () => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [user]);
 
     const handleFormSubmit = async (formData: any) => {
         const isEdit = !!formData.id;
@@ -84,7 +88,23 @@ const CreditNotes: React.FC = () => {
     return (
         <div className={`min-h-screen p-6 ${theme.mainBg} ${theme.textPrimary} space-y-6`}>
             <div className="flex justify-between items-center">
-                <h2 className={`text-xl font-bold ${theme.headingText}`}>Credit Notes Management</h2>
+                <div>
+                    <div className="flex items-center gap-3">
+                        <h2 className={`text-xl font-bold ${theme.headingText}`}>
+                            {isAgent ? `Credit Notes - ${user?.name || 'Agent'}` : 'Credit Notes Management'}
+                        </h2>
+                        {isAgent && (
+                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                                Dedicated Agent View
+                            </span>
+                        )}
+                    </div>
+                    {isAgent && (
+                        <p className={`text-xs ${theme.textSecondary} mt-1`}>
+                            Showing credit notes linked to {user?.name || 'Agent'}'s invoices.
+                        </p>
+                    )}
+                </div>
                 <Link to="/dashboard" className={`${theme.textSecondary} hover:${theme.textPrimary} transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700`} title="Back to Dashboard"><FiHome className="w-5 h-5" /></Link>
             </div>
 

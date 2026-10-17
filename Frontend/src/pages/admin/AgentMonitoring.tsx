@@ -21,7 +21,8 @@ import {
   FiMapPin,
   FiPhone,
   FiMail,
-  FiArrowRight
+  FiArrowRight,
+  FiCreditCard
 } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
@@ -336,6 +337,7 @@ export const AgentMonitoring: React.FC = () => {
                 <option value="invoice">Invoices Only</option>
                 <option value="delivery_order">Delivery Orders (DO)</option>
                 <option value="balance_order">Balance Orders</option>
+                <option value="credit_note">Credit Notes</option>
               </select>
             </div>
           </div>
@@ -383,6 +385,12 @@ export const AgentMonitoring: React.FC = () => {
                       bg: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
                       label: 'Balance Order',
                       icon: FiLayers
+                    };
+                  } else if (act.activity_type === 'credit_note') {
+                    badge = {
+                      bg: 'bg-rose-500/10 text-rose-600 border-rose-500/20',
+                      label: 'Credit Note',
+                      icon: FiCreditCard
                     };
                   }
 

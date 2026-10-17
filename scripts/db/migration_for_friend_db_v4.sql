@@ -90,12 +90,11 @@ INSERT IGNORE INTO `agent_warehouses` (`id`, `agent_id`, `warehouse_id`, `is_pri
 (1, 1, 1, 1, NULL, '2026-09-21 08:11:38'),
 (2, 1, 2, 0, NULL, '2026-09-21 08:11:38'),
 (6, 2, 14, 0, NULL, '2026-09-22 07:15:48'),
-(7, 2, 13, 1, NULL, '2026-09-22 07:15:48'),
-(8, 2, 12, 0, NULL, '2026-09-22 07:15:48');
+(7, 2, 13, 1, NULL, '2026-09-22 07:15:48');
 
 -- Reset AUTO_INCREMENT values to ensure correct next IDs
 ALTER TABLE `agents` AUTO_INCREMENT = 3;
-ALTER TABLE `agent_warehouses` AUTO_INCREMENT = 9;
+ALTER TABLE `agent_warehouses` AUTO_INCREMENT = 8;
 
 SET foreign_key_checks = 1;
 COMMIT;

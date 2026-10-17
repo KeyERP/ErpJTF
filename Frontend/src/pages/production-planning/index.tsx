@@ -61,6 +61,22 @@ const ProductionPlanning: React.FC = () => {
             createRoute: '/production/fgrn/create',
             btnText: 'Finished Goods GRN',
             color: 'from-emerald-500 to-teal-500'
+        },
+        {
+            title: '6. Scrap & Damaged Goods',
+            desc: 'Log slitting side trim scraps, production floor scraps, and damaged finished goods by JO and batch.',
+            route: '/production/scrap-damaged',
+            createRoute: '/production/scrap-damaged',
+            btnText: 'Scrap & Damaged Goods',
+            color: 'from-amber-500 to-rose-600'
+        },
+        {
+            title: '7. Traceability Audit',
+            desc: 'End-to-end bidirectional audit: Raw Coil GRN ➔ Slitting ➔ IID ➔ Job Order ➔ FGRN ➔ Customer Dispatch.',
+            route: '/reports?tab=production&subtab=traceability',
+            createRoute: '/reports?tab=production&subtab=traceability',
+            btnText: 'Traceability Audit',
+            color: 'from-cyan-500 to-blue-600'
         }
     ];
 
@@ -77,13 +93,13 @@ const ProductionPlanning: React.FC = () => {
                         Production <span className="text-blue-600 dark:text-blue-400">& Planning Module</span>
                     </h1>
                     <p className={`text-sm ${theme.textSecondary} mt-1`}>
-                        Complete document flow: Demand Forecast ➔ Material Request / PO ➔ Internal Issue ➔ Job Order ➔ Finished Goods GRN
+                        Complete document flow: Demand Forecast ➔ Material Request / PO ➔ Internal Issue ➔ Job Order ➔ Finished Goods GRN ➔ Scraps Tracking ➔ Traceability Audit
                     </p>
                 </div>
             </div>
 
             {/* Module Overview Cards */}
-            <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {modules.map((mod, i) => (
                     <div 
                         key={i} 

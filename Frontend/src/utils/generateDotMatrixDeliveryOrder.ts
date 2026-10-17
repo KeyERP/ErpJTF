@@ -62,7 +62,8 @@ export async function generateDotMatrixDeliveryOrder(data: any): Promise<jsPDF> 
     doc.text(invDate, PREPRINTED_DO_LAYOUT.metadata.invoiceDateX, 36, { align: "center" });
     doc.text(data.invoice_number || "", PREPRINTED_DO_LAYOUT.metadata.invoiceNoX, 36, { align: "center" });
     doc.text(data.do_number || "", PREPRINTED_DO_LAYOUT.metadata.doNoX, 36, { align: "center" });
-    doc.text(String(data.warehouse_code || data.warehouse_id || ""), PREPRINTED_DO_LAYOUT.metadata.locationX, 36, { align: "center" });
+    const doLocName = data.warehouse_name || data.location_name || data.warehouse_code || data.warehouse_id || "";
+    doc.text(String(doLocName), PREPRINTED_DO_LAYOUT.metadata.locationX, 36, { align: "center" });
 
     // 4. Table Headers
     doc.setFont("courier", "bold");

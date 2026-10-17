@@ -23,7 +23,10 @@ import {
   FiRefreshCw,
   FiActivity,
   FiEye,
-  FiShoppingBag
+  FiShoppingBag,
+  FiSearch,
+  FiFilter,
+  FiCreditCard
 } from 'react-icons/fi';
 
 interface WarehouseInfo {
@@ -31,6 +34,21 @@ interface WarehouseInfo {
   warehouse_code: string;
   warehouse_name: string;
   is_primary?: boolean;
+}
+
+export interface StockBalanceItem {
+  id: number;
+  item_id: number;
+  warehouse_id: number;
+  qty_on_hand: number;
+  qty_reserved: number;
+  qty_available: number;
+  warehouse_name: string;
+  warehouse_code: string;
+  stock_number: string;
+  item_name: string;
+  uom?: string;
+  updated_at?: string;
 }
 
 interface DashboardData {
@@ -56,6 +74,7 @@ interface DashboardData {
     total_qty_on_hand?: number;
     low_stock_count?: number;
   };
+  stock_balances?: StockBalanceItem[];
   recent_invoices: any[];
   recent_dos: any[];
   recent_bos: any[];
@@ -71,6 +90,7 @@ export const AgentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DashboardData | null>(null);
   const [selectedWarehouseFilter, setSelectedWarehouseFilter] = useState<string>('all');
+  const [stockSearchQuery, setStockSearchQuery] = useState<string>('');
   const [agents, setAgents] = useState<any[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('');
 
@@ -113,11 +133,25 @@ export const AgentDashboard: React.FC = () => {
   };
 
   useEffect(() => {
+    setSelectedAgentId('');
     fetchDashboardData();
     fetchAgentsList();
-  }, []);
+  }, [user?.id, user?.email]);
 
-  const warehouses = data?.assigned_warehouses || user?.assigned_warehouses || [];
+  const warehouses = (data?.assigned_warehouses || user?.assigned_warehouses || []).filter(
+    (w) => w.warehouse_code?.toLowerCase() !== 'rtwh' && !w.warehouse_name?.toLowerCase().includes('retail warehouse')
+  );
+
+  const filteredStockBalances = (data?.stock_balances || []).filter((item) => {
+    const matchesWarehouse =
+      selectedWarehouseFilter === 'all' || String(item.warehouse_id) === String(selectedWarehouseFilter);
+    const matchesSearch =
+      !stockSearchQuery.trim() ||
+      item.item_name?.toLowerCase().includes(stockSearchQuery.toLowerCase()) ||
+      item.stock_number?.toLowerCase().includes(stockSearchQuery.toLowerCase()) ||
+      item.warehouse_name?.toLowerCase().includes(stockSearchQuery.toLowerCase());
+    return matchesWarehouse && matchesSearch;
+  });
 
   return (
     <motion.div
@@ -242,7 +276,7 @@ export const AgentDashboard: React.FC = () => {
       </div>
 
       {/* ── Quick Action Command Bar ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <button
           onClick={() => navigate('/sales/invoices/create')}
           className="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white hover:shadow-lg hover:shadow-blue-500/25 transition-all duration-300 flex items-center justify-between group active:scale-[0.98]"
@@ -283,8 +317,21 @@ export const AgentDashboard: React.FC = () => {
         </button>
 
         <button
+          onClick={() => navigate('/sales/credit-notes')}
+          className="p-4 rounded-2xl bg-gradient-to-br from-rose-600 to-pink-600 text-white hover:shadow-lg hover:shadow-rose-500/25 transition-all duration-300 flex items-center justify-between group active:scale-[0.98]"
+        >
+          <div className="text-left">
+            <p className="text-xs font-medium text-rose-100">Credits</p>
+            <p className="text-base font-bold">Credit Notes</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <FiCreditCard className="w-5 h-5" />
+          </div>
+        </button>
+
+        <button
           onClick={() => navigate('/inventory/transfers')}
-          className="p-4 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 text-white hover:shadow-lg hover:shadow-purple-500/25 transition-all duration-300 flex items-center justify-between group active:scale-[0.98]"
+          className="p-4 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 text-white hover:shadow-lg hover:shadow-purple-500/25 transition-all duration-300 flex items-center justify-between group active:scale-[0.98] col-span-2 sm:col-span-1"
         >
           <div className="text-left">
             <p className="text-xs font-medium text-purple-100">Inventory</p>
@@ -386,6 +433,188 @@ export const AgentDashboard: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* ── My Warehouse Stock Balances ── */}
+      <div className={`p-6 rounded-3xl border shadow-sm ${theme.cardBg} ${theme.borderColor}`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 shadow-sm">
+              <FiBox className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className={`text-base lg:text-lg font-black tracking-tight ${theme.headingText}`}>
+                  My Warehouse Stock Balances
+                </h3>
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                  {filteredStockBalances.length} Items
+                </span>
+              </div>
+              <p className={`text-xs ${theme.textSecondary} mt-0.5`}>
+                Dedicated warehouse stocks exclusively assigned to {data?.agent?.agent_name || user?.name || "Agent Victor"}.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Warehouse Filter */}
+            {warehouses.length > 1 && (
+              <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800/80 p-1 rounded-xl border border-gray-200 dark:border-slate-700">
+                <button
+                  onClick={() => setSelectedWarehouseFilter('all')}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
+                    selectedWarehouseFilter === 'all'
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : isDark ? 'text-slate-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  All Warehouses
+                </button>
+                {warehouses.map((wh) => (
+                  <button
+                    key={wh.id}
+                    onClick={() => setSelectedWarehouseFilter(String(wh.id))}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
+                      selectedWarehouseFilter === String(wh.id)
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : isDark ? 'text-slate-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    {wh.warehouse_code}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Search Input */}
+            <div className="relative">
+              <FiSearch className={`absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 ${theme.textSecondary}`} />
+              <input
+                type="text"
+                placeholder="Search stock..."
+                value={stockSearchQuery}
+                onChange={(e) => setStockSearchQuery(e.target.value)}
+                className={`pl-8 pr-3 py-1.5 text-xs rounded-xl border transition-all ${
+                  isDark
+                    ? 'bg-slate-800 border-slate-700 text-white placeholder-slate-500 focus:border-blue-500'
+                    : 'bg-white border-gray-200 text-gray-800 placeholder-gray-400 focus:border-blue-500'
+                } focus:outline-none focus:ring-1 focus:ring-blue-500`}
+              />
+            </div>
+
+            <Link
+              to="/inventory/balances"
+              className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-purple-600 hover:bg-purple-700 text-white transition-all shadow-sm shadow-purple-500/20 flex items-center gap-1.5"
+            >
+              <span>Manage Stock</span>
+              <FiArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Stock Balances Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className={`border-b ${theme.borderColor} ${theme.textSecondary} uppercase tracking-wider`}>
+                <th className="pb-3 font-semibold">Item & Stock #</th>
+                <th className="pb-3 font-semibold">Warehouse Location</th>
+                <th className="pb-3 font-semibold text-right">Qty On Hand</th>
+                <th className="pb-3 font-semibold text-right">Reserved</th>
+                <th className="pb-3 font-semibold text-right">Available</th>
+                <th className="pb-3 font-semibold text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
+              {filteredStockBalances.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-gray-400">
+                      <FiBox className="w-8 h-8 opacity-40" />
+                      <p className="font-semibold text-sm">No stock balances in assigned warehouses</p>
+                      <p className="text-xs max-w-md text-gray-500">
+                        {stockSearchQuery || selectedWarehouseFilter !== 'all'
+                          ? 'No items match your search or warehouse filter.'
+                          : 'Stocks assigned strictly to your warehouse will appear here once transferred or checked in.'}
+                      </p>
+                      <button
+                        onClick={() => navigate('/inventory/transfers')}
+                        className="mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1.5"
+                      >
+                        <FiRefreshCw className="w-3.5 h-3.5" />
+                        <span>Request Stock Transfer</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredStockBalances.map((item) => {
+                  const onHand = Number(item.qty_on_hand || 0);
+                  const reserved = Number(item.qty_reserved || 0);
+                  const available = Number(item.qty_available !== undefined ? item.qty_available : onHand - reserved);
+                  const isLow = available > 0 && available <= 10;
+                  const isOutOfStock = available <= 0;
+
+                  return (
+                    <tr key={item.id} className="hover:bg-purple-50/20 dark:hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3">
+                        <div className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                          <FiBox className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                          <span>{item.item_name || 'Stock Item'}</span>
+                        </div>
+                        <div className="text-[11px] text-gray-500 dark:text-slate-400 font-mono mt-0.5">
+                          {item.stock_number || `SKU-${item.item_id}`} {item.uom ? `(${item.uom})` : ''}
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 border border-gray-200 dark:border-slate-700">
+                          <FiMapPin className="w-3 h-3 text-blue-500" />
+                          <span>{item.warehouse_name}</span>
+                          <span className="text-[10px] text-gray-400">({item.warehouse_code})</span>
+                        </span>
+                      </td>
+                      <td className="py-3 text-right font-semibold text-gray-900 dark:text-slate-200">
+                        {onHand.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 text-right text-gray-500 dark:text-slate-400">
+                        {reserved.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 text-right font-black text-gray-900 dark:text-white">
+                        {available.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3 text-center">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            isOutOfStock
+                              ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
+                              : isLow
+                              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+                              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                          }`}
+                        >
+                          {isOutOfStock ? (
+                            <>
+                              <FiAlertCircle className="w-3 h-3" /> Out of Stock
+                            </>
+                          ) : isLow ? (
+                            <>
+                              <FiAlertCircle className="w-3 h-3" /> Low Stock
+                            </>
+                          ) : (
+                            <>
+                              <FiCheckCircle className="w-3 h-3" /> In Stock
+                            </>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

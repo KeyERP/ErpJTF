@@ -1,17 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTheme } from '@/contexts/ThemeContext';
-import { FiTrendingUp, FiLayers, FiArchive, FiPieChart, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers, FiPackage } from 'react-icons/fi';
+import { FiTrendingUp, FiCrosshair, FiArchive, FiPieChart, FiArrowLeft, FiArrowRight, FiShoppingBag, FiUsers, FiPackage } from 'react-icons/fi';
 import SalesReports from './reports/SalesReports';
 import SupplyReports from './reports/SupplyReports';
 import CustomerReports from './reports/CustomerReports';
 import InventoryReports from './reports/InventoryReports';
 import WarehouseReports from './reports/WarehouseReports';
+import ProductionReports from './reports/ProductionReports';
 import { motion } from 'framer-motion';
 
 const Reports: React.FC = () => {
   const { theme, currentTheme } = useTheme();
   const isDark = currentTheme === 'theme_dark_pro';
-  const [activeTab, setActiveTab] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') || 'overview';
+  const subtabParam = searchParams.get('subtab') || undefined;
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const tabFromUrl = searchParams.get('tab');
+    if (tabFromUrl && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [searchParams]);
 
   const tabs = [
     {
@@ -55,12 +67,12 @@ const Reports: React.FC = () => {
       gradient: 'from-cyan-500 to-teal-600'
     },
     {
-      id: 'audit',
-      label: 'Audit Logs',
-      icon: FiLayers,
-      description: 'System-wide activity logs, user actions, and security events.',
-      color: 'bg-orange-500',
-      gradient: 'from-orange-500 to-orange-600'
+      id: 'production',
+      label: 'Production & Planning',
+      icon: FiCrosshair,
+      description: 'Job orders tracking, material requests, conversion yields, and FGRN output.',
+      color: 'bg-amber-500',
+      gradient: 'from-amber-500 to-orange-600'
     },
   ];
 
@@ -76,6 +88,8 @@ const Reports: React.FC = () => {
         return <InventoryReports />;
       case 'warehouse':
         return <WarehouseReports />;
+      case 'production':
+        return <ProductionReports defaultSubTab={subtabParam} />;
       case 'overview':
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

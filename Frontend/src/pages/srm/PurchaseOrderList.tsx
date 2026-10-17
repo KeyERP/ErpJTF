@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { srmService } from '../../services/srmService';
 import { motion } from 'framer-motion';
 import {
@@ -22,6 +23,7 @@ import { generatePurchaseOrderPDF } from '../../utils/generatePurchaseOrderPDF';
 const PurchaseOrderList: React.FC = () => {
     const { currentTheme } = useTheme();
     const { formatMoney } = useCurrency();
+    const { isSupplier } = useAuth();
     const isDark = currentTheme === 'theme_dark_pro';
     const navigate = useNavigate();
 
@@ -78,12 +80,14 @@ const PurchaseOrderList: React.FC = () => {
                     </p>
                 </div>
 
-                <button
-                    onClick={() => navigate('/srm/pos/create')}
-                    className="flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase tracking-[0.15em] shadow-xl shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-95"
-                >
-                    <FiPlus size={20} /> New Purchase Order
-                </button>
+                {!isSupplier && (
+                    <button
+                        onClick={() => navigate('/srm/pos/create')}
+                        className="flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase tracking-[0.15em] shadow-xl shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-95"
+                    >
+                        <FiPlus size={20} /> New Purchase Order
+                    </button>
+                )}
             </div>
 
             <div className="relative max-w-xl mb-8">
@@ -200,7 +204,7 @@ const PurchaseOrderList: React.FC = () => {
                 <div className="flex flex-col items-center justify-center py-32 opacity-20 text-center">
                     <FiFileText size={100} className="mb-6" />
                     <p className="text-3xl font-black uppercase tracking-[0.2em]">No Orders Found</p>
-                    <p className="mt-2 font-bold">Start by creating a new purchase order or converting a request.</p>
+                    <p className="mt-2 font-bold">{isSupplier ? 'No purchase orders have been issued to you yet.' : 'Start by creating a new purchase order or converting a request.'}</p>
                 </div>
             )}
         </div>

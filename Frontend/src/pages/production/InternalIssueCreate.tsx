@@ -9,7 +9,7 @@ import { LotSerialAssignmentModal } from '../../components/production/LotSerialA
 import type { SerialItemUnit } from '../../components/production/LotSerialAssignmentModal';
 
 interface IIDItem {
-    mr_item_id: number;
+    mr_item_id: number | null;
     stock_item_id: number;
     stock_number?: string;
     description: string;
@@ -18,6 +18,7 @@ interface IIDItem {
     quantity_issued: number;
     weight: number | '';
     serial_no: string;
+    jst_number?: string;
     lot_no: string;
     serial_items?: SerialItemUnit[];
 }
@@ -105,7 +106,8 @@ const InternalIssueCreate: React.FC = () => {
                         quantity_requested: 1,
                         quantity_issued: 1,
                         weight: ci.weight || '',
-                        serial_no: ci.serial_number,
+                        serial_no: ci.serial_number || '',
+                        jst_number: ci.jst_number || '',
                         lot_no: ci.lot_number || data.source_lot_number || ''
                     })));
                     toast.success(`Loaded ${data.items.length} converted stocks from #${data.conversion_number}`);
@@ -177,11 +179,22 @@ const InternalIssueCreate: React.FC = () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     ...formData,
-                    items: items.filter(i => i.quantity_issued > 0)
+                    mr_id: formData.mr_id ? Number(formData.mr_id) : null,
+                    job_order_id: formData.job_order_id ? Number(formData.job_order_id) : null,
+                    warehouse_id: formData.warehouse_id ? Number(formData.warehouse_id) : null,
+                    items: items.filter(i => i.quantity_issued > 0).map(i => ({
+                        ...i,
+                        serial_no: i.serial_no,
+                        jst_number: i.jst_number || null,
+                        weight: i.weight ? parseFloat(String(i.weight)) : null
+                    }))
                 })
             });
 
-            if (!res.ok) throw new Error("Failed to create Internal Issue");
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || "Failed to create Internal Issue");
+            }
 
             const savedIID = await res.json().catch(() => ({}));
 
@@ -361,7 +374,7 @@ const InternalIssueCreate: React.FC = () => {
                                                 }`}
                                             >
                                                 <span className="truncate max-w-[130px] font-mono text-[11px]">
-                                                    {item.lot_no || item.serial_no ? `${item.lot_no || 'No Lot'} | ${item.serial_no || 'No Serial'}` : 'Configure Lot & Serials'}
+                                                    {item.jst_number ? `${item.serial_no || 'S/N'} | ${item.jst_number}` : (item.lot_no || item.serial_no ? `${item.lot_no || 'No Lot'} | ${item.serial_no || 'No Serial'}` : 'Configure Lot & Serials')}
                                                 </span>
                                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                                     item.serial_items && item.serial_items.length === item.quantity_issued
