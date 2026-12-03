@@ -1,0 +1,11 @@
+{
+  "name": "vis-erp-root",
+  "version": "1.0.0",
+  "scripts": {
+    "backend": "cd Backend && npm start",
+    "frontend": "cd Frontend && npm run dev"
+  },
+  "dependencies": {
+    "mysql2": "^3.16.0"
+  }
+}

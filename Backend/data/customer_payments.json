@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1785128378817,
+    "receiptNo": "REC-2026-0001",
+    "customerId": "1",
+    "customerCode": "001",
+    "customerName": "Shiva",
+    "amount": 2460,
+    "paymentMode": "Cash",
+    "receivedDate": "2026-07-27",
+    "chequeNo": null,
+    "bankName": null,
+    "branchName": null,
+    "accountNo": null,
+    "cardType": "Visa",
+    "cardLast4": null,
+    "txnRef": null,
+    "receivedBy": "Accounts Officer",
+    "invoiceNumber": "26JUL_JSBZ_1",
+    "notes": "Final payment along with 5% discount. Payment received from HNB city office",
+    "createdAt": "2026-07-27T04:59:38.817Z"
+  }
+]

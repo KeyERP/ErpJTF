@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "name": "Shiva",
+    "email": "shiva@gmail.com",
+    "password": "$2b$10$id35BonhZAVm0DFv.79zz.Nb69HWqFWOV6OCneHa/J2WCgCjyEzGK",
+    "role": "manager",
+    "is_active": 1,
+    "created_by": 1,
+    "updated_by": 1,
+    "created_at": "2026-01-09T10:53:07.868Z",
+    "updated_at": "2026-01-09T10:53:07.868Z"
+  },
+  {
+    "id": 2,
+    "name": "Shivaphiriyan",
+    "email": "ashivaphiriyan50@gmail.com",
+    "password": "$2b$10$6I35XBHyAh8y4MNLIvw4AuJz7fPWqmAlP5xp8FWTA.aYbrErpv8I.",
+    "role": "admin",
+    "is_active": 1,
+    "created_by": 1,
+    "updated_by": 1,
+    "created_at": "2026-01-10T06:16:35.467Z",
+    "updated_at": "2026-01-10T06:16:35.467Z"
+  },
+  {
+    "id": 3,
+    "name": "abilaxshan",
+    "email": "abilaxshan@gmail.com",
+    "password": "$2b$10$TDEVxISmNtH4VbviuKHXo.1OyMiB77gGAS4tOr6QaM9t7NqQs2jpG",
+    "role": "admin",
+    "is_active": 1,
+    "created_by": 1,
+    "updated_by": 1,
+    "created_at": "2026-01-14T05:28:03.388Z",
+    "updated_at": "2026-01-14T05:28:03.388Z"
+  },
+  {
+    "id": 4,
+    "name": "System Admin",
+    "email": "admin@viserp.io",
+    "password": "$2b$10$LtGJC0cPgTklcXe4wFUtuBgOSYW/yodvppAHMDXuZ20UTxnu",
+    "role": "admin",
+    "is_active": 1,
+    "created_at": "2026-04-02T09:15:00.000Z",
+    "updated_at": "2026-04-02T09:15:00.000Z"
+  },
+  {
+    "id": 5,
+    "name": "Default Admin",
+    "email": "admin@visErp.com",
+    "password": "$2b$10$oyH7w2wk6KNQgKVmc8cUZM6GV0iWa3NHyVN3ATWDsV",
+    "role": "admin",
+    "is_active": 1,
+    "created_at": "2026-04-02T09:15:00.000Z",
+    "updated_at": "2026-04-02T09:15:00.000Z"
+  }
+]

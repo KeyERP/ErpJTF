@@ -1,0 +1,80 @@
+import jsPDF from 'jspdf';
+import QRCode from 'qrcode';
+import { formatDate } from './dateUtils';
+
+export interface HeaderData {
+    docType: string;
+    docNumber: string;
+    date: string;
+    customerName?: string;
+    grandTotal?: string | number;
+    itemsCount?: number;
+}
+
+/**
+ * Adds a standardized header with Logo, Company Name, and QR Code to a jsPDF document.
+ */
+export const addStandardHeader = async (doc: jsPDF, data: HeaderData, _isDark: boolean = false) => {
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    // 1. Add Logo
+    try {
+        const logoUrl = data.docType === 'Credit Note' ? '/credit_note_logo.png' : '/IT_logo.png';
+        const img = new Image();
+        img.src = logoUrl;
+        await new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve; // Continue even if logo fails
+        });
+        if (img.complete && img.naturalWidth > 0) {
+            // Removed dark mode logo background to keep it clean on white paper
+            doc.addImage(img, 'PNG', 14, 10, 24, 24); 
+        }
+    } catch (e) {
+        console.error("Failed to load logo", e);
+    }
+
+    // 2. Add Company Name
+    doc.setFontSize(26); 
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(29, 78, 216); // Standard robust blue
+    doc.text("VIS ERP SYSTEM", 44, 23); 
+
+    // 3. Add Document Subtitle
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100, 100, 100); // Standard grey
+    const title = data.docType.toUpperCase().includes('INVOICE') ? data.docType.toUpperCase() : `${data.docType} Document`;
+    doc.text(title, 40, 28);
+
+    // 4. Generate and Add QR Code
+    try {
+        const formattedDate = formatDate(data.date) || data.date;
+        let qrText = `DOCUMENT: ${data.docType}\n`;
+        qrText += `NUMBER: ${data.docNumber}\n`;
+        qrText += `DATE: ${formattedDate}\n`;
+        if (data.customerName) qrText += `CUSTOMER: ${data.customerName}\n`;
+        if (data.grandTotal !== undefined) qrText += `TOTAL: ${data.grandTotal}\n`;
+        qrText += `SYSTEM: VIS ERP SYSTEM`;
+
+        const qrDataUrl = await QRCode.toDataURL(qrText, {
+            width: 200,
+            margin: 1,
+            color: {
+                dark: '#000000',
+                light: '#ffffff'
+            }
+        });
+
+        // Position QR code on the top right
+        doc.addImage(qrDataUrl, 'PNG', pageWidth - 45, 8, 32, 32);
+    } catch (e) {
+        console.error("QR Generation Error", e);
+    }
+
+    // 5. Add Horizontal Line
+    doc.setDrawColor(200, 200, 200); // Standard light grey line
+    doc.line(14, 38, pageWidth - 14, 38);
+
+    return 45; // Recommended startY for the next content
+};

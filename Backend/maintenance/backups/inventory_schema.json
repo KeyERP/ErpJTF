@@ -1,0 +1,23 @@
+{
+  "stock_items": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "stock_balances": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "stock_transactions": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "grn": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "grn_items": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "stock_adjustments": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  },
+  "stock_transfers": {
+    "error": "Database is disabled (DB_ENABLED=false). Enable DB or implement JSON fallback."
+  }
+}

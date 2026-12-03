@@ -1,0 +1,3096 @@
+{
+  "balance_order_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "balance_order_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "balance_orders": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "bo_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "bo_date",
+      "Type": "date"
+    },
+    {
+      "Field": "status",
+      "Type": "enum('Pending','Partially Fulfilled','Closed')"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "bill_types": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "billtype_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "billtype_description",
+      "Type": "text"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    }
+  ],
+  "credit_notes": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "credit_note_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "credit_note_date",
+      "Type": "date"
+    },
+    {
+      "Field": "invoice_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "hand_chit_date",
+      "Type": "date"
+    },
+    {
+      "Field": "less_invoice_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "reference_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "reference_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "grand_total",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "linked_invoice_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "credit_note_type",
+      "Type": "enum('Refund','Remaining Balance','Discount')"
+    },
+    {
+      "Field": "return_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "crm_catalog_items": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "is_visible",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "show_price",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "show_qty",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "override_qty_default",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "display_order",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "override_price_default",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "crm_price_rules": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "priority",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "price",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "start_date",
+      "Type": "datetime"
+    },
+    {
+      "Field": "end_date",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "crm_purchase_requests": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "request_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "status",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "total_amount",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "sales_order_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "crm_request_items": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "request_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "quoted_price",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "final_price",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "customer_credit_limit_logs": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "customer_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "credit_limit",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    }
+  ],
+  "customer_payment_updates": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "payment_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "outstanding_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "received_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "invoice_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "reference_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "received_date",
+      "Type": "date"
+    },
+    {
+      "Field": "payment_mode",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "bank",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "cheque_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    }
+  ],
+  "customers": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "customer_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "customer_vat_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "customer_svat_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "customer_address_line1",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "customer_address_line2",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "customer_type_of_customer",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "customer_mobile_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_fixed_phone_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "customer_payment_terms",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "customer_credit_limit",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "customer_credit_period",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "customer_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "tin_number",
+      "Type": "varchar(50)"
+    }
+  ],
+  "delivery_order_items_detail": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "delivery_order_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "invoice_item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "dispatch_note_item_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "delivery_orders": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "do_date",
+      "Type": "date"
+    },
+    {
+      "Field": "do_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "ref_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "remarks",
+      "Type": "text"
+    },
+    {
+      "Field": "status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "dispatch_note_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "demand_forecast_approvals": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "forecast_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "action",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "action_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "comments",
+      "Type": "text"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    }
+  ],
+  "demand_forecasts": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "forecast_period",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "past_consumption_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "reorder_level_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "customer_demand_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "planner_manual_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "system_suggested_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "final_adjusted_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "current_stock",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "pending_po_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "pending_wo_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "status",
+      "Type": "enum('Draft','Pending Approval','Approved','Converted','Rejected')"
+    },
+    {
+      "Field": "remarks",
+      "Type": "text"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "approved_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "departments": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "department_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "department_name",
+      "Type": "varchar(150)"
+    },
+    {
+      "Field": "department_description",
+      "Type": "text"
+    },
+    {
+      "Field": "remark",
+      "Type": "text"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "department_status",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "dispatch_note_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "dispatch_note_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "delivered_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "invoiced_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "dispatch_notes": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "dn_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "dn_date",
+      "Type": "date"
+    },
+    {
+      "Field": "employee_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "remarks",
+      "Type": "text"
+    },
+    {
+      "Field": "status",
+      "Type": "enum('Open','Partial','Fulfilled','Cancelled')"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    }
+  ],
+  "employees": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "employee_reg_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "employee_epf_no",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "employee_fullname",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "employee_name_with_initial",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "residential_address_line1",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "residential_address_line2",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "postal_address_line1",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "postal_address_line2",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "date_of_birth",
+      "Type": "date"
+    },
+    {
+      "Field": "gender",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "civil_status",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "employee_nic_no",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "employee_mobile_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "employee_residential_phone_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "employee_email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "employee_type_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "section_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "department_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "join_date",
+      "Type": "date"
+    },
+    {
+      "Field": "last_date",
+      "Type": "date"
+    },
+    {
+      "Field": "designation",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "remark",
+      "Type": "text"
+    },
+    {
+      "Field": "role_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "responsibility",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "fleet_number",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "employee_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "equipments": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "equipment_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "equipment_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "po_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "grn_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "equipment_description",
+      "Type": "text"
+    },
+    {
+      "Field": "equipment_type",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "power_source",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "equipment_registration_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "fleets": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "fleet_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "fleet_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "fleet_registration_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "fleet_model_manufacture",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "category_of_fleet",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "current_meter_reading",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "type_of_fuel_consumption",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "loading_capacity",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "fleet_type",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "make",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "model",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "fleet_manufacture_year",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "colour",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "engine_capacity",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "engine_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "chassis_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "tax_period_from",
+      "Type": "date"
+    },
+    {
+      "Field": "tax_period_to",
+      "Type": "date"
+    },
+    {
+      "Field": "paid_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "insured_company",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "insurance_policy",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "insurance_start_date",
+      "Type": "date"
+    },
+    {
+      "Field": "insurance_expire_date",
+      "Type": "date"
+    },
+    {
+      "Field": "amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "fleet_registration_status",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "grn_header": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "grn_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "supplier_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "po_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "grn_date",
+      "Type": "date"
+    },
+    {
+      "Field": "status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "grn_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "grn_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "batch_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "expiry_date",
+      "Type": "date"
+    },
+    {
+      "Field": "location_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "unit_price",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "total_price",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    }
+  ],
+  "inventory_issue_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "issue_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "location_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "inventory_issues": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "issue_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "issue_date",
+      "Type": "date"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_department_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_customer_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "issue_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "invoice": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "invoice_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "invoice_date",
+      "Type": "date"
+    },
+    {
+      "Field": "employee_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "ref_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "po_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "payment_terms",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "category",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "type",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "option_val",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "sub_total",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "vat_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "net_total",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "vat_rate",
+      "Type": "decimal(5,2)"
+    },
+    {
+      "Field": "discount_type",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "discount_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "discount_percentage",
+      "Type": "decimal(5,2)"
+    },
+    {
+      "Field": "discount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "grand_total",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "status",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "credit_days",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "invoice_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "place_of_supply",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "date_of_delivery",
+      "Type": "date"
+    },
+    {
+      "Field": "supplier_tin",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "payment_mode",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "purchaser_tin",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "mode_of_payment",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "amount_in_words",
+      "Type": "varchar(512)"
+    },
+    {
+      "Field": "delivery_status",
+      "Type": "enum('Open','Partial','Fulfilled')"
+    },
+    {
+      "Field": "include_vat",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "do_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "dispatch_note_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "invoice_applied_taxes": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "tax_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "tax_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "tax_rate",
+      "Type": "decimal(6,2)"
+    },
+    {
+      "Field": "tax_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    }
+  ],
+  "invoice_items": [
+    {
+      "Field": "id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "price",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "discount_percentage",
+      "Type": "decimal(5,2)"
+    },
+    {
+      "Field": "discount_amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "total",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "delivered_qty",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "returned_qty",
+      "Type": "decimal(15,2)"
+    }
+  ],
+  "locations": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "location_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "location_name",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "material_return_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "return_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "reason",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "item_name",
+      "Type": "varchar(255)"
+    }
+  ],
+  "material_returns": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "do_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "return_date",
+      "Type": "date"
+    },
+    {
+      "Field": "return_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "remarks",
+      "Type": "text"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "password_resets": [
+    {
+      "Field": "id",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "otp",
+      "Type": "varchar(6)"
+    },
+    {
+      "Field": "expires_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    }
+  ],
+  "plants": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "plant_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "plant_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "plant_type",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "plant_serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "model_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "manufactor_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "capacity",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "maintenance_period",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "technical_specification",
+      "Type": "text"
+    },
+    {
+      "Field": "electricalandelectronic_specification",
+      "Type": "text"
+    },
+    {
+      "Field": "electronic_specification",
+      "Type": "text"
+    },
+    {
+      "Field": "manual_operation_specification",
+      "Type": "text"
+    },
+    {
+      "Field": "maintaining_guide",
+      "Type": "text"
+    },
+    {
+      "Field": "operation_methods",
+      "Type": "text"
+    },
+    {
+      "Field": "analytical_manual",
+      "Type": "text"
+    },
+    {
+      "Field": "vendors_instruction_manual",
+      "Type": "text"
+    },
+    {
+      "Field": "safety_manual",
+      "Type": "text"
+    },
+    {
+      "Field": "purchase_date",
+      "Type": "date"
+    },
+    {
+      "Field": "po_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "grn_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "asset_code",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "warehouse_code",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "condition",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "tag_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "size",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "weight",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "output",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "plant_registration_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "sections": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "section_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "department_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "section_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "section_description",
+      "Type": "text"
+    },
+    {
+      "Field": "remark",
+      "Type": "text"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "section_status",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "special_discounts": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "customer_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "invoice_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "discount_date",
+      "Type": "date"
+    },
+    {
+      "Field": "amount",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "reason",
+      "Type": "text"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "stock_adjustment_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "adjustment_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "location_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "stock_adjustments": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "adjustment_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "reason_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "approved_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "stock_balances": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "location_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "batch_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "expiry_date",
+      "Type": "date"
+    },
+    {
+      "Field": "qty_on_hand",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "qty_reserved",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "stock_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "stock_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "description",
+      "Type": "text"
+    },
+    {
+      "Field": "unit",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "cost_price",
+      "Type": "decimal(12,2)"
+    },
+    {
+      "Field": "barcode",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "keyword",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "group",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "class",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "part_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "model",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "make",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "minimum_qty",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "maximum_qty",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "re_order_level",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "substitute_stock_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "enduser",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "verified_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "approved_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "stock_item_grade",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_chem_c",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_chem_mn",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_mech_ys",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_mech_ts",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_mech_el",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_physical_weight",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "stock_item_physical_width",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_physical_thickness",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "stock_item_date_of_mfr",
+      "Type": "date"
+    },
+    {
+      "Field": "stock_item_date_of_expiry",
+      "Type": "date"
+    },
+    {
+      "Field": "stock_item_special_ins",
+      "Type": "text"
+    },
+    {
+      "Field": "stock_item_storage_method",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "stock_item_handling_method",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "stock_item_inspection_required",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "stock_items_status",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "stock_ledger": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "transaction_type",
+      "Type": "enum('IN','OUT','RETURN','ADJUST')"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "reference_doc_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "reference_doc_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "stock_transactions": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "txn_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "from_warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "from_location_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_location_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "batch_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "expiry_date",
+      "Type": "date"
+    },
+    {
+      "Field": "reference_doc_type",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "reference_doc_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "txn_date",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    }
+  ],
+  "stock_transfer_items": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "transfer_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "item_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "quantity",
+      "Type": "decimal(15,2)"
+    },
+    {
+      "Field": "uom",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "lot_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "serial_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "from_location_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_location_id",
+      "Type": "bigint(20) unsigned"
+    }
+  ],
+  "stock_transfers": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "transfer_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "from_warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "to_warehouse_id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "received_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    }
+  ],
+  "suppliers": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "supplier_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "supplier_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "business_registration_number",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "business_registration_image",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "supplier_registration_type",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "supplier_vat_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "supplier_product_type",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "supplier_address_line1",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_address_line2",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_web_address",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_mobile_number",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "supplier_fixedphone_number",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "supplier_email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_svat_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "supplier_type",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "supplier_status",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "supplier_contact_person_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_contact_person_designation",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_contact_person_mobile_number",
+      "Type": "varchar(20)"
+    },
+    {
+      "Field": "supplier_contact_person_email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_bank_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_bank_branch",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "supplier_bank_account_number",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "taxes": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "tax_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "tax_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "tax_rate",
+      "Type": "decimal(6,2)"
+    },
+    {
+      "Field": "tax_description",
+      "Type": "text"
+    },
+    {
+      "Field": "start_date",
+      "Type": "date"
+    },
+    {
+      "Field": "expire_date",
+      "Type": "date"
+    },
+    {
+      "Field": "tax_creation_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ],
+  "users": [
+    {
+      "Field": "id",
+      "Type": "bigint(20)"
+    },
+    {
+      "Field": "name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "email",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "email_verified_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "password",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "remember_token",
+      "Type": "varchar(100)"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "role",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "datetime"
+    },
+    {
+      "Field": "created_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "int(11)"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "int(11)"
+    }
+  ],
+  "warehouses": [
+    {
+      "Field": "id",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "warehouse_code",
+      "Type": "varchar(50)"
+    },
+    {
+      "Field": "warehouse_name",
+      "Type": "varchar(255)"
+    },
+    {
+      "Field": "description",
+      "Type": "text"
+    },
+    {
+      "Field": "warehouse_height",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "warehouse_width",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "warehouse_length",
+      "Type": "decimal(10,2)"
+    },
+    {
+      "Field": "warehouse_floor_area",
+      "Type": "decimal(12,2)"
+    },
+    {
+      "Field": "warehouse_status",
+      "Type": "tinyint(4)"
+    },
+    {
+      "Field": "created_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "updated_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_by",
+      "Type": "bigint(20) unsigned"
+    },
+    {
+      "Field": "deleted_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "created_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "updated_at",
+      "Type": "timestamp"
+    },
+    {
+      "Field": "is_active",
+      "Type": "tinyint(1)"
+    }
+  ]
+}

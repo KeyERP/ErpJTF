@@ -1,0 +1,20 @@
+# Ignore everything
+**
+
+# Allow root files
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!eslint.config.js
+!nginx.conf
+!Dockerfile
+
+# Allow folders + their contents
+!src/
+!src/**
+!public/
+!public/**
