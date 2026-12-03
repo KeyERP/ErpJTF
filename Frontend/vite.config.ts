@@ -18,6 +18,11 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  build: {
+    rollupOptions: {
+      maxParallelFileOps: 5,
+    },
+  },
   server: {
     proxy: {
       "/api": {
