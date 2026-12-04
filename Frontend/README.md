@@ -4,9 +4,10 @@ This template provides a minimal setup to get React working in Vite with HMR and
 
 ## Backend API
 
-The frontend reads `VITE_API_URL` as the backend origin. Set it to
-`https://erpjt.duckdns.org` in the Amplify app's environment variables, then
-redeploy. The frontend appends its `/api/...` routes to this origin.
+The frontend reads `VITE_API_URL` as the backend origin. Production builds
+default to `https://erpjt.duckdns.org`; set `VITE_API_URL` to that value in the
+Amplify app's environment variables and redeploy to make the destination explicit.
+The frontend appends its `/api/...` routes to this origin.
 Set the backend's `FRONTEND_URL` environment variable to your Amplify app's
 origin so the backend CORS policy allows the deployed frontend.
 

@@ -1,5 +1,8 @@
 
-const configuredApiBaseUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ?? '';
+const defaultApiBaseUrl = import.meta.env.PROD ? 'https://erpjt.duckdns.org' : '';
+const configuredApiBaseUrl = (
+    import.meta.env.VITE_API_URL?.trim() || defaultApiBaseUrl
+).replace(/\/+$/, '');
 
 export const apiUrl = (url: string) => {
     if (!configuredApiBaseUrl || /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(url)) {
