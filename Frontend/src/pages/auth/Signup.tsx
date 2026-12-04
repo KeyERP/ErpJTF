@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, UserPlus, CheckCircle, Eye, EyeOff, Building2, Phone, MapPin, BadgeCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { apiFetch } from '../../utils/api';
 
 export default function Signup() {
     const navigate = useNavigate();
@@ -51,7 +52,7 @@ export default function Signup() {
 
         setLoading(true);
         try {
-            const res = await fetch('/api/auth/register', {
+            const res = await apiFetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

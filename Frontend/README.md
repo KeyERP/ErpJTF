@@ -2,6 +2,18 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Backend API
+
+The frontend reads `VITE_API_URL` as the backend origin. Set it to
+`https://erpjt.duckdns.org` in the Amplify app's environment variables, then
+redeploy. The frontend appends its `/api/...` routes to this origin.
+Set the backend's `FRONTEND_URL` environment variable to your Amplify app's
+origin so the backend CORS policy allows the deployed frontend.
+
+For local development, leave `VITE_API_URL` unset to use the Vite proxy to
+`http://localhost:8000`, or set it in a local environment file to use a remote
+backend.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh

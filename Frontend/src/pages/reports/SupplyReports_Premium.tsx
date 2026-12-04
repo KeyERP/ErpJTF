@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp } from 'react-icons/fi';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 
 const SupplyReports: React.FC = () => {
     const { theme, currentTheme } = useTheme();
@@ -25,7 +25,7 @@ const SupplyReports: React.FC = () => {
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        window.open(`http://localhost:8000/api/reports/supply/activity?format=${format}`, '_blank');
+        window.open(apiUrl(`/api/reports/supply/activity?format=${format}`), '_blank');
     };
 
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);

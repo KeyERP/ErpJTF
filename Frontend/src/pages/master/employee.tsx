@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { authenticatedFetch } from '../../utils/api';
+import { apiFetch, authenticatedFetch } from '../../utils/api';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiHome } from 'react-icons/fi';
@@ -490,7 +490,7 @@ const Employee: React.FC = () => {
       const form = new FormData();
       form.append('photo', photoFile);
 
-      const res = await fetch(`/api/master/employees/${photoEmployeeId}/photo`, {
+      const res = await apiFetch(`/api/master/employees/${photoEmployeeId}/photo`, {
         method: 'POST',
         body: form,
         headers: token ? { 'Authorization': `Bearer ${token}` } : undefined

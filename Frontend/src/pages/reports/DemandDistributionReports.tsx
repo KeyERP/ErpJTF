@@ -8,7 +8,7 @@ import {
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { addStandardHeader } from '@/utils/pdfHeader';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 
 const TABS = [
     { id: 'mrp', label: 'Material Requirement Planning (MRP)' },
@@ -47,7 +47,7 @@ const DemandDistributionReports: React.FC = () => {
 
     const handleExport = async (format: 'excel' | 'pdf') => {
         if (format === 'excel') {
-            window.open(`http://localhost:8000/api/reports/demand_distribution/${activeTab}?format=excel`, '_blank');
+            window.open(apiUrl(`/api/reports/demand_distribution/${activeTab}?format=excel`), '_blank');
             return;
         }
 

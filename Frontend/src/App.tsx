@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { apiFetch } from './utils/api';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link } from 'react-router-dom';
 import Layout from './components/layout/Layout';
@@ -183,7 +184,7 @@ const DashboardSelector = () => {
 
 const App: React.FC = () => {
   useEffect(() => {
-    fetch("/api/health")
+    apiFetch("/api/health")
       .then(res => res.json())
       .then(data => console.log("Backend response:", data))
       .catch(err => console.error("API error:", err));

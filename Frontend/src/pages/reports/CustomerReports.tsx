@@ -5,7 +5,7 @@ import { FiDownload, FiCalendar, FiUser, FiRefreshCw, FiPrinter, FiMail } from '
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 import EmailReportModal from '../../components/EmailReportModal';
 
 const TABS = [
@@ -56,7 +56,7 @@ const CustomerReports: React.FC = () => {
     }, [activeTab, startDate, endDate]);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?format=${format}`;
+        let url = apiUrl(`/api/reports/customer/${activeTab}?format=${format}`);
         if (startDate) url += `&startDate=${startDate}`;
         if (endDate) url += `&endDate=${endDate}`;
         window.open(url, '_blank');

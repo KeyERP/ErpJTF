@@ -11,7 +11,7 @@ import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
     ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from 'recharts';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 import toast from 'react-hot-toast';
 
 const InventoryReports: React.FC = () => {
@@ -272,7 +272,7 @@ const InventoryReports: React.FC = () => {
             locationId: filters.locationId,
             format
         }).toString();
-        window.open(`/api/reports/inventory/activity_history?${queryParams}`, '_blank');
+        window.open(apiUrl(`/api/reports/inventory/activity_history?${queryParams}`), '_blank');
     };
 
     // Helper for Valuation by Warehouse

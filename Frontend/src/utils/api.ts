@@ -1,4 +1,21 @@
 
+const configuredApiBaseUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ?? '';
+
+export const apiUrl = (url: string) => {
+    if (!configuredApiBaseUrl || /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(url)) {
+        return url;
+    }
+
+    const path = url.startsWith('/') ? url : `/${url}`;
+    const baseUrl = configuredApiBaseUrl.endsWith('/api')
+        ? configuredApiBaseUrl.slice(0, -4)
+        : configuredApiBaseUrl;
+
+    return `${baseUrl}${path}`;
+};
+
+export const apiFetch = (url: string, options?: RequestInit) => fetch(apiUrl(url), options);
+
 export const authenticatedFetch = async (url: string, options: RequestInit = {}) => {
     const token = localStorage.getItem('token');
 
@@ -16,7 +33,7 @@ export const authenticatedFetch = async (url: string, options: RequestInit = {})
         headers,
     };
 
-    const response = await fetch(url, config);
+    const response = await apiFetch(url, config);
 
     if (response.status === 401) {
         // Token expired or invalid - clear session and redirect to login

@@ -5,7 +5,7 @@ import { FiDownload, FiCalendar, FiUser, FiRefreshCw } from 'react-icons/fi';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 
 const TABS = [
     { id: 'activity', label: 'Activity Report' },
@@ -53,7 +53,7 @@ const CustomerReports: React.FC = () => {
         const queryParams = new URLSearchParams({ format });
         if (startDate) queryParams.set('startDate', startDate);
         if (endDate) queryParams.set('endDate', endDate);
-        window.open(`http://localhost:8000/api/reports/customer/${activeTab}?${queryParams.toString()}`, '_blank');
+        window.open(apiUrl(`/api/reports/customer/${activeTab}?${queryParams.toString()}`), '_blank');
     };
 
     const applyDateFilter = (type: 'daily' | 'weekly' | 'monthly' | 'annually') => {

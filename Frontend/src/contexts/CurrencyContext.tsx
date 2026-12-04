@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { apiFetch } from '../utils/api';
 
 export interface CurrencyConfig {
   code: string;
@@ -79,8 +80,6 @@ interface CurrencyContextType {
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
-
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currencyCode, setCurrencyCodeState] = useState<string>(() => {
     const saved = localStorage.getItem('app_base_currency');
@@ -94,7 +93,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     // Sync with backend on mount
-    fetch(`${API_BASE_URL}/settings/currency`)
+    apiFetch('/api/settings/currency')
       .then((res) => {
         if (!res.ok) throw new Error('Failed to fetch settings');
         return res.json();
@@ -119,7 +118,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     activeCurrencySingleton = SUPPORTED_CURRENCIES[code];
 
     // Async sync to backend
-    fetch(`${API_BASE_URL}/settings/currency`, {
+    apiFetch('/api/settings/currency', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ base_currency_code: code }),

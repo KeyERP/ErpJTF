@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, Shield, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { apiFetch } from '../../utils/api';
 
 export default function ResetPassword() {
     const navigate = useNavigate();
@@ -32,7 +33,7 @@ export default function ResetPassword() {
 
         setIsLoading(true);
         try {
-            const res = await fetch('/api/auth/reset-password', {
+            const res = await apiFetch('/api/auth/reset-password', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, otp, password })

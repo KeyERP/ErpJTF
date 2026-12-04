@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Mail, Lock, Shield, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
+import { apiFetch } from '../../utils/api';
 
 export default function Login() {
     const navigate = useNavigate();
@@ -32,7 +33,7 @@ export default function Login() {
 
         setIsLoading(true);
         try {
-            const res = await fetch('/api/auth/login', {
+            const res = await apiFetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
@@ -62,7 +63,7 @@ export default function Login() {
                     return;
                 }
 
-                const deleteRes = await fetch(location.state.url, {
+                const deleteRes = await apiFetch(location.state.url, {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${data.token}` }
                 });

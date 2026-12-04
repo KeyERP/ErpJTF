@@ -5,7 +5,7 @@ import { FiDownload, FiUsers, FiBox, FiTruck, FiTrendingUp, FiPrinter, FiMail } 
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
-import { authenticatedFetch } from '../../utils/api';
+import { apiUrl, authenticatedFetch } from '../../utils/api';
 import EmailReportModal from '../../components/EmailReportModal';
 
 const SupplyReports: React.FC = () => {
@@ -32,7 +32,7 @@ const SupplyReports: React.FC = () => {
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        window.open(`http://localhost:8000/api/reports/supply/activity?format=${format}`, '_blank');
+        window.open(apiUrl(`/api/reports/supply/activity?format=${format}`), '_blank');
     };
 
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);
