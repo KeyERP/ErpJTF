@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "VIS ERP",
+    "slug": "Mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/IT_logo.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/IT_logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#141b2d"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#141b2d",
+        "foregroundImage": "./assets/IT_logo.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.Mobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

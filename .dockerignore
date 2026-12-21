@@ -1,0 +1,8 @@
+node_modules
+Backend/node_modules
+Frontend/node_modules
+.git
+dist
+.env
+Backend/.env
+Frontend/.env
