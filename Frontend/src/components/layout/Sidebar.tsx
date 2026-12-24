@@ -477,6 +477,7 @@ const Sidebar: React.FC = () => {
                 {/* Sales Group */}
                 {filterItems([
                   { to: "/sales/invoices", label: "All Invoices", icon: FiLayers, pageId: "invoices" },
+                  { to: "/sales/proforma-invoices", label: "Proforma Invoices", icon: FiFileText, pageId: "proforma-invoices" },
                   { to: "/sales/sales-orders", label: "Sales Orders", icon: FiFileText, pageId: "sales-orders" },
                   { to: "/sales/customer-payments", label: "Payments", icon: FiDollarSign, pageId: "customer-payments" },
                   { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard, pageId: "credit-notes" },
@@ -508,6 +509,7 @@ const Sidebar: React.FC = () => {
                           >
                             {filterItems([
                               { to: "/sales/invoices", label: "All Invoices", icon: FiLayers, pageId: "invoices" },
+                              { to: "/sales/proforma-invoices", label: "Proforma Invoices", icon: FiFileText, pageId: "proforma-invoices" },
                               { to: "/sales/sales-orders", label: "Sales Orders", icon: FiFileText, pageId: "sales-orders" },
                               { to: "/sales/customer-payments", label: "Payments", icon: FiDollarSign, pageId: "customer-payments" },
                               { to: "/sales/credit-notes", label: "Credit Notes", icon: FiCreditCard, pageId: "credit-notes" },

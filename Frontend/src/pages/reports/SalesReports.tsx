@@ -101,7 +101,12 @@ const SalesReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/production/summary?${query.toString()}`);
             if (res.ok) {
                 const json = await res.json();
-                setProductionData(json.success && Array.isArray(json.data) ? json.data : []);
+                const trend = Array.isArray(json.data?.trend)
+                    ? json.data.trend
+                    : Array.isArray(json.data)
+                        ? json.data
+                        : [];
+                setProductionData(trend);
             } else {
                 setProductionData([]);
             }
@@ -123,7 +128,7 @@ const SalesReports: React.FC = () => {
     }, [dateRange, periodType]);
 
     // Chart data: reverse so oldest date is on the left
-    const chartData = useMemo(() => [...data].reverse(), [data]);
+    const chartData = useMemo(() => Array.isArray(data) ? [...data].reverse() : [], [data]);
 
     // Dynamic stats computed from fetched data
     const stats = useMemo(() => {
@@ -144,21 +149,21 @@ const SalesReports: React.FC = () => {
         const queryParams = new URLSearchParams({ format });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`http://localhost:8000/api/reports/sales/summary?${queryParams.toString()}`, '_blank');
+        window.open(`/api/reports/sales/summary?${queryParams.toString()}`, '_blank');
     };
 
     const handleExportStaff = (format: 'excel' | 'pdf') => {
         const queryParams = new URLSearchParams({ format });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`http://localhost:8000/api/reports/sales/staff_status?${queryParams.toString()}`, '_blank');
+        window.open(`/api/reports/sales/staff_status?${queryParams.toString()}`, '_blank');
     };
 
     const handleExportProduction = (format: 'excel' | 'pdf') => {
         const queryParams = new URLSearchParams({ format, period: periodType });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`http://localhost:8000/api/reports/production/summary?${queryParams.toString()}`, '_blank');
+        window.open(`/api/reports/production/summary?${queryParams.toString()}`, '_blank');
     };
 
     const formatDate = (dateStr: string) => {
@@ -281,7 +286,7 @@ const SalesReports: React.FC = () => {
                         </div>
                     ) : (
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                            <ComposedChart data={Array.isArray(chartData) ? chartData : []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                                 <defs>
                                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
@@ -465,7 +470,7 @@ const SalesReports: React.FC = () => {
                             <div className="flex items-center justify-center h-48">
                                 <FiLoader className="animate-spin text-blue-500 text-3xl" />
                             </div>
-                        ) : productionData.length === 0 ? (
+                        ) : !Array.isArray(productionData) || productionData.length === 0 ? (
                             <div className={`rounded-3xl border ${theme.borderColor} ${theme.cardBg} p-12 text-center ${theme.textSecondary} opacity-60`}>
                                 No production records were found for this period.
                             </div>
@@ -473,7 +478,7 @@ const SalesReports: React.FC = () => {
                             <div className="space-y-5">
                                 <div className="h-[260px] w-full">
                                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                                        <BarChart data={[...productionData].reverse()} margin={{ top: 10, right: 0, left: -10, bottom: 0 }}>
+                                        <BarChart data={[...(Array.isArray(productionData) ? productionData : [])].reverse()} margin={{ top: 10, right: 0, left: -10, bottom: 0 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                             <XAxis dataKey="period" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                             <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />

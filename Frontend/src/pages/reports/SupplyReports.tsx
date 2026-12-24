@@ -32,7 +32,7 @@ const SupplyReports: React.FC = () => {
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        window.open(`http://localhost:8000/api/reports/supply/activity?format=${format}`, '_blank');
+        window.open(`/api/reports/supply/activity?format=${format}`, '_blank');
     };
 
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);
@@ -137,7 +137,7 @@ const SupplyReports: React.FC = () => {
                         </div>
                     ) : (
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={[...data].sort((a, b) => (b.total_purchased || 0) - (a.total_purchased || 0)).slice(0, 10)} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
+                            <BarChart data={[...(Array.isArray(data) ? data : [])].sort((a, b) => (b.total_purchased || 0) - (a.total_purchased || 0)).slice(0, 10)} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 20 }}>
                                 <defs>
                                     <linearGradient id="supplierGrad" x1="0" y1="0" x2="1" y2="0">
                                         <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8} />

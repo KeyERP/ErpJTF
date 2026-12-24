@@ -36,7 +36,7 @@ const CustomerReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/customer/${activeTab}?${query.toString()}`);
             if (res.ok) {
                 const result = await res.json();
-                setData(result.data || []);
+                setData(Array.isArray(result.data) ? result.data : []);
             }
         } catch (err) {
             console.error(err);
@@ -53,7 +53,7 @@ const CustomerReports: React.FC = () => {
         const queryParams = new URLSearchParams({ format });
         if (startDate) queryParams.set('startDate', startDate);
         if (endDate) queryParams.set('endDate', endDate);
-        window.open(`http://localhost:8000/api/reports/customer/${activeTab}?${queryParams.toString()}`, '_blank');
+        window.open(`/api/reports/customer/${activeTab}?${queryParams.toString()}`, '_blank');
     };
 
     const applyDateFilter = (type: 'daily' | 'weekly' | 'monthly' | 'annually') => {
@@ -243,7 +243,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[450px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
+                            <BarChart data={Array.isArray(data) ? data : []} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
                                 <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => `Rs ${val/1000}k`} />
                                 <YAxis dataKey="customer_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />

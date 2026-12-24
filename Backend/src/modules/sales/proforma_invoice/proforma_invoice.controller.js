@@ -288,12 +288,25 @@ const ProformaInvoiceController = {
                 }
             }
 
-            const isAgentInvoice =
-                String(calc.invoiceType || "").toLowerCase().includes("agent") ||
-                req.user?.role?.toLowerCase() === "agent" ||
-                Boolean(req.user?.agent_id);
-            const salesCode = bodyData.sales_code || (isAgentInvoice ? "SC-004" : "SC-003");
-            const salesmanCode = bodyData.salesman_code || (req.user?.id === 1 ? "SM-022" : "SM-001");
+            let salesCode = bodyData.sales_code ? String(bodyData.sales_code).trim().slice(0, 50) : null;
+            let salesmanCode = bodyData.salesman_code ? String(bodyData.salesman_code).trim().slice(0, 50) : null;
+            const selectedEmployeeId = bodyData.employee_id ? parseInt(bodyData.employee_id, 10) || null : null;
+            if (selectedEmployeeId) {
+                const [empRows] = await connection.query(
+                    "SELECT id, employee_reg_no, employee_fullname, employee_name_with_initial FROM employees WHERE id = ? LIMIT 1",
+                    [selectedEmployeeId]
+                );
+                if (empRows.length > 0) {
+                    const emp = empRows[0];
+                    salesCode = (emp.employee_reg_no && String(emp.employee_reg_no).trim())
+                        ? String(emp.employee_reg_no).trim().slice(0, 50)
+                        : `EMP-${emp.id}`;
+                    const resolvedName = (emp.employee_fullname && String(emp.employee_fullname).trim())
+                        || (emp.employee_name_with_initial && String(emp.employee_name_with_initial).trim())
+                        || "";
+                    salesmanCode = resolvedName ? resolvedName.slice(0, 50) : salesmanCode;
+                }
+            }
             const supplierTin = bodyData.supplier_tin || companyConfig.companyTIN || null;
             const amountInWords = numberToWords(calc.grandTotal);
             const allowedStatuses = new Set(["Draft", "Sent", "Cancelled"]);
@@ -435,6 +448,26 @@ const ProformaInvoiceController = {
             const allowedStatuses = new Set(["Draft", "Sent", "Cancelled"]);
             const nextStatus = allowedStatuses.has(bodyData.status) ? bodyData.status : existing.status;
 
+            let salesCode = bodyData.sales_code !== undefined ? (bodyData.sales_code ? String(bodyData.sales_code).trim().slice(0, 50) : null) : existing.sales_code;
+            let salesmanCode = bodyData.salesman_code !== undefined ? (bodyData.salesman_code ? String(bodyData.salesman_code).trim().slice(0, 50) : null) : existing.salesman_code;
+            const selectedEmployeeId = bodyData.employee_id ? parseInt(bodyData.employee_id, 10) || null : null;
+            if (selectedEmployeeId) {
+                const [empRows] = await connection.query(
+                    "SELECT id, employee_reg_no, employee_fullname, employee_name_with_initial FROM employees WHERE id = ? LIMIT 1",
+                    [selectedEmployeeId]
+                );
+                if (empRows.length > 0) {
+                    const emp = empRows[0];
+                    salesCode = (emp.employee_reg_no && String(emp.employee_reg_no).trim())
+                        ? String(emp.employee_reg_no).trim().slice(0, 50)
+                        : `EMP-${emp.id}`;
+                    const resolvedName = (emp.employee_fullname && String(emp.employee_fullname).trim())
+                        || (emp.employee_name_with_initial && String(emp.employee_name_with_initial).trim())
+                        || "";
+                    salesmanCode = resolvedName ? resolvedName.slice(0, 50) : salesmanCode;
+                }
+            }
+
             await connection.beginTransaction();
 
             await connection.query(
@@ -444,7 +477,7 @@ const ProformaInvoiceController = {
                     ref_number = ?, po_number = ?, payment_mode = ?, payment_terms = ?,
                     place_of_supply = ?, date_of_delivery = ?, invoice_type = ?, include_vat = ?, vat_rate = ?,
                     sub_total = ?, vat_amount = ?, net_total = ?, discount_percentage = ?, discount_amount = ?, discount = ?,
-                    grand_total = ?, amount_in_words = ?,
+                    grand_total = ?, amount_in_words = ?, sales_code = ?, salesman_code = ?,
                     additional_info = ?, remarks = ?, status = ?, updated_by = ?
                  WHERE id = ?`,
                 [
@@ -471,6 +504,8 @@ const ProformaInvoiceController = {
                     calc.globalDiscount,
                     calc.grandTotal,
                     numberToWords(calc.grandTotal),
+                    salesCode,
+                    salesmanCode,
                     bodyData.additional_info || null,
                     bodyData.remarks || null,
                     nextStatus,

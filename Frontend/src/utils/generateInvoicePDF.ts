@@ -29,6 +29,8 @@ export interface InvoicePDFData {
     invoice_number: string;
     invoice_date: string;
     invoice_type: 'Tax Invoice' | 'Non-Tax Invoice' | 'Agent Invoice' | string;
+    isProforma?: boolean;
+    valid_until?: string;
     date_of_delivery?: string;
     place_of_supply?: string;
     additionalInfo?: string;
@@ -92,6 +94,17 @@ function fmtMoney(amount?: number | string): string {
     });
 }
 
+export function formatSalesPerson(salesCode?: string, salesmanCode?: string): string {
+    const empNo = (salesCode || '').trim();
+    const empName = (salesmanCode || '').trim();
+    const validNo = empNo && empNo !== 'N/A' && empNo !== '—';
+    const validName = empName && empName !== 'N/A' && empName !== '—';
+    if (validNo && validName) return `${empNo} | ${empName}`;
+    if (validNo) return empNo;
+    if (validName) return empName;
+    return 'N/A';
+}
+
 // Clean preparedBy string to show only "Username || Time" (removes date part if present)
 function cleanPreparedBy(preparedByStr: string, preparedAtStr: string): string {
     if (!preparedByStr) preparedByStr = 'User';
@@ -124,6 +137,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     let currentY = 15;
 
     const isTax = String(data.invoice_type || '').toLowerCase().includes('tax') && !String(data.invoice_type || '').toLowerCase().includes('non');
+    const isProforma = Boolean(data.isProforma);
 
     // ── HEADER: Logo + Company + ISO/VAT + Invoice-type heading ──────────
     try {
@@ -143,11 +157,11 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setTextColor(...PRIMARY_BLUE);
     doc.text('VIS ERP SYSTEM', pageWidth / 2, 14, { align: 'center' });
 
-    // Large Bold Heading for TAX INVOICE or INVOICE
+    // Large Bold Heading for PROFORMA INVOICE / TAX INVOICE / INVOICE
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...INK);
-    doc.text(isTax ? 'TAX INVOICE' : 'INVOICE', pageWidth / 2, 23, { align: 'center' });
+    doc.text(isProforma ? 'PROFORMA INVOICE' : (isTax ? 'TAX INVOICE' : 'INVOICE'), pageWidth / 2, 23, { align: 'center' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
@@ -170,7 +184,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...INK);
     doc.text(`DATE:  ${fmtDate(data.invoice_date)}`, startX + 3, currentY + 6.5);
-    doc.text(`INVOICE NO:  ${data.invoice_number || ''}`, pageWidth / 2 + 3, currentY + 6.5);
+    doc.text(`${isProforma ? 'PROFORMA NO' : 'INVOICE NO'}:  ${data.invoice_number || ''}`, pageWidth / 2 + 3, currentY + 6.5);
     currentY += 9;
 
     // ── SUPPLIER / PURCHASER DETAILS ───────────────────────────────────────
@@ -211,13 +225,17 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     drawDetailSection("Purchaser's Details", data.customer, pageWidth / 2, currentY);
     currentY += detailsHeight;
 
-    // ── DELIVERY / PLACE OF SUPPLY ROW ─────────────────────────────────────
+    // ── DELIVERY / VALIDITY / PLACE OF SUPPLY ROW ──────────────────────────
     doc.rect(startX, currentY, pageWidth - 28, 8);
     doc.line(pageWidth / 2, currentY, pageWidth / 2, currentY + 8);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(...INK);
-    doc.text(`Delivery Date : ${fmtDate(data.date_of_delivery)}`, startX + 2, currentY + 5.5);
+    if (isProforma) {
+        doc.text(`Valid Until : ${fmtDate(data.valid_until)}`, startX + 2, currentY + 5.5);
+    } else {
+        doc.text(`Delivery Date : ${fmtDate(data.date_of_delivery)}`, startX + 2, currentY + 5.5);
+    }
     doc.text(`Place of Supply : ${data.place_of_supply || 'N/A'}`, pageWidth / 2 + 2, currentY + 5.5);
     currentY += 8;
 
@@ -308,7 +326,9 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(150, 120, 0);
     const chequeLines = doc.splitTextToSize(
-        `CHEQUES TO BE DRAWN IN FAVOUR OF "${supplier.name}" AND CROSSED "A/C PAYEE" ONLY.`,
+        isProforma
+            ? 'PROFORMA INVOICE — FOR QUOTATION PURPOSES ONLY (NOT A TAX INVOICE).'
+            : `CHEQUES TO BE DRAWN IN FAVOUR OF "${supplier.name}" AND CROSSED "A/C PAYEE" ONLY.`,
         leftBoxW - 4
     );
     doc.text(chequeLines, startX + 2, footerBoxY + 5);
@@ -376,6 +396,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.line(startX, currentY, pageWidth - 14, currentY);
 
     const formattedPreparedBy = cleanPreparedBy(data.preparedBy, data.preparedAt);
+    const salesPersonText = formatSalesPerson(data.salesCode, data.salesmanCode);
 
     // Column positioning to ensure ZERO overlap
     const pCol1X = startX;
@@ -388,14 +409,16 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.text('Prepared By  :', pCol1X, currentY + 6);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...INK);
-    doc.text(formattedPreparedBy, pCol1X + 22, currentY + 6);
+    const preparedLines = doc.splitTextToSize(formattedPreparedBy, 50);
+    doc.text(preparedLines.slice(0, 2), pCol1X + 22, currentY + 6);
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(40, 40, 40);
     doc.text('Sales Code :', pCol2X, currentY + 6);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(...INK);
-    doc.text(`${data.salesCode} / ${data.salesmanCode}`, pCol2X + 20, currentY + 6);
+    const salesPersonLines = doc.splitTextToSize(salesPersonText, 48);
+    doc.text(salesPersonLines.slice(0, 2), pCol2X + 20, currentY + 6);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);

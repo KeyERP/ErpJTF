@@ -21,6 +21,8 @@ import CreditLimits from './pages/sales/CreditLimits';
 
 import InvoiceList from './pages/sales/InvoiceList';
 import InvoiceCreate from './pages/sales/InvoiceCreate';
+import ProformaInvoiceList from './pages/sales/ProformaInvoiceList';
+import ProformaInvoiceCreate from './pages/sales/ProformaInvoiceCreate';
 import SalesOrderList from './pages/sales/SalesOrderList';
 import SalesOrderCreate from './pages/sales/SalesOrderCreate';
 import DeliveryOrder from './pages/sales/DeliveryOrder';
@@ -81,6 +83,8 @@ import DistributionDashboard from './pages/distribution/DistributionDashboard';
 import DistributorIssueForm from './pages/distribution/DistributorIssueForm';
 import StockTransferDistributor from './pages/distribution/StockTransferDistributor';
 import Reports from './pages/reports';
+import StockTransactionReport from './pages/reports/StockTransactionReport';
+import MRSReport from './pages/reports/MRSReport';
 import Users from './pages/master/users';
 import Supplier from './pages/master/supplier';
 import Stockitem from './pages/master/stockitem';
@@ -156,6 +160,14 @@ const RequirePermission = ({ pageId, children }: { pageId: string; children: Rea
       </Link>
     </div>
   );
+};
+
+const RequireAnyPermission = ({ pageIds, children }: { pageIds: string[]; children: React.ReactElement }) => {
+  const { hasPermission, isAdmin } = useAuth();
+  if (isAdmin || pageIds.some(pageId => hasPermission(pageId))) {
+    return children;
+  }
+  return <RequirePermission pageId={pageIds[0]}>{children}</RequirePermission>;
 };
 
 const DashboardSelector = () => {
@@ -238,6 +250,8 @@ const App: React.FC = () => {
 
               <Route path="/sales/invoices" element={<RequirePermission pageId="invoices"><InvoiceList /></RequirePermission>} />
               <Route path="/sales/invoices/create" element={<RequirePermission pageId="invoices"><InvoiceCreate /></RequirePermission>} />
+              <Route path="/sales/proforma-invoices" element={<RequirePermission pageId="proforma-invoices"><ProformaInvoiceList /></RequirePermission>} />
+              <Route path="/sales/proforma-invoices/create" element={<RequirePermission pageId="proforma-invoices"><ProformaInvoiceCreate /></RequirePermission>} />
               <Route path="/sales/sales-orders" element={<RequirePermission pageId="sales-orders"><SalesOrderList /></RequirePermission>} />
               <Route path="/sales/sales-orders/create" element={<RequirePermission pageId="sales-orders"><SalesOrderCreate /></RequirePermission>} />
               <Route path="/sales/delivery-orders/list" element={<RequirePermission pageId="delivery-orders"><DeliveryOrderList /></RequirePermission>} />
@@ -274,6 +288,10 @@ const App: React.FC = () => {
               <Route path="/inventory/issues" element={<RequirePermission pageId="material-issues"><Issues /></RequirePermission>} />
               <Route path="/inventory/issues/create" element={<RequirePermission pageId="material-issues"><IssueCreate /></RequirePermission>} />
               <Route path="/inventory/issues/:id" element={<RequirePermission pageId="material-issues"><IssueDetail /></RequirePermission>} />
+              <Route path="/inventory/reports/transactions" element={<RequireAnyPermission pageIds={['reports', 'stock-balances']}><StockTransactionReport /></RequireAnyPermission>} />
+              <Route path="/inventory/reports/mrs" element={<RequireAnyPermission pageIds={['reports', 'stock-balances']}><MRSReport /></RequireAnyPermission>} />
+              <Route path="/reports/transactions" element={<Navigate to="/inventory/reports/transactions" replace />} />
+              <Route path="/reports/mrs" element={<Navigate to="/inventory/reports/mrs" replace />} />
               
               <Route path="/distribution" element={<DistributionDashboard />} />
               <Route path="/distribution/transfer" element={<StockTransferDistributor />} />

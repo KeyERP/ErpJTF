@@ -66,6 +66,8 @@ const InvoiceController = {
                        COALESCE(NULLIF(i.customer_name, ''), c.customer_name) as customer_name, 
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name,
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name,
+                       COALESCE(NULLIF(emp.employee_reg_no, ''), i.sales_code) as salesperson_emp_no,
+                       COALESCE(NULLIF(emp.employee_fullname, ''), NULLIF(emp.employee_name_with_initial, ''), i.salesman_code) as salesperson_name,
                        COALESCE(pl.total_paid, 0) AS total_paid,
                        (COALESCE(i.grand_total, 0) - COALESCE(pl.total_paid, 0)) AS outstanding_amount,
                        COALESCE(it.total_qty, 0) AS total_qty,
@@ -78,6 +80,7 @@ const InvoiceController = {
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
                 LEFT JOIN users u ON i.created_by = u.id
+                LEFT JOIN employees emp ON i.employee_id = emp.id
                 LEFT JOIN (
                     SELECT invoice_id, SUM(allocated_amount) AS total_paid
                     FROM payment_lines
@@ -365,42 +368,31 @@ const InvoiceController = {
                 invoiceData.invoice_number = finalInvoiceNumber;
                 console.log("GENERATED INVOICE NUMBER (Strictly Unique IRD Compliant):", finalInvoiceNumber);
 
-                // Determine Sales Code and Salesman Code (BUG-006 & BUG-007)
-                const isAgentInvoice = (
-                    String(invoiceData.invoice_type || '').toLowerCase().includes('agent') ||
-                    req.user?.role?.toLowerCase() === 'agent' ||
-                    Boolean(bodyData.agent_id) ||
-                    Boolean(req.user?.agent_id)
-                );
-                // System generated = SC-003, Agent related = SC-004
-                const salesCode = isAgentInvoice ? 'SC-004' : 'SC-003';
-                invoiceData.sales_code = salesCode;
+                // Resolve Sales Person (Emp No | Emp Name) from manually selected Employee
+                const selectedEmployeeId = bodyData.employee_id ? parseInt(bodyData.employee_id, 10) || null : null;
+                let empNo = bodyData.sales_code ? String(bodyData.sales_code).trim().slice(0, 50) : null;
+                let empName = bodyData.salesman_code ? String(bodyData.salesman_code).trim().slice(0, 50) : null;
 
-                // Salesman Code: Suthan (id = 1) is strictly SM-022; other users/agents get their assigned SM-XXX
-                let salesmanCode = bodyData.salesman_code ? String(bodyData.salesman_code).trim() : null;
-                if (!salesmanCode && req.user?.id) {
-                    if (req.user.id === 1 || String(req.user.name || '').toLowerCase().includes('suthan')) {
-                        salesmanCode = 'SM-022';
-                    } else {
-                        const [userRows] = await connection.query(
-                            "SELECT salesman_code FROM users WHERE id = ?",
-                            [req.user.id]
-                        );
-                        if (userRows.length > 0 && userRows[0].salesman_code) {
-                            salesmanCode = userRows[0].salesman_code;
-                        }
-                    }
-                }
-                if (!salesmanCode && req.user?.id) {
-                    const [agentRows] = await connection.query(
-                        "SELECT salesman_number FROM agents WHERE user_id = ? OR id = ?",
-                        [req.user.id, req.user.agent_id || req.user.id]
+                if (selectedEmployeeId) {
+                    const [empRows] = await connection.query(
+                        "SELECT id, employee_reg_no, employee_fullname, employee_name_with_initial FROM employees WHERE id = ? LIMIT 1",
+                        [selectedEmployeeId]
                     );
-                    if (agentRows.length > 0 && agentRows[0].salesman_number) {
-                        salesmanCode = agentRows[0].salesman_number;
+                    if (empRows.length > 0) {
+                        const emp = empRows[0];
+                        empNo = (emp.employee_reg_no && String(emp.employee_reg_no).trim())
+                            ? String(emp.employee_reg_no).trim().slice(0, 50)
+                            : `EMP-${emp.id}`;
+                        const resolvedName = (emp.employee_fullname && String(emp.employee_fullname).trim())
+                            || (emp.employee_name_with_initial && String(emp.employee_name_with_initial).trim())
+                            || '';
+                        empName = resolvedName ? resolvedName.slice(0, 50) : empName;
                     }
                 }
-                invoiceData.salesman_code = salesmanCode || (req.user?.id === 1 ? 'SM-022' : 'SM-001');
+
+                invoiceData.employee_id = selectedEmployeeId;
+                invoiceData.sales_code = empNo || null;
+                invoiceData.salesman_code = empName || null;
 
                 // Remove temporary fields
                 delete invoiceData.bill_type_id;
@@ -409,12 +401,13 @@ const InvoiceController = {
 
                 // 1. Create Invoice Header
                 const [result] = await connection.query(
-                    "INSERT INTO invoice (invoice_number, customer_id, customer_name, invoice_date, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, additional_info, remarks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO invoice (invoice_number, customer_id, customer_name, invoice_date, employee_id, do_id, dispatch_note_id, sub_total, vat_amount, grand_total, amount_in_words, invoice_type, purchaser_tin, supplier_tin, payment_mode, place_of_supply, date_of_delivery, sales_code, salesman_code, discount_percentage, discount_amount, discount, additional_info, remarks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     [
                         invoiceData.invoice_number,
                         parseInt(invoiceData.customer_id) || null,
                         invoiceData.customer_name || bodyData.customer_name || null,
                         invoiceData.invoice_date,
+                        invoiceData.employee_id,
                         invoiceData.do_id || null,
                         invoiceData.dispatch_note_id || null,
                         invoiceData.sub_total,
@@ -472,6 +465,20 @@ const InvoiceController = {
                     );
                 }
 
+                // 3b. Status Updates for Converted Proforma Invoice
+                if (req.body.proforma_id) {
+                    await connection.query(
+                        `UPDATE proforma_invoices
+                         SET status = 'Converted',
+                             converted_invoice_id = ?,
+                             converted_invoice_number = ?,
+                             converted_at = NOW(),
+                             updated_by = ?
+                         WHERE id = ? AND deleted_at IS NULL`,
+                        [invoiceId, invoiceData.invoice_number, req.user?.id || null, req.body.proforma_id]
+                    );
+                }
+
                 // 3. Status Updates for Source Docs
                 if (invoiceData.dispatch_note_id) {
                     const [dnItems] = await connection.query(
@@ -492,142 +499,156 @@ const InvoiceController = {
                     for (const tax of appliedTaxes) {
                         await connection.query(
                             "INSERT INTO invoice_applied_taxes (invoice_id, tax_id, tax_name, tax_rate, tax_amount) VALUES (?, ?, ?, ?, ?)",
-                            [invoiceId, tax.id, tax.tax_name, tax.tax_rate, tax.calculated_amount]
+                            [invoiceId, tax.tax_id || tax.id, tax.tax_name, tax.tax_rate, tax.calculated_amount]
                         );
                     }
                 }
 
+                const createdByUserId = req.user?.id || (parseInt(invoiceData.created_by, 10) || null);
+
                 // 5. Auto-generate Referenced Sales Order
+                let autoSalesOrderId = null;
+                let autoSoNumber = null;
                 try {
                     const SalesOrderModel = require("../sales_order/sales_order.model");
-                    const autoSoNumber = await SalesOrderModel._generateNextCode({ connection });
+                    autoSoNumber = await SalesOrderModel._generateNextCode({ connection });
 
                     const soInfo = req.body.so_delivery_info || req.body.sales_order_info || req.body.delivery_info || {};
 
                     const [soRes] = await connection.query(
                         `INSERT INTO sales_orders 
                             (sales_order_number, invoice_id, customer_id, so_date, receiver_name, delivery_place, delivery_address, delivery_date, remarks, status, created_by, created_at) 
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', ?, NOW())`,
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
                         [
                             autoSoNumber, 
                             invoiceId, 
-                            invoiceData.customer_id, 
+                            parseInt(invoiceData.customer_id, 10) || 0, 
                             soInfo.so_date || invoiceData.invoice_date,
                             soInfo.receiver_name || req.body.receiver_name || null,
                             soInfo.delivery_place || req.body.delivery_place || null,
                             soInfo.delivery_address || req.body.delivery_address || null,
                             soInfo.delivery_date || req.body.delivery_date || null,
-                            soInfo.remarks || req.body.remarks || null,
-                            req.user?.id || invoiceData.created_by || null
+                            soInfo.remarks || req.body.remarks || `Generated from Invoice #${invoiceData.invoice_number}`,
+                            createdByUserId
                         ]
                     );
-                    const autoSalesOrderId = soRes.insertId;
+                    autoSalesOrderId = soRes.insertId;
 
                     if (items && Array.isArray(items)) {
                         for (const item of items) {
+                            if (!item.item_id) continue;
                             const whId = item.warehouse_id || item.warehouseId || null;
                             const whName = item.warehouse_name || item.warehouseName || null;
                             const locCode = item.location_code || item.locationCode || null;
                             await connection.query(
                                 "INSERT INTO sales_order_items (sales_order_id, item_id, item_name, quantity, uom, warehouse_id, warehouse_name, location_code, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                                [autoSalesOrderId, item.item_id, item.item_name, item.quantity, item.uom, whId, whName, locCode, req.user?.id || invoiceData.created_by || null]
+                                [autoSalesOrderId, item.item_id, item.item_name || '', item.quantity, item.uom || null, whId, whName, locCode, createdByUserId]
                             );
                         }
                     }
                 } catch (soErr) {
-                    console.error("AUTO SALES ORDER CREATION WARNING:", soErr.message);
+                    console.error("AUTO SALES ORDER CREATION ERROR:", soErr);
                 }
 
-                // 6. Auto-generate Location-Wise Delivery Orders (DOs)
-                try {
-                    const DeliveryOrderModel = require("../delivery_order/delivery_order.model");
-                    const doLogisticsMap = req.body.do_logistics || req.body.delivery_order_logistics || {};
+                // 6. Auto-generate Location-Wise Delivery Orders (DOs) when not already created from an existing DO
+                const createdDeliveryOrders = [];
+                if (!invoiceData.do_id) {
+                    try {
+                        const DeliveryOrderModel = require("../delivery_order/delivery_order.model");
+                        const doLogisticsMap = req.body.do_logistics || req.body.delivery_order_logistics || {};
 
-                    // For agents, enforce that delivery orders and warehouse movements only happen within the agent's assigned warehouses
-                    let agentWhIds = [];
-                    let defaultAgentWh = null;
-                    if (isAgentInvoice && req.user?.id) {
-                        const [agentWhs] = await connection.query(
-                            `SELECT aw.warehouse_id, aw.is_primary, w.warehouse_name 
-                             FROM agent_warehouses aw 
-                             JOIN agents a ON aw.agent_id = a.id 
-                             JOIN warehouses w ON aw.warehouse_id = w.id
-                             WHERE a.user_id = ?`,
-                            [req.user.id]
-                        );
-                        if (agentWhs && agentWhs.length > 0) {
-                            agentWhIds = agentWhs.map(w => w.warehouse_id);
-                            defaultAgentWh = agentWhs.find(w => w.is_primary) || agentWhs[0];
-                        }
-                    }
-
-                    const warehouseGroups = {};
-                    if (items && Array.isArray(items)) {
-                        for (const item of items) {
-                            let whIdKey = item.warehouse_id || item.warehouseId || 0;
-                            let whNameKey = item.warehouse_name || item.warehouseName || 'Main Warehouse';
-
-                            if (isAgentInvoice && agentWhIds.length > 0) {
-                                if (!whIdKey || !agentWhIds.includes(parseInt(whIdKey))) {
-                                    whIdKey = defaultAgentWh.warehouse_id;
-                                    whNameKey = defaultAgentWh.warehouse_name;
-                                    item.warehouse_id = whIdKey;
-                                    item.warehouse_name = whNameKey;
-                                }
-                            }
-
-                            if (!warehouseGroups[whIdKey]) {
-                                warehouseGroups[whIdKey] = {
-                                    warehouse_id: whIdKey === 0 ? null : whIdKey,
-                                    warehouse_name: whNameKey,
-                                    items: []
-                                };
-                            }
-                            warehouseGroups[whIdKey].items.push(item);
-                        }
-                    }
-
-                    for (const groupKey of Object.keys(warehouseGroups)) {
-                        const group = warehouseGroups[groupKey];
-                        const autoDoNumber = await DeliveryOrderModel._generateNextCode({ connection });
-
-                        // Find specific DO logistics info for this warehouse, fallback to default/body
-                        const whDoLogistics = doLogisticsMap[groupKey] || doLogisticsMap[group.warehouse_id] || req.body.do_logistics_default || {};
-                        const vehicleNo = whDoLogistics.vehicle_number || req.body.vehicle_number || null;
-                        const receiverName = whDoLogistics.receiver_name || req.body.receiver_name || null;
-                        const nicNo = whDoLogistics.nic_no || whDoLogistics.receiver_nic || req.body.nic_no || null;
-                        const doRemarks = whDoLogistics.remarks || `Auto-generated Delivery Order for ${group.warehouse_name}`;
-
-                        const [doRes] = await connection.query(
-                            `INSERT INTO delivery_orders 
-                                (do_number, customer_id, customer_name, do_date, ref_number, invoice_id, warehouse_id, vehicle_number, receiver_name, nic_no, remarks, status, created_by, created_at) 
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
-                            [
-                                autoDoNumber,
-                                parseInt(invoiceData.customer_id) || null,
-                                invoiceData.customer_name || bodyData.customer_name || null,
-                                invoiceData.invoice_date,
-                                newInvoiceNumber,
-                                invoiceId,
-                                group.warehouse_id,
-                                vehicleNo,
-                                receiverName,
-                                nicNo,
-                                doRemarks,
-                                req.user?.id || invoiceData.created_by || null
-                            ]
-                        );
-                        const createdDoId = doRes.insertId;
-
-                        for (const groupItem of group.items) {
-                            await connection.query(
-                                "INSERT INTO delivery_order_items_detail (delivery_order_id, item_id, item_name, quantity, ordered_quantity, uom, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                                [createdDoId, groupItem.item_id, groupItem.item_name, groupItem.quantity, groupItem.quantity, groupItem.uom, req.user?.id || invoiceData.created_by || null]
+                        // For agents, enforce that delivery orders and warehouse movements only happen within the agent's assigned warehouses
+                        let agentWhIds = [];
+                        let defaultAgentWh = null;
+                        if (isAgentInvoice && req.user?.id) {
+                            const [agentWhs] = await connection.query(
+                                `SELECT aw.warehouse_id, aw.is_primary, w.warehouse_name 
+                                 FROM agent_warehouses aw 
+                                 JOIN agents a ON aw.agent_id = a.id 
+                                 JOIN warehouses w ON aw.warehouse_id = w.id
+                                 WHERE a.user_id = ?`,
+                                [req.user.id]
                             );
+                            if (agentWhs && agentWhs.length > 0) {
+                                agentWhIds = agentWhs.map(w => w.warehouse_id);
+                                defaultAgentWh = agentWhs.find(w => w.is_primary) || agentWhs[0];
+                            }
                         }
+
+                        const warehouseGroups = {};
+                        if (items && Array.isArray(items)) {
+                            for (const item of items) {
+                                if (!item.item_id) continue;
+                                let whIdKey = item.warehouse_id || item.warehouseId || 0;
+                                let whNameKey = item.warehouse_name || item.warehouseName || 'Main Warehouse';
+
+                                if (isAgentInvoice && agentWhIds.length > 0) {
+                                    if (!whIdKey || !agentWhIds.includes(parseInt(whIdKey))) {
+                                        whIdKey = defaultAgentWh.warehouse_id;
+                                        whNameKey = defaultAgentWh.warehouse_name;
+                                        item.warehouse_id = whIdKey;
+                                        item.warehouse_name = whNameKey;
+                                    }
+                                }
+
+                                if (!warehouseGroups[whIdKey]) {
+                                    warehouseGroups[whIdKey] = {
+                                        warehouse_id: whIdKey === 0 ? null : whIdKey,
+                                        warehouse_name: whNameKey,
+                                        items: []
+                                    };
+                                }
+                                warehouseGroups[whIdKey].items.push(item);
+                            }
+                        }
+
+                        for (const groupKey of Object.keys(warehouseGroups)) {
+                            const group = warehouseGroups[groupKey];
+                            const autoDoNumber = await DeliveryOrderModel._generateNextCode({ connection });
+
+                            // Find specific DO logistics info for this warehouse, fallback to default/body
+                            const whDoLogistics =
+                                doLogisticsMap[groupKey] ||
+                                (group.warehouse_id ? doLogisticsMap[group.warehouse_id] : doLogisticsMap['default']) ||
+                                req.body.do_logistics_default ||
+                                {};
+                            const vehicleNo = whDoLogistics.vehicle_number || req.body.vehicle_number || null;
+                            const receiverName = whDoLogistics.receiver_name || req.body.receiver_name || null;
+                            const nicNo = whDoLogistics.nic_no || whDoLogistics.receiver_nic || req.body.nic_no || null;
+                            const doRemarks = whDoLogistics.remarks || `Auto-generated Delivery Order for ${group.warehouse_name}`;
+
+                            const [doRes] = await connection.query(
+                                `INSERT INTO delivery_orders 
+                                    (do_number, customer_id, customer_name, do_date, ref_number, invoice_id, warehouse_id, vehicle_number, receiver_name, nic_no, remarks, status, created_by, created_at) 
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, NOW())`,
+                                [
+                                    autoDoNumber,
+                                    parseInt(invoiceData.customer_id) || null,
+                                    invoiceData.customer_name || bodyData.customer_name || null,
+                                    invoiceData.invoice_date,
+                                    invoiceData.invoice_number,
+                                    invoiceId,
+                                    group.warehouse_id,
+                                    vehicleNo,
+                                    receiverName,
+                                    nicNo,
+                                    doRemarks,
+                                    createdByUserId
+                                ]
+                            );
+                            const createdDoId = doRes.insertId;
+                            createdDeliveryOrders.push({ id: createdDoId, do_number: autoDoNumber, warehouse_id: group.warehouse_id });
+
+                            for (const groupItem of group.items) {
+                                await connection.query(
+                                    "INSERT INTO delivery_order_items_detail (delivery_order_id, item_id, item_name, quantity, ordered_quantity, uom, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                    [createdDoId, groupItem.item_id, groupItem.item_name || '', groupItem.quantity, groupItem.quantity, groupItem.uom || null, createdByUserId]
+                                );
+                            }
+                        }
+                    } catch (doErr) {
+                        console.error("AUTO DO CREATION ERROR:", doErr);
                     }
-                } catch (doErr) {
-                    console.error("AUTO DO CREATION WARNING:", doErr.message);
                 }
 
                 await connection.commit();
@@ -637,7 +658,10 @@ const InvoiceController = {
                     message: "Invoice created successfully",
                     id: invoiceId,
                     invoice_number: invoiceData.invoice_number,
-                    amount_in_words: invoiceData.amount_in_words
+                    amount_in_words: invoiceData.amount_in_words,
+                    sales_order_id: autoSalesOrderId,
+                    sales_order_number: autoSoNumber,
+                    delivery_orders: createdDeliveryOrders
                 });
 
                 // Email Logic (Async)
@@ -805,6 +829,36 @@ const InvoiceController = {
             delete cleanedInvoiceData.customer_email;
             delete cleanedInvoiceData.customer_tel;
             delete cleanedInvoiceData.user_id_time;
+            delete cleanedInvoiceData.salesperson_emp_no;
+            delete cleanedInvoiceData.salesperson_name;
+
+            // Resolve Sales Person (Emp No | Emp Name) on update if employee_id is supplied
+            if (bodyData.employee_id !== undefined) {
+                const updatedEmpId = bodyData.employee_id ? (parseInt(bodyData.employee_id, 10) || null) : null;
+                cleanedInvoiceData.employee_id = updatedEmpId;
+                if (updatedEmpId) {
+                    const [empRows] = await connection.query(
+                        "SELECT id, employee_reg_no, employee_fullname, employee_name_with_initial FROM employees WHERE id = ? LIMIT 1",
+                        [updatedEmpId]
+                    );
+                    if (empRows.length > 0) {
+                        const emp = empRows[0];
+                        cleanedInvoiceData.sales_code = (emp.employee_reg_no && String(emp.employee_reg_no).trim())
+                            ? String(emp.employee_reg_no).trim().slice(0, 50)
+                            : `EMP-${emp.id}`;
+                        const resolvedName = (emp.employee_fullname && String(emp.employee_fullname).trim())
+                            || (emp.employee_name_with_initial && String(emp.employee_name_with_initial).trim())
+                            || '';
+                        cleanedInvoiceData.salesman_code = resolvedName ? resolvedName.slice(0, 50) : null;
+                    }
+                } else {
+                    cleanedInvoiceData.sales_code = bodyData.sales_code ? String(bodyData.sales_code).trim().slice(0, 50) : null;
+                    cleanedInvoiceData.salesman_code = bodyData.salesman_code ? String(bodyData.salesman_code).trim().slice(0, 50) : null;
+                }
+            } else {
+                if (cleanedInvoiceData.sales_code) cleanedInvoiceData.sales_code = String(cleanedInvoiceData.sales_code).trim().slice(0, 50);
+                if (cleanedInvoiceData.salesman_code) cleanedInvoiceData.salesman_code = String(cleanedInvoiceData.salesman_code).trim().slice(0, 50);
+            }
 
             // Add Audit info
             if (req.user && req.user.id) {
@@ -873,7 +927,12 @@ const InvoiceController = {
             await connection.query("UPDATE invoice SET status = 2 WHERE id = ?", [id]);
 
             await connection.commit();
-            res.json({ success: true, message: "Invoice Posted Successfully", status: 2 });
+            res.json({
+                success: true,
+                message: "Invoice Posted Successfully",
+                status: 2,
+                invoice_number: invoice.invoice_number
+            });
 
         } catch (err) {
             await connection.rollback();
@@ -894,10 +953,13 @@ const InvoiceController = {
                        COALESCE(c.customer_email, c.email) as customer_email, 
                        c.customer_mobile_number as customer_tel,
                        COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as creator_name,
-                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name
+                       COALESCE(NULLIF(u.name, ''), NULLIF(u.email, ''), 'System') as created_by_name,
+                       COALESCE(NULLIF(emp.employee_reg_no, ''), i.sales_code) as salesperson_emp_no,
+                       COALESCE(NULLIF(emp.employee_fullname, ''), NULLIF(emp.employee_name_with_initial, ''), i.salesman_code) as salesperson_name
                 FROM invoice i
                 LEFT JOIN customers c ON i.customer_id = c.id
                 LEFT JOIN users u ON i.created_by = u.id
+                LEFT JOIN employees emp ON i.employee_id = emp.id
                 WHERE i.id = ?
             `, [id]);
             
@@ -1151,6 +1213,7 @@ const InvoiceController = {
                                 <h1 style="margin: 0; color: #333;">${title}</h1>
                                 <p style="margin: 5px 0;"><strong>Invoice No:</strong> ${invoiceData.invoice_number}</p>
                                 <p style="margin: 5px 0;"><strong>Date:</strong> ${fmtEmailDate(invoiceData.invoice_date)}</p>
+                                ${(invoiceData.sales_code || invoiceData.salesman_code) ? `<p style="margin: 5px 0;"><strong>Sales Code:</strong> ${[invoiceData.sales_code, invoiceData.salesman_code].filter(Boolean).join(' | ')}</p>` : ''}
                             </div>
                         </div>
 

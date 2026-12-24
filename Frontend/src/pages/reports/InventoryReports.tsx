@@ -87,7 +87,12 @@ const InventoryReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/production/summary?${query}`);
             if (res.ok) {
                 const json = await res.json();
-                setProductionData(json.data || []);
+                const trend = Array.isArray(json.data?.trend)
+                    ? json.data.trend
+                    : Array.isArray(json.data)
+                        ? json.data
+                        : [];
+                setProductionData(trend);
             } else {
                 setProductionData([]);
             }
@@ -109,7 +114,7 @@ const InventoryReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/inventory/finished_goods_dispatch_status?${query}`);
             if (res.ok) {
                 const json = await res.json();
-                setDispatchStatusData(json.data || []);
+                setDispatchStatusData(Array.isArray(json.data) ? json.data : []);
             } else {
                 setDispatchStatusData([]);
             }
@@ -182,40 +187,45 @@ const InventoryReports: React.FC = () => {
 
             if (activity.ok) {
                 const res = await activity.json();
-                setActivityData(res.data || []);
+                setActivityData(Array.isArray(res.data) ? res.data : []);
                 setActivityTotal(res.meta?.total || 0);
             }
             if (fast.ok) {
                 const res = await fast.json();
-                setFastMoving(res.data || []);
+                setFastMoving(Array.isArray(res.data) ? res.data : []);
             }
             if (slow.ok) {
                 const res = await slow.json();
-                setSlowMoving(res.data || []);
+                setSlowMoving(Array.isArray(res.data) ? res.data : []);
             }
             if (customers.ok) {
                 const res = await customers.json();
-                setCustomerData(res.data || []);
+                setCustomerData(Array.isArray(res.data) ? res.data : []);
             }
             if (locs.ok) {
                 const res = await locs.json();
-                setLocationData(res.data || []);
+                setLocationData(Array.isArray(res.data) ? res.data : []);
             }
             if (valuation.ok) {
                 const res = await valuation.json();
-                setValuationData(res.data || []);
+                setValuationData(Array.isArray(res.data) ? res.data : []);
             }
             if (production.ok) {
                 const res = await production.json();
-                setProductionData(res.data || []);
+                const trend = Array.isArray(res.data?.trend)
+                    ? res.data.trend
+                    : Array.isArray(res.data)
+                        ? res.data
+                        : [];
+                setProductionData(trend);
             }
             if (dispatch.ok) {
                 const res = await dispatch.json();
-                setDispatchStatusData(res.data || []);
+                setDispatchStatusData(Array.isArray(res.data) ? res.data : []);
             }
             if (conversion.ok) {
                 const res = await conversion.json();
-                setConversionData(res.data || []);
+                setConversionData(Array.isArray(res.data) ? res.data : []);
             }
         } catch (err) {
             toast.error("Failed to load report data");
@@ -239,7 +249,7 @@ const InventoryReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/inventory/activity_history?${query}`);
             if (res.ok) {
                 const result = await res.json();
-                setActivityData(result.data || []);
+                setActivityData(Array.isArray(result.data) ? result.data : []);
                 setActivityTotal(result.meta?.total || 0);
             }
         } catch (err) {
@@ -267,10 +277,12 @@ const InventoryReports: React.FC = () => {
 
     // Helper for Valuation by Warehouse
     const getValuationByWarehouse = () => {
+        if (!Array.isArray(valuationData)) return [];
         const grouped: any = {};
         valuationData.forEach(item => {
+            if (!item || !item.warehouse_name) return;
             if (!grouped[item.warehouse_name]) grouped[item.warehouse_name] = 0;
-            grouped[item.warehouse_name] += Number(item.total_value);
+            grouped[item.warehouse_name] += Number(item.total_value) || 0;
         });
         return Object.entries(grouped).map(([name, value]) => ({ name, value }));
     };
@@ -497,13 +509,13 @@ const InventoryReports: React.FC = () => {
                                 <div className="flex items-center justify-center h-full text-sm text-slate-500">
                                     Loading production summary...
                                 </div>
-                            ) : productionData.length === 0 ? (
+                            ) : !Array.isArray(productionData) || productionData.length === 0 ? (
                                 <div className="flex items-center justify-center h-full text-sm text-slate-500">
                                     No production summary data for the selected range.
                                 </div>
                             ) : (
                                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                                    <BarChart data={productionData} margin={{ top: 10, right: 10, left: 0, bottom: 40 }}>
+                                    <BarChart data={Array.isArray(productionData) ? productionData : []} margin={{ top: 10, right: 10, left: 0, bottom: 40 }}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.08} />
                                         <XAxis dataKey="period" fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} angle={-35} textAnchor="end" interval={0} />
                                         <YAxis fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} />
@@ -528,13 +540,13 @@ const InventoryReports: React.FC = () => {
                                 <div className="flex items-center justify-center h-full text-sm text-slate-500">
                                     Loading dispatch status...
                                 </div>
-                            ) : dispatchStatusData.length === 0 ? (
+                            ) : !Array.isArray(dispatchStatusData) || dispatchStatusData.length === 0 ? (
                                 <div className="flex items-center justify-center h-full text-sm text-slate-500">
                                     No finished goods dispatch records found.
                                 </div>
                             ) : (
                                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                                    <BarChart data={dispatchStatusData.slice(0, 8)} margin={{ top: 10, right: 10, left: 0, bottom: 45 }}>
+                                    <BarChart data={(Array.isArray(dispatchStatusData) ? dispatchStatusData : []).slice(0, 8)} margin={{ top: 10, right: 10, left: 0, bottom: 45 }}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.08} />
                                         <XAxis dataKey="item_name" fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} interval={0} angle={-35} textAnchor="end" />
                                         <YAxis fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} tickLine={false} axisLine={false} />
@@ -600,7 +612,7 @@ const InventoryReports: React.FC = () => {
                     </div>
                     <div className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={fastMoving} layout="vertical">
+                            <BarChart data={Array.isArray(fastMoving) ? fastMoving : []} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
                                 <YAxis dataKey="item_name" type="category" width={100} fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} strokeOpacity={0.5} />
@@ -622,7 +634,7 @@ const InventoryReports: React.FC = () => {
                     </div>
                     <div className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={slowMoving} layout="vertical">
+                            <BarChart data={Array.isArray(slowMoving) ? slowMoving : []} layout="vertical">
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={0.1} />
                                 <XAxis type="number" hide />
                                 <YAxis dataKey="item_name" type="category" width={100} fontSize={10} stroke={isDark ? '#94a3b8' : '#64748b'} strokeOpacity={0.5} />

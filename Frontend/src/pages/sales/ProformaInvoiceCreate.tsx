@@ -8,10 +8,9 @@ import numberToWords from '@/utils/AmountInWords';
 import { useAuth } from '@/contexts/AuthContext';
 import { type InvoicePDFData } from '@/utils/generateInvoicePDF';
 import { generateDotMatrixInvoice } from '@/utils/generateDotMatrixInvoice';
-import { getSalesCode, getSalesmanCode } from '@/utils/salesCode';
 import { formatDateTime } from '@/utils/dateUtils';
 import SearchableSelect from '../../components/common/SearchableSelect';
-import { mapCustomersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
+import { mapCustomersToOptions, mapStockItemsToOptions, mapEmployeesToOptions } from '../../utils/selectHelpers';
 
 interface ProformaItem {
     id?: number;
@@ -43,6 +42,7 @@ const ProformaInvoiceCreate: React.FC = () => {
 
     const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<any[]>([]);
+    const [employees, setEmployees] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [stockBalances, setStockBalances] = useState<any[]>([]);
@@ -74,6 +74,7 @@ const ProformaInvoiceCreate: React.FC = () => {
         date_of_delivery: '',
         purchaser_tin: '',
         supplier_tin: '174022291',
+        employee_id: '' as string | number,
         sales_code: '',
         salesman_code: '',
         customer_name: '',
@@ -110,8 +111,9 @@ const ProformaInvoiceCreate: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, taxRes, whRes, balRes] = await Promise.all([
+                const [custRes, empRes, stockRes, taxRes, whRes, balRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
+                    authenticatedFetch('/api/master/employees'),
                     authenticatedFetch('/api/master/stock-items'),
                     authenticatedFetch('/api/master/tax-creations'),
                     authenticatedFetch('/api/master/warehouses'),
@@ -120,6 +122,27 @@ const ProformaInvoiceCreate: React.FC = () => {
                 if (custRes.ok) {
                     const data = await custRes.json();
                     setCustomers(Array.isArray(data) ? data : data.data || []);
+                }
+                if (empRes.ok) {
+                    const data = await empRes.json();
+                    const empList = Array.isArray(data) ? data : data.data || [];
+                    setEmployees(empList);
+                    setFormData((prev) => {
+                        if (!prev.employee_id && prev.sales_code) {
+                            const matched = empList.find((e: any) =>
+                                String(e.employee_reg_no || '').trim().toLowerCase() === String(prev.sales_code).trim().toLowerCase()
+                            );
+                            if (matched) {
+                                return {
+                                    ...prev,
+                                    employee_id: matched.id,
+                                    sales_code: String(matched.employee_reg_no || '').trim() || `EMP-${matched.id}`,
+                                    salesman_code: String(matched.employee_fullname || matched.employee_name_with_initial || '').trim() || prev.salesman_code,
+                                };
+                            }
+                        }
+                        return prev;
+                    });
                 }
                 if (stockRes.ok) {
                     const data = await stockRes.json();
@@ -136,14 +159,6 @@ const ProformaInvoiceCreate: React.FC = () => {
                 if (balRes.ok) {
                     const data = await balRes.json();
                     setStockBalances(Array.isArray(data) ? data : data.data || []);
-                }
-                if (!editId) {
-                    const isAgentUser = user?.role === 'agent';
-                    setFormData((prev) => ({
-                        ...prev,
-                        sales_code: getSalesCode(isAgentUser),
-                        salesman_code: user ? getSalesmanCode(user) : 'SM-022',
-                    }));
                 }
             } catch {
                 toast.error('Failed to load master data');
@@ -178,6 +193,7 @@ const ProformaInvoiceCreate: React.FC = () => {
                     date_of_delivery: data.date_of_delivery ? String(data.date_of_delivery).slice(0, 10) : '',
                     purchaser_tin: data.purchaser_tin || data.customer_tin || '',
                     supplier_tin: data.supplier_tin || '174022291',
+                    employee_id: data.employee_id || '',
                     sales_code: data.sales_code || '',
                     salesman_code: data.salesman_code || '',
                     customer_name: data.customer_name || '',
@@ -445,8 +461,8 @@ const ProformaInvoiceCreate: React.FC = () => {
             })),
             grandTotal,
             paymentMode: formData.payment_mode,
-            salesCode: formData.sales_code || 'SC-003',
-            salesmanCode: formData.salesman_code || 'SM-022',
+            salesCode: formData.sales_code || '',
+            salesmanCode: formData.salesman_code || '',
             preparedBy: formData.creator_name || user?.name || user?.email || 'Unknown',
             preparedAt: formatDateTime(new Date()),
         };
@@ -770,6 +786,32 @@ const ProformaInvoiceCreate: React.FC = () => {
                         onChange={(e) => setFormData({ ...formData, po_number: e.target.value })}
                         placeholder="Optional PO or Ref..."
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                    />
+                </div>
+
+                <div>
+                    <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                        Emp No | Emp Name
+                        <span className="ml-1 text-xs text-gray-400 font-normal">(Sales Person)</span>
+                    </label>
+                    <SearchableSelect
+                        options={mapEmployeesToOptions(employees)}
+                        value={formData.employee_id ? String(formData.employee_id) : ''}
+                        disabled={isLocked}
+                        onChange={(val, opt) => {
+                            if (!val) {
+                                setFormData((prev) => ({ ...prev, employee_id: '', sales_code: '', salesman_code: '' }));
+                                return;
+                            }
+                            const empData = opt?.data || employees.find((e) => String(e.id) === String(val));
+                            const empNo = empData?.empNo || String(empData?.employee_reg_no || '').trim() || `EMP-${val}`;
+                            const empName = empData?.empName || String(empData?.employee_fullname || empData?.employee_name_with_initial || '').trim();
+                            setFormData((prev) => ({ ...prev, employee_id: val, sales_code: empNo, salesman_code: empName }));
+                        }}
+                        placeholder="Select Sales Person..."
+                        searchPlaceholder="Type Emp No or Name to search..."
+                        isDark={isDark}
+                        small={true}
                     />
                 </div>
 

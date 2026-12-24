@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 09:07 AM
+-- Generation Time: Dec 22, 2026 at 12:26 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -120,7 +120,8 @@ INSERT INTO `balance_orders` (`id`, `invoice_id`, `delivery_order_id`, `bo_numbe
 (10, 90, 46, 'BO-000003', '2026-09-22', 'Pending', '2026-09-22 09:30:06', 1, '2026-09-22 09:30:06', NULL, NULL, NULL),
 (11, 91, 48, 'BO-000004', '2026-09-22', 'Closed', '2026-09-22 09:54:03', 1, '2026-09-22 10:03:15', NULL, NULL, NULL),
 (12, 91, 48, 'BO-000005', '2026-09-22', 'Closed', '2026-09-22 09:54:30', 1, '2026-09-22 10:03:15', NULL, NULL, NULL),
-(13, 91, 51, 'BO-000006', '2026-09-22', 'Closed', '2026-09-22 09:58:28', 1, '2026-09-22 10:03:15', NULL, NULL, NULL);
+(13, 91, 51, 'BO-000006', '2026-09-22', 'Closed', '2026-09-22 09:58:28', 1, '2026-09-22 10:03:15', NULL, NULL, NULL),
+(14, 108, 66, 'BO-000007', '2026-12-21', 'Pending', '2026-12-21 05:40:23', 1, '2026-12-21 05:40:23', NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -177,7 +178,8 @@ INSERT INTO `balance_order_items` (`id`, `balance_order_id`, `item_id`, `item_na
 (41, 10, 13, 'GI Coil, 0.9 MM x 149 MM', 5002.00, 'Kg', NULL, 0.00),
 (42, 11, 185, 'Battery, 6V', 3.00, 'Each', NULL, 0.00),
 (43, 12, 185, 'Battery, 6V', 3.00, 'Each', NULL, 2.00),
-(44, 13, 185, 'Battery, 6V', 1.00, 'Each', NULL, 1.00);
+(44, 13, 185, 'Battery, 6V', 1.00, 'Each', NULL, 1.00),
+(45, 14, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', NULL, 0.00);
 
 -- --------------------------------------------------------
 
@@ -886,7 +888,18 @@ INSERT INTO `delivery_orders` (`id`, `customer_id`, `customer_name`, `do_date`, 
 (51, 2494, NULL, '2026-09-22', 'DO-000049', 'BO: BO-000005', '', 1, 1, NULL, NULL, NULL, '2026-09-22 09:58:28', '2026-09-22 09:58:28', 91, 6, NULL, 0, '', '', '', 'BO-000006'),
 (52, 2494, NULL, '2026-09-22', 'DO-000050', 'BO: BO-000006', NULL, 1, 1, 1, NULL, NULL, '2026-09-22 10:03:15', '2026-09-22 10:03:29', 91, 6, NULL, 0, NULL, NULL, NULL, ''),
 (54, NULL, 'Sujan', '2026-10-15', 'DO-000051', 'INV: 26OCT_JSIN_3', '', 1, 343553, NULL, NULL, NULL, '2026-10-15 05:16:10', '2026-10-15 05:16:10', 94, 13, NULL, 0, 'Sujan', '199912300109', 'WP-ABC-1230', ''),
-(55, NULL, 'Varshan', '2026-10-19', 'DO-000052', 'INV: 26OCT_JSIN_4', 'Out for delivery', 1, 343553, NULL, NULL, NULL, '2026-10-19 04:55:24', '2026-10-19 04:55:24', 95, 13, NULL, 0, 'Varshan', '199912344321', 'WP-ABC-1234', '');
+(55, NULL, 'Varshan', '2026-10-19', 'DO-000052', 'INV: 26OCT_JSIN_4', 'Out for delivery', 1, 343553, NULL, NULL, NULL, '2026-10-19 04:55:24', '2026-10-19 04:55:24', 95, 13, NULL, 0, 'Varshan', '199912344321', 'WP-ABC-1234', ''),
+(56, 2494, 'Malsha', '2026-12-07', 'DO-000053', '26DEC_JSTI_3', 'Auto-generated Delivery Order for Dehiwala', 1, 1, 1, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:31:39', 100, 6, NULL, NULL, 'Malsha', '199926600105', 'WP-CAC-2345', NULL),
+(57, 2494, 'Malsha', '2026-12-07', 'DO-000054', '26DEC_JSTI_3', 'Auto-generated Delivery Order for Ratmalana', 1, 1, NULL, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:30:29', 100, 7, NULL, NULL, 'Cabilan', '200125500107', 'WP-CAB-1234', NULL),
+(58, 2494, 'Malsha', '2026-12-09', 'DO-000055', '26DEC_JSTI_4', 'Auto-generated Delivery Order for Dehiwala', 1, 343548, NULL, NULL, NULL, '2026-12-09 04:11:28', '2026-12-09 04:11:28', 101, 6, NULL, NULL, 'Cabilan', '199926600108', 'WP-CAC-4356', NULL),
+(59, 2494, 'Malsha', '2026-12-09', 'DO-000056', '26DEC_JSTI_5', 'Auto-generated Delivery Order for Dehiwala', 1, 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', 102, 6, NULL, NULL, 'Cabilan', '199926600106', 'WP-CAC-1233', NULL),
+(60, 2494, 'Malsha', '2026-12-09', 'DO-000057', '26DEC_JSTI_5', 'Auto-generated Delivery Order for Ratmalana', 1, 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', 102, 7, NULL, NULL, 'Cabilan', '200125599107', 'WP-CAB-1244', NULL),
+(61, 18, 'Thusithan', '2026-12-11', 'DO-000058', '26DEC_JSTI_6', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-11 07:03:24', '2026-12-11 07:03:24', 103, 6, NULL, NULL, NULL, NULL, NULL, NULL),
+(62, 18, 'Thusithan', '2026-12-11', 'DO-000059', '26DEC_JSIN_7', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-11 07:06:02', '2026-12-11 07:06:02', 104, 6, NULL, NULL, NULL, NULL, NULL, NULL),
+(63, 18, 'Thusithan', '2026-12-11', 'DO-000060', '26DEC_JSTI_8', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37', 105, 6, NULL, NULL, NULL, NULL, NULL, NULL),
+(64, 2494, 'Malsha', '2026-12-17', 'DO-000061', '26DEC_JSTI_9', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', 106, 6, NULL, NULL, NULL, NULL, NULL, NULL),
+(65, 18, 'Thusithan', '2026-12-17', 'DO-000062', '26DEC_JSTI_10', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', 107, 6, NULL, NULL, NULL, NULL, NULL, NULL),
+(66, 18, 'Thusithan', '2026-12-21', 'DO-000063', '26DEC_JSTI_11', 'Auto-generated Delivery Order for Dehiwala', 1, 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', 108, 6, NULL, NULL, NULL, NULL, NULL, 'BO-000007');
 
 -- --------------------------------------------------------
 
@@ -1001,7 +1014,18 @@ INSERT INTO `delivery_order_items_detail` (`id`, `delivery_order_id`, `item_id`,
 (83, 51, 185, '', 2.00, 'Each', NULL, NULL, NULL, NULL, '2026-09-22 09:58:28', '2026-09-22 09:58:28', NULL, NULL, 3.00),
 (84, 52, 185, '', 1.00, 'Each', NULL, 1, NULL, NULL, '2026-09-22 10:03:15', '2026-09-22 10:03:29', NULL, NULL, 1.00),
 (85, 54, 9, '', 1.00, 'Kg', NULL, NULL, NULL, NULL, '2026-10-15 05:16:10', '2026-10-15 05:16:10', NULL, NULL, 1.00),
-(86, 55, 9, '', 1.00, 'Kg', NULL, NULL, NULL, NULL, '2026-10-19 04:55:24', '2026-10-19 04:55:24', NULL, NULL, 1.00);
+(86, 55, 9, '', 1.00, 'Kg', NULL, NULL, NULL, NULL, '2026-10-19 04:55:24', '2026-10-19 04:55:24', NULL, NULL, 1.00),
+(87, 56, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, 1, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:31:39', NULL, NULL, 1.00),
+(88, 57, 133, 'Air Filter, A1126', 1.00, 'Each', 1, NULL, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:30:29', NULL, NULL, 1.00),
+(89, 58, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 343548, NULL, NULL, NULL, '2026-12-09 04:11:28', '2026-12-09 04:11:28', NULL, NULL, 1.00),
+(90, 59, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', NULL, NULL, 1.00),
+(91, 60, 133, 'Air Filter, A1126', 1.00, 'Each', 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', NULL, NULL, 1.00),
+(92, 61, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:03:24', '2026-12-11 07:03:24', NULL, NULL, 1.00),
+(93, 62, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:06:02', '2026-12-11 07:06:02', NULL, NULL, 1.00),
+(94, 63, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37', NULL, NULL, 1.00),
+(95, 64, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', NULL, NULL, 1.00),
+(96, 65, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', NULL, NULL, 1.00),
+(97, 66, 9, 'GI Coil, 0.7 MM x 62 MM', 2.00, 'Kg', 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', NULL, NULL, 3.00);
 
 -- --------------------------------------------------------
 
@@ -3287,7 +3311,19 @@ INSERT INTO `invoice` (`id`, `customer_id`, `customer_name`, `invoice_number`, `
 (94, NULL, 'Sujan', '26OCT_JSIN_3', '2026-10-15', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 1, 343553, NULL, '2026-10-15 09:47:56', '2026-10-15 10:46:10', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-10-15', '123456789-7000', 'Cash', NULL, NULL, 'Rupees One Thousand Only', 'Fulfilled', 1, NULL, NULL, NULL, 'SC-004', 'SM-028', NULL, NULL),
 (95, NULL, 'Varshan', '26OCT_JSIN_4', '2026-10-19', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 1, 343553, NULL, '2026-10-19 10:23:17', '2026-10-19 10:25:24', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-10-19', '123456789-7000', 'Cash', NULL, NULL, 'Rupees One Thousand Only', 'Fulfilled', 1, NULL, NULL, NULL, 'SC-004', 'SM-028', NULL, NULL),
 (96, 18, 'Thusithan', '26NOV_JSTI_1', '2026-11-28', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-11-28 10:18:44', '2026-11-28 10:18:45', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-11-28', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
-(97, 18, 'Thusithan', '26NOV_JSTI_2', '2026-11-28', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 847.46, 152.54, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 2, 1, NULL, '2026-11-28 10:20:50', '2026-11-28 10:20:52', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-11-28', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL);
+(97, 18, 'Thusithan', '26NOV_JSTI_2', '2026-11-28', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 847.46, 152.54, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 2, 1, NULL, '2026-11-28 10:20:50', '2026-11-28 10:20:52', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-11-28', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(98, 2494, 'Malsha', '26DEC_JSTI_1', '2026-12-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3389.83, 610.17, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 4000.00, 2, 1, NULL, '2026-12-01 10:06:36', '2026-12-01 10:06:38', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-01', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees Four Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(99, 18, 'Thusithan', '26DEC_JSTI_2', '2026-12-07', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 720.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 4720.00, 2, 1, NULL, '2026-12-07 14:37:47', '2026-12-07 14:37:50', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-07', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(100, 2494, 'Malsha', '26DEC_JSTI_3', '2026-12-07', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 720.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 4720.00, 2, 1, NULL, '2026-12-07 15:00:29', '2026-12-07 15:00:31', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-08', '123456789-7000', 'Credit || 90 days', '534779987', NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(101, 2494, 'Malsha', '26DEC_JSTI_4', '2026-12-09', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 343548, NULL, '2026-12-09 09:41:28', '2026-12-09 09:41:29', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-09', '123456789-7000', 'Credit || 30 days', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-024', NULL, NULL),
+(102, 2494, 'Malsha', '26DEC_JSTI_5', '2026-12-09', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 4000.00, 720.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 4720.00, 2, 343548, NULL, '2026-12-09 14:41:50', '2026-12-09 14:41:52', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-09', '123456789-7000', 'Credit || 90 days', '534779987', NULL, 'Rupees Four Thousand Seven Hundred Twenty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-024', NULL, NULL),
+(103, 18, 'Thusithan', '26DEC_JSTI_6', '2026-12-11', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-11 12:33:24', '2026-12-11 12:33:27', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-11', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(104, 18, 'Thusithan', '26DEC_JSIN_7', '2026-12-11', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 0.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 2, 1, NULL, '2026-12-11 12:36:02', '2026-12-11 12:36:04', NULL, 1, NULL, NULL, 'Non-Tax Invoice', NULL, '2026-12-11', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(105, 18, 'Thusithan', '26DEC_JSTI_8', '2026-12-11', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 847.46, 152.54, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1000.00, 2, 1, NULL, '2026-12-11 12:38:37', '2026-12-11 12:38:39', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-11', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(106, 2494, 'Malsha', '26DEC_JSTI_9', '2026-12-17', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-17 09:57:19', '2026-12-17 09:57:20', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-17', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(107, 18, 'Thusithan', '26DEC_JSTI_10', '2026-12-17', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-17 10:50:38', '2026-12-17 10:50:40', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-17', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(108, 18, 'Thusithan', '26DEC_JSTI_11', '2026-12-21', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3000.00, 540.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 3540.00, 2, 1, NULL, '2026-12-21 11:09:32', '2026-12-21 11:09:34', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-21', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees Three Thousand Five Hundred Forty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
+(109, 2494, 'Malsha', '26DEC_JSTI_12', '2026-12-22', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-22 16:44:42', '2026-12-22 16:44:43', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-22', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -3613,7 +3649,23 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `item_id`, `item_name`, `quanti
 (353, 94, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 1.00, 0.00, 13, 'Agent: Victor Warehouse', 'MAIN-FLOOR', NULL),
 (354, 95, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 1.00, 0.00, 13, 'Agent: Victor Warehouse', 'MAIN-FLOOR', NULL),
 (355, 96, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
-(356, 97, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 847.46, 0.00, 0.00, 847.46, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
+(356, 97, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 847.46, 0.00, 0.00, 847.46, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(357, 98, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 847.46, 0.00, 0.00, 847.46, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(358, 98, 133, 'Air Filter, A1126', 1.00, 'Each', 2542.37, 0.00, 0.00, 2542.37, NULL, 1, NULL, NULL, 0.00, 0.00, 7, 'Ratmalana', 'W301010301', NULL),
+(359, 99, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(360, 99, 133, 'Air Filter, A1126', 1.00, 'Each', 3000.00, 0.00, 0.00, 3000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 12, 'Retail Warehouse', 'MAIN-FLOOR', NULL),
+(361, 100, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 1.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(362, 100, 133, 'Air Filter, A1126', 1.00, 'Each', 3000.00, 0.00, 0.00, 3000.00, NULL, 1, NULL, NULL, 1.00, 0.00, 7, 'Ratmalana', 'W301010301', NULL),
+(363, 101, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(364, 102, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(365, 102, 133, 'Air Filter, A1126', 1.00, 'Each', 3000.00, 0.00, 0.00, 3000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 7, 'Ratmalana', 'W301010301', NULL),
+(366, 103, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(367, 104, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(368, 105, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 847.46, 0.00, 0.00, 847.46, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(369, 106, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(370, 107, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(371, 108, 9, 'GI Coil, 0.7 MM x 62 MM', 3.00, 'Kg', 1000.00, 0.00, 0.00, 3000.00, NULL, 1, NULL, NULL, 2.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(372, 109, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
 
 -- --------------------------------------------------------
 
@@ -10090,7 +10142,19 @@ INSERT INTO `sales_orders` (`id`, `sales_order_number`, `invoice_id`, `customer_
 (13, 'SO-000013', 91, 2494, '2026-09-22', 'malsha', 'colombo', '209/ mihidumawath malabe', '2026-09-23', 'testing', 0, 1, 1, NULL, NULL, '2026-09-22 09:42:42', '2026-09-22 09:50:18'),
 (14, 'SO-000014', 92, 18, '2026-10-09', NULL, NULL, NULL, NULL, NULL, 0, 1, NULL, NULL, NULL, '2026-10-09 06:19:17', '2026-10-09 06:19:17'),
 (15, 'SO-000015', 96, 18, '2026-11-28', NULL, NULL, NULL, NULL, NULL, 0, 1, NULL, NULL, NULL, '2026-11-28 04:48:44', '2026-11-28 04:48:44'),
-(16, 'SO-000016', 97, 18, '2026-11-28', NULL, NULL, NULL, NULL, NULL, 0, 1, NULL, NULL, NULL, '2026-11-28 04:50:50', '2026-11-28 04:50:50');
+(16, 'SO-000016', 97, 18, '2026-11-28', NULL, NULL, NULL, NULL, NULL, 0, 1, NULL, NULL, NULL, '2026-11-28 04:50:50', '2026-11-28 04:50:50'),
+(17, 'SO-000017', 98, 2494, '2026-12-01', NULL, NULL, NULL, NULL, NULL, 0, 1, NULL, NULL, NULL, '2026-12-01 04:36:36', '2026-12-01 04:36:36'),
+(18, 'SO-000018', 99, 18, '2026-12-07', 'Thusi', 'Colombo', 'Dehiwala', '2026-12-08', NULL, 0, 1, NULL, NULL, NULL, '2026-12-07 09:07:47', '2026-12-07 09:07:47'),
+(19, 'SO-000019', 100, 2494, '2026-12-07', 'Maleesha', 'Colombo', 'Dehiwala', '2026-12-08', 'Generated from Invoice #26DEC_JSTI_3', 1, 1, NULL, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:30:29'),
+(20, 'SO-000020', 101, 2494, '2026-12-09', 'Cabilan', 'Dehiwala', 'Colombo', '2026-12-10', 'Generated from Invoice #26DEC_JSTI_4', 1, 343548, NULL, NULL, NULL, '2026-12-09 04:11:28', '2026-12-09 04:11:28'),
+(21, 'SO-000021', 102, 2494, '2026-12-09', 'Cabilan', 'Srilanka', 'Dehiwala', '2026-12-10', 'Generated from Invoice #26DEC_JSTI_5', 1, 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50'),
+(22, 'SO-000022', 103, 18, '2026-12-11', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_6', 1, 1, NULL, NULL, NULL, '2026-12-11 07:03:24', '2026-12-11 07:03:24'),
+(23, 'SO-000023', 104, 18, '2026-12-11', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSIN_7', 1, 1, NULL, NULL, NULL, '2026-12-11 07:06:02', '2026-12-11 07:06:02'),
+(24, 'SO-000024', 105, 18, '2026-12-11', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_8', 1, 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37'),
+(25, 'SO-000025', 106, 2494, '2026-12-17', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_9', 1, 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19'),
+(26, 'SO-000026', 107, 18, '2026-12-17', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_10', 1, 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38'),
+(27, 'SO-000027', 108, 18, '2026-12-21', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_11', 1, 1, NULL, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:39:32'),
+(28, 'SO-000028', 109, 2494, '2026-12-22', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_12', 1, 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42');
 
 -- --------------------------------------------------------
 
@@ -10154,7 +10218,23 @@ INSERT INTO `sales_order_items` (`id`, `sales_order_id`, `item_id`, `item_name`,
 (30, 13, 185, 'Battery, 6V', 6.00, 'Each', 1, NULL, NULL, NULL, '2026-09-22 09:42:42', '2026-09-22 09:42:42', 6, 'Dehiwala', 'WH-002', NULL),
 (31, 14, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-10-09 06:19:17', '2026-10-09 06:19:17', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
 (32, 15, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-11-28 04:48:44', '2026-11-28 04:48:44', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
-(33, 16, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-11-28 04:50:50', '2026-11-28 04:50:50', 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
+(33, 16, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-11-28 04:50:50', '2026-11-28 04:50:50', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(34, 17, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-01 04:36:36', '2026-12-01 04:36:36', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(35, 17, 133, 'Air Filter, A1126', 1.00, 'Each', 1, NULL, NULL, NULL, '2026-12-01 04:36:36', '2026-12-01 04:36:36', 7, 'Ratmalana', 'W301010301', NULL),
+(36, 18, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-07 09:07:47', '2026-12-07 09:07:47', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(37, 18, 133, 'Air Filter, A1126', 1.00, 'Each', 1, NULL, NULL, NULL, '2026-12-07 09:07:47', '2026-12-07 09:07:47', 12, 'Retail Warehouse', 'MAIN-FLOOR', NULL),
+(38, 19, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:30:29', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(39, 19, 133, 'Air Filter, A1126', 1.00, 'Each', 1, NULL, NULL, NULL, '2026-12-07 09:30:29', '2026-12-07 09:30:29', 7, 'Ratmalana', 'W301010301', NULL),
+(40, 20, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 343548, NULL, NULL, NULL, '2026-12-09 04:11:28', '2026-12-09 04:11:28', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(41, 21, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(42, 21, 133, 'Air Filter, A1126', 1.00, 'Each', 343548, NULL, NULL, NULL, '2026-12-09 09:11:50', '2026-12-09 09:11:50', 7, 'Ratmalana', 'W301010301', NULL),
+(43, 22, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:03:24', '2026-12-11 07:03:24', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(44, 23, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:06:02', '2026-12-11 07:06:02', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(45, 24, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(46, 25, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(47, 26, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(48, 27, 9, 'GI Coil, 0.7 MM x 62 MM', 3.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:39:32', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(49, 28, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42', 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
 
 -- --------------------------------------------------------
 
@@ -22248,18 +22328,19 @@ INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `re
 (343535, 'Test Supplier', 'test_unique_123@supplier.com', NULL, '$2b$10$itR6EGZjIWdaQ36vXGNa/.XCERa3CX93x3Dk33F22UPsY8zpRLl5u', NULL, 1, '2026-04-28 05:18:11', '2026-10-09 05:23:16', 'supplier', 'SM-014', NULL, 0, NULL, NULL, NULL, NULL),
 (343536, 'Test Supplier', 'supplier@test.com', NULL, '$2b$10$acm2EJ5P9PC3XB1BFOlosOgo9rS9fE0qvEDTHMRnmztQ1TFKYVC3.', NULL, 1, '2026-04-28 05:30:09', '2026-10-09 05:23:16', 'supplier', 'SM-015', NULL, 0, NULL, NULL, NULL, NULL),
 (343537, 'Admin User', 'admin@gmail.com', NULL, '$2b$10$2ajfygbWXIf2KgBGa2Gt8OTKQNF1tsMW2ZdbnIub8QCLVUuPT0dHy', NULL, 1, '2026-04-28 06:07:40', '2026-10-09 05:23:16', 'customer', 'SM-016', NULL, 0, NULL, NULL, NULL, NULL),
-(343539, 'Load Test Admin', 'loadtest@example.com', NULL, '$2b$10$i3tT6eioOfZkUrZbENqOyOk248FosLJkMZp16INxBG2pwh88zwsPu', NULL, 1, '2026-07-18 06:16:30', '2026-10-09 05:23:16', 'admin', 'SM-017', NULL, 0, NULL, NULL, NULL, NULL),
+(343539, 'Load Test Admin', 'loadtest@example.com', NULL, '$2b$10$i3tT6eioOfZkUrZbENqOyOk248FosLJkMZp16INxBG2pwh88zwsPu', NULL, 0, '2026-07-18 06:16:30', '2026-12-04 10:40:03', 'admin', 'SM-017', NULL, 0, '2026-12-04 16:10:03', NULL, NULL, 1),
 (343540, 'Abi', 'admin2@gmail.com', NULL, '', NULL, 1, '2026-07-27 04:49:46', '2026-10-09 05:23:16', 'admin', 'SM-018', NULL, 0, NULL, 1, 1, NULL),
-(343542, 'New First Time Employee', 'force_change_1785149896359@example.com', NULL, '', NULL, 1, '2026-07-27 10:58:16', '2026-10-09 05:23:16', 'user', 'SM-019', NULL, 0, NULL, NULL, NULL, NULL),
-(343543, 'New First Time Employee', 'force_change_1785149939493@example.com', NULL, '', NULL, 1, '2026-07-27 10:58:59', '2026-10-09 05:23:16', 'user', 'SM-020', NULL, 0, NULL, NULL, NULL, NULL),
+(343542, 'New First Time Employee', 'force_change_1785149896359@example.com', NULL, '', NULL, 0, '2026-07-27 10:58:16', '2026-12-04 10:55:02', 'user', 'SM-019', NULL, 0, '2026-12-04 16:25:02', NULL, NULL, 1),
+(343543, 'New First Time Employee', 'force_change_1785149939493@example.com', NULL, '', NULL, 0, '2026-07-27 10:58:59', '2026-12-04 10:56:16', 'user', 'SM-020', '{}', 0, NULL, NULL, 1, NULL),
 (343544, 'New First Time Employee', 'force_change_1785149967367@example.com', NULL, '', NULL, 1, '2026-07-27 10:59:27', '2026-10-09 05:23:16', 'user', 'SM-021', NULL, 0, NULL, NULL, NULL, NULL),
 (343545, 'New First Time Employee', 'force_change_1785149983498@example.com', NULL, '', NULL, 1, '2026-07-27 10:59:43', '2026-10-09 05:23:16', 'user', 'SM-023', NULL, 0, NULL, NULL, NULL, NULL),
-(343548, 'Vaish', 'vaish@gmail.com', NULL, '$2b$10$7Fkzo/wcOD9Xaoa6nToJ4eOiVNl.zLt0.pHnFZcqJXrLFzdz8uOKK', NULL, 1, '2026-07-27 11:03:05', '2026-10-09 05:23:16', 'user', 'SM-024', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"]}', 0, NULL, 1, 0, NULL),
+(343548, 'Vaish', 'vaish@gmail.com', NULL, '$2b$10$7Fkzo/wcOD9Xaoa6nToJ4eOiVNl.zLt0.pHnFZcqJXrLFzdz8uOKK', NULL, 1, '2026-07-27 11:03:05', '2026-12-09 09:08:06', 'user', 'SM-024', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"invoices\":[\"view\",\"add\",\"edit\",\"cancel\",\"approve\",\"send-email\"],\"delivery-orders\":[\"view\",\"add\",\"edit\",\"cancel\",\"approve\",\"export\"],\"sales-orders\":[\"view\",\"add\",\"edit\",\"cancel\",\"approve\",\"send-email\"]}', 0, NULL, 1, 1, NULL),
 (343549, 'Priya', 'priya@gmail.com', NULL, '$2b$10$HXSHJ1l8RFabja/fRFlEpuHj/Fle9fZUrasGLi1ANtl.TMBV1Z//G', NULL, 1, '2026-07-28 05:38:37', '2026-10-09 05:23:16', 'user', 'SM-025', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"sales-orders\":[\"view\",\"add\",\"send-email\"],\"invoices\":[\"view\",\"add\",\"edit\",\"cancel\"],\"customer-payments\":[\"view\",\"add\",\"send-email\"],\"credit-notes\":[\"view\",\"add\"],\"credit-limits\":[\"view\"],\"delivery-orders\":[\"view\",\"add\"],\"balance-orders\":[\"view\"],\"dispatch-notes\":[\"view\",\"add\"],\"material-returns\":[\"view\",\"add\"],\"return-notes\":[\"view\",\"add\"],\"special-discounts\":[\"view\",\"add\"],\"bill-types\":[\"view\",\"add\"],\"stock-balance\":[\"view\"],\"grn\":[\"view\",\"add\"],\"adjustments\":[\"view\",\"add\"],\"transfers\":[\"view\",\"add\"],\"issues\":[\"view\",\"add\"],\"wms-setup\":[\"view\",\"add\"],\"wms-balances\":[\"view\"],\"wms-receive\":[\"view\",\"add\"],\"wms-issue\":[\"view\",\"add\"],\"wms-control\":[\"view\",\"add\"],\"wms-transactions\":[\"view\"]}', 0, NULL, 1, 1, NULL),
 (343551, 'Niru', 'niru@gmail.com', NULL, '$2b$10$gHjBwbiicv7EZFLQFhyGve5OE4Cs5xAEtB8igUUgzRNVErCGjoX26', NULL, 1, '2026-08-12 07:24:26', '2026-10-09 05:23:16', 'user', 'SM-026', '{\"stock-item\":[\"view\",\"add\"],\"supplier\":[\"view\",\"add\"],\"customer\":[\"view\",\"add\"],\"fleet-registration\":[\"view\",\"add\"],\"equipment-registration\":[\"view\",\"add\"],\"plant-registration\":[\"view\",\"add\"],\"warehouse\":[\"view\",\"add\"],\"location\":[\"view\",\"add\"],\"section\":[\"view\",\"add\"],\"departments\":[\"view\",\"add\"],\"employee\":[\"view\",\"add\"],\"tax-creation\":[\"view\",\"add\"],\"users\":[\"view\",\"add\"]}', 0, NULL, 1, 1, NULL),
 (343552, 'Kamal Perera (Test Agent)', 'test_agent_01@viserp.com', NULL, '$2b$10$LtbH6HexJug6xBEk6ht5wuiNXRNJbP2sGMHKhxCQQoZ9XJ4y.iO8K', NULL, 1, '2026-09-21 08:11:38', '2026-10-09 05:23:16', 'agent', 'SM-027', NULL, 1, NULL, NULL, NULL, NULL),
 (343553, 'Victor', 'victor@gmail.com', NULL, '$2b$10$bZgnK6wUEVGkChS2CtYiwunBwxhoJr90smTdGVuvMkUn49lDWPThS', NULL, 1, '2026-09-22 05:28:59', '2026-10-09 05:23:16', 'agent', 'SM-028', NULL, 0, NULL, 1, 343553, NULL),
-(343554, 'Ajith', 'ajith@gmail.com', NULL, '$2b$10$aa7qX/68v80CiisyDZwEUewPv.bRm.K69bvJo1qD0VfjGvLUaW8r2', NULL, 1, '2026-10-15 09:10:56', '2026-10-16 06:56:49', 'agent', 'SM-029', NULL, 0, NULL, 1, 1, NULL);
+(343554, 'Ajith', 'ajith@gmail.com', NULL, '$2b$10$aa7qX/68v80CiisyDZwEUewPv.bRm.K69bvJo1qD0VfjGvLUaW8r2', NULL, 1, '2026-10-15 09:10:56', '2026-10-16 06:56:49', 'agent', 'SM-029', NULL, 0, NULL, 1, 1, NULL),
+(343555, 'Cabilan', 'cabilan@gmail.com', NULL, '$2b$10$5lTQZA6iwNUr7sE6NDSQme5t031ptF2AIiuKnLyOwh7VytdfAzVai', NULL, 1, '2026-12-04 11:03:43', '2026-12-04 11:03:43', 'user', NULL, '{\"stock-item\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"stock-group-classification\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"supplier\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"customer\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"fleet-registration\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"equipment-registration\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"plant-registration\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"warehouse\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"location\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"section\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"departments\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"employee\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"tax-creation\":[\"view\",\"add\",\"edit\",\"delete\",\"export\"],\"users\":[\"view\",\"add\",\"edit\",\"delete\",\"send-email\"],\"invoices\":[\"view\",\"add\",\"edit\",\"cancel\",\"approve\",\"send-email\"],\"proforma-invoices\":[\"view\",\"add\",\"edit\",\"delete\",\"convert\",\"send-email\"],\"sales-orders\":[\"view\",\"add\",\"edit\",\"cancel\",\"approve\",\"send-email\"]}', 1, NULL, 1, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -23056,13 +23137,13 @@ ALTER TABLE `agent_warehouses`
 -- AUTO_INCREMENT for table `balance_orders`
 --
 ALTER TABLE `balance_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `balance_order_items`
 --
 ALTER TABLE `balance_order_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=45;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
 
 --
 -- AUTO_INCREMENT for table `bank_accounts`
@@ -23158,13 +23239,13 @@ ALTER TABLE `dd_request_items`
 -- AUTO_INCREMENT for table `delivery_orders`
 --
 ALTER TABLE `delivery_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=56;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=67;
 
 --
 -- AUTO_INCREMENT for table `delivery_order_items_detail`
 --
 ALTER TABLE `delivery_order_items_detail`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=87;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=98;
 
 --
 -- AUTO_INCREMENT for table `demand_forecasts`
@@ -23266,7 +23347,7 @@ ALTER TABLE `inventory_issue_items`
 -- AUTO_INCREMENT for table `invoice`
 --
 ALTER TABLE `invoice`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=98;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=110;
 
 --
 -- AUTO_INCREMENT for table `invoice_applied_taxes`
@@ -23278,7 +23359,7 @@ ALTER TABLE `invoice_applied_taxes`
 -- AUTO_INCREMENT for table `invoice_items`
 --
 ALTER TABLE `invoice_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=357;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=373;
 
 --
 -- AUTO_INCREMENT for table `locations`
@@ -23464,13 +23545,13 @@ ALTER TABLE `return_note_items`
 -- AUTO_INCREMENT for table `sales_orders`
 --
 ALTER TABLE `sales_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
 
 --
 -- AUTO_INCREMENT for table `sales_order_items`
 --
 ALTER TABLE `sales_order_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=50;
 
 --
 -- AUTO_INCREMENT for table `sections`
@@ -23614,7 +23695,7 @@ ALTER TABLE `taxes`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343555;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=343556;
 
 --
 -- AUTO_INCREMENT for table `warehouses`
