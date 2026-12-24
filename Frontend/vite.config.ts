@@ -3,6 +3,18 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from "path";
 
+const sharedServerConfig = {
+  host: "0.0.0.0",
+  allowedHosts: true as const,
+  proxy: {
+    "/api": {
+      target: "http://localhost:8000",
+      changeOrigin: true,
+      secure: false,
+    },
+  },
+};
+
 export default defineConfig({
   plugins: [
     react({
@@ -18,13 +30,6 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
-  server: {
-    proxy: {
-      "/api": {
-        target: "http://localhost:8000",
-        changeOrigin: true,
-        secure: false,
-      },
-    },
-  },
+  server: sharedServerConfig,
+  preview: sharedServerConfig,
 });

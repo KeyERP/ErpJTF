@@ -9,7 +9,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
 import { addStandardHeader } from '../utils/pdfHeader';
-import { generateInvoicePDF, type InvoicePDFData } from '../utils/generateInvoicePDF';
+import { generateInvoicePDF, formatSalesPerson, type InvoicePDFData } from '../utils/generateInvoicePDF';
 import { generatePrePrintedInvoice } from '../utils/generatePrePrintedInvoice';
 import { generatePrePrintedDeliveryOrder } from '../utils/generatePrePrintedDeliveryOrder';
 import { generatePrePrintedCreditNote } from '../utils/generatePrePrintedCreditNote';
@@ -26,7 +26,7 @@ import numberToWords from '../utils/AmountInWords';
 interface DocumentViewerModalProps {
     isOpen: boolean;
     onClose: () => void;
-    docType: 'Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Return Note' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer' | 'Sales Order' | 'Stock Location Change';
+    docType: 'Invoice' | 'Proforma Invoice' | 'Delivery Order' | 'Balance Order' | 'Material Return' | 'Return Note' | 'Credit Note' | 'Dispatch Note' | 'GRN' | 'Stock Adjustment' | 'Stock Transfer' | 'Sales Order' | 'Stock Location Change';
     docId: number | string;
 }
 
@@ -57,6 +57,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             let endpoint = '';
             switch (docType) {
                 case 'Invoice': endpoint = `/api/sales/invoices/${docId}`; break;
+                case 'Proforma Invoice': endpoint = `/api/sales/proforma-invoices/${docId}`; break;
                 case 'Delivery Order': endpoint = `/api/sales/delivery-orders/${docId}`; break;
                 case 'Balance Order': endpoint = `/api/sales/balance-orders/${docId}`; break;
                 case 'Material Return': endpoint = `/api/sales/material-returns/${docId}`; break;
@@ -83,9 +84,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
     };
 
     const mapToInvoicePDFData = (raw: any): InvoicePDFData => ({
-        invoice_number: raw.invoice_number,
-        invoice_date: raw.invoice_date,
+        invoice_number: raw.proforma_number || raw.invoice_number,
+        invoice_date: raw.proforma_date || raw.invoice_date,
         invoice_type: raw.invoice_type === 'Tax Invoice' ? 'Tax Invoice' : 'Non-Tax Invoice',
+        isProforma: docType === 'Proforma Invoice',
+        valid_until: raw.valid_until,
         date_of_delivery: raw.date_of_delivery,
         place_of_supply: raw.place_of_supply,
         additionalInfo: raw.additional_info || raw.additional_information || raw.remarks || '',
@@ -117,8 +120,8 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         })),
         grandTotal: Number(raw.grand_total) || 0,
         paymentMode: raw.payment_mode,
-        salesCode: raw.sales_code || 'N/A',
-        salesmanCode: raw.salesman_code || 'N/A',
+        salesCode: raw.salesperson_emp_no || raw.sales_code || '',
+        salesmanCode: raw.salesperson_name || raw.salesman_code || '',
         preparedBy: raw.created_by_name || raw.creator_name || raw.created_by_username || (raw.created_by && raw.created_by !== 0 ? `User #${raw.created_by}` : 'System'),
         preparedAt: formatDateTime(new Date()),
     });
@@ -150,6 +153,13 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 if (shouldSave) doc.save(`ReturnNote_${docId}.pdf`);
                 return doc;
             }
+        }
+
+        if (docType === 'Proforma Invoice') {
+            const pdfData = mapToInvoicePDFData(data);
+            const doc = await generateDotMatrixInvoice(pdfData);
+            if (shouldSave) doc.save(`ProformaInvoice_${data.proforma_number || docId}.pdf`);
+            return doc;
         }
 
         if (docType === 'Invoice') {
@@ -3631,6 +3641,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
         const docNumLabel = {
             'GRN': 'GRN NO',
             'Invoice': 'INVOICE NO',
+            'Proforma Invoice': 'PROFORMA NO',
             'Delivery Order': 'DO NO',
             'Balance Order': 'BO NO',
             'Material Return': 'RETURN NO',
@@ -3905,7 +3916,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
             `USER ID & TIME: ${data.creator_name || data.created_by_name || data.created_by_username || (data.created_by && data.created_by !== 0 ? `User #${data.created_by}` : 'System')} ${new Date().toLocaleString()}`,
             startX + 2, footerStartY + 33
         );
-        doc.text(`SALES CODE: ${data.sales_code || 'SC-001'}`, startX + 72, footerStartY + 33);
+        doc.text(`SALES CODE: ${formatSalesPerson(data.salesperson_emp_no || data.sales_code, data.salesperson_name || data.salesman_code)}`, startX + 72, footerStartY + 33);
 
         // Approved By signature (right-aligned)
         doc.setFontSize(8);
@@ -3939,6 +3950,7 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
 
             let emailEndpoint = '';
             if (docType === 'Invoice') emailEndpoint = `/api/sales/invoices/${docId}/email`;
+            else if (docType === 'Proforma Invoice') emailEndpoint = `/api/sales/proforma-invoices/${docId}/email`;
             else if (docType === 'Sales Order') emailEndpoint = `/api/sales/sales-orders/${docId}/email`;
             else if (docType === 'Delivery Order') emailEndpoint = `/api/sales/delivery-orders/${docId}/email`;
             else if (docType === 'Balance Order') emailEndpoint = `/api/sales/balance-orders/${docId}/email`;
@@ -3987,6 +3999,21 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                 colorClass = 'bg-green-500/10 text-green-500';
             } else {
                 text = String(statusVal).toUpperCase();
+            }
+        } else if (type === 'Proforma Invoice') {
+            const normalized = String(statusVal || 'Draft').toLowerCase();
+            if (normalized === 'converted') {
+                text = 'CONVERTED';
+                colorClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+            } else if (normalized === 'sent') {
+                text = 'SENT';
+                colorClass = 'bg-blue-500/10 text-blue-600 dark:text-blue-400';
+            } else if (normalized === 'cancelled') {
+                text = 'CANCELLED';
+                colorClass = 'bg-red-500/10 text-red-600 dark:text-red-400';
+            } else {
+                text = 'DRAFT';
+                colorClass = 'bg-amber-500/10 text-amber-600 dark:text-amber-400';
             }
         } else {
             // Default for others
@@ -4308,8 +4335,11 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                     </div>
                                     <div className="text-right">
                                         <h2 className="text-xl font-bold uppercase">{docType}</h2>
-                                        <p className="text-sm"># {data.sales_order_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
-                                        <p className="text-sm">Date: {formatDate(data.so_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date || data.created_at)}</p>
+                                        <p className="text-sm"># {data.proforma_number || data.sales_order_number || data.invoice_number || data.do_number || data.bo_number || data.return_number || data.credit_note_no || data.dn_number || data.grn_number || data.adjustment_number || data.transfer_number}</p>
+                                        <p className="text-sm">Date: {formatDate(data.proforma_date || data.so_date || data.invoice_date || data.do_date || data.bo_date || data.return_date || data.credit_note_date || data.dn_date || data.grn_date || data.date || data.transfer_date || data.created_at)}</p>
+                                        {docType === 'Proforma Invoice' && data.valid_until && (
+                                            <p className="text-sm font-semibold text-amber-600 dark:text-amber-400">Valid Until: {formatDate(data.valid_until)}</p>
+                                        )}
                                     </div>
                                 </div>
 
@@ -4499,10 +4529,18 @@ export default function DocumentViewerModal({ isOpen, onClose, docType, docId }:
                                                 </span>
                                             );
                                         })()}
+                                        {(docType === 'Invoice' || docType === 'Proforma Invoice') && (data.salesperson_emp_no || data.sales_code || data.salesperson_name || data.salesman_code) && (
+                                            <p className="text-sm mt-2 font-medium">
+                                                Sales Code: <strong className="font-mono text-blue-600 dark:text-blue-400">{formatSalesPerson(data.salesperson_emp_no || data.sales_code, data.salesperson_name || data.salesman_code)}</strong>
+                                            </p>
+                                        )}
                                         {(data.warehouse_name || data.warehouse_code) && (
                                             <p className="text-sm mt-2 font-medium">Warehouse: <strong>{data.warehouse_name ? `${data.warehouse_name}${data.warehouse_code ? ` (${data.warehouse_code})` : ''}` : data.warehouse_code}</strong></p>
                                         )}
                                         {data.invoice_number && docType === 'Sales Order' && <p className="text-sm mt-1 font-medium">Ref Invoice: <strong>{data.invoice_number}</strong></p>}
+                                        {docType === 'Proforma Invoice' && data.converted_invoice_number && (
+                                            <p className="text-sm mt-1 font-medium text-emerald-600 dark:text-emerald-400">Converted Invoice: <strong>{data.converted_invoice_number}</strong></p>
+                                        )}
                                         {(data.lorry_number || data.vehicle_number) && (
                                             <p className="text-sm font-bold text-blue-600">
                                                 {docType === 'Stock Transfer' ? 'Lorry No:' : 'Vehicle No:'} <strong>{data.lorry_number || data.vehicle_number}</strong>

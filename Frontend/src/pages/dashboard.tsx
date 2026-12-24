@@ -309,8 +309,8 @@ const Dashboard: React.FC = () => {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <BarChart data={(() => {
-                  const trend = stats?.sales_trend;
-                  const hasRealData = trend && trend.length > 0 && trend.some(d => d.sales > 0);
+                  const trend = Array.isArray(stats?.sales_trend) ? stats.sales_trend : [];
+                  const hasRealData = trend.length > 0 && trend.some(d => d.sales > 0);
                   return hasRealData ? trend : weeklySalesData;
                 })()}>
                   <defs>
@@ -344,7 +344,7 @@ const Dashboard: React.FC = () => {
           <DashboardCard title="Monthly Sales Trend" icon={FiActivity}>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <AreaChart data={stats?.monthly_sales_trend && stats.monthly_sales_trend.length > 0 ? stats.monthly_sales_trend : monthlySalesData}>
+                <AreaChart data={Array.isArray(stats?.monthly_sales_trend) && stats.monthly_sales_trend.length > 0 ? stats.monthly_sales_trend : monthlySalesData}>
                   <defs>
                     <linearGradient id="colorSalesGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#8B5CF6" stopOpacity={isDark ? 0.35 : 0.25} />

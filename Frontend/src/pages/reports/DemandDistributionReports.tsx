@@ -32,7 +32,7 @@ const DemandDistributionReports: React.FC = () => {
             const res = await authenticatedFetch(`/api/reports/demand_distribution/${activeTab}`);
             if (res.ok) {
                 const result = await res.json();
-                setData(result.data || []);
+                setData(Array.isArray(result.data) ? result.data : []);
             }
         } catch (err) {
             console.error(err);
@@ -47,7 +47,7 @@ const DemandDistributionReports: React.FC = () => {
 
     const handleExport = async (format: 'excel' | 'pdf') => {
         if (format === 'excel') {
-            window.open(`http://localhost:8000/api/reports/demand_distribution/${activeTab}?format=excel`, '_blank');
+            window.open(`/api/reports/demand_distribution/${activeTab}?format=excel`, '_blank');
             return;
         }
 
@@ -215,7 +215,7 @@ const DemandDistributionReports: React.FC = () => {
                     </div>
                     <div className="h-96">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 10)}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 10)}>
                                 <XAxis dataKey="item_code" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} fontWeight="bold" tickLine={false} axisLine={false} />
                                 <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 40px -10px rgba(0,0,0,0.3)', fontWeight: 'bold' }} cursor={{ fill: isDark ? '#1e293b' : '#f8fafc' }} />

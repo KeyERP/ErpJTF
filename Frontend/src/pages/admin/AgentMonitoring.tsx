@@ -55,7 +55,7 @@ interface MonitoringStats {
 }
 
 interface ActivityItem {
-  activity_type: 'invoice' | 'delivery_order' | 'balance_order';
+  activity_type: 'invoice' | 'delivery_order' | 'balance_order' | 'credit_note';
   record_id: number;
   reference_number: string;
   activity_date: string;

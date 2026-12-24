@@ -56,7 +56,7 @@ const CustomerReports: React.FC = () => {
     }, [activeTab, startDate, endDate]);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        let url = `http://localhost:8000/api/reports/customer/${activeTab}?format=${format}`;
+        let url = `/api/reports/customer/${activeTab}?format=${format}`;
         if (startDate) url += `&startDate=${startDate}`;
         if (endDate) url += `&endDate=${endDate}`;
         window.open(url, '_blank');
@@ -257,7 +257,7 @@ const CustomerReports: React.FC = () => {
             </div>
 
             {/* Conditional Activity Dashboard Chart */}
-            {activeTab === 'activity' && data.length > 0 && (
+            {activeTab === 'activity' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -267,7 +267,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[450px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
+                            <BarChart data={Array.isArray(data) ? data : []} margin={{ top: 10, right: 30, left: 20, bottom: 20 }} layout="vertical">
                                 <XAxis type="number" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
                                 <YAxis dataKey="customer_name" type="category" width={140} stroke={isDark ? '#475569' : '#94a3b8'} fontSize={11} tickLine={false} axisLine={false} />
                                 <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
@@ -282,7 +282,7 @@ const CustomerReports: React.FC = () => {
                                     }}
                                 />
                                 <Bar dataKey="total_revenue" radius={[0, 8, 8, 0]} barSize={24} animationDuration={1500} name="Total Purchase">
-                                    {data.map((_, index) => (
+                                    {(Array.isArray(data) ? data : []).map((_, index) => (
                                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#10b981' : '#34d399'} />
                                     ))}
                                 </Bar>
@@ -293,7 +293,7 @@ const CustomerReports: React.FC = () => {
             )}
 
             {/* Credit Limit Visualization */}
-            {activeTab === 'credit_limit' && data.length > 0 && (
+            {activeTab === 'credit_limit' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -303,7 +303,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
@@ -316,7 +316,7 @@ const CustomerReports: React.FC = () => {
             )}
 
             {/* Cash Credit Process Visualization */}
-            {activeTab === 'cash_credit_process' && data.length > 0 && (
+            {activeTab === 'cash_credit_process' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -326,7 +326,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
@@ -339,7 +339,7 @@ const CustomerReports: React.FC = () => {
             )}
 
             {/* Payment Information Visualization */}
-            {activeTab === 'payment_information' && data.length > 0 && (
+            {activeTab === 'payment_information' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -349,7 +349,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
@@ -362,7 +362,7 @@ const CustomerReports: React.FC = () => {
             )}
 
             {/* Outstanding Details Visualization */}
-            {activeTab === 'outstanding_details' && data.length > 0 && (
+            {activeTab === 'outstanding_details' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -372,7 +372,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} tickFormatter={(val) => formatMoney(val)} />
@@ -387,7 +387,7 @@ const CustomerReports: React.FC = () => {
             )}
 
             {/* Pending Delivery Visualization */}
-            {activeTab === 'pending_delivery' && data.length > 0 && (
+            {activeTab === 'pending_delivery' && Array.isArray(data) && data.length > 0 && (
                 <div className={`p-8 rounded-3xl ${theme.cardBg} border ${theme.borderColor} shadow-xl shadow-black/5`}>
                     <div className="flex items-center justify-between mb-8">
                         <div>
@@ -397,7 +397,7 @@ const CustomerReports: React.FC = () => {
                     </div>
                     <div className="h-[350px] w-full">
                         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                            <BarChart data={data.slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
+                            <BarChart data={(Array.isArray(data) ? data : []).slice(0, 15)} margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={isDark ? 0.05 : 0.1} />
                                 <XAxis dataKey="customer_name" stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                                 <YAxis stroke={isDark ? '#475569' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />

@@ -3,7 +3,7 @@ import numberToWords from "./AmountInWords";
 import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
 import { formatDate } from "./dateUtils";
-import type { InvoicePDFData } from "./generateInvoicePDF";
+import { formatSalesPerson, type InvoicePDFData } from "./generateInvoicePDF";
 
 function fmtMoney(amount?: number | string): string {
     const num = typeof amount === 'number' ? amount : parseFloat(String(amount || 0));
@@ -245,9 +245,10 @@ export async function generatePrePrintedInvoice(
         PREPRINTED_LAYOUT.footer.preparedBy.y
     );
 
-    drawText(
-        doc,
-        `${data.salesCode} / ${data.salesmanCode}`,
+    const salesPersonText = formatSalesPerson(data.salesCode, data.salesmanCode);
+    const salesPersonLines = doc.splitTextToSize(salesPersonText, 50);
+    doc.text(
+        salesPersonLines.slice(0, 2),
         PREPRINTED_LAYOUT.footer.salesCode.x,
         PREPRINTED_LAYOUT.footer.salesCode.y
     );

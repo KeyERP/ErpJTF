@@ -70,6 +70,8 @@ app.get("/api/db-health", async (req, res) => {
       await migratePaymentColumns();
       const { migrateLocationColumns } = require("../scripts/migrate_location_columns");
       await migrateLocationColumns();
+      const { migrateProformaInvoices } = require("../scripts/migrate_proforma_invoices");
+      await migrateProformaInvoices();
     } catch (migErr) {
       console.warn("⚠️  Migrations skipped:", migErr.message);
     }

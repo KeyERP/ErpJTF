@@ -25,7 +25,7 @@ const SupplyReports: React.FC = () => {
     }, []);
 
     const handleExport = (format: 'excel' | 'pdf') => {
-        window.open(`http://localhost:8000/api/reports/supply/activity?format=${format}`, '_blank');
+        window.open(`/api/reports/supply/activity?format=${format}`, '_blank');
     };
 
     const totalVolume = data.reduce((acc, curr) => acc + (curr.total_purchased || 0), 0);

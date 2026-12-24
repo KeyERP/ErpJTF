@@ -86,7 +86,7 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-4 sm:px-6 lg:px-8 bg-[#0b1736]">
+        <div className="dark min-h-screen flex items-center justify-center relative overflow-hidden px-4 sm:px-6 lg:px-8 bg-[#0b1736]">
             {/* Animated gradient background */}
             <div className="absolute inset-0 bg-gradient-to-br from-[#081229] via-[#0f2459] to-[#0a183b]">
                 <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
@@ -182,7 +182,8 @@ export default function Login() {
                                     onChange={handleChange}
                                     onFocus={() => setFocusedField('email')}
                                     onBlur={() => setFocusedField(null)}
-                                    className="block w-full pl-10 pr-3 py-3 border border-slate-700/80 rounded-lg bg-slate-950/90 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 backdrop-blur-md"
+                                    className="block w-full pl-10 pr-3 py-3 border border-slate-700/80 rounded-lg bg-slate-950/90 text-white caret-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 backdrop-blur-md"
+                                    style={{ color: '#ffffff', colorScheme: 'dark' }}
                                     placeholder="name@company.com"
                                 />
                             </div>
@@ -211,7 +212,8 @@ export default function Login() {
                                     onChange={handleChange}
                                     onFocus={() => setFocusedField('password')}
                                     onBlur={() => setFocusedField(null)}
-                                    className="block w-full pl-10 pr-12 py-3 border border-slate-700/80 rounded-lg bg-slate-950/90 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 backdrop-blur-md"
+                                    className="block w-full pl-10 pr-12 py-3 border border-slate-700/80 rounded-lg bg-slate-950/90 text-white caret-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 backdrop-blur-md"
+                                    style={{ color: '#ffffff', colorScheme: 'dark' }}
                                     placeholder="Enter your password"
                                 />
                                 <div
