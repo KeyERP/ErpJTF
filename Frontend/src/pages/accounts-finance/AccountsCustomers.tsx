@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useTheme } from '../../contexts/ThemeContext';
+import { apiUrl } from '../../utils/api';
 
 interface CustomerSummary {
   customer_id: number | string;
@@ -116,8 +117,8 @@ const AccountsCustomers: React.FC = () => {
     setLoading(true);
     try {
       const [custRes, payRes] = await Promise.all([
-        fetch('/api/accounts-finance/customers-summary'),
-        fetch('/api/accounts-finance/customer-payments')
+        fetch(apiUrl('/api/accounts-finance/customers-summary')),
+        fetch(apiUrl('/api/accounts-finance/customer-payments'))
       ]);
 
       if (custRes.ok) {
@@ -143,7 +144,7 @@ const AccountsCustomers: React.FC = () => {
     }
     setLoadingInvoices(true);
     try {
-      const res = await fetch(`/api/accounts-finance/customer-invoices/${cId}`);
+      const res = await fetch(apiUrl(`/api/accounts-finance/customer-invoices/${cId}`));
       if (res.ok) {
         const data = await res.json();
         setCustomerInvoices(data.data || []);
@@ -229,7 +230,7 @@ const AccountsCustomers: React.FC = () => {
     }
 
     try {
-      const res = await fetch('/api/accounts-finance/customer-payments', {
+      const res = await fetch(apiUrl('/api/accounts-finance/customer-payments'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
