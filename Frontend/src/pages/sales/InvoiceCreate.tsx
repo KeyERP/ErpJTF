@@ -3,19 +3,18 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authenticatedFetch } from '../../utils/api';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
-import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck, FiTruck } from 'react-icons/fi';
+import { FiSave, FiPrinter, FiPlus, FiTrash2, FiArrowLeft, FiX, FiCheck, FiCheckCircle, FiTruck, FiMapPin } from 'react-icons/fi';
 import DocumentViewerModal from '@/components/DocumentViewerModal';
 import numberToWords from '@/utils/AmountInWords';
 import { useAuth } from '@/contexts/AuthContext';
 import { generateInvoicePDF, type InvoicePDFData } from '@/utils/generateInvoicePDF';
 import { generatePrePrintedInvoice } from '@/utils/generatePrePrintedInvoice';
 import { generateDotMatrixInvoice } from '@/utils/generateDotMatrixInvoice';
-import { getSalesCode, getNextSalesCode, getSalesmanCode } from '@/utils/salesCode';
 import { formatDateTime } from '@/utils/dateUtils';
 import ConfirmModal from '@/components/ConfirmModal';
 import SearchableSelect from '../../components/common/SearchableSelect';
 import ItemStockBalanceModal from '../../components/common/ItemStockBalanceModal';
-import { mapCustomersToOptions, mapStockItemsToOptions } from '../../utils/selectHelpers';
+import { mapCustomersToOptions, mapStockItemsToOptions, mapEmployeesToOptions } from '../../utils/selectHelpers';
 
 import QRCode from 'qrcode';
 
@@ -39,6 +38,46 @@ interface InvoiceItem {
 
 const MEASURING_UNITS = ["Pcs", "Nos", "Kg", "Grams", "Box", "Packet", "Meter", "Feet", "Ltr", "mL", "Each", "Set"];
 
+const SRI_LANKA_DISTRICTS = [
+    "Colombo",
+    "Ampara",
+    "Anuradhapura",
+    "Badulla",
+    "Batticaloa",
+    "Galle",
+    "Gampaha",
+    "Hambantota",
+    "Jaffna",
+    "Kalutara",
+    "Kandy",
+    "Kegalle",
+    "Kilinochchi",
+    "Kurunegala",
+    "Mannar",
+    "Matale",
+    "Matara",
+    "Monaragala",
+    "Mullaitivu",
+    "Nuwara Eliya",
+    "Polonnaruwa",
+    "Puttalam",
+    "Ratnapura",
+    "Trincomalee",
+    "Vavuniya",
+];
+
+const cleanAddressString = (addr?: string | null): string =>
+    addr ? String(addr).replace(/(?:,\s*)+$/, '').trim() : '';
+
+const formatCustomerAddress = (cust?: any): string => {
+    if (!cust) return '';
+    const lineParts = [cust.customer_address_line1, cust.customer_address_line2]
+        .map((part: any) => (part ? String(part).trim() : ''))
+        .filter(Boolean);
+    if (lineParts.length > 0) return lineParts.join(', ');
+    return cleanAddressString(cust.customer_address || cust.address || '');
+};
+
 const InvoiceCreate: React.FC = () => {
     const { theme, currentTheme } = useTheme();
     const { user } = useAuth();
@@ -47,10 +86,12 @@ const InvoiceCreate: React.FC = () => {
     const editId = searchParams.get('id');
     const requestId = searchParams.get('requestId');
     const doIdParam = searchParams.get('do_id');
+    const proformaIdParam = searchParams.get('proforma_id');
     const isDark = currentTheme === 'theme_dark_pro';
 
     const [loading, setLoading] = useState(false);
     const [customers, setCustomers] = useState<any[]>([]);
+    const [employees, setEmployees] = useState<any[]>([]);
     const [stockItems, setStockItems] = useState<any[]>([]);
     const [warehouses, setWarehouses] = useState<any[]>([]);
     const [billTypes, setBillTypes] = useState<any[]>([]);
@@ -58,9 +99,10 @@ const InvoiceCreate: React.FC = () => {
     const [savedInvoiceId, setSavedInvoiceId] = useState<number | string | null>(null);
     const [isTaxModalOpen, setIsTaxModalOpen] = useState(false);
     const [isManualCustomer, setIsManualCustomer] = useState(false);
+    const [editingPrice, setEditingPrice] = useState<{ index: number; value: string } | null>(null);
 
     const [availableTaxes, setAvailableTaxes] = useState<any[]>([]);
-    const [showTypeModal, setShowTypeModal] = useState(!editId); // Show only for new invoices
+    const [showTypeModal, setShowTypeModal] = useState(!editId && !proformaIdParam); // Show only for new invoices
     const [printFormat, setPrintFormat] = useState<'design' | 'preprinted' | 'dotmatrix'>('design');
 
     // Item Stock Balance Modal State
@@ -106,13 +148,14 @@ const InvoiceCreate: React.FC = () => {
         discount_amount: 0,
         discount_percentage: 0,
         payment_mode: '',
-        place_of_supply: '',
-        date_of_delivery: '',
+        place_of_supply: 'Colombo',
+        date_of_delivery: new Date().toISOString().split('T')[0],
         purchaser_tin: '',
         supplier_tin: '174022291',
         amount_in_words: '',
-        sales_code: '',      // auto-generated, see fetchMasters()
-        salesman_code: '',   // auto-generated from the logged-in user
+        employee_id: '' as string | number, // manually selected salesperson (employee)
+        sales_code: '',      // salesperson Emp No (employee_reg_no)
+        salesman_code: '',   // salesperson Emp Name (employee_fullname)
         user_id_time: '',   // Admin-editable USER ID & TIME
         // Fields populated from backend when loading an existing invoice
         customer_name: '',
@@ -281,14 +324,14 @@ const InvoiceCreate: React.FC = () => {
     useEffect(() => {
         const fetchMasters = async () => {
             try {
-                const [custRes, stockRes, billRes, taxRes, dnRes, doRes, invRes, whRes, balRes] = await Promise.all([
+                const [custRes, empRes, stockRes, billRes, taxRes, dnRes, doRes, whRes, balRes] = await Promise.all([
                     authenticatedFetch('/api/master/customers'),
+                    authenticatedFetch('/api/master/employees'),
                     authenticatedFetch('/api/master/stock-items'),
                     authenticatedFetch('/api/sales/bill-types'),
                     authenticatedFetch('/api/master/tax-creations'),
                     authenticatedFetch('/api/sales/dispatch-notes'),
                     authenticatedFetch('/api/sales/delivery-orders'),
-                    authenticatedFetch('/api/sales/invoices'),
                     authenticatedFetch('/api/master/warehouses'),
                     authenticatedFetch('/api/inventory/balances')
                 ]);
@@ -296,6 +339,39 @@ const InvoiceCreate: React.FC = () => {
                 if (balRes && balRes.ok) {
                     const data = await balRes.json();
                     setStockBalances(Array.isArray(data) ? data : data.data || []);
+                }
+
+                if (empRes && empRes.ok) {
+                    const data = await empRes.json();
+                    const empList = Array.isArray(data) ? data : data.data || [];
+                    setEmployees(empList);
+                    setFormData(prev => {
+                        if (prev.employee_id) {
+                            const found = empList.find((e: any) => String(e.id) === String(prev.employee_id));
+                            if (found) {
+                                const empNo = String(found.employee_reg_no || '').trim() || `EMP-${found.id}`;
+                                const empName = String(found.employee_fullname || found.employee_name_with_initial || '').trim();
+                                return {
+                                    ...prev,
+                                    sales_code: prev.sales_code || empNo,
+                                    salesman_code: prev.salesman_code || empName,
+                                };
+                            }
+                        } else if (prev.sales_code) {
+                            const matched = empList.find((e: any) =>
+                                String(e.employee_reg_no || '').trim().toLowerCase() === String(prev.sales_code).trim().toLowerCase()
+                            );
+                            if (matched) {
+                                return {
+                                    ...prev,
+                                    employee_id: matched.id,
+                                    sales_code: String(matched.employee_reg_no || '').trim() || `EMP-${matched.id}`,
+                                    salesman_code: String(matched.employee_fullname || matched.employee_name_with_initial || '').trim() || prev.salesman_code,
+                                };
+                            }
+                        }
+                        return prev;
+                    });
                 }
 
 
@@ -311,7 +387,7 @@ const InvoiceCreate: React.FC = () => {
                                     ...prev,
                                     purchaser_tin: prev.purchaser_tin || found.tin_number || found.customer_vat_number || '',
                                     customer_name: prev.customer_name || found.customer_name || '',
-                                    customer_address: prev.customer_address || found.customer_address_line1 || '',
+                                    customer_address: prev.customer_address || formatCustomerAddress(found),
                                     customer_email: prev.customer_email || found.customer_email || found.email || '',
                                     customer_tel: prev.customer_tel || found.customer_mobile_number || found.customer_fixed_phone_number || '',
                                 };
@@ -343,18 +419,6 @@ const InvoiceCreate: React.FC = () => {
                 if (doRes.ok) {
                     const data = await doRes.json();
                     setDeliveryOrders(Array.isArray(data) ? data : data.data || []);
-                }
-                if (invRes.ok) {
-                    const data = await invRes.json();
-                    const invoiceList = Array.isArray(data) ? data : data.data || [];
-                    if (!editId) {
-                        const isAgentUser = user?.role === 'agent' || formData.invoice_type === 'Agent Invoice';
-                        setFormData(prev => ({
-                            ...prev,
-                            sales_code: getSalesCode(isAgentUser),
-                            salesman_code: user ? getSalesmanCode(user) : (prev.salesman_code || 'SM-022'),
-                        }));
-                    }
                 }
             } catch (err) {
                 toast.error("Failed to load master data");
@@ -390,12 +454,22 @@ const InvoiceCreate: React.FC = () => {
             const res = await authenticatedFetch(`/api/sales/dispatch-notes/${dnId}`);
             if (res.ok) {
                 const data = await res.json();
+                const matchedCust = customers.find(c => String(c.id) === String(data.customer_id));
+                const matchedEmp = data.employee_id ? employees.find(e => String(e.id) === String(data.employee_id)) : null;
                 setFormData(prev => ({
                     ...prev,
                     customer_id: data.customer_id || prev.customer_id,
+                    purchaser_tin: matchedCust?.tin_number || matchedCust?.customer_vat_number || prev.purchaser_tin,
+                    customer_name: matchedCust?.customer_name || data.customer_name || prev.customer_name,
+                    customer_address: formatCustomerAddress(matchedCust) || cleanAddressString(data.customer_address) || prev.customer_address,
+                    customer_email: matchedCust?.customer_email || matchedCust?.email || prev.customer_email,
+                    customer_tel: matchedCust?.customer_mobile_number || matchedCust?.customer_fixed_phone_number || prev.customer_tel,
                     dispatch_note_id: data.id,
                     do_id: '',
-                    ref_number: `DN: ${data.dn_number}`
+                    ref_number: `DN: ${data.dn_number}`,
+                    employee_id: data.employee_id || prev.employee_id,
+                    sales_code: matchedEmp ? (String(matchedEmp.employee_reg_no || '').trim() || `EMP-${matchedEmp.id}`) : prev.sales_code,
+                    salesman_code: matchedEmp ? String(matchedEmp.employee_fullname || matchedEmp.employee_name_with_initial || '').trim() : (data.employee_name || prev.salesman_code),
                 }));
 
                 const newItems: InvoiceItem[] = data.items.map((it: any) => ({
@@ -423,9 +497,15 @@ const InvoiceCreate: React.FC = () => {
             const res = await authenticatedFetch(`/api/sales/delivery-orders/${doId}`);
             if (res.ok) {
                 const data = await res.json();
+                const matchedCust = customers.find(c => String(c.id) === String(data.customer_id));
                 setFormData(prev => ({
                     ...prev,
                     customer_id: data.customer_id || prev.customer_id,
+                    purchaser_tin: matchedCust?.tin_number || matchedCust?.customer_vat_number || prev.purchaser_tin,
+                    customer_name: matchedCust?.customer_name || data.customer_name || prev.customer_name,
+                    customer_address: formatCustomerAddress(matchedCust) || cleanAddressString(data.customer_address) || prev.customer_address,
+                    customer_email: matchedCust?.customer_email || matchedCust?.email || prev.customer_email,
+                    customer_tel: matchedCust?.customer_mobile_number || matchedCust?.customer_fixed_phone_number || prev.customer_tel,
                     do_id: data.id,
                     dispatch_note_id: '',
                     ref_number: `DO: ${data.do_number}`,
@@ -468,7 +548,7 @@ const InvoiceCreate: React.FC = () => {
                     customer_id: matchedCustId || prev.customer_id,
                     purchaser_tin: cust?.tin_number || cust?.customer_vat_number || prev.purchaser_tin,
                     customer_name: cust?.customer_name || prev.customer_name,
-                    customer_address: cust?.customer_address_line1 || prev.customer_address,
+                    customer_address: formatCustomerAddress(cust) || prev.customer_address,
                     customer_email: cust?.customer_email || cust?.email || prev.customer_email,
                     customer_tel: cust?.customer_mobile_number || cust?.customer_fixed_phone_number || prev.customer_tel,
                     ref_number: `PR: ${data.request_number || ('PR-' + String(reqId).padStart(6, '0'))}`,
@@ -498,6 +578,7 @@ const InvoiceCreate: React.FC = () => {
         }
     };
     const handleVatToggle = (newIncludeVat: boolean) => {
+        setEditingPrice(null);
         setFormData(prev => ({ ...prev, include_vat: newIncludeVat }));
         if (formData.invoice_type === 'Non-Tax Invoice') return;
         setItems(prevItems => prevItems.map(item => {
@@ -662,13 +743,21 @@ const InvoiceCreate: React.FC = () => {
                 }
             }
         } else if (field === 'price') {
-            item.price = value;
             const typedPrice = Math.max(0, Number(value) || 0);
             const isNonTax = formData.invoice_type === 'Non-Tax Invoice';
-            item.original_price = (isNonTax || formData.include_vat) ? typedPrice : Number((typedPrice * 1.18).toFixed(2));
-            const lowPrice = Number(item.low_selling_price || 0);
-            if (lowPrice > 0 && typedPrice < lowPrice) {
-                toast.error(`Unit price (LKR ${typedPrice.toFixed(2)}) is below the low selling price (LKR ${lowPrice.toFixed(2)}) for "${item.item_name || 'this item'}".`);
+            const isExcludeVat = !isNonTax && !formData.include_vat;
+
+            if (isExcludeVat) {
+                // Treat manually typed price in Exclude VAT mode as VAT-inclusive
+                item.original_price = typedPrice;
+                item.price = Number((typedPrice / 1.18).toFixed(2));
+            } else {
+                item.price = value;
+                item.original_price = typedPrice;
+                const lowPrice = Number(item.low_selling_price || 0);
+                if (lowPrice > 0 && typedPrice < lowPrice) {
+                    toast.error(`Unit price (LKR ${typedPrice.toFixed(2)}) is below the low selling price (LKR ${lowPrice.toFixed(2)}) for "${item.item_name || 'this item'}".`);
+                }
             }
         } else if (field === 'quantity') {
             if (value === '') {
@@ -731,6 +820,7 @@ const InvoiceCreate: React.FC = () => {
 
     const removeItem = (index: number) => {
         if (items.length > 1) {
+            setEditingPrice(null);
             setItems(items.filter((_, i) => i !== index));
         }
     };
@@ -810,6 +900,11 @@ const InvoiceCreate: React.FC = () => {
             }
         }
 
+        if (!formData.employee_id && !(editId && (formData.sales_code || formData.salesman_code))) {
+            toast.error("Please select a Sales Person (Emp No | Emp Name)");
+            return;
+        }
+
         // IRD Validation
         if (formData.invoice_type === 'Tax Invoice') {
             if (!formData.customer_id) {
@@ -858,17 +953,20 @@ const InvoiceCreate: React.FC = () => {
                 // Persisted once at creation so they never change afterwards,
                 // and so the invoice viewer can read them back later.
                 created_by: user?.name || user?.email || 'Unknown',
-                sales_code: formData.sales_code || getSalesCode(user?.role === 'agent' || formData.invoice_type === 'Agent Invoice'),
-                salesman_code: formData.salesman_code || (user ? getSalesmanCode(user) : 'SM-022'),
+                employee_id: formData.employee_id ? Number(formData.employee_id) : null,
+                sales_code: formData.sales_code || null,
+                salesman_code: formData.salesman_code || null,
                 category: 1,
                 type: 1,
                 crm_request_id: requestId,
+                proforma_id: proformaIdParam,
                 so_delivery_info: soDeliveryInfo,
                 do_logistics: doLogisticsMap,
             };
 
-            const url = editId ? `/api/sales/invoices/${editId}` : '/api/sales/invoices';
-            const method = editId ? 'PUT' : 'POST';
+            const activeEditId = editId || savedInvoiceId;
+            const url = activeEditId ? `/api/sales/invoices/${activeEditId}` : '/api/sales/invoices';
+            const method = activeEditId ? 'PUT' : 'POST';
 
             const res = await authenticatedFetch(url, {
                 method,
@@ -879,13 +977,18 @@ const InvoiceCreate: React.FC = () => {
             const resData = await res.json();
             if (!res.ok) throw new Error(resData.message || "Failed to save");
 
-            const savedId = editId || resData.id;
+            const savedId = activeEditId || resData.id;
+            const savedInvoiceNumber = resData.invoice_number || formData.invoice_number || '';
+
+            if (savedId) {
+                setSavedInvoiceId(savedId);
+            }
+            if (savedInvoiceNumber && !formData.invoice_number) {
+                setFormData(prev => ({ ...prev, invoice_number: savedInvoiceNumber }));
+            }
 
             if (isPost && savedId) {
-                const posted = await handlePost(savedId, false);
-                if (posted) {
-                    navigate(`/sales/invoices?highlight=${savedId}`);
-                }
+                await handlePost(savedId, true, savedInvoiceNumber);
             } else {
                 toast.success("Invoice Saved Successfully!");
                 navigate(`/sales/invoices?highlight=${savedId}`);
@@ -900,19 +1003,32 @@ const InvoiceCreate: React.FC = () => {
     const [confirmPostModal, setConfirmPostModal] = useState<{
         isOpen: boolean;
         invoiceId: string | number | null;
+        invoiceNumber: string;
         shouldNavigate: boolean;
         loading: boolean;
     }>({
         isOpen: false,
         invoiceId: null,
+        invoiceNumber: '',
         shouldNavigate: true,
         loading: false,
     });
 
-    const handlePost = async (id: string | number, shouldNavigate = true): Promise<boolean> => {
+    const [postSuccessModal, setPostSuccessModal] = useState<{
+        isOpen: boolean;
+        invoiceId: string | number | null;
+        invoiceNumber: string;
+    }>({
+        isOpen: false,
+        invoiceId: null,
+        invoiceNumber: '',
+    });
+
+    const handlePost = async (id: string | number, shouldNavigate = true, invoiceNumber = ''): Promise<boolean> => {
         setConfirmPostModal({
             isOpen: true,
             invoiceId: id,
+            invoiceNumber: invoiceNumber || formData.invoice_number || '',
             shouldNavigate,
             loading: false
         });
@@ -921,7 +1037,7 @@ const InvoiceCreate: React.FC = () => {
 
     const executePost = async () => {
         if (!confirmPostModal.invoiceId) return;
-        const { invoiceId, shouldNavigate } = confirmPostModal;
+        const { invoiceId, invoiceNumber } = confirmPostModal;
         setConfirmPostModal(prev => ({ ...prev, loading: true }));
         setLoading(true);
         try {
@@ -931,11 +1047,18 @@ const InvoiceCreate: React.FC = () => {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || "Failed to post");
 
-            toast.success("Invoice POSTED Successfully!");
-            setConfirmPostModal({ isOpen: false, invoiceId: null, shouldNavigate: true, loading: false });
-            if (shouldNavigate) {
-                navigate(`/sales/invoices?highlight=${invoiceId}`);
-            }
+            const confirmedInvoiceNumber = data.invoice_number || invoiceNumber || formData.invoice_number || '';
+            setFormData(prev => ({
+                ...prev,
+                status: 2,
+                invoice_number: confirmedInvoiceNumber || prev.invoice_number,
+            }));
+            setConfirmPostModal({ isOpen: false, invoiceId: null, invoiceNumber: '', shouldNavigate: true, loading: false });
+            setPostSuccessModal({
+                isOpen: true,
+                invoiceId,
+                invoiceNumber: confirmedInvoiceNumber,
+            });
         } catch (err: any) {
             toast.error(err.message);
             setConfirmPostModal(prev => ({ ...prev, loading: false }));
@@ -951,8 +1074,13 @@ const InvoiceCreate: React.FC = () => {
                 const data = await res.json();
                 setFormData({
                     ...data,
+                    employee_id: data.employee_id || '',
+                    sales_code: data.salesperson_emp_no || data.sales_code || '',
+                    salesman_code: data.salesperson_name || data.salesman_code || '',
+                    place_of_supply: data.place_of_supply || 'Colombo',
+                    customer_address: cleanAddressString(data.customer_address),
                     invoice_date: data.invoice_date?.slice(0, 10) || '',
-                    date_of_delivery: data.date_of_delivery?.slice(0, 10) || '',
+                    date_of_delivery: data.date_of_delivery?.slice(0, 10) || (data.status === 1 ? (data.invoice_date?.slice(0, 10) || new Date().toISOString().split('T')[0]) : ''),
                     discount_percentage: Number(data.discount_percentage) || 0,
                     discount_amount: Number(data.discount_amount) || 0,
                 });
@@ -973,16 +1101,76 @@ const InvoiceCreate: React.FC = () => {
         }
     };
 
-    // Initial Load for Edit, Request, or DO
+    const loadProformaData = async (proformaId: string | number) => {
+        try {
+            const res = await authenticatedFetch(`/api/sales/proforma-invoices/${proformaId}`);
+            if (!res.ok) throw new Error("Failed to load proforma invoice");
+            const data = await res.json();
+            const invType = data.invoice_type === 'Non-Tax Invoice' ? 'Non-Tax Invoice' : 'Tax Invoice';
+            setFormData(prev => ({
+                ...prev,
+                customer_id: data.customer_id || '',
+                customer_name: data.customer_name || '',
+                purchaser_tin: data.purchaser_tin || data.customer_tin || '',
+                customer_address: cleanAddressString(data.customer_address),
+                customer_email: data.customer_email || '',
+                customer_tel: data.customer_tel || '',
+                invoice_type: invType,
+                include_vat: data.include_vat !== 0 && data.include_vat !== false,
+                discount_percentage: Number(data.discount_percentage) || 0,
+                discount_amount: Number(data.discount_amount) || 0,
+                payment_mode: data.payment_mode || prev.payment_mode,
+                place_of_supply: data.place_of_supply || prev.place_of_supply,
+                date_of_delivery: data.date_of_delivery ? String(data.date_of_delivery).slice(0, 10) : prev.date_of_delivery,
+                po_number: data.po_number || prev.po_number,
+                ref_number: data.proforma_number ? `PI: ${data.proforma_number}` : prev.ref_number,
+                additional_info: data.additional_info || '',
+                remarks: data.remarks || '',
+                sales_code: data.sales_code || prev.sales_code,
+                salesman_code: data.salesman_code || prev.salesman_code,
+            }));
+            if (!data.customer_id && data.customer_name && invType !== 'Tax Invoice') {
+                setIsManualCustomer(true);
+            }
+            if (Array.isArray(data.items) && data.items.length > 0) {
+                setItems(data.items.map((it: any) => ({
+                    item_id: it.item_id,
+                    item_name: it.item_name,
+                    stock_number: it.stock_number || '',
+                    quantity: Math.round(Number(it.quantity) || 0),
+                    uom: it.uom || 'Pcs',
+                    price: Number(it.price) || 0,
+                    original_price: it.original_price !== null && it.original_price !== undefined ? Number(it.original_price) : undefined,
+                    low_selling_price: Number(it.low_selling_price) || 0,
+                    discount_percentage: Number(it.discount_percentage) || 0,
+                    discount_amount: Number(it.discount_amount) || 0,
+                    total: Number(it.total) || 0,
+                    warehouse_id: it.warehouse_id || '',
+                    warehouse_name: it.warehouse_name || '',
+                    location_code: it.location_code || '',
+                })));
+            }
+            if (Array.isArray(data.applied_taxes)) {
+                setAppliedTaxes(data.applied_taxes.map((t: any) => ({ ...t, id: t.tax_id || t.id })));
+            }
+            toast.success(`Loaded Proforma Invoice ${data.proforma_number || ''}`);
+        } catch (err: any) {
+            toast.error(err.message || "Failed to load proforma invoice");
+        }
+    };
+
+    // Initial Load for Edit, Request, DO, or Proforma Conversion
     useEffect(() => {
         if (editId) {
             loadInvoice(editId);
+        } else if (proformaIdParam) {
+            loadProformaData(proformaIdParam);
         } else if (requestId) {
             loadRequestData(requestId);
         } else if (doIdParam) {
             loadDOData(doIdParam);
         }
-    }, [editId, requestId, doIdParam]);
+    }, [editId, proformaIdParam, requestId, doIdParam]);
 
     // Builds the canonical InvoicePDFData from the current form state and
     // hands it to the SAME generator DocumentViewerModal uses, so the PDF
@@ -999,7 +1187,7 @@ const InvoiceCreate: React.FC = () => {
             additionalInfo: formData.additional_info || formData.remarks || '',
             customer: {
                 name: formData.customer_name || cust?.customer_name || 'N/A',
-                address: formData.customer_address || cust?.address || cust?.customer_address || 'N/A',
+                address: cleanAddressString(formData.customer_address) || formatCustomerAddress(cust) || 'N/A',
                 email: formData.customer_email || cust?.email || cust?.customer_email || 'N/A',
                 tel: formData.customer_tel || cust?.telephone || cust?.phone || cust?.customer_tel || 'N/A',
                 tin: formData.purchaser_tin || formData.customer_tin || cust?.tin_number || '',
@@ -1025,8 +1213,8 @@ const InvoiceCreate: React.FC = () => {
             })),
             grandTotal,
             paymentMode: formData.payment_mode,
-            salesCode: formData.sales_code || 'N/A',
-            salesmanCode: formData.salesman_code || 'N/A',
+            salesCode: formData.sales_code || '',
+            salesmanCode: formData.salesman_code || '',
             preparedBy: formData.creator_name || formData.user_id_time || user?.name || user?.email || 'Unknown',
             preparedAt: formatDateTime(new Date()),
         };
@@ -1056,6 +1244,12 @@ const InvoiceCreate: React.FC = () => {
             }
         }
     };
+
+    const selectedCustomer = formData.customer_id
+        ? customers.find(c => String(c.id) === String(formData.customer_id))
+        : null;
+    const displayedCustomerName = formData.customer_name || selectedCustomer?.customer_name || '';
+    const displayedCustomerAddress = cleanAddressString(formData.customer_address) || formatCustomerAddress(selectedCustomer);
 
     return (
         <div className={`min-h-screen p-6 ${theme.mainBg}`}>
@@ -1198,7 +1392,7 @@ const InvoiceCreate: React.FC = () => {
                                         customer_id: cust.id,
                                         purchaser_tin: cust?.tin_number || cust?.customer_vat_number || '',
                                         customer_name: cust?.customer_name || '',
-                                        customer_address: cust?.customer_address_line1 || '',
+                                        customer_address: formatCustomerAddress(cust),
                                         customer_email: cust?.customer_email || cust?.email || '',
                                         customer_tel: cust?.customer_mobile_number || cust?.customer_fixed_phone_number || ''
                                     }));
@@ -1239,16 +1433,23 @@ const InvoiceCreate: React.FC = () => {
                         </div>
                     )}
 
-                    {formData.invoice_type === 'Tax Invoice' && (
-                        <div className="mt-2">
-                            <label className={`block text-xs font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Purchaser TIN</label>
-                            <input
-                                type="text"
-                                value={formData.purchaser_tin || ''}
-                                onChange={e => setFormData({ ...formData, purchaser_tin: e.target.value })}
-                                placeholder="Enter TIN"
-                                className={`w-full p-1 text-xs border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                            />
+                    {(Boolean(formData.customer_id) || Boolean(displayedCustomerAddress)) && !isManualCustomer && (
+                        <div
+                            className={`mt-2 p-2.5 rounded-lg border text-xs ${
+                                isDark
+                                    ? 'bg-gray-800/70 border-gray-700 text-gray-200'
+                                    : 'bg-gray-50 border-gray-200 text-gray-700'
+                            }`}
+                        >
+                            <div className={`font-semibold text-xs leading-snug break-words ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                {displayedCustomerName || 'Selected Customer'}
+                            </div>
+                            <div className={`mt-1 flex items-start gap-1.5 leading-snug break-words ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                <FiMapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-blue-500" />
+                                <span className={!displayedCustomerAddress ? 'italic opacity-75' : ''}>
+                                    {displayedCustomerAddress || 'No address available'}
+                                </span>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -1262,6 +1463,19 @@ const InvoiceCreate: React.FC = () => {
                         onChange={e => setFormData({ ...formData, invoice_date: e.target.value })}
                         className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
                     />
+
+                    {formData.invoice_type === 'Tax Invoice' && (
+                        <div className="mt-2">
+                            <label className={`block text-xs font-medium mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Purchaser TIN</label>
+                            <input
+                                type="text"
+                                value={formData.purchaser_tin || ''}
+                                onChange={e => setFormData({ ...formData, purchaser_tin: e.target.value })}
+                                placeholder="Enter TIN"
+                                className={`w-full p-1 text-xs border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                            />
+                        </div>
+                    )}
                 </div>
 
                 <div>
@@ -1329,14 +1543,19 @@ const InvoiceCreate: React.FC = () => {
                     <>
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}><span className="text-red-500">*</span> Place of Supply</label>
-                            <input
-                                type="text"
-                                placeholder="e.g. Sri Lanka"
-                                value={formData.place_of_supply || ''}
+                            <select
+                                value={formData.place_of_supply || 'Colombo'}
                                 disabled={formData.status > 1}
                                 onChange={e => setFormData({ ...formData, place_of_supply: e.target.value })}
                                 className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} disabled:opacity-50`}
-                            />
+                            >
+                                {formData.place_of_supply && !SRI_LANKA_DISTRICTS.includes(formData.place_of_supply) && (
+                                    <option value={formData.place_of_supply}>{formData.place_of_supply}</option>
+                                )}
+                                {SRI_LANKA_DISTRICTS.map(district => (
+                                    <option key={district} value={district}>{district}</option>
+                                ))}
+                            </select>
                         </div>
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Date of Delivery</label>
@@ -1447,15 +1666,47 @@ const InvoiceCreate: React.FC = () => {
                     <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Print time is auto-stamped on the PDF.</p>
                 </div>
 
-                {/* Auto-generated: SALES CODE / SALESMAN CODE */}
+                {/* Manually Selected Sales Person: EMP NO | EMP NAME */}
                 <div>
                     <label className={`block text-sm font-medium mb-1 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                        Sales Code / Salesman Code
-                        <span className="ml-1 text-xs text-emerald-500 font-normal">(Auto-generated)</span>
+                        Emp No | Emp Name
+                        <span className="text-red-500 ml-1">*</span>
+                        <span className="ml-1 text-xs text-gray-400 font-normal">(Sales Person)</span>
                     </label>
-                    <div className={`w-full p-2 border rounded-lg ${isDark ? 'bg-gray-800/50 border-gray-700 text-gray-300' : 'bg-gray-50 border-gray-200 text-gray-600'}`}>
-                        {formData.sales_code || '—'} / {formData.salesman_code || '—'}
-                    </div>
+                    <SearchableSelect
+                        options={mapEmployeesToOptions(employees)}
+                        value={formData.employee_id ? String(formData.employee_id) : ''}
+                        onChange={(val, opt) => {
+                            if (!val) {
+                                setFormData(prev => ({
+                                    ...prev,
+                                    employee_id: '',
+                                    sales_code: '',
+                                    salesman_code: ''
+                                }));
+                                return;
+                            }
+                            const empData = opt?.data || employees.find(e => String(e.id) === String(val));
+                            const empNo = empData?.empNo || String(empData?.employee_reg_no || '').trim() || `EMP-${val}`;
+                            const empName = empData?.empName || String(empData?.employee_fullname || empData?.employee_name_with_initial || '').trim();
+                            setFormData(prev => ({
+                                ...prev,
+                                employee_id: val,
+                                sales_code: empNo,
+                                salesman_code: empName
+                            }));
+                        }}
+                        placeholder="Select Sales Person..."
+                        searchPlaceholder="Type Emp No or Name to search..."
+                        isDark={isDark}
+                        small={true}
+                        required={true}
+                    />
+                    {!formData.employee_id && (formData.sales_code || formData.salesman_code) && (
+                        <p className={`text-xs mt-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                            Current: {[formData.sales_code, formData.salesman_code].filter(Boolean).join(' | ')}
+                        </p>
+                    )}
                 </div>
 
                 {/* Customer Credit Limit Summary Banner */}
@@ -1753,11 +2004,33 @@ const InvoiceCreate: React.FC = () => {
                                 <td className="py-2 min-w-[140px] w-36 px-1">
                                     <input
                                         type="number"
-                                        value={item.price}
+                                        value={editingPrice?.index === index ? editingPrice.value : item.price}
                                         disabled={formData.status > 1}
                                         onFocus={(e) => e.target.select()}
                                         onClick={(e) => (e.target as HTMLInputElement).select()}
-                                        onChange={(e) => handleItemChange(index, 'price', e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            const isExcludeVat = formData.invoice_type !== 'Non-Tax Invoice' && !formData.include_vat;
+                                            if (isExcludeVat) {
+                                                setEditingPrice({ index, value: val });
+                                            }
+                                            handleItemChange(index, 'price', val);
+                                        }}
+                                        onBlur={() => {
+                                            if (editingPrice?.index === index) {
+                                                setEditingPrice(null);
+                                                const effectivePrice = Number(item.price) || 0;
+                                                const lowPrice = Number(item.low_selling_price || 0);
+                                                if (lowPrice > 0 && effectivePrice < lowPrice) {
+                                                    toast.error(`Unit price (LKR ${effectivePrice.toFixed(2)}) is below the low selling price (LKR ${lowPrice.toFixed(2)}) for "${item.item_name || 'this item'}".`);
+                                                }
+                                            }
+                                        }}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                (e.target as HTMLInputElement).blur();
+                                            }
+                                        }}
                                         className={`w-full p-2 text-right font-medium border rounded ${isDark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'} ${item.item_id && item.low_selling_price && Number(item.price || 0) < Number(item.low_selling_price) ? 'border-red-500 text-red-600 font-bold bg-red-50 dark:bg-red-900/20' : ''} disabled:opacity-50`}
                                     />
                                     {item.item_id && Boolean(item.low_selling_price) && Number(item.low_selling_price) > 0 && (
@@ -2040,8 +2313,63 @@ const InvoiceCreate: React.FC = () => {
                 type="danger"
                 loading={confirmPostModal.loading}
                 onConfirm={executePost}
-                onCancel={() => setConfirmPostModal({ isOpen: false, invoiceId: null, shouldNavigate: true, loading: false })}
+                onCancel={() => setConfirmPostModal({ isOpen: false, invoiceId: null, invoiceNumber: '', shouldNavigate: true, loading: false })}
             />
+
+            {/* Invoice Posted Success Confirmation Card */}
+            {postSuccessModal.isOpen && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div
+                        className={`w-full max-w-md rounded-2xl p-8 shadow-2xl border text-center transition-all ${
+                            isDark
+                                ? 'bg-gray-900 border-gray-800 text-gray-100'
+                                : 'bg-white border-gray-100 text-gray-900'
+                        }`}
+                    >
+                        <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center ${
+                            isDark ? 'bg-emerald-900/40 text-emerald-400' : 'bg-emerald-100 text-emerald-600'
+                        }`}>
+                            <FiCheckCircle className="w-9 h-9" />
+                        </div>
+
+                        <h3 className="mt-5 text-xl font-bold tracking-tight">
+                            Invoice Created Successfully
+                        </h3>
+                        <p className={`mt-2 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                            Your invoice has been posted and finalized successfully.
+                        </p>
+
+                        <div className={`mt-5 py-3 px-4 rounded-xl border ${
+                            isDark
+                                ? 'bg-gray-800/80 border-gray-700'
+                                : 'bg-emerald-50/70 border-emerald-200'
+                        }`}>
+                            <span className={`block text-xs font-semibold uppercase tracking-wider ${
+                                isDark ? 'text-gray-400' : 'text-emerald-700'
+                            }`}>
+                                Invoice Number
+                            </span>
+                            <span className={`mt-1 block text-xl font-extrabold tracking-wide break-all ${
+                                isDark ? 'text-emerald-400' : 'text-emerald-700'
+                            }`}>
+                                {postSuccessModal.invoiceNumber || `#${postSuccessModal.invoiceId}`}
+                            </span>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const targetId = postSuccessModal.invoiceId;
+                                setPostSuccessModal({ isOpen: false, invoiceId: null, invoiceNumber: '' });
+                                navigate(targetId ? `/sales/invoices?highlight=${targetId}` : '/sales/invoices');
+                            }}
+                            className="mt-6 w-full py-2.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]"
+                        >
+                            Okay
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Stock Balance Popup Window */}
             <ItemStockBalanceModal
@@ -2063,6 +2391,15 @@ const InvoiceCreate: React.FC = () => {
                             return;
                         }
 
+                        const curQty = Math.max(1, Math.round(Number(currentItem?.quantity) || 1));
+                        const finalQty = curQty > avail ? avail : curQty;
+
+                        if (curQty > avail) {
+                            toast.error(`Stock is partially available (${avail} unit(s)) in ${whName}. Quantity restricted to ${avail}.`);
+                        } else {
+                            toast.success(`Selected location: ${whName || locCode}`);
+                        }
+
                         setItems(prev => {
                             const copy = [...prev];
                             if (copy[activeItemIndexForModal]) {
@@ -2070,15 +2407,7 @@ const InvoiceCreate: React.FC = () => {
                                 targetItem.warehouse_id = whId;
                                 targetItem.warehouse_name = whName;
                                 targetItem.location_code = locCode;
-
-                                const curQty = Math.max(1, Math.round(Number(targetItem.quantity) || 1));
-                                if (curQty > avail) {
-                                    targetItem.quantity = avail;
-                                    toast.error(`Stock is partially available (${avail} unit(s)) in ${whName}. Quantity restricted to ${avail}.`);
-                                } else {
-                                    targetItem.quantity = curQty;
-                                    toast.success(`Selected location: ${whName || locCode}`);
-                                }
+                                targetItem.quantity = finalQty;
 
                                 const price = Math.max(0, Number(targetItem.price) || 0);
                                 const discPct = Math.max(0, Number(targetItem.discount_percentage) || 0);

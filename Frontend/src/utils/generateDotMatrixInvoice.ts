@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import numberToWords from "./AmountInWords";
 import { PREPRINTED_LAYOUT } from "./prePrintedInvoiceLayout";
 import { drawText } from "./pdfDraw";
-import type { InvoicePDFData } from "./generateInvoicePDF";
+import { formatSalesPerson, type InvoicePDFData } from "./generateInvoicePDF";
 import { formatDate } from "./dateUtils";
 
 const DEFAULT_COMPANY = {
@@ -51,6 +51,19 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     });
 
     const isTax = String(data.invoice_type || '').toLowerCase().includes('tax') && !String(data.invoice_type || '').toLowerCase().includes('non');
+    const isProforma = Boolean(data.isProforma);
+
+    if (isProforma) {
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        doc.saveGraphicsState();
+        doc.setGState(new (doc as any).GState({ opacity: 0.14 }));
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(96);
+        doc.setTextColor(140, 140, 140);
+        doc.text("DRAFT", pageWidth / 2, pageHeight / 2 + 15, { align: "center", angle: 45 });
+        doc.restoreGraphicsState();
+    }
 
     doc.setFont("courier");
     doc.setTextColor(0, 0, 0);
@@ -74,13 +87,13 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     // 2. Large Bold Invoice Type Heading
     doc.setFont("courier", "bold");
     doc.setFontSize(15);
-    doc.text(isTax ? 'TAX INVOICE' : 'INVOICE', 108, 36, { align: 'center' });
+    doc.text(isProforma ? 'PROFORMA INVOICE' : (isTax ? 'TAX INVOICE' : 'INVOICE'), 108, 36, { align: 'center' });
 
     // 3. Date & Invoice No labels + data (Larger & Bold)
     doc.setFont("courier", "bold");
     doc.setFontSize(11);
     doc.text(`DATE: ${fmtDate(data.invoice_date)}`, 6, 43);
-    doc.text(`INVOICE NO: ${data.invoice_number || ''}`, 130, 43);
+    doc.text(`${isProforma ? 'PROFORMA NO' : 'INVOICE NO'}: ${data.invoice_number || ''}`, 126, 43);
 
     // 4. Supplier & Purchaser Details Boxes
     doc.rect(5.5, 47, 102.5, 35); // Supplier box
@@ -122,12 +135,12 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     doc.text("Tel No :", 110, 79);
     drawText(doc, data.customer.tel ?? "N/A", 129, 79);
 
-    // 5. Delivery Details Row
+    // 5. Delivery / Validity Details Row
     doc.rect(5.5, 84, 205, 8);
     doc.setFont("courier", "bold");
-    doc.text("Delivery Date :", 7, 89);
+    doc.text(isProforma ? "Valid Until   :" : "Delivery Date :", 7, 89);
     doc.setFont("courier", "normal");
-    drawText(doc, fmtDate(data.date_of_delivery), 38, 89);
+    drawText(doc, fmtDate(isProforma ? data.valid_until : data.date_of_delivery), 38, 89);
 
     doc.setFont("courier", "bold");
     doc.text("Place of Supply:", 110, 89);
@@ -217,10 +230,16 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     doc.line(5.5, 242, 210.5, 242);
     doc.line(140.5, 242, 140.5, 272);
 
-    // Cheques notice text
+    // Cheques / Proforma notice text
     doc.setFont("courier", "bold");
     doc.setFontSize(7.5);
-    doc.text("CHEQUES TO BE DRAWN IN FAVOUR OF \"VIS ERP SYSTEM\" AND CROSSED \"A/C PAYEE\" ONLY.", 7, 240.5);
+    doc.text(
+        isProforma
+            ? "PROFORMA INVOICE - DRAFT QUOTATION ONLY (NOT A LEGAL TAX INVOICE)."
+            : "CHEQUES TO BE DRAWN IN FAVOUR OF \"VIS ERP SYSTEM\" AND CROSSED \"A/C PAYEE\" ONLY.",
+        7,
+        240.5
+    );
 
     // Left Footer Labels (Prepared By and Sales Code on the same line with zero overlap)
     doc.setFont("courier", "bold");
@@ -242,7 +261,7 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     drawText(doc, `Rs. ${fmtMoney(data.subTotal)}`, vx, 246, { align: "right" });
 
     let nextTotalsY = 252;
-    if (data.includeVat) {
+    if (data.includeVat || (isProforma && data.vatAmount > 0)) {
         drawText(doc, "VAT Amount (18%)", lx, nextTotalsY);
         drawText(doc, `Rs. ${fmtMoney(data.vatAmount)}`, vx, nextTotalsY, { align: "right" });
         nextTotalsY += 6;
@@ -280,9 +299,12 @@ export async function generateDotMatrixInvoice(data: InvoicePDFData): Promise<js
     drawText(doc, data.paymentMode ?? "N/A", 40, 256);
 
     const formattedPreparedBy = cleanPreparedBy(data.preparedBy, data.preparedAt);
-    drawText(doc, formattedPreparedBy, 36, 265);
+    const preparedLines = doc.splitTextToSize(formattedPreparedBy, 37);
+    doc.text(preparedLines.slice(0, 2), 36, 265);
 
-    drawText(doc, `${data.salesCode} / ${data.salesmanCode}`, 104, 265);
+    const salesPersonText = formatSalesPerson(data.salesCode, data.salesmanCode);
+    const salesPersonLines = doc.splitTextToSize(salesPersonText, 36);
+    doc.text(salesPersonLines.slice(0, 2), 104, 265);
 
     return doc;
 }

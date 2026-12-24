@@ -285,6 +285,19 @@ export const SYSTEM_MODULES: ModuleOption[] = [
         ]
       },
       {
+        id: 'proforma-invoices',
+        label: 'Proforma Invoices',
+        path: '/sales/proforma-invoices',
+        activities: [
+          { id: 'view', label: 'View' },
+          { id: 'add', label: 'Create Proforma Invoice' },
+          { id: 'edit', label: 'Edit Proforma' },
+          { id: 'delete', label: 'Delete Proforma' },
+          { id: 'convert', label: 'Convert to Invoice' },
+          { id: 'send-email', label: 'Print/Send Proforma Email' },
+        ]
+      },
+      {
         id: 'customer-payments',
         label: 'Customer Payments',
         path: '/sales/customer-payments',

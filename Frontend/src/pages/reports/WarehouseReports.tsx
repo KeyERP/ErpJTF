@@ -100,23 +100,23 @@ const WarehouseReports: React.FC = () => {
 
       if (fastRes.ok) {
         const result = await fastRes.json();
-        setFastMovingData(result.data || []);
+        setFastMovingData(Array.isArray(result.data) ? result.data : []);
       }
       if (slowRes.ok) {
         const result = await slowRes.json();
-        setSlowMovingData(result.data || []);
+        setSlowMovingData(Array.isArray(result.data) ? result.data : []);
       }
       if (receivedRes.ok) {
         const result = await receivedRes.json();
-        setReceivedData(result.data || []);
+        setReceivedData(Array.isArray(result.data) ? result.data : []);
       }
       if (issuedRes.ok) {
         const result = await issuedRes.json();
-        setIssuedData(result.data || []);
+        setIssuedData(Array.isArray(result.data) ? result.data : []);
       }
       if (occupancyRes.ok) {
         const result = await occupancyRes.json();
-        setOccupancyData(result.data || []);
+        setOccupancyData(Array.isArray(result.data) ? result.data : []);
       }
     } catch (err) {
       toast.error('Failed to load warehouse reports');
@@ -206,7 +206,7 @@ const WarehouseReports: React.FC = () => {
   }, [warehouses, warehouseId]);
 
   const renderBarChart = (data: any[], color: string, horizontal = true) => {
-    if (!data.length) {
+    if (!Array.isArray(data) || !data.length) {
       return (
         <div className={`flex h-64 items-center justify-center rounded-2xl border ${isDark ? 'border-slate-700 bg-slate-800/50' : 'border-gray-200 bg-gray-50'} text-sm opacity-70`}>
           No data available for this view.
@@ -234,7 +234,7 @@ const WarehouseReports: React.FC = () => {
   };
 
   const renderOccupancyCharts = () => {
-    if (!occupancyData.length) {
+    if (!Array.isArray(occupancyData) || !occupancyData.length) {
       return (
         <div className={`flex h-64 items-center justify-center rounded-2xl border ${isDark ? 'border-slate-700 bg-slate-800/50' : 'border-gray-200 bg-gray-50'} text-sm opacity-70`}>
           No occupancy data available.
@@ -549,7 +549,7 @@ const WarehouseReports: React.FC = () => {
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={receivedData} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
+              <BarChart data={Array.isArray(receivedData) ? receivedData : []} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#334155' : '#e2e8f0'} />
                 <XAxis dataKey="name" stroke={isDark ? '#cbd5e1' : '#475569'} />
                 <YAxis stroke={isDark ? '#cbd5e1' : '#475569'} />
@@ -572,7 +572,7 @@ const WarehouseReports: React.FC = () => {
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={issuedData} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
+              <BarChart data={Array.isArray(issuedData) ? issuedData : []} margin={{ top: 10, right: 20, left: 10, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#334155' : '#e2e8f0'} />
                 <XAxis dataKey="name" stroke={isDark ? '#cbd5e1' : '#475569'} />
                 <YAxis stroke={isDark ? '#cbd5e1' : '#475569'} />

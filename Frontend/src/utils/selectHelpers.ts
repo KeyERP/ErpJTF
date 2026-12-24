@@ -28,7 +28,10 @@ export const mapCustomersToOptions = (customers: any[]): SelectOption[] => {
         const id = c.id || c.customer_id;
         const name = c.customer_name || c.name || `Customer #${id}`;
         const code = c.customer_code || c.code || '';
-        const address = c.customer_address_line1 || c.address || '';
+        const address = [c.customer_address_line1, c.customer_address_line2]
+            .map((p: any) => (p ? String(p).trim() : ''))
+            .filter(Boolean)
+            .join(', ') || c.address || '';
         const tin = c.tin_number || c.customer_vat_number || '';
         const phone = c.customer_mobile_number || c.customer_fixed_phone_number || c.mobile || '';
 
@@ -128,4 +131,25 @@ export const mapPurchaseOrdersToOptions = (purchaseOrders: any[]): SelectOption[
             data: po
         };
     });
+};
+
+export const mapEmployeesToOptions = (employees: any[]): SelectOption[] => {
+    if (!Array.isArray(employees)) return [];
+    return employees
+        .filter(e => e && e.is_active !== 0 && !e.deleted_at)
+        .map(e => {
+            const id = e.id;
+            const empNo = String(e.employee_reg_no || '').trim() || `EMP-${id}`;
+            const empName = String(e.employee_fullname || e.employee_name_with_initial || '').trim() || `Employee #${id}`;
+            const designation = e.designation ? String(e.designation).trim() : '';
+            const phone = e.employee_mobile_number ? String(e.employee_mobile_number).trim() : '';
+            const detailsParts = [designation, phone ? `Tel: ${phone}` : ''].filter(Boolean);
+
+            return {
+                value: id,
+                label: `${empNo} | ${empName}`,
+                details: detailsParts.length > 0 ? detailsParts.join(' | ') : undefined,
+                data: { ...e, empNo, empName }
+            };
+        });
 };

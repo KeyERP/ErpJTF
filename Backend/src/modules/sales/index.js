@@ -17,6 +17,7 @@ const specialDiscountRoutes = require("./special_discount/special_discount.route
 const dispatchNoteRoutes = require("./dispatch_note/dispatch_note.routes");
 const salesOrderRoutes = require("./sales_order/sales_order.routes");
 const returnNoteRoutes = require("./return_note/return_note.routes");
+const proformaInvoiceRoutes = require("./proforma_invoice/proforma_invoice.routes");
 
 router.use("/bill-types", billTypesRoutes);
 router.use("/customer-payments", customerPaymentsRoutes);
@@ -30,6 +31,7 @@ router.use("/special-discounts", specialDiscountRoutes);
 router.use("/dispatch-notes", dispatchNoteRoutes);
 router.use("/sales-orders", salesOrderRoutes);
 router.use("/return-notes", returnNoteRoutes);
+router.use("/proforma-invoices", proformaInvoiceRoutes);
 const bankAccountsRoutes = require("./bank_accounts/bank_accounts.routes");
 const paymentDepositsRoutes = require("./payment_deposits/payment_deposits.routes");
 const paymentLinesRoutes = require("./payment_lines/payment_lines.routes");
