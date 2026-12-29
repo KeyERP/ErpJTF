@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 22, 2026 at 12:26 PM
+-- Generation Time: Dec 29, 2026 at 08:05 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -899,7 +899,8 @@ INSERT INTO `delivery_orders` (`id`, `customer_id`, `customer_name`, `do_date`, 
 (63, 18, 'Thusithan', '2026-12-11', 'DO-000060', '26DEC_JSTI_8', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37', 105, 6, NULL, NULL, NULL, NULL, NULL, NULL),
 (64, 2494, 'Malsha', '2026-12-17', 'DO-000061', '26DEC_JSTI_9', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', 106, 6, NULL, NULL, NULL, NULL, NULL, NULL),
 (65, 18, 'Thusithan', '2026-12-17', 'DO-000062', '26DEC_JSTI_10', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', 107, 6, NULL, NULL, NULL, NULL, NULL, NULL),
-(66, 18, 'Thusithan', '2026-12-21', 'DO-000063', '26DEC_JSTI_11', 'Auto-generated Delivery Order for Dehiwala', 1, 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', 108, 6, NULL, NULL, NULL, NULL, NULL, 'BO-000007');
+(66, 18, 'Thusithan', '2026-12-21', 'DO-000063', '26DEC_JSTI_11', 'Auto-generated Delivery Order for Dehiwala', 1, 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', 108, 6, NULL, NULL, NULL, NULL, NULL, 'BO-000007'),
+(67, 2494, 'Malsha', '2026-12-29', 'DO-000064', '26DEC_JSTI_16', 'Auto-generated Delivery Order for Dehiwala', 1, 1, NULL, NULL, NULL, '2026-12-29 07:05:30', '2026-12-29 07:05:30', 113, 6, NULL, NULL, NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1025,7 +1026,8 @@ INSERT INTO `delivery_order_items_detail` (`id`, `delivery_order_id`, `item_id`,
 (94, 63, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-11 07:08:37', '2026-12-11 07:08:37', NULL, NULL, 1.00),
 (95, 64, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', NULL, NULL, 1.00),
 (96, 65, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', NULL, NULL, 1.00),
-(97, 66, 9, 'GI Coil, 0.7 MM x 62 MM', 2.00, 'Kg', 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', NULL, NULL, 3.00);
+(97, 66, 9, 'GI Coil, 0.7 MM x 62 MM', 2.00, 'Kg', 1, 1, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:40:23', NULL, NULL, 3.00),
+(98, 67, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-29 07:05:30', '2026-12-29 07:05:30', NULL, NULL, 1.00);
 
 -- --------------------------------------------------------
 
@@ -3323,7 +3325,11 @@ INSERT INTO `invoice` (`id`, `customer_id`, `customer_name`, `invoice_number`, `
 (106, 2494, 'Malsha', '26DEC_JSTI_9', '2026-12-17', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-17 09:57:19', '2026-12-17 09:57:20', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-17', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
 (107, 18, 'Thusithan', '26DEC_JSTI_10', '2026-12-17', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-17 10:50:38', '2026-12-17 10:50:40', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-17', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
 (108, 18, 'Thusithan', '26DEC_JSTI_11', '2026-12-21', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 3000.00, 540.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 3540.00, 2, 1, NULL, '2026-12-21 11:09:32', '2026-12-21 11:09:34', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-21', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees Three Thousand Five Hundred Forty Only', 'Open', 1, NULL, NULL, NULL, 'SC-003', 'SM-022', NULL, NULL),
-(109, 2494, 'Malsha', '26DEC_JSTI_12', '2026-12-22', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-22 16:44:42', '2026-12-22 16:44:43', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-22', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL);
+(109, 2494, 'Malsha', '26DEC_JSTI_12', '2026-12-22', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-22 16:44:42', '2026-12-22 16:44:43', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-22', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL),
+(110, 2494, 'Malsha', '26DEC_JSTI_13', '2026-12-29', 2, NULL, NULL, NULL, NULL, NULL, NULL, 10169.49, 1830.51, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 12000.00, 2, 1, NULL, '2026-12-29 11:41:27', '2026-12-29 11:41:28', NULL, 1, NULL, NULL, 'Tax Invoice', 'Srilanka', '2026-12-29', '123456789-7000', 'Credit || 30 days', '534779987', NULL, 'Rupees Twelve Thousand Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL),
+(111, 2494, 'Malsha', '26DEC_JSTI_14', '2026-12-29', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-29 12:15:02', '2026-12-29 12:15:05', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-29', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL),
+(112, 18, 'Thusithan', '26DEC_JSTI_15', '2026-12-29', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-29 12:18:10', '2026-12-29 12:18:12', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-29', '123456789-7000', 'Cash', '2001266889', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL),
+(113, 2494, 'Malsha', '26DEC_JSTI_16', '2026-12-29', 2, NULL, NULL, NULL, NULL, NULL, NULL, 1000.00, 180.00, 0.00, NULL, NULL, 0.00, 0.00, 0.00, 1180.00, 2, 1, NULL, '2026-12-29 12:35:30', '2026-12-29 12:35:31', NULL, 1, NULL, NULL, 'Tax Invoice', 'Colombo', '2026-12-29', '123456789-7000', 'Cash', '534779987', NULL, 'Rupees One Thousand One Hundred Eighty Only', 'Open', 1, NULL, NULL, NULL, 'EMP-0002', 'shiva', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -3665,7 +3671,12 @@ INSERT INTO `invoice_items` (`id`, `invoice_id`, `item_id`, `item_name`, `quanti
 (369, 106, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
 (370, 107, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
 (371, 108, 9, 'GI Coil, 0.7 MM x 62 MM', 3.00, 'Kg', 1000.00, 0.00, 0.00, 3000.00, NULL, 1, NULL, NULL, 2.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
-(372, 109, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
+(372, 109, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(373, 110, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 7627.12, 0.00, 0.00, 7627.12, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'WH-002', NULL),
+(374, 110, 133, 'Air Filter, A1126', 1.00, 'Each', 2542.37, 0.00, 0.00, 2542.37, NULL, 1, NULL, NULL, 0.00, 0.00, 7, 'Ratmalana', 'WH-003', NULL),
+(375, 111, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(376, 112, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'WH-002', NULL),
+(377, 113, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1000.00, 0.00, 0.00, 1000.00, NULL, 1, NULL, NULL, 0.00, 0.00, 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
 
 -- --------------------------------------------------------
 
@@ -9991,7 +10002,8 @@ CREATE TABLE `proforma_invoices` (
 
 INSERT INTO `proforma_invoices` (`id`, `proforma_number`, `proforma_date`, `valid_until`, `customer_id`, `customer_name`, `purchaser_tin`, `supplier_tin`, `ref_number`, `po_number`, `payment_mode`, `payment_terms`, `place_of_supply`, `date_of_delivery`, `invoice_type`, `include_vat`, `vat_rate`, `sub_total`, `vat_amount`, `net_total`, `discount_percentage`, `discount_amount`, `discount`, `grand_total`, `amount_in_words`, `sales_code`, `salesman_code`, `additional_info`, `remarks`, `status`, `converted_invoice_id`, `converted_invoice_number`, `converted_at`, `created_by`, `updated_by`, `deleted_by`, `created_at`, `updated_at`, `deleted_at`, `is_active`) VALUES
 (1, 'PI-000001', '2026-11-30', '2026-12-14', 18, 'Thusithan', '2001266889', '174022291', NULL, NULL, 'Credit || 30 days', NULL, 'Srilanka', NULL, 'Tax Invoice', 0, 18.00, 677.97, 122.03, 800.00, 0.00, 0.00, 0.00, 800.00, 'Rupees Eight Hundred Only', 'SC-003', 'SM-022', NULL, NULL, 'Draft', NULL, NULL, NULL, 1, NULL, NULL, '2026-11-30 12:43:49', '2026-11-30 12:43:49', NULL, 1),
-(2, 'PI-000002', '2026-11-30', '2026-12-14', 2494, 'Malsha', '534779987', '174022291', NULL, NULL, 'Credit || 30 days', NULL, 'Srilanka', NULL, 'Tax Invoice', 0, 18.00, 10169.49, 1830.51, 12000.00, 0.00, 0.00, 0.00, 12000.00, 'Rupees Twelve Thousand Only', 'SC-003', 'SM-022', NULL, NULL, 'Sent', NULL, NULL, NULL, 1, NULL, NULL, '2026-11-30 12:50:07', '2026-11-30 12:50:28', NULL, 1);
+(2, 'PI-000002', '2026-11-30', '2026-12-14', 2494, 'Malsha', '534779987', '174022291', NULL, NULL, 'Credit || 30 days', NULL, 'Srilanka', NULL, 'Tax Invoice', 0, 18.00, 10169.49, 1830.51, 12000.00, 0.00, 0.00, 0.00, 12000.00, 'Rupees Twelve Thousand Only', 'SC-003', 'SM-022', NULL, NULL, 'Converted', 110, '26DEC_JSTI_13', '2026-12-29 11:41:27', 1, 1, NULL, '2026-11-30 12:50:07', '2026-12-29 11:41:27', NULL, 1),
+(3, 'PI-000003', '2026-12-29', '2027-01-12', 18, 'Thusithan', '2001266889', '174022291', NULL, NULL, 'Cash', NULL, NULL, NULL, 'Tax Invoice', 1, 18.00, 1000.00, 180.00, 1180.00, 0.00, 0.00, 0.00, 1180.00, 'Rupees One Thousand One Hundred Eighty Only', 'EMP-0002', 'shiva', NULL, NULL, 'Converted', 112, '26DEC_JSTI_15', '2026-12-29 12:18:10', 1, 1, NULL, '2026-12-29 12:17:24', '2026-12-29 12:18:10', NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -10041,7 +10053,8 @@ CREATE TABLE `proforma_invoice_items` (
 INSERT INTO `proforma_invoice_items` (`id`, `proforma_invoice_id`, `item_id`, `item_name`, `stock_number`, `quantity`, `uom`, `price`, `original_price`, `discount_percentage`, `discount_amount`, `total`, `warehouse_id`, `warehouse_name`, `location_code`, `created_at`) VALUES
 (1, 1, 9, 'GI Coil, 0.7 MM x 62 MM', 'CL07062', 1.00, 'Kg', 677.97, 800.00, 0.00, 0.00, 677.97, 6, 'Dehiwala', 'WH-002', '2026-11-30 07:13:49'),
 (2, 2, 9, 'GI Coil, 0.7 MM x 62 MM', 'CL07062', 1.00, 'Kg', 7627.12, 9000.00, 0.00, 0.00, 7627.12, 6, 'Dehiwala', 'WH-002', '2026-11-30 07:20:07'),
-(3, 2, 133, 'Air Filter, A1126', 'GS26002', 1.00, 'Each', 2542.37, 3000.00, 0.00, 0.00, 2542.37, 7, 'Ratmalana', 'WH-003', '2026-11-30 07:20:07');
+(3, 2, 133, 'Air Filter, A1126', 'GS26002', 1.00, 'Each', 2542.37, 3000.00, 0.00, 0.00, 2542.37, 7, 'Ratmalana', 'WH-003', '2026-11-30 07:20:07'),
+(4, 3, 9, 'GI Coil, 0.7 MM x 62 MM', 'CL07062', 1.00, 'Kg', 1000.00, 1000.00, 0.00, 0.00, 1000.00, NULL, NULL, NULL, '2026-12-29 06:47:24');
 
 -- --------------------------------------------------------
 
@@ -10154,7 +10167,11 @@ INSERT INTO `sales_orders` (`id`, `sales_order_number`, `invoice_id`, `customer_
 (25, 'SO-000025', 106, 2494, '2026-12-17', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_9', 1, 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19'),
 (26, 'SO-000026', 107, 18, '2026-12-17', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_10', 1, 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38'),
 (27, 'SO-000027', 108, 18, '2026-12-21', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_11', 1, 1, NULL, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:39:32'),
-(28, 'SO-000028', 109, 2494, '2026-12-22', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_12', 1, 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42');
+(28, 'SO-000028', 109, 2494, '2026-12-22', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_12', 1, 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42'),
+(29, 'SO-000029', 110, 2494, '2026-12-29', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_13', 1, 1, NULL, NULL, NULL, '2026-12-29 06:11:27', '2026-12-29 06:11:27'),
+(30, 'SO-000030', 111, 2494, '2026-12-29', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_14', 1, 1, NULL, NULL, NULL, '2026-12-29 06:45:02', '2026-12-29 06:45:02'),
+(31, 'SO-000031', 112, 18, '2026-12-29', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_15', 1, 1, NULL, NULL, NULL, '2026-12-29 06:48:10', '2026-12-29 06:48:10'),
+(32, 'SO-000032', 113, 2494, '2026-12-29', NULL, NULL, NULL, NULL, 'Generated from Invoice #26DEC_JSTI_16', 1, 1, NULL, NULL, NULL, '2026-12-29 07:05:30', '2026-12-29 07:05:30');
 
 -- --------------------------------------------------------
 
@@ -10234,7 +10251,12 @@ INSERT INTO `sales_order_items` (`id`, `sales_order_id`, `item_id`, `item_name`,
 (46, 25, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 04:27:19', '2026-12-17 04:27:19', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
 (47, 26, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-17 05:20:38', '2026-12-17 05:20:38', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
 (48, 27, 9, 'GI Coil, 0.7 MM x 62 MM', 3.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-21 05:39:32', '2026-12-21 05:39:32', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
-(49, 28, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42', 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
+(49, 28, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-22 11:14:42', '2026-12-22 11:14:42', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(50, 29, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-29 06:11:27', '2026-12-29 06:11:27', 6, 'Dehiwala', 'WH-002', NULL),
+(51, 29, 133, 'Air Filter, A1126', 1.00, 'Each', 1, NULL, NULL, NULL, '2026-12-29 06:11:27', '2026-12-29 06:11:27', 7, 'Ratmalana', 'WH-003', NULL),
+(52, 30, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-29 06:45:02', '2026-12-29 06:45:02', 6, 'Dehiwala', 'MAIN-FLOOR', NULL),
+(53, 31, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-29 06:48:10', '2026-12-29 06:48:10', 6, 'Dehiwala', 'WH-002', NULL),
+(54, 32, 9, 'GI Coil, 0.7 MM x 62 MM', 1.00, 'Kg', 1, NULL, NULL, NULL, '2026-12-29 07:05:30', '2026-12-29 07:05:30', 6, 'Dehiwala', 'MAIN-FLOOR', NULL);
 
 -- --------------------------------------------------------
 
@@ -23239,13 +23261,13 @@ ALTER TABLE `dd_request_items`
 -- AUTO_INCREMENT for table `delivery_orders`
 --
 ALTER TABLE `delivery_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=67;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=68;
 
 --
 -- AUTO_INCREMENT for table `delivery_order_items_detail`
 --
 ALTER TABLE `delivery_order_items_detail`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=98;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=99;
 
 --
 -- AUTO_INCREMENT for table `demand_forecasts`
@@ -23347,7 +23369,7 @@ ALTER TABLE `inventory_issue_items`
 -- AUTO_INCREMENT for table `invoice`
 --
 ALTER TABLE `invoice`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=110;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=114;
 
 --
 -- AUTO_INCREMENT for table `invoice_applied_taxes`
@@ -23359,7 +23381,7 @@ ALTER TABLE `invoice_applied_taxes`
 -- AUTO_INCREMENT for table `invoice_items`
 --
 ALTER TABLE `invoice_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=373;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=378;
 
 --
 -- AUTO_INCREMENT for table `locations`
@@ -23515,7 +23537,7 @@ ALTER TABLE `production_scraps`
 -- AUTO_INCREMENT for table `proforma_invoices`
 --
 ALTER TABLE `proforma_invoices`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `proforma_invoice_applied_taxes`
@@ -23527,7 +23549,7 @@ ALTER TABLE `proforma_invoice_applied_taxes`
 -- AUTO_INCREMENT for table `proforma_invoice_items`
 --
 ALTER TABLE `proforma_invoice_items`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `return_notes`
@@ -23545,13 +23567,13 @@ ALTER TABLE `return_note_items`
 -- AUTO_INCREMENT for table `sales_orders`
 --
 ALTER TABLE `sales_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
 
 --
 -- AUTO_INCREMENT for table `sales_order_items`
 --
 ALTER TABLE `sales_order_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=50;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=55;
 
 --
 -- AUTO_INCREMENT for table `sections`

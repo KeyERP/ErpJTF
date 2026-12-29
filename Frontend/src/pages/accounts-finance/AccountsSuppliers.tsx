@@ -14,7 +14,6 @@ import {
 import toast from 'react-hot-toast';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
-import { apiUrl } from '../../utils/api';
 
 interface SupplierSummary {
   supplier_id: number | string;
@@ -97,8 +96,8 @@ const AccountsSuppliers: React.FC = () => {
     setLoading(true);
     try {
       const [supRes, vouchRes] = await Promise.all([
-        fetch(apiUrl('/api/accounts-finance/suppliers-summary')),
-        fetch(apiUrl('/api/accounts-finance/supplier-payments'))
+        fetch('/api/accounts-finance/suppliers-summary'),
+        fetch('/api/accounts-finance/supplier-payments')
       ]);
 
       if (supRes.ok) {
@@ -182,7 +181,7 @@ const AccountsSuppliers: React.FC = () => {
     }
 
     try {
-      const res = await fetch(apiUrl('/api/accounts-finance/supplier-payments'), {
+      const res = await fetch('/api/accounts-finance/supplier-payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
