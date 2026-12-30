@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Shield, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { apiUrl } from '../../utils/api';
+import { buildApiUrl } from '../../utils/api';
 
 export default function VerifyOTP() {
     const navigate = useNavigate();
@@ -50,7 +50,7 @@ export default function VerifyOTP() {
 
         setIsLoading(true);
         try {
-            const res = await fetch(apiUrl('/api/auth/verify-otp'), {
+            const res = await fetch(buildApiUrl('/api/auth/verify-otp'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, otp: otpString })
@@ -73,7 +73,7 @@ export default function VerifyOTP() {
     const handleResend = async () => {
         setIsLoading(true);
         try {
-            const res = await fetch(apiUrl('/api/auth/forgot-password'), {
+            const res = await fetch(buildApiUrl('/api/auth/forgot-password'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email })

@@ -15,10 +15,12 @@ const dashboardRoutes = require("./modules/dashboard/dashboard.routes");
 
 const app = express();
 
+const FRONTEND_URL = process.env.FRONTEND_URL;
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || true, // Use env var or allow the requesting origin
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    origin: FRONTEND_URL || true, // Use env var or allow the requesting origin
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     credentials: true,
   })
 );

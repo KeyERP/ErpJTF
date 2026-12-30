@@ -558,6 +558,12 @@ const InvoiceController = {
                         const doLogisticsMap = req.body.do_logistics || req.body.delivery_order_logistics || {};
 
                         // For agents, enforce that delivery orders and warehouse movements only happen within the agent's assigned warehouses
+                        const isAgentInvoice = (
+                            String(invoiceData.invoice_type || '').toLowerCase().includes('agent') ||
+                            req.user?.role?.toLowerCase() === 'agent' ||
+                            Boolean(bodyData.agent_id) ||
+                            Boolean(req.user?.agent_id)
+                        );
                         let agentWhIds = [];
                         let defaultAgentWh = null;
                         if (isAgentInvoice && req.user?.id) {

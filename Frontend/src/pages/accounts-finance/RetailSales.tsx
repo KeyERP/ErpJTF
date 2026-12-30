@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { apiUrl } from '../../utils/api';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { buildApiUrl } from '../../utils/api';
 import {
   FiShoppingCart,
   FiBox,
@@ -169,7 +169,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/invoices'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/invoices'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -191,7 +191,7 @@ export const RetailSales: React.FC = () => {
     setIsCancelling(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl(`/api/accounts-finance/retail-sales/invoices/${cancelInvoiceTarget.id}/cancel`), {
+      const res = await fetch(buildApiUrl(`/api/accounts-finance/retail-sales/invoices/${cancelInvoiceTarget.id}/cancel`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -232,7 +232,7 @@ export const RetailSales: React.FC = () => {
     setIsUpdatingPrice(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl(`/api/accounts-finance/retail-sales/stock-items/${priceEditTarget.id}/price`), {
+      const res = await fetch(buildApiUrl(`/api/accounts-finance/retail-sales/stock-items/${priceEditTarget.id}/price`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -259,7 +259,7 @@ export const RetailSales: React.FC = () => {
   const fetchSummary = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/summary'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/summary'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -273,7 +273,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/pos-items'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/pos-items'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -298,7 +298,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/stock-balances'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/stock-balances'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -322,7 +322,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/suppliers'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/suppliers'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -345,7 +345,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/grn'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/grn'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -369,7 +369,7 @@ export const RetailSales: React.FC = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/grn'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/grn'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -406,7 +406,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/returns'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/returns'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -428,7 +428,7 @@ export const RetailSales: React.FC = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/adjustments'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/adjustments'), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -638,7 +638,7 @@ export const RetailSales: React.FC = () => {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(apiUrl('/api/accounts-finance/retail-sales/checkout'), {
+      const res = await fetch(buildApiUrl('/api/accounts-finance/retail-sales/checkout'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

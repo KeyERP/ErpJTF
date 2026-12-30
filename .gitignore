@@ -9,8 +9,10 @@ Frontend/node_modules/
 
 # Environment variables (VERY IMPORTANT)
 .env
+.env*.local
 Backend/.env
 Frontend/.env
+Frontend/.env*.local
 
 # Build outputs
 dist/

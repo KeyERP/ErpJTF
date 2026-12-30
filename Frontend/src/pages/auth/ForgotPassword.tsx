@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Mail, ArrowLeft, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { apiUrl } from '../../utils/api';
+import { buildApiUrl } from '../../utils/api';
 
 export default function ForgotPassword() {
     const navigate = useNavigate();
@@ -19,7 +19,7 @@ export default function ForgotPassword() {
 
         setIsLoading(true);
         try {
-            const res = await fetch(apiUrl('/api/auth/forgot-password'), {
+            const res = await fetch(buildApiUrl('/api/auth/forgot-password'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email })

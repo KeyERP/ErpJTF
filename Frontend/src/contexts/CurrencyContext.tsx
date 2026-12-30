@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { apiUrl } from '../utils/api';
+import { buildApiUrl } from '../utils/api';
 
 export interface CurrencyConfig {
   code: string;
@@ -93,7 +93,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     // Sync with backend on mount
-    fetch(apiUrl('/api/settings/currency'))
+    fetch(buildApiUrl('/api/settings/currency'))
       .then((res) => {
         if (!res.ok) throw new Error('Failed to fetch settings');
         return res.json();
@@ -118,7 +118,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     activeCurrencySingleton = SUPPORTED_CURRENCIES[code];
 
     // Async sync to backend
-    fetch(apiUrl('/api/settings/currency'), {
+    fetch(buildApiUrl('/api/settings/currency'), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ base_currency_code: code }),

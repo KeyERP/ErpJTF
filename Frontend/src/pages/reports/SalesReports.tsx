@@ -5,7 +5,7 @@ import { FiDownload, FiFilter, FiTrendingUp, FiDollarSign, FiPieChart, FiArrowUp
 import {
     ComposedChart, Area, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart
 } from 'recharts';
-import { authenticatedFetch } from '../../utils/api';
+import { authenticatedFetch, buildApiUrl } from '../../utils/api';
 import EmailReportModal from '../../components/EmailReportModal';
 
 interface SalesRow {
@@ -149,21 +149,21 @@ const SalesReports: React.FC = () => {
         const queryParams = new URLSearchParams({ format });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`/api/reports/sales/summary?${queryParams.toString()}`, '_blank');
+        window.open(buildApiUrl(`/api/reports/sales/summary?${queryParams.toString()}`), '_blank');
     };
 
     const handleExportStaff = (format: 'excel' | 'pdf') => {
         const queryParams = new URLSearchParams({ format });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`/api/reports/sales/staff_status?${queryParams.toString()}`, '_blank');
+        window.open(buildApiUrl(`/api/reports/sales/staff_status?${queryParams.toString()}`), '_blank');
     };
 
     const handleExportProduction = (format: 'excel' | 'pdf') => {
         const queryParams = new URLSearchParams({ format, period: periodType });
         if (dateRange.start) queryParams.set('startDate', dateRange.start);
         if (dateRange.end) queryParams.set('endDate', dateRange.end);
-        window.open(`/api/reports/production/summary?${queryParams.toString()}`, '_blank');
+        window.open(buildApiUrl(`/api/reports/production/summary?${queryParams.toString()}`), '_blank');
     };
 
     const formatDate = (dateStr: string) => {
