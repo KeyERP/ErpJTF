@@ -59,11 +59,16 @@ This guide covers the deployment process for both the robust Node.js (+ MySQL) b
    \`\`\`
 
 ### Configuration
-Update the internal API base URL (usually within `utils/api.js` or a `.env` file).
-If using `.env`, set:
+Set the backend public URL in the frontend environment before building. Vite embeds
+`VITE_*` values in the generated static assets, so rebuild and redeploy the frontend
+after changing this value:
 \`\`\`env
-VITE_API_BASE_URL=http://your_server_domain_or_ip:8000
+VITE_API_URL=https://erpjt.duckdns.org
 \`\`\`
+
+For this deployment, set the backend environment variable `FRONTEND_URL` to
+`https://jtferp.com.lk` so the API allows browser requests from the frontend origin.
+Do not put `/api/health` in `VITE_API_URL`; frontend API calls add their own `/api/...` paths.
 
 ### Building for Production
 The frontend uses Vite. Run the build command to generate static files:
